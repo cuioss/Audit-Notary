@@ -183,10 +183,34 @@ describe('AsciiDocView tells its caller how it settled', () => {
     const onoutcome = vi.fn();
     render(AsciiDocView, { source: '== Timeline', fallback: true, quiet: true, onoutcome });
     await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
-    expect(onoutcome).not.toHaveBeenCalled();
+    // While the rendering is asked the view shows no source.
+    expect(onoutcome.mock.calls).toEqual([[false]]);
     rendering.refuse();
-    await vi.waitFor(() => expect(onoutcome).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenCalledTimes(2));
     expect(onoutcome).toHaveBeenLastCalledWith(true);
+  });
+
+  it('takes the word back as soon as a changed source is asked anew, before the answer', async () => {
+    const rendering = deferred();
+    const onoutcome = vi.fn();
+    const { rerender } = render(AsciiDocView, {
+      source: '== Timeline',
+      fallback: true,
+      quiet: true,
+      onoutcome,
+    });
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
+    rendering.refuse();
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenLastCalledWith(true));
+    expect(document.querySelector('pre.asciidoc__source')).not.toBeNull();
+
+    await rerender({ source: '== Timeline, corrected' });
+    // The source of the refusal is gone from the view, and the caller knows it before the renderer answers.
+    expect(document.querySelector('pre.asciidoc__source')).toBeNull();
+    expect(onoutcome).toHaveBeenLastCalledWith(false);
+    await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(2));
+    rendering.refuse();
+    await vi.waitFor(() => expect(onoutcome).toHaveBeenLastCalledWith(true));
   });
 
   it('reports nothing once it is gone: an answer that arrives after the view was removed is dropped', async () => {
@@ -200,6 +224,7 @@ describe('AsciiDocView tells its caller how it settled', () => {
     });
     await vi.waitFor(() => expect(apiClient.renderAsciiDoc).toHaveBeenCalledTimes(1));
     unmount();
+    onoutcome.mockClear();
     rendering.refuse();
     // Time for the refusal to reach the view, had it still listened.
     await new Promise((resolve) => setTimeout(resolve, 20));

@@ -31,8 +31,9 @@
      */
     quiet?: boolean;
     /**
-     * Called whenever the view settles: with `true` when it shows its source in place of a rendering that cannot be had
-     * (too large, or no renderer), with `false` when it shows a rendering or nothing.
+     * Called whenever what the view shows changes its kind: with `true` when it shows its source in place of a rendering
+     * that cannot be had (too large, or no renderer), with `false` when it shows a rendering or nothing. While a new
+     * rendering is asked the view shows no source, so that is said with `false` as well, before the answer.
      */
     onoutcome?: (unrendered: boolean) => void;
     /** A test id. */
@@ -71,6 +72,8 @@
       return;
     }
     outcome = 'rendering';
+    // The source of an earlier refusal is gone from the view now: a caller's note about it must not outlast it.
+    untrack(() => onoutcome?.(false));
     const timer = setTimeout(() => {
       void services.render(text).then((answer) => {
         // A later source has been asked since, or the view is gone: this answer no longer counts.

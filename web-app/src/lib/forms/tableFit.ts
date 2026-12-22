@@ -1,5 +1,5 @@
 import type { Attachment } from 'svelte/attachments';
-import type { SafeElement } from './sanitize';
+import type { SafeElement, SafeNode } from './sanitize';
 
 /**
  * A table of the preview keeps a short word whole only while the table fits (`RenderedHtml.svelte`): an unbroken word
@@ -27,6 +27,15 @@ export function measureFit(frame: HTMLElement): boolean {
 }
 
 /**
+ * @param node a node of a table
+ * @returns whether it is a cell or holds one
+ */
+function holdsCell(node: SafeNode): boolean {
+  if (node.type !== 'element') return false;
+  return node.tag === 'th' || node.tag === 'td' || node.children.some(holdsCell);
+}
+
+/**
  * Keeps the mark of a table's frame current: measured when the table is drawn, again whenever the frame changes its
  * size, and again when the document has loaded its fonts, because a font that arrives late changes the width of the
  * words and not the size of the frame (`loadingdone` is fired "when the document is done loading fonts", CSS Font
@@ -34,13 +43,13 @@ export function measureFit(frame: HTMLElement): boolean {
  * changes at most the height of the frame, and the same width and type give the same answer, so the measurements end.
  *
  * @param table the table's node. The page calls this with the node it draws, so a table that is drawn anew gets a new
- *   attachment and is measured anew (svelte.dev/docs/svelte/@attach, attachment factories); a table without content
+ *   attachment and is measured anew (svelte.dev/docs/svelte/@attach, attachment factories); a table without a cell
  *   has no word to keep whole and is not measured
  * @returns the attachment for the frame of the table
  */
 export function shortWordsThatFit(table: SafeElement): Attachment<HTMLElement> {
   return (frame) => {
-    if (table.children.length === 0) return undefined;
+    if (!holdsCell(table)) return undefined;
     const measure = (): void => {
       measureFit(frame);
     };

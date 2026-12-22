@@ -8,7 +8,21 @@ const TABLE: SafeElement = {
   type: 'element',
   tag: 'table',
   attrs: {},
-  children: [{ type: 'element', tag: 'tbody', attrs: {}, children: [] }],
+  children: [
+    {
+      type: 'element',
+      tag: 'tbody',
+      attrs: {},
+      children: [
+        {
+          type: 'element',
+          tag: 'tr',
+          attrs: {},
+          children: [{ type: 'element', tag: 'td', attrs: {}, children: [] }],
+        },
+      ],
+    },
+  ],
 };
 
 /**
@@ -147,10 +161,15 @@ describe('the mark of a frame follows its size', () => {
     }
   });
 
-  it('measures nothing for a table without content', () => {
+  it.each([
+    ['without content', '<table></table>'],
+    ['with an empty body', '<table><tbody></tbody></table>'],
+    ['with a row that has no cell', '<table><tbody><tr></tr></tbody></table>'],
+  ])('measures nothing for a table %s', (_name, html) => {
     vi.stubGlobal('ResizeObserver', ObserverStub);
     const frame = frameOf(262, 264.25);
-    const empty: SafeElement = { type: 'element', tag: 'table', attrs: {}, children: [] };
+    const [empty] = sanitizeHtml(html) as SafeElement[];
+    expect(empty.tag).toBe('table');
     expect(shortWordsThatFit(empty)(frame)).toBeUndefined();
     expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
     expect(ObserverStub.made).toEqual([]);
