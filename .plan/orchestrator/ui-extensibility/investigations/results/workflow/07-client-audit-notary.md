@@ -13,7 +13,7 @@
  audit-notary/   package service: the unit builder and the document profile (code); offer, acts, tasks;
                  the access-check callback. New dependencies: git-forms, workflow-core (owner approval)
  categories/     the planned resources-only module (AUN-GEN-1): no unit file of a module's type is needed,
-                 because Audit Notary builds those units (03 §3)
+                 because Audit Notary builds those units (03D §3)
 ```
 
 The document profile is code, so it cannot live in `categories` ("resources only",
@@ -21,7 +21,7 @@ The document profile is code, so it cannot live in `categories` ("resources only
 
 ## 2. The document types
 
-**The review variant of a module's document type is a module setting** (WF-D6; Audit Notary ADR-0007: no hidden
+**The review variant of a module's document type is a module setting** (WFD-D6; Audit Notary ADR-0007: no hidden
 default). It is written in full under `settings:`, the only place a module file admits it (the top-level keys are
 listed at `configuration.adoc:382-427`, and an unknown key is refused, `:505`):
 
@@ -48,7 +48,7 @@ code. A document category writes both into its unit through the form.
 
 - **The initial variants are proposals, not decided, and a change of behaviour.** Today every type is `alone`. No
   release and no installation exists, so nothing migrates.
-- **Stage verification** is declared per stage with a team and a role (03 §8). Roles are content of the installation:
+- **Stage verification** is declared per stage with a team and a role (03D §8). Roles are content of the installation:
   the mock's role catalog has no `dpo`, so no role is shipped as a default. Which stage is verified is a module setting
   as well (Q17); its shape is not designed here. The stages file of a module's type is a resource without `verify`:
   Audit Notary adds the `verify` entries from the setting when it hands the definition to git-forms, as it builds
@@ -62,27 +62,27 @@ uses it.
 
 | Request | Change |
 |---|---|
-| document read, `transitions[]` | each act gains `granted` (`yes` / `no` / `unknown`) and `reason`; the verdict acts appear as acts (`<prefix>.approve`, `<prefix>.changes`), and so does `<prefix>.withdraw`. The ids keep today's prefixes (03 §4) |
-| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note); a verdict also carries the revision shown (03 §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW` and `STALE_STATE` |
-| `POST /api/v1/releases/{repository}/{id}` | **stays the release request.** It performs the act `finalize` of the review unit and gains `REVIEW_MISSING` and `CHANGES_REQUESTED`. New: its body carries the revision the releaser saw; the document state it was offered in is always `in-review`. Today it names none and the mock answers `CHANGED_SINCE_REVIEW` by its state (`rest-api.adoc:656`, Decided Lifecycle 14); this is the field the scenario `change-reviewed-revision` waits for. Repeated after a failed finalize, it resumes it (03 §4) |
+| document read, `transitions[]` | each act gains `granted` (`yes` / `no` / `unknown`) and `reason`; the verdict acts appear as acts (`<prefix>.approve`, `<prefix>.changes`), and so does `<prefix>.withdraw`. The ids keep today's prefixes (03D §4) |
+| `POST /api/v1/documents/{repository}/{id}/transitions/{act}` | carries the document state the act was offered in and `params` (the note); a verdict also carries the revision shown (03D §4). New refusals: `SAME_PERSON`, `REVIEW_MISSING`, `CHANGES_REQUESTED`, `CHANGED_SINCE_REVIEW` and `STALE_STATE` |
+| `POST /api/v1/releases/{repository}/{id}` | **stays the release request.** It performs the act `finalize` of the review unit and gains `REVIEW_MISSING` and `CHANGES_REQUESTED`. New: its body carries the revision the releaser saw; the document state it was offered in is always `in-review`. Today it names none and the mock answers `CHANGED_SINCE_REVIEW` by its state (`rest-api.adoc:656`, Decided Lifecycle 14); this is the field the scenario `change-reviewed-revision` waits for. Repeated after a failed finalize, it resumes it (03D §4) |
 | `GET …/{document}/reviews` | new: the review records of the current version |
 | `GET …/{document}/tasks`, `POST …/{document}/tasks` | new: list; create a review, verification or action task. An agent creates a review task only. A release request is created by an agent only (AUN-GEN-2, Decided Lifecycle 13: "a release request is no web request") |
 | `POST …/{document}/tasks/{task}/done`, `…/cancel` | new; a review task is done through its verdict act, not here |
-| `POST …/stages/{stage}/complete`, `…/reopen` | where the stage declares `verify`: complete creates the verification task, reopen cancels the open one (03 §8) |
+| `POST …/stages/{stage}/complete`, `…/reopen` | where the stage declares `verify`: complete creates the verification task, reopen cancels the open one (03D §8) |
 | `GET /api/v1/due` | gains the kind `task`: own tasks and role tasks, overdue first. `DueItem.lens` is a closed set and grows with it. The kind `review` keeps its two meanings today (in review; periodic review due) |
 | release requests (UC-DOC-8) | stored as tasks, assigned to the agent's user (AUN-MCP-6). This answers open question 4 of `mcp-server.adoc`, and AUN-GEN-3's "pending release requests: from the index" |
 | `GET /api/v1/admin/categories/{category}` | already returns the definition files; the workflow text becomes the unit text, and the generated diagram joins it |
-| `GET /api/v1/admin/categories/{category}/compatibility` | gains the migration report of a draft (03 §9) |
+| `GET /api/v1/admin/categories/{category}/compatibility` | gains the migration report of a draft (03D §9) |
 | history and events | `HistoryLine.kind` is a closed set (`create`, `save`, `submit`, `release`, `complete`, `reopen`) and gains the verdicts, withdraw and task writes; the event `document-transitioned` covers a submit and a release today (`types.ts:470`) and is widened |
-| equivalence (WF-X5) | every new request has its MCP tool or a stated reason why not, with an AUN-GEN-2 equivalence test |
-| MCP | `list_tasks`; `request_review`, which creates a review task for a person or a role under a fourth agent scope (Q10; AUN-MCP-4 fixes three today). No tool gives a verdict or completes a verification (WF-T6) |
+| equivalence (WFD-X5) | every new request has its MCP tool or a stated reason why not, with an AUN-GEN-2 equivalence test |
+| MCP | `list_tasks`; `request_review`, which creates a review task for a person or a role under a fourth agent scope (Q10; AUN-MCP-4 fixes three today). No tool gives a verdict or completes a verification (WFD-T6) |
 
 **Rights.** Built today: per repository, `read`, `edit`, `approve` and `administer-catalogs`. Per content element is
 Audit Notary ADR-0008, unbuilt; the form `audit-notary:<element>:<action>` is RESULT-INV-03's recommendation, with
 its owner decisions open. This set uses the three actions and no more:
-- **Acts:** the right of each act is 03 §3, and the reasoning 03 §5. The verdict's `approve` changes AUN-AUTH-2 and
+- **Acts:** the right of each act is 03D §3, and the reasoning 03D §5. The verdict's `approve` changes AUN-AUTH-2 and
   the Javadoc of `config/Action.java`.
-- **Creating a task** needs `edit`; an agent needs its scope and its user's `edit`. Doing one: 03 §6.
+- **Creating a task** needs `edit`; an agent needs its scope and its user's `edit`. Doing one: 03D §6.
 - **Step-up** stays Token Sheriff's (Audit Notary ADR-0004, `AGENTS.md`): the act attribute says *whether* an act
   needs it; nothing here gives the session store, the login service or the request gate a new capability.
 
