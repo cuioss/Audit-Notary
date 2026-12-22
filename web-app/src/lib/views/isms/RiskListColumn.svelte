@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy } from 'svelte';
   import Button from '../../components/Button.svelte';
   import Chip from '../../components/Chip.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
@@ -17,12 +17,11 @@
   import type { RegisterRisk } from '../../api/types';
   import {
     emptyTagFilter,
-    loadTagCatalogs,
     tagFilterSet,
     tagsMatch,
-    type TagCatalog,
     type TagFilterState,
   } from '../../catalogs/tags';
+  import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
   import {
     descriptorOptions,
     enumOptions,
@@ -140,21 +139,8 @@
   let filtered = $derived(isFiltered(filter) || tagFilterSet(tagFilter));
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
-  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
-  onMount(() => {
-    let live = true;
-    loadTagCatalogs().then(
-      (catalogs) => {
-        if (live) tagCatalogs = catalogs;
-      },
-      () => {
-        if (live) tagCatalogs = [];
-      },
-    );
-    return () => {
-      live = false;
-    };
-  });
+  const readCatalogs = readTagCatalogs();
+  let tagCatalogs = $derived(readCatalogs.current);
 
   const announcer = filterAnnouncer(() =>
     shown.length === 0

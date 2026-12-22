@@ -437,8 +437,8 @@ the object
 |Chromium only
 
 |Captures
-|136: 12 of each of the ten states at every width, 4 of each of the four states beside an open object, and the triage of
-the release view once more as a cut of its own
+|136: 12 of each of ten states at every width (the nine of the population that are not beside an open object, and the
+triage of the release view once more as a cut of its own), and 4 of each of the four states beside an open object
 |===
 
 None of the captures showed sideways overflow of the page or the wrong language. The script and the captures are not

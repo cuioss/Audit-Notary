@@ -55,13 +55,21 @@ describe('the tags editor of a person entry', () => {
   });
 
   it('keeps the list without a repeat once the person changes a field', async () => {
+    // The list the editor is bound to: what it hands on is what the save sends.
+    let held = ['skill:secure-coding', 'company:gip', 'skill:secure-coding', 'company:gip'];
     const view = render(TagsEditor, {
       catalogs: CATALOGS,
-      tags: ['skill:secure-coding', 'company:gip', 'skill:secure-coding', 'company:gip'],
+      get tags() {
+        return held;
+      },
+      set tags(next: string[]) {
+        held = next;
+      },
       testId: 'tags',
     });
     await fireEvent.input(screen.getByTestId('tags-skill'), { target: { value: 'threat' } });
     await fireEvent.click(await screen.findByRole('option', { name: /Threat modelling/ }));
+    expect(held).toEqual(['company:gip', 'skill:secure-coding', 'skill:threat-modelling']);
     expect(screen.getAllByRole('button', { name: 'Remove Secure coding' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Remove Threat modelling' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Remove GIP' })).toHaveLength(1);

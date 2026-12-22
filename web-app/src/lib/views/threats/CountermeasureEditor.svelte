@@ -445,7 +445,7 @@
         </span>
       {:else}
         <span class="cell cell--chips">
-          {#each entry.attributes.issues ?? [] as issue (issue)}
+          {#each [...new Set(entry.attributes.issues ?? [])] as issue (issue)}
             <Chip value={issue} label={$t('threats.mitigation.issue')} />
           {:else}
             <span class="meta">{$t('threats.mitigation.issues.none')}</span>

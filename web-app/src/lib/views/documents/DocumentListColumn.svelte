@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount, untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import Button from '../../components/Button.svelte';
   import ColumnHead from '../../components/ColumnHead.svelte';
   import Disclosure from '../../components/Disclosure.svelte';
@@ -16,13 +16,12 @@
   import type { Category, DocumentSummary, ValueDescriptor } from '../../api/types';
   import {
     emptyTagFilter,
-    loadTagCatalogs,
     tagFilterSet,
     tagsMatch,
-    type TagCatalog,
     type TagFilterField,
     type TagFilterState,
   } from '../../catalogs/tags';
+  import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
   import { descriptorOptions, stateWord, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
   import { actionsOn, categoryName, kindName } from '../../documents/categories';
@@ -72,21 +71,8 @@
   }: Props = $props();
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
-  let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
-  onMount(() => {
-    let live = true;
-    loadTagCatalogs().then(
-      (catalogs) => {
-        if (live) tagCatalogs = catalogs;
-      },
-      () => {
-        if (live) tagCatalogs = [];
-      },
-    );
-    return () => {
-      live = false;
-    };
-  });
+  const readCatalogs = readTagCatalogs();
+  let tagCatalogs = $derived(readCatalogs.current);
   let refused = $derived(Object.keys(tagErrors).length > 0);
 
   /**

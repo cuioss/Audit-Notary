@@ -934,6 +934,21 @@ describe('CountermeasureEditor', () => {
     expect(onchange.mock.calls[0][0].map((entry: OtmMitigation) => entry.id)).toEqual(['M-02']);
   });
 
+  it('draws an issue a countermeasure names twice once: a chip is keyed by its issue', () => {
+    renderCountermeasures({
+      mitigations: [
+        mitigation('M-01', 'T-01', {
+          attributes: { threat: 'T-01', issues: ['OPS-7', 'OPS-8', 'OPS-7'] },
+        }),
+      ],
+      threats: [threat('T-01')],
+      readonly: true,
+    });
+    const row = screen.getByTestId('mitigation-M-01').closest('tr') as HTMLElement;
+    expect(within(row).getAllByText('OPS-7')).toHaveLength(1);
+    expect(within(row).getAllByText('OPS-8')).toHaveLength(1);
+  });
+
   it('keeps an issue id that holds a separator when the person left the issue field alone', async () => {
     const onchange = vi.fn();
     renderCountermeasures({

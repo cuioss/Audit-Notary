@@ -31,7 +31,7 @@ export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PE
 
 // The tags of a person are tags like those of a document: what they are, their chips, their filter and the reading of
 // their catalogs live with the tag catalogs (`catalogs/tags.ts`). This module keeps only what is the directory's own:
-// the place of a refusal among the fields of the catalogs and the parameters of its request.
+// the place of a refusal among the fields of the catalogs and the words of the filter's outcome.
 
 /** The address of the person directory. */
 export const PERSONS_ADDRESS = '/directory/persons';

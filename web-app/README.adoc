@@ -86,9 +86,11 @@ declared catalogs whose tag block names what is tagged (`documents` or `persons`
 `loadTagCatalogs`, the tags a field offers (not retired) and a filter offers (retired ones included), the order of the
 chips of a row, and the tag filter of a list (`tagsMatch` in the browser, `tagFilterErrors` for the refusals the server
 places at `/tagAll/<n>`, `/tagAny/<n>` and `/tagNone/<n>`), for the persons as for the documents: one shape of the
-filter (`TagFilterState`), one way a held tag becomes a chip of a field (`heldChip`), and `uniqueTags`, which every
-caller of a `Combobox` and `orderTags` pass the held tags through, because the chips are keyed by the tag and a tag
-listed twice would stop the page. It holds no list of tag catalogs of its own
+filter (`TagFilterState`), one way a held tag becomes a chip of a field (`heldChip`), and `uniqueTags`, which the tag
+field, the tags editor of a person, the tag filter and `orderTags` pass the held tags through: the chips are keyed by
+the tag, and Svelte refuses a keyed `each` block with a key that occurs twice (`each_key_duplicate`,
+https://svelte.dev/e/each_key_duplicate). The list columns read the catalogs
+through `readTagCatalogs` (`catalogs/tagCatalogs.svelte.ts`). `catalogs/tags.ts` holds no list of tag catalogs of its own
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by

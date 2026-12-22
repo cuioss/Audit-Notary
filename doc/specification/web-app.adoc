@@ -937,8 +937,9 @@ every applicable catalog grouped by catalog in declared order, retired ones incl
 the tag field does not apply to them. The filter is sent as `tagAll`, `tagAny` and `tagNone`
 (xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). A tag the server refuses is shown as an error of
 the field that named it (the pointer `/tagAll/<n>` names the n-th tag of *all of*), never answered with an empty list.
-The filter has one shape (`TagFilterState` of `src/lib/api/types.ts`: the three lists) and one set of words
-(`tags.filter.*`) for the persons, the document lists and the search.
+The filter has one shape (`TagFilterState` of `src/lib/api/types.ts`: the three lists) for the persons, the document
+lists and the search, and one set of words (`tags.filter.*`) for the persons and the document lists; the search names
+its one field itself (`shell.search.tag`).
 Once the filter has rested for 500 ms the count of the rows that match is announced politely; while the list is read
 again for the filter nothing is said, and the count follows the answer (`src/lib/shell/filterAnnouncer.ts`).
 
