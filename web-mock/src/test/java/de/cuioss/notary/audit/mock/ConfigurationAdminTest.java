@@ -17,6 +17,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -278,6 +281,35 @@ class ConfigurationAdminTest {
         return aliases;
     }
 
+    /**
+     * The ids the schema of a read offers for the list of the categories that have no entry in the value's list. A missing
+     * entry is no switch: the specification refuses a configuration without an entry for a module of the release or for a
+     * document category (doc/specification/configuration.adoc, the setting {@code categories}, and AUN-CONF-1), so a
+     * category that is off keeps its entry, marked {@code off}.
+     */
+    static List<String> categoriesWithoutEntry(JsonNode read) {
+        var entries = read.path("value").path("categories").findValuesAsText("id");
+        return list(read.path("schema").path("properties").path("categories").path("items").path("properties").path("id").path("enum"))
+                .stream().map(JsonNode::asText).filter(id -> !entries.contains(id)).toList();
+    }
+
+    /** The ids of the entries of a value's list of the categories that are not marked off. */
+    static List<String> switchedOn(JsonNode value) {
+        return list(value.path("categories")).stream().filter(entry -> !entry.path("off").asBoolean())
+                .map(entry -> entry.path("id").asText()).toList();
+    }
+
+    /** The reads of the configuration among the data files: every {@code admin-configuration*.json} that holds a value of its own. */
+    static List<String> readsWithAValue() {
+        try (var files = Files.list(Path.of("src/main/resources/scenarios/data"))) {
+            return files.map(file -> file.getFileName().toString())
+                    .filter(name -> name.startsWith("admin-configuration") && name.endsWith(".json"))
+                    .filter(name -> data(name).path("value").has("categories")).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** The checks every read has to pass, whatever its state: the value is valid, and what it names exists. */
     static void assertConsistentRead(String file, List<String> installed) {
         var read = data(file);
@@ -451,6 +483,71 @@ class ConfigurationAdminTest {
         }
 
         @Test
+        @DisplayName("find the reads with a value among the data files, the applied one among them")
+        void shouldFindTheReads() {
+            var reads = readsWithAValue();
+            assertAll(
+                    () -> assertTrue(reads.contains("admin-configuration.json"), reads::toString),
+                    () -> assertTrue(reads.containsAll(List.of("admin-configuration-first.json", "admin-configuration-saved.json",
+                            "admin-configuration-rejected.json", "admin-configuration-pending.json")), reads::toString),
+                    () -> assertFalse(reads.contains("admin-configuration-empty.json"), "an empty installation has no list yet"));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("de.cuioss.notary.audit.mock.ConfigurationAdminTest#readsWithAValue")
+        @DisplayName("have an entry for every category their schema offers: a category that is off keeps its entry, marked off")
+        void shouldHaveAnEntryForEveryCategory(String file) {
+            var read = data(file);
+            var offered = list(read.path("schema").path("properties").path("categories").path("items").path("properties").path("id")
+                    .path("enum"));
+            assertAll(file,
+                    () -> assertTrue(offered.size() >= 4, "the schema offers the four modules at least"),
+                    () -> assertEquals(List.of(), categoriesWithoutEntry(read)),
+                    () -> assertEquals(offered.size(), read.path("value").path("categories").size(), "and one entry each"));
+        }
+
+        @ParameterizedTest(name = "without {0}")
+        @ValueSource(strings = {"samm", "isms", "test-note", "meeting-minutes", "supplier-assessment"})
+        @DisplayName("name the category whose entry is missing from the applied value")
+        void shouldNameAMissingEntry(String id) {
+            var read = data("admin-configuration.json").deepCopy();
+            var entries = (ArrayNode) read.path("value").path("categories");
+            for (int i = entries.size() - 1; i >= 0; i--) {
+                if (id.equals(entries.get(i).path("id").asText())) {
+                    entries.remove(i);
+                }
+            }
+
+            assertEquals(List.of(id), categoriesWithoutEntry(read));
+        }
+
+        @Test
+        @DisplayName("mark each entry by what the list of the categories of the same profile serves: on where it is enabled, off where it is not")
+        void shouldMarkTheEntriesAsTheListServesThem() {
+            for (var pair : List.of(List.of("admin-configuration.json", "admin-categories-config-admin.json"),
+                    List.of("admin-configuration.json", "admin-categories.json"),
+                    List.of("admin-configuration-first.json", "admin-categories-first.json"),
+                    List.of("admin-configuration-saved.json", "admin-categories-saved.json"))) {
+                var rows = list(data(pair.get(1)).path("categories"));
+                var enabled = rows.stream().filter(row -> row.path("enabled").asBoolean()).map(row -> row.path("id").asText()).toList();
+                var value = data(pair.getFirst()).path("value");
+                assertAll(pair.toString(),
+                        () -> assertEquals(enabled, switchedOn(value)),
+                        () -> assertEquals(rows.stream().map(row -> row.path("id").asText()).toList(),
+                                value.path("categories").findValuesAsText("id"), "one entry per category of the list, in its order"));
+            }
+        }
+
+        @Test
+        @DisplayName("keep meeting-minutes and supplier-assessment in the applied value, both marked off as the scenarios serve them")
+        void shouldKeepTheTwoCategoriesThatAreOff() {
+            var entries = list(data("admin-configuration.json").path("value").path("categories"));
+
+            assertEquals(List.of("{\"id\":\"meeting-minutes\",\"off\":true}", "{\"id\":\"supplier-assessment\",\"off\":true}"),
+                    entries.stream().filter(entry -> entry.path("off").asBoolean()).map(JsonNode::toString).toList());
+        }
+
+        @Test
         @DisplayName("switch on the categories the list says are enabled, thirteen repositories, twelve rights and the eight sections")
         void shouldHoldTheCurrentConfiguration() {
             var read = data("admin-configuration.json");
@@ -460,7 +557,7 @@ class ConfigurationAdminTest {
             assertAll(
                     () -> assertEquals("CURRENT", read.path("state").asText()),
                     () -> assertEquals("0.1.0-SNAPSHOT", read.path("runningVersion").asText()),
-                    () -> assertEquals(enabled, value.path("categories").findValuesAsText("id")),
+                    () -> assertEquals(enabled, switchedOn(value)),
                     () -> assertEquals(13, value.path("repositories").size()),
                     () -> assertEquals(12, value.path("rights").size()),
                     () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "anchor", "fetch", "web",
@@ -493,6 +590,15 @@ class ConfigurationAdminTest {
     @Nested
     @DisplayName("the history")
     class TheHistory {
+
+        @Test
+        @DisplayName("keeps an entry for each of the four modules in the value of every commit, switched on or marked off")
+        void shouldKeepAnEntryForEveryModule() {
+            for (String commit : COMMITS) {
+                var entries = valueOf(commit).path("categories").findValuesAsText("id");
+                assertEquals(DELIVERED, entries.stream().filter(DELIVERED::contains).toList(), commit);
+            }
+        }
 
         @Test
         @DisplayName("lists the six commits, newest first, the head applied, with the number of changes of each diff")

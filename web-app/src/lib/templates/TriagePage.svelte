@@ -210,18 +210,22 @@
    * what stands past its edges on both axes: with `overflow-y: auto`, a visible `overflow-x` computes to `auto` ("visible
    * and clip values of overflow compute to auto and hidden (respectively) if one of overflow-x or overflow-y is neither
    * visible nor clip", CSS Overflow Module Level 3, https://www.w3.org/TR/css-overflow-3/#overflow-properties). The focus
-   * ring of a row is drawn 4 px around its control (`--focus-ring`, and the outline of forced colours with its offset), so
-   * the column keeps that room on both sides. At the start the room (`--ring-room`) is taken back by a margin and added to
-   * the width, so the rows keep the line of the page and the columns beside keep their place.
+   * ring of a row reaches 4 px past its control (the shadow of `--focus-ring`, and the outline of forced colours with its
+   * offset, `base.css`), so the column keeps twice that room on both sides: the ring stands clear of the edge, not on it.
+   * At the start the room (`--ring-room`) is taken back by a margin and added to the width, so the rows keep the line of
+   * the page and the columns beside keep their place; the margin reaches into the inset of the page, or into the padding
+   * at the end of the strip of hidden levels, never over a control. The last row of a list ends where the column ends, so
+   * the column keeps the same room under it.
    */
   .triage__column--list {
-    --ring-room: var(--space-1);
+    --ring-room: var(--space-2);
 
     position: sticky;
     inset-block-start: calc(var(--top-bar-height) + var(--space-5));
     max-block-size: calc(100dvh - var(--top-bar-height) - var(--space-10));
     overflow-y: auto;
     margin-inline-start: calc(-1 * var(--ring-room));
+    padding-block-end: var(--space-2);
     padding-inline: var(--ring-room) var(--space-3);
     scrollbar-gutter: stable;
   }

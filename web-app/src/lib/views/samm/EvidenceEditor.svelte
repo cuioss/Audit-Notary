@@ -232,6 +232,7 @@
     rowCount={links.length}
     {readonly}
     empty={$t('samm.evidence.empty')}
+    addLabel={$t('samm.evidence.add.act')}
     flagged={(row) => Object.keys(rows[row] ?? {}).length > 0}
     addDisabledReason={addReason}
     note={errors.list ? textOf(errors.list, 'link') : null}

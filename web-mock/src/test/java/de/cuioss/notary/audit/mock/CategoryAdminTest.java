@@ -101,11 +101,13 @@ class CategoryAdminTest {
         return counts;
     }
 
-    /** The categories that the configuration switches on, read from the {@code categories} of the value of the configuration read. */
+    /**
+     * The categories that the configuration switches on, read from the {@code categories} of the value of the configuration
+     * read: the entries that are not marked off. A category that is off keeps its entry (doc/specification/configuration.adoc,
+     * the setting {@code categories}).
+     */
     static Set<String> switchedOn(JsonNode read) {
-        Set<String> ids = new TreeSet<>();
-        read.path("value").path("categories").forEach(entry -> ids.add(entry.path("id").asText()));
-        return ids;
+        return new TreeSet<>(ConfigurationAdminTest.switchedOn(read.path("value")));
     }
 
     static Map<String, JsonNode> byId(JsonNode rows) {

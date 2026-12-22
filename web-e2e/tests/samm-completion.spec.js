@@ -1011,7 +1011,7 @@ test.describe('the evidence links and the comment of a practice', () => {
     await useScenario(request, 'workshop');
     await loginToSamm(page, SB);
     await clearActs(request);
-    await page.getByRole('button', { name: 'Add row' }).click();
+    await page.getByRole('button', { name: 'Add evidence link' }).click();
     const editor = page.getByRole('dialog');
     await expect(editor).toContainText('Add an evidence link');
     // Nothing invalid is kept: the editor says what is wrong and applies nothing.
@@ -1102,7 +1102,7 @@ test.describe('the evidence links and the comment of a practice', () => {
     }));
     await loginToSamm(page, SB);
     await expect(page.getByTestId('evidence-editor-table').locator('tbody tr')).toHaveCount(50);
-    await expect(page.getByRole('button', { name: 'Add row' })).toHaveAttribute(
+    await expect(page.getByRole('button', { name: 'Add evidence link' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
@@ -1165,7 +1165,7 @@ test.describe('the evidence links and the comment of a practice', () => {
       'Links dorthin, wo sich die Antworten prüfen lassen',
     );
     await expect(page.getByTestId('evidence-editor-table')).toContainText('Die Praxis als Ganzes');
-    await page.getByRole('button', { name: 'Zeile hinzufügen' }).click();
+    await page.getByRole('button', { name: 'Nachweislink hinzufügen' }).click();
     await page.getByTestId('evidence-editor-field-title').fill('Richtlinie');
     await page.getByTestId('evidence-editor-field-url').fill('http://wiki.example/richtlinie');
     await page.getByTestId('evidence-editor-apply').click();
@@ -1223,7 +1223,7 @@ test.describe('a frozen assessment', () => {
       'Released assessments are frozen. Nothing here can change.',
     );
     await expect(page.getByTestId('save-everyone')).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Add row' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add evidence link' })).toHaveCount(0);
     // The evidence of the frozen practice is read, without an act.
     await expect(page.getByTestId('evidence-editor-table')).toContainText('Pipeline');
     await expect(page.getByRole('button', { name: /^Edit row/ })).toHaveCount(0);
@@ -1469,7 +1469,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     await expect(page.getByTestId('new-assessment-no-right')).toBeVisible();
     await page.goto(SB);
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'read-only');
-    await expect(page.getByRole('button', { name: 'Add row' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add evidence link' })).toHaveCount(0);
     await expect(page.getByTestId('comment-sb-b-1')).not.toHaveJSProperty('tagName', 'TEXTAREA');
     // The preview of the comment is a POST to the renderer; it changes nothing.
     expect((await writes(request)).filter((act) => act.path !== '/api/v1/render/asciidoc')).toEqual(

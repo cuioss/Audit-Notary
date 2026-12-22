@@ -535,7 +535,7 @@
       }
     },
     "configuration-kind-required": {
-      "description": "A switch breaks the rules of the categories: a document type left out that another one needs, a repository that is not configured and an unknown category.",
+      "description": "A switch breaks the rules of the categories: a document type left out that another one needs, supplier-assessment (entry 7) switched on while its repository is not configured, and an entry for an unknown category.",
       "routes": {
         "PUT /api/v1/admin/configuration": {
           "status": 422,
@@ -551,14 +551,14 @@
                 }
               },
               {
-                "pointer": "/categories/5/id",
+                "pointer": "/categories/6/id",
                 "code": "REPOSITORY_NOT_CONFIGURED",
                 "detail": {
                   "repository": "supplier-assessments"
                 }
               },
               {
-                "pointer": "/categories/6/id",
+                "pointer": "/categories/7/id",
                 "code": "UNKNOWN_CATEGORY"
               }
             ]

@@ -218,11 +218,11 @@
         "id": "test-note"
       },
       {
-        "id": "supplier-assessment",
+        "id": "meeting-minutes",
         "off": true
       },
       {
-        "id": "meeting-minutes",
+        "id": "supplier-assessment",
         "off": true
       }
     ],

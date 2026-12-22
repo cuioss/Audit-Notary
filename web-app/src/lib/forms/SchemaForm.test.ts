@@ -28,14 +28,7 @@ function lastState(onchange: ReturnType<typeof vi.fn>): { errors: unknown[]; mis
 describe('SchemaForm: labels, marks and hints', () => {
   it('draws the fields of test-note with the labels of the catalogue and marks the mandatory ones', async () => {
     await open('test-note');
-    for (const label of [
-      'Title',
-      'Noted at',
-      'Status',
-      'Related document',
-      'Summary',
-      'Details',
-    ]) {
+    for (const label of ['Title', 'Noted at', 'Status', 'Related document', 'Summary', 'Details']) {
       expect(field(label)).toBeInTheDocument();
     }
     // The catalogue and the person fields are comboboxes whose held chip and list carry the label as well: the
@@ -232,7 +225,9 @@ describe('SchemaForm: the titled sections at the top fold when asked (foldSectio
     expect(screen.queryByRole('button', { name: 'rows' })).toBeNull();
     expect(screen.getByText('rows')).toBeVisible();
     // A nested section keeps its plain heading, below the folded one (which holds it folded: hence `hidden`).
-    expect(screen.getByRole('heading', { level: 3, name: 'deep', hidden: true })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 3, name: 'deep', hidden: true }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'deep', hidden: true })).toBeNull();
   });
 
@@ -246,7 +241,9 @@ describe('SchemaForm: the titled sections at the top fold when asked (foldSectio
     ]);
     for (const section of sections) {
       const heading = document.getElementById(section.getAttribute('aria-labelledby') ?? '');
-      expect(heading?.tagName).toBe(section.getAttribute('data-pointer') === '/alpha/deep' ? 'H3' : 'H2');
+      expect(heading?.tagName).toBe(
+        section.getAttribute('data-pointer') === '/alpha/deep' ? 'H3' : 'H2',
+      );
       expect(section).toContainElement(heading);
     }
     expect(screen.getByRole('region', { name: 'alpha' })).toBe(sections[0]);
@@ -482,7 +479,12 @@ describe('SchemaForm: editing the kinds', () => {
 describe('SchemaForm: the time zone of the date-and-time fields is said once (AUN-WEB-4, Values)', () => {
   const ZONE = 'A date with a time is shown and entered in the time zone Europe/Berlin.';
   const instant = { type: 'string', format: 'date-time' } as const;
-  /** Two date-and-time fields, one of them in a section, a date, and a table whose row holds a date and time. */
+  /** A table whose row holds a date and time. */
+  const STEPS: JsonSchema = {
+    type: 'array',
+    items: { type: 'object', properties: { what: { type: 'string' }, at: instant } },
+  };
+  /** Two date-and-time fields, one of them in a section, a date, and the table. */
   const TIMES: JsonSchema = {
     type: 'object',
     properties: {
@@ -490,10 +492,7 @@ describe('SchemaForm: the time zone of the date-and-time fields is said once (AU
       aware: instant,
       day: { type: 'string', format: 'date' },
       window: { type: 'object', properties: { from: instant, note: { type: 'string' } } },
-      steps: {
-        type: 'array',
-        items: { type: 'object', properties: { what: { type: 'string' }, at: instant } },
-      },
+      steps: STEPS,
     },
   };
 
@@ -543,7 +542,7 @@ describe('SchemaForm: the time zone of the date-and-time fields is said once (AU
   });
 
   it('says it once in the row editor of a row with a date and time, whose field refers to that line', async () => {
-    draw({ type: 'object', properties: { steps: TIMES.properties!.steps } });
+    draw({ type: 'object', properties: { steps: STEPS } });
     // The page holds no date-and-time control: the field stands in the row editor.
     expect(screen.queryByText(ZONE)).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Add row: steps' }));
@@ -708,7 +707,11 @@ describe('SchemaForm: when the errors of the browser show (AUN-WEB-4, Validation
   });
 
   it('reports nothing for a leave once a refused transition shows every error already', async () => {
-    const { onchange } = await open('form-validation', { ...BROKEN_VALIDATION }, { showMissing: true });
+    const { onchange } = await open(
+      'form-validation',
+      { ...BROKEN_VALIDATION },
+      { showMissing: true },
+    );
     await fireEvent.focusOut(field('Title'));
     expect(onchange).not.toHaveBeenCalled();
   });

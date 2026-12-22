@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
+import { expectRingWhole } from './helpers/focus-ring.js';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
@@ -890,9 +891,9 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectTarget(page.getByRole('button', { name: 'Edit row 1' }));
     await expectTarget(page.getByRole('button', { name: 'Remove row 1' }));
-    await expectTarget(page.getByRole('button', { name: 'Add row' }));
+    await expectTarget(page.getByRole('button', { name: 'Add evidence link' }));
     await expectNoSeriousViolations(page, 'evidence (phone)');
-    await page.getByRole('button', { name: 'Add row' }).click();
+    await page.getByRole('button', { name: 'Add evidence link' }).click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expect(page.getByTestId('evidence-editor-apply')).toBeInViewport();
     await expectTarget(page.getByTestId('evidence-editor-field-title'));
@@ -2899,43 +2900,71 @@ test.describe('the bottom bar at 320 px', () => {
 });
 
 /**
- * A table of five columns in the rendering of AsciiDoc at 320 px, the narrowest phone (`RenderedHtml.svelte`): the page
- * has a container of 288 px there, and the table stands inside it. It has no scrolling box of its own, so a floor of the
- * cells that the five of them cannot share would push it past the record's edge and scroll the page sideways. The
- * report of the incident `card-data` has such a table (its notices).
+ * The tables in the rendering of AsciiDoc on a phone (`RenderedHtml.svelte`), at 390 px and at 320 px, the narrowest
+ * phone, where the record is 262 px wide. A table has no scrolling box of its own, so a floor of the cells that its
+ * columns cannot share would push it past the record's edge and scroll the page sideways; and a cell without room for a
+ * short word breaks the word inside. The report of the incident `card-data` has a table of five columns (its notices,
+ * with the header "Reference") and one of four (its deadlines, with the word `MISSED` in bold capitals).
  */
-test.describe('a table of five columns in the report preview at 320 px', () => {
-  test.use({ viewport: { width: 320, height: 640 } });
+for (const width of [320, 390]) {
+  test.describe(`the tables of the report preview at ${width} px`, () => {
+    test.use({ viewport: { width, height: 844 } });
 
-  test('stands inside its container, keeps the page from scrolling sideways, and gives every cell room for a word', async ({
-    page,
-    request,
-  }) => {
-    await useScenario(request, 'workshop');
-    await loginToIncident(page, CARD_DATA);
-    await page.getByTestId('report-toggle').click();
-    await expect(page.getByTestId('report-section')).toHaveCount(8);
-    const table = page.getByTestId('report-preview').locator('table:has(tr > :nth-child(5))');
-    await table.first().scrollIntoViewIfNeeded();
-    const drawn = await table.first().evaluate((element) => {
-      const frame = element.parentElement.getBoundingClientRect();
-      const box = element.getBoundingClientRect();
-      const cells = [...element.querySelectorAll('th, td')];
-      return {
-        columns: element.querySelector('tr').children.length,
-        overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
-        narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
-        character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
-        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-      };
+    test('stand inside their container, keep the page from scrolling sideways, and break no short word inside', async ({
+      page,
+      request,
+    }) => {
+      await useScenario(request, 'workshop');
+      await loginToIncident(page, CARD_DATA);
+      await page.getByTestId('report-toggle').click();
+      await expect(page.getByTestId('report-section')).toHaveCount(8);
+      const table = page.getByTestId('report-preview').locator('table:has(tr > :nth-child(5))');
+      await table.first().scrollIntoViewIfNeeded();
+      const drawn = await table.first().evaluate((element) => {
+        const frame = element.parentElement.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const cells = [...element.querySelectorAll('th, td')];
+        return {
+          columns: element.querySelector('tr').children.length,
+          declared: element.style.getPropertyValue('--columns'),
+          overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
+          narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
+          character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
+          sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        };
+      });
+      expect(drawn.columns).toBe(5);
+      expect(drawn.declared).toBe('5');
+      expect(drawn.overhang).toBeLessThanOrEqual(0.5);
+      expect(drawn.sideways).toBeLessThanOrEqual(0);
+      // The type of a table is never below the smallest step of the scale (10 px).
+      expect(drawn.character).toBeGreaterThanOrEqual(10);
+      // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
+      expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
+
+      // A cell that holds one word of at most nine letters shows it on one line, in every table of the preview: the
+      // header "Reference", the bold "MISSED", "Recipient", "Channel", "Status". (A word among others in its cell may
+      // be hyphenated where the language allows, which is no break inside the word.)
+      const words = await page.getByTestId('report-preview').evaluate((preview) => {
+        const whole = [];
+        const broken = [];
+        for (const cell of preview.querySelectorAll('th, td')) {
+          const word = cell.textContent.trim();
+          if (!/^\p{L}{1,9}$/u.test(word)) continue;
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+          (lines.size > 1 ? broken : whole).push(word);
+        }
+        return { whole, broken };
+      });
+      expect(words.broken).toEqual([]);
+      expect(words.whole).toEqual(
+        expect.arrayContaining(['Reference', 'MISSED', 'Recipient', 'Channel', 'Status']),
+      );
     });
-    expect(drawn.columns).toBe(5);
-    expect(drawn.overhang).toBeLessThanOrEqual(0.5);
-    expect(drawn.sideways).toBeLessThanOrEqual(0);
-    // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
-    expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
   });
-});
+}
 
 /**
  * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
@@ -2982,50 +3011,8 @@ test.describe('the focus ring of a column head at 390 px', () => {
 });
 
 /**
- * Fails when the focus ring of the first column head's title is cut by an ancestor that clips its overflow. The ring is
- * the box shadow of `--focus-ring` with the outline offset of `base.css`: the title's box grown by both on every side.
+ * Fails when the focus ring of the first column head's title is cut by an ancestor that clips its overflow.
  */
 async function expectColumnHeadRingWhole(page) {
-  const link = page.locator('.column-head__title a').first();
-  await expect(link).toBeVisible();
-  // Reached by the keyboard, so the ring of `:focus-visible` is drawn.
-  await link.focus();
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await expect(link).toBeFocused();
-  const cut = await link.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const grow =
-      (parseFloat(style.outlineOffset) || 0) +
-      Math.max(
-        parseFloat(style.outlineWidth) || 0,
-        ...[...style.boxShadow.matchAll(/(-?[\d.]+)px/g)].map((match) =>
-          Math.abs(Number(match[1])),
-        ),
-      );
-    const box = element.getBoundingClientRect();
-    const ring = {
-      top: box.top - grow,
-      bottom: box.bottom + grow,
-      left: box.left - grow,
-      right: box.right + grow,
-    };
-    const cuts = [];
-    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-      const parentStyle = getComputedStyle(parent);
-      if (parentStyle.overflowX === 'visible' && parentStyle.overflowY === 'visible') continue;
-      const clip = parent.getBoundingClientRect();
-      if (
-        ring.top < clip.top - 0.5 ||
-        ring.bottom > clip.bottom + 0.5 ||
-        ring.left < clip.left - 0.5 ||
-        ring.right > clip.right + 0.5
-      ) {
-        cuts.push(`${parent.tagName.toLowerCase()}.${[...parent.classList].join('.')}`);
-      }
-    }
-    return { grow, cuts };
-  });
-  expect(cut.grow).toBeGreaterThan(0);
-  expect(cut.cuts).toEqual([]);
+  await expectRingWhole(page, page.locator('.column-head__title a').first());
 }

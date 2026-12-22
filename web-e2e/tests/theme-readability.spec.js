@@ -879,7 +879,7 @@ const SAMM_COMPLETION_STATES = [
     'practice-sheet',
     'evidence-editor-field-url',
     async (page) => {
-      await page.getByRole('button', { name: 'Add row' }).click();
+      await page.getByRole('button', { name: 'Add evidence link' }).click();
       await page.getByTestId('evidence-editor-apply').click();
     },
   ],
