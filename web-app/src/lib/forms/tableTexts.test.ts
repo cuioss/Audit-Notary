@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadMessages } from '../../test/catalogue-fixture';
+import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
 import { CATALOG_CATEGORY } from '../catalogs/catalogs';
 import { CONFIGURATION_CATEGORY, CONFIGURATION_KIND } from '../configuration/model';
 import { INCIDENT_CATEGORY, partKind } from '../incidents/model';
@@ -19,8 +19,9 @@ import {
 /**
  * The add act of every table of a shipped category names the thing it adds (the owner's choice of 2026-12-22): each list
  * that a generated form shows as a table has its own words under `<label key>.add`, in both languages. The tables are
- * read from the schemas the mock serves, with the rules of the form kit; a table is a shipped one when the web app's own
- * catalogue holds its label (the fixture categories of the mock have theirs in the mock's catalogue and show the pattern).
+ * read from the schemas the mock serves, with the rules of the form kit. A table is a shipped one unless it belongs to a
+ * fixture of the mock, whose label stands in the mock's own catalogue; some of those have words for the add act there
+ * and the others show the pattern.
  */
 
 const DATA = path.join(SCENARIO_DIR, 'data');
@@ -95,7 +96,8 @@ function tableKeys(): string[] {
 
 /**
  * The lists of a threat model that the generated form does not draw: `ThreatModelSheet` takes them out of the form's
- * schema (`omitProperties`) and draws them with editors of their own, each with its own words for the add act.
+ * schema (`omitProperties`) and draws them with editors of their own, each with its own words for the add act. The
+ * lists inside their rows are drawn by the same editors.
  */
 const OWN_EDITORS: Record<string, string> = {
   'category.threat-models.threat-model.field.threats': 'threats.add.act',
@@ -104,8 +106,21 @@ const OWN_EDITORS: Record<string, string> = {
 
 describe('the add act of the tables of the shipped categories', () => {
   const catalogue = { en: loadMessages('en'), de: loadMessages('de') };
-  const labelled = tableKeys().filter((key) => Object.hasOwn(catalogue.en, key));
-  const shipped = labelled.filter((key) => !Object.hasOwn(OWN_EDITORS, key));
+  const fixtures = loadPropertiesFile(
+    path.join(SCENARIO_DIR, 'messages', 'messages_en.properties'),
+  );
+  const labelled = tableKeys().filter((key) => !Object.hasOwn(fixtures, key));
+  const shipped = labelled.filter(
+    (key) => !Object.keys(OWN_EDITORS).some((own) => key === own || key.startsWith(`${own}.`)),
+  );
+
+  it.each(['en', 'de'] as const)(
+    'finds the label of every table of a shipped category in %s, so that none is passed over',
+    (lang) => {
+      expect(Object.hasOwn(fixtures, 'category.test-note.note.field.actions')).toBe(true);
+      expect(shipped.filter((key) => !catalogue[lang][key])).toEqual([]);
+    },
+  );
 
   it.each(['en', 'de'] as const)(
     'has words in %s for the two lists of a threat model that editors of their own draw',

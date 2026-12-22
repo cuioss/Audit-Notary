@@ -2901,10 +2901,11 @@ test.describe('the bottom bar at 320 px', () => {
 
 /**
  * The tables in the rendering of AsciiDoc on a phone (`RenderedHtml.svelte`), at 390 px and at 320 px, the narrowest
- * phone, where the record is 262 px wide. A table has no scrolling box of its own, so a floor of the cells that its
- * columns cannot share would push it past the record's edge and scroll the page sideways; and a cell without room for a
- * short word breaks the word inside. The report of the incident `card-data` has a table of five columns (its notices,
- * with the header "Reference") and one of four (its deadlines, with the word `MISSED` in bold capitals).
+ * phone, where the record is 262 px wide. A table has no scrolling box of its own, so cells that cannot share the
+ * record would push it past the record's edge and scroll the page sideways; and a cell that holds one short word keeps
+ * it on one line (`data-word`), at the size of the table's type. The report of the incident `card-data` has a table of
+ * five columns (its notices, with the header "Reference") and one of four (its deadlines, with the word `MISSED` in
+ * bold capitals).
  */
 for (const width of [320, 390]) {
   test.describe(`the tables of the report preview at ${width} px`, () => {
@@ -2926,7 +2927,6 @@ for (const width of [320, 390]) {
         const cells = [...element.querySelectorAll('th, td')];
         return {
           columns: element.querySelector('tr').children.length,
-          declared: element.style.getPropertyValue('--columns'),
           overhang: Math.max(box.right - frame.right, frame.left - box.left, 0),
           narrowest: Math.min(...cells.map((cell) => cell.getBoundingClientRect().width)),
           character: parseFloat(getComputedStyle(element.querySelector('td')).fontSize),
@@ -2934,11 +2934,13 @@ for (const width of [320, 390]) {
         };
       });
       expect(drawn.columns).toBe(5);
-      expect(drawn.declared).toBe('5');
       expect(drawn.overhang).toBeLessThanOrEqual(0.5);
       expect(drawn.sideways).toBeLessThanOrEqual(0);
-      // The type of a table is never below the smallest step of the scale (10 px).
-      expect(drawn.character).toBeGreaterThanOrEqual(10);
+      // The type is a step of the scale: the type of a table (14 px), and in a record narrower than 20 rem the
+      // smallest step for running text (12 px).
+      expect(drawn.character).toBe(width < 360 ? 12 : 14);
+      // The short words fit, so no table of the preview had to give them up.
+      await expect(page.getByTestId('report-preview').locator('[data-tight]')).toHaveCount(0);
       // A cell is never narrower than three characters of its own size, so a word is not broken letter by letter.
       expect(drawn.narrowest).toBeGreaterThanOrEqual(drawn.character * 1.5);
 

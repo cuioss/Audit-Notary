@@ -7,7 +7,8 @@ import {
   safeHref,
   sanitizeHtml,
   shiftHeading,
-  tableColumnCount,
+  SHORT_WORD_CHARACTERS,
+  holdsShortWord,
   type SafeElement,
   type SafeNode,
 } from './sanitize';
@@ -69,89 +70,74 @@ describe('the heading offset of a preview (UA-099)', () => {
   });
 });
 
-describe('the cells of a rendered table keep a short word whole (the report preview on a phone)', () => {
+describe('a cell of a rendered table keeps a short word whole (the report preview on a phone)', () => {
   const FILE = 'forms/RenderedHtml.svelte';
-  const TABLE = '.asciidoc__rendered :global(table)';
-  const CELLS = '.asciidoc__rendered :global(th), .asciidoc__rendered :global(td)';
-  const LAST =
-    '.asciidoc__rendered :global(th:last-child), .asciidoc__rendered :global(td:last-child)';
 
-  /** @returns the first table of some HTML as the sanitiser leaves it */
-  function tableOf(html: string): SafeElement {
-    return sanitizeHtml(html).find(
-      (node): node is SafeElement => node.type === 'element' && node.tag === 'table',
-    )!;
+  /** @returns the cells of the first row of some HTML as the sanitiser leaves them */
+  function cellsOf(html: string): SafeElement[] {
+    const found: SafeElement[] = [];
+    const visit = (node: SafeNode): void => {
+      if (node.type !== 'element') return;
+      if (node.tag === 'th' || node.tag === 'td') found.push(node);
+      else node.children.forEach(visit);
+    };
+    sanitizeHtml(html).forEach(visit);
+    return found;
   }
 
-  it('counts the columns of a table by its widest row, a spanning cell as often as it spans', () => {
-    expect(
-      tableColumnCount(
-        tableOf(
-          '<table><thead><tr><th>a</th><th>b</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table>',
-        ),
-      ),
-    ).toBe(3);
-    expect(
-      tableColumnCount(
-        tableOf('<table><tbody><tr><td colspan="4">wide</td><td>e</td></tr></tbody></table>'),
-      ),
-    ).toBe(5);
-    // A table in a cell counts for itself, and a table without a row has one column.
-    expect(
-      tableColumnCount(
-        tableOf(
-          '<table><tbody><tr><td><table><tbody><tr><td>1</td><td>2</td><td>3</td></tr></tbody></table></td><td>b</td></tr></tbody></table>',
-        ),
-      ),
-    ).toBe(2);
-    expect(tableColumnCount(tableOf('<table></table>'))).toBe(1);
+  it('knows a cell that holds one word of at most nine characters, whatever marks it up', () => {
+    const cells = cellsOf(
+      '<table><tbody><tr><td>Reference</td><td><strong>MISSED</strong></td><td> Sent </td><td>Recipients</td><td>not sent</td><td></td><td>NIS2 <em>early</em></td></tr></tbody></table>',
+    );
+    expect(cells.map(holdsShortWord)).toEqual([true, true, true, false, false, false, false]);
+    expect(SHORT_WORD_CHARACTERS).toBe(9);
   });
 
-  it('tells the style of a table the number of its columns', () => {
+  it('counts the characters of a word as a person reads them, not as UTF-16 units', () => {
+    const [nine, ten] = cellsOf(
+      '<table><tbody><tr><td>𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ</td><td>𝔄𝔅ℭ𝔇𝔈𝔉𝔊ℌℑ𝔍</td></tr></tbody></table>',
+    );
+    expect(holdsShortWord(nine)).toBe(true);
+    expect(holdsShortWord(ten)).toBe(false);
+  });
+
+  it('marks such a cell in the page and no other, and adds no style of its own', () => {
     const nodes = sanitizeHtml(
-      '<table><tbody><tr><td>Notice</td><td>Sent</td><td>Recipient</td><td>Channel</td><td>Reference</td></tr></tbody></table>',
+      '<table><thead><tr><th>Notice</th><th>Reference</th></tr></thead><tbody><tr><td>NIS2 early warning</td><td><strong>MISSED</strong></td></tr></tbody></table>',
     );
     const { container } = render(RenderedHtml, { nodes });
-    expect(container.querySelector('table')?.style.getPropertyValue('--columns')).toBe('5');
+    const marked = [...container.querySelectorAll('[data-word]')].map((cell) => cell.textContent);
+    expect(marked).toEqual(['Notice', 'Reference', 'MISSED']);
+    expect(container.querySelectorAll('th, td')).toHaveLength(4);
+    expect(container.querySelector('[style]')).toBeNull();
   });
 
-  it('keeps room for a nine-character header and a word in capitals, in the measure of the type and not in ch', () => {
-    const table = declarationsOf(FILE, TABLE)!;
-    // "Reference" in the serif of the record is at most 4.93 times the size of its type (measured at 10 px, where the
-    // face is widest), and in the sans of a column head 4.88 times; a bold "MISSED" at most 3.97 times.
-    expect(Number(table['--cell-word'])).toBeGreaterThanOrEqual(4.94);
-    const cells = declarationsOf(FILE, CELLS)!;
-    expect(cells['min-inline-size']).toContain('(var(--cell-word) + var(--cell-gap)) * 1em');
-    // The last column has no gap after it and keeps the room of the word alone.
-    expect(declarationsOf(FILE, LAST)!['min-inline-size']).toContain('var(--cell-word) * 1em');
-    const floors = rulesOf(styleOf(FILE))
-      .map((rule) => rule.declarations['min-inline-size'])
-      .filter(Boolean);
-    expect(floors).toHaveLength(2);
-    for (const floor of floors) expect(floor).not.toMatch(/\dch\b/);
+  it('does not break a marked cell, and breaks it like every word where the table does not fit', () => {
+    expect(declarationsOf(FILE, '.asciidoc__rendered :global([data-word])')).toEqual({
+      'white-space': 'nowrap',
+    });
+    expect(declarationsOf(FILE, '.asciidoc__rendered :global([data-tight] [data-word])')).toEqual({
+      'white-space': 'normal',
+    });
+    // The rule that gives the words up stands after the rule that keeps them: the same weight would not decide.
+    const selectors = rulesOf(styleOf(FILE)).map((rule) => rule.selector);
+    expect(
+      selectors.indexOf('.asciidoc__rendered :global([data-tight] [data-word])'),
+    ).toBeGreaterThan(selectors.indexOf('.asciidoc__rendered :global([data-word])'));
   });
 
-  it('sets the type of a table so that the floors of its columns fit the record, within the scale', () => {
-    const table = declarationsOf(FILE, TABLE)!;
-    expect(table['font-size']).toMatch(/^clamp\( var\(--text-3xs\), .+, var\(--text-base\) \)$/);
-    // As many floors as columns and the gaps between them fill the width of the record.
-    expect(table['font-size']).toContain(
-      '100cqi / (var(--columns) * (var(--cell-word) + var(--cell-gap)) - var(--cell-gap))',
-    );
-    // The cells take the type of their table, and its line height follows the size.
-    const cells = declarationsOf(FILE, CELLS)!;
-    expect(cells['font-size']).toBe('1em');
-    expect(Number(table['line-height'])).toBeGreaterThan(1);
-  });
-
-  it('never lets the floors of the columns pass the record: a floor is at most the even share of a column', () => {
-    for (const selector of [CELLS, LAST]) {
-      const floor = declarationsOf(FILE, selector)!['min-inline-size'];
-      expect(floor).toMatch(/^min\(/);
-      expect(floor).toContain('calc(100cqi / var(--columns))');
+  it('sets the cells of a narrow record in the smallest step for running text, never below it', () => {
+    const narrow = rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null);
+    expect(narrow).toHaveLength(1);
+    expect(narrow[0].within).toContain('sheet');
+    expect(narrow[0].within).toContain('20rem');
+    expect(narrow[0].declarations['font-size']).toBe('var(--text-xs)');
+    expect(narrow[0].declarations['line-height']).toBe('var(--line-height-xs)');
+    // Every size of the rendering is a step of the scale: no size is computed from a width.
+    for (const rule of rulesOf(styleOf(FILE))) {
+      const size = rule.declarations['font-size'];
+      if (size !== undefined) expect(size).toMatch(/^var\(--text-[a-z0-9]+\)$/);
     }
-    // The floors alone decide: no rule of the tables asks the width of a container any more.
-    expect(rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null)).toEqual([]);
   });
 });
 

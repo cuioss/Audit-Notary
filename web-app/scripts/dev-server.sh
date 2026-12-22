@@ -104,13 +104,12 @@ dev_server_runs_vite() {
 }
 
 # dev_server_pid_exists <pid>: whether a process with that ID exists, owned by this user or not: ps lists it, or ps could
-# not answer, so that a failed inspection is never read as the absence of the process. A ps that selects no process writes
-# nothing and ends with status 1 on macOS (`if (nkept == 0) exit(1);` in main of ps.c,
-# https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/ps.c) and with status 0 in procps-ng (main of
-# src/ps/display.c ends with `return 0;`, https://gitlab.com/procps-ng/procps/-/blob/master/src/ps/display.c); POSIX
-# names only 0 and ">0 An error occurred" (ps, EXIT STATUS). So no output with a status of 0 or 1 is read as "no such
-# process", and no output with a status above 1 as no answer. The macOS ps also ends its own errors with status 1
-# (`errx(1, ...)` in the same file): such an error without output cannot be told from "no such process" here.
+# not answer, so that a failed inspection is never read as the absence of the process. POSIX names only the exit
+# statuses 0 and ">0 An error occurred" (ps, EXIT STATUS) and does not say which of them a selection of no process is;
+# the macOS ps writes nothing then and ends with status 1 (`if (nkept == 0) exit(1);` in main of ps.c,
+# https://github.com/apple-oss-distributions/adv_cmds/blob/main/ps/ps.c). So no output with a status of 0 or 1 is read
+# as "no such process", and no output with a status above 1 as no answer. The macOS ps also ends its own errors with
+# status 1 (`errx(1, ...)` in the same file): such an error without output cannot be told from "no such process" here.
 dev_server_pid_exists() {
     local listed status=0
     listed="$(ps -p "$1" -o pid= 2>/dev/null)" || status=$?

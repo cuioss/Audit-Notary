@@ -141,14 +141,7 @@ describe('AsciiDocField with the preview of the server (AUN-WEB-4, AsciiDoc Prev
     for (const forbidden of ['script', 'iframe', 'img', 'form', 'svg', 'input']) {
       expect(preview.querySelector(forbidden), forbidden).toBeNull();
     }
-    expect(preview.querySelector('[onclick], [class="paragraph"], [id="x"]')).toBeNull();
-    // No style of the server: the one style in the preview is the app's own, the number of columns of a table.
-    expect(
-      [...preview.querySelectorAll('[style]')].map((styled) => [
-        styled.tagName,
-        styled.getAttribute('style'),
-      ]),
-    ).toEqual([['TABLE', '--columns: 2;']]);
+    expect(preview.querySelector('[onclick], [style], [class="paragraph"], [id="x"]')).toBeNull();
     expect(container.innerHTML).not.toContain('tracker.invalid');
   });
 

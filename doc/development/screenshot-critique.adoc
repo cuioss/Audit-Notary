@@ -266,8 +266,9 @@ incidents, the ISMS and the catalogs
 |Chromium only
 
 |Captures
-|161: 140 of the forms, the preview and the configuration (every width, theme and language; the preview without the
-renderer at 1440, 390 and 320 px) and 21 of the focus ring (1440 and 1024 px, where a list column exists)
+|165: 140 of the forms, the preview and the configuration (every width, theme and language; the preview without the
+renderer at 1440, 390 and 320 px), 4 crops of the two tables of the preview at 320 and 390 px, and 21 of the focus
+ring (1440 and 1024 px, where a list column exists)
 |===
 
 None of the captures showed sideways overflow of the page or the wrong language. The script and the captures are not
@@ -281,8 +282,8 @@ committed; they stood under `.plan/temp/` of the main checkout.
 |Seen, fine
 |The ring of a row, of the column head and of the act above the list is whole on all four sides at 1440 and 1024 px, in
 both themes: the column keeps 8 px of room at its start and under its last row
-(`web-app/src/lib/templates/TriagePage.svelte`, `--ring-room`), and the ring needs 6 px (4 px of shadow and 2 px of
-outline offset). The first capture after the fix showed a second cut that the earlier critique had not named: the ring
+(`web-app/src/lib/templates/TriagePage.svelte`, `--ring-room`), and the ring reaches 4 px past its control (the
+spread of its shadow). The first capture after the fix showed a second cut that the earlier critique had not named: the ring
 of the last row was cut at the bottom of the column. The end-to-end test _the focus ring of a row in the first list
 column_ (`web-e2e/tests/navigation.spec.js`) measures both.
 
@@ -302,8 +303,11 @@ At 320 px the sentence takes two lines and pushes no field out of the dialog.
 |A short word in a cell of the report preview
 |Seen, fine
 |The header _Reference_ of the table of five columns and the word *MISSED* of the table of four stand on one line at
-320 and 390 px, in both themes. At 320 px the type of the table of five columns is 10 px, the smallest step of the
-scale; a long word among others in its cell is hyphenated, which is no break inside a short word.
+320 and 390 px, in both themes. A cell that holds one word of at most nine characters is not broken while its table
+fits the record (`web-app/src/lib/forms/RenderedHtml.svelte`, `web-app/src/lib/forms/tableFit.ts`). At 390 px the cells
+keep the type of a table (14 px); at 320 px, where the record is 262 px wide, they stand in the smallest step for
+running text (12 px), and the table of five columns fills the record to its edge. A long word among others in its
+cell is hyphenated, which is no break inside a short word.
 
 |The note of a preview that is not formatted
 |Seen, fine

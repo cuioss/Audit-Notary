@@ -1,0 +1,50 @@
+import type { Attachment } from 'svelte/attachments';
+import type { SafeElement } from './sanitize';
+
+/**
+ * A table of the preview keeps a short word whole only while the table fits (`RenderedHtml.svelte`): an unbroken word
+ * is a width its column cannot give up, and a table has no scrolling box to take what its frame cannot hold. Whether the
+ * words fit depends on the words, the type and the width the table has on the page, which no style rule can ask; so the
+ * frame of the table is measured, and it says when the words do not fit.
+ */
+
+/** The attribute a table's frame carries while its table does not fit with its short words whole. */
+export const TIGHT_ATTRIBUTE = 'data-tight';
+
+/**
+ * Measures the table with its short words whole and marks the frame when the table is then wider than the frame.
+ *
+ * @param frame the element around the table, as wide as the room the table has
+ * @returns whether the table fits with its short words whole
+ */
+export function measureFit(frame: HTMLElement): boolean {
+  const table = frame.querySelector('table');
+  frame.removeAttribute(TIGHT_ATTRIBUTE);
+  // Half a pixel of tolerance: the widths are rounded differently for the table and for its frame.
+  const fits = table === null || table.getBoundingClientRect().width <= frame.clientWidth + 0.5;
+  if (!fits) frame.setAttribute(TIGHT_ATTRIBUTE, '');
+  return fits;
+}
+
+/**
+ * Keeps the mark of a table's frame current: measured when the table is drawn and again whenever the frame changes its
+ * size. A measurement changes at most the height of the frame, and the same width gives the same answer, so the
+ * measurements end.
+ *
+ * @param table the table's node: a table that is drawn anew is measured anew
+ * @returns the attachment for the frame of the table
+ */
+export function shortWordsThatFit(table: SafeElement): Attachment<HTMLElement> {
+  return (frame) => {
+    // Read here so that a table drawn anew makes a new attachment (svelte.dev/docs/svelte/@attach, attachment factories).
+    void table.children.length;
+    measureFit(frame);
+    if (typeof ResizeObserver === 'undefined') return () => frame.removeAttribute(TIGHT_ATTRIBUTE);
+    const observer = new ResizeObserver(() => measureFit(frame));
+    observer.observe(frame);
+    return () => {
+      observer.disconnect();
+      frame.removeAttribute(TIGHT_ATTRIBUTE);
+    };
+  };
+}

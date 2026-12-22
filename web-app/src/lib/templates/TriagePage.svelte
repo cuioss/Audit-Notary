@@ -207,11 +207,11 @@
 
   /*
    * A list column lies on the desk; it stays in view while the sheet beside it scrolls. It scrolls by itself, so it clips
-   * what stands past its edges on both axes: with `overflow-y: auto`, a visible `overflow-x` computes to `auto` ("visible
-   * and clip values of overflow compute to auto and hidden (respectively) if one of overflow-x or overflow-y is neither
-   * visible nor clip", CSS Overflow Module Level 3, https://www.w3.org/TR/css-overflow-3/#overflow-properties). The focus
-   * ring of a row reaches 4 px past its control (the shadow of `--focus-ring`, and the outline of forced colours with its
-   * offset, `base.css`), so the column keeps twice that room on both sides: the ring stands clear of the edge, not on it.
+   * what stands past its edges on both axes: with `overflow-y: auto`, a visible `overflow-x` computes to `auto` (CSS
+   * Overflow Module Level 3, the computed value of `overflow-x` and `overflow-y`,
+   * https://www.w3.org/TR/css-overflow-3/#overflow-properties). The focus ring of a row reaches 4 px past its control
+   * (the spread of the shadow of `--focus-ring`; under forced colours the outline of 2 px at its offset of 2 px,
+   * `base.css`), so the column keeps twice that room on both sides: the ring stands clear of the edge, not on it.
    * At the start the room (`--ring-room`) is taken back by a margin and added to the width, so the rows keep the line of
    * the page and the columns beside keep their place; the margin reaches into the inset of the page, or into the padding
    * at the end of the strip of hidden levels, never over a control. The last row of a list ends where the column ends, so

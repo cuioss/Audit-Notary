@@ -215,29 +215,25 @@ export function sanitizeHtml(html: string): SafeNode[] {
   return convert(parsed.body.childNodes, 0);
 }
 
+/** The most characters of a word that a cell keeps whole: a header such as "Reference" has nine. */
+export const SHORT_WORD_CHARACTERS = 9;
+
 /**
- * The number of columns of a table of the preview: the cells of its widest row, a cell counted as often as its `colspan`
- * says. The rendering sizes the cells of a table by it, so that the columns share the width of the record.
- *
- * @param table the `table` element
- * @returns the number of columns, at least 1
+ * @param node a node of the preview
+ * @returns the text a person reads in it
  */
-export function tableColumnCount(table: SafeElement): number {
-  let widest = 1;
-  const visit = (node: SafeNode): void => {
-    if (node.type !== 'element') return;
-    if (node.tag === 'tr') {
-      const cells = node.children
-        .filter((cell): cell is SafeElement => cell.type === 'element')
-        .filter((cell) => cell.tag === 'th' || cell.tag === 'td');
-      const width = cells.reduce((sum, cell) => sum + (Number(cell.attrs.colspan) || 1), 0);
-      widest = Math.max(widest, width);
-      return;
-    }
-    // A table inside a cell counts its own columns when it is drawn.
-    if (node !== table && node.tag === 'table') return;
-    node.children.forEach(visit);
-  };
-  visit(table);
-  return widest;
+function textOf(node: SafeNode): string {
+  return node.type === 'text' ? node.text : node.children.map(textOf).join('');
+}
+
+/**
+ * Whether a cell holds one short word and nothing else: a header such as "Reference", a state in capitals such as
+ * "MISSED". Such a word reads badly when it is broken inside; the rendering keeps it whole while its table fits.
+ *
+ * @param cell a `th` or `td` of the preview
+ * @returns whether its text is one word of at most {@link SHORT_WORD_CHARACTERS} characters
+ */
+export function holdsShortWord(cell: SafeElement): boolean {
+  const text = textOf(cell).trim();
+  return text !== '' && !/\s/u.test(text) && [...text].length <= SHORT_WORD_CHARACTERS;
 }

@@ -2,8 +2,10 @@ import { expect } from '@playwright/test';
 
 /**
  * Fails when the focus ring of a control is cut by an ancestor that clips its overflow (UA-110). The ring is the box
- * shadow of `--focus-ring` with the outline offset of `base.css`: the control's box grown by both on every side. The
- * control is reached by the keyboard, so the ring of `:focus-visible` is drawn.
+ * shadow of `--focus-ring`, which spreads from the control's border box; under forced colours it is the outline of
+ * `base.css`, which stands at its offset. So the ring reaches as far as the widest spread of the shadow or the outline
+ * at its offset, whichever is more: the control's box grown by that on every side. The control is reached by the
+ * keyboard, so the ring of `:focus-visible` is drawn.
  *
  * @param {import('@playwright/test').Page} page the page
  * @param {import('@playwright/test').Locator} control the control whose ring is measured
@@ -17,14 +19,14 @@ export async function expectRingWhole(page, control) {
   await expect(control).toBeFocused();
   const cut = await control.evaluate((element) => {
     const style = getComputedStyle(element);
-    const grow =
-      (parseFloat(style.outlineOffset) || 0) +
-      Math.max(
-        parseFloat(style.outlineWidth) || 0,
-        ...[...style.boxShadow.matchAll(/(-?[\d.]+)px/g)].map((match) =>
-          Math.abs(Number(match[1])),
-        ),
-      );
+    const grow = Math.max(
+      (parseFloat(style.outlineOffset) || 0) + (parseFloat(style.outlineWidth) || 0),
+      // The spread of each shadow is the fourth length of its part; `--focus-ring` has no offset and no blur.
+      ...style.boxShadow
+        .split(/,(?![^(]*\))/)
+        .map((shadow) => [...shadow.replace(/\([^)]*\)/g, '').matchAll(/(-?[\d.]+)px/g)])
+        .map((lengths) => Math.abs(Number(lengths[3]?.[1] ?? 0))),
+    );
     const box = element.getBoundingClientRect();
     const ring = {
       top: box.top - grow,

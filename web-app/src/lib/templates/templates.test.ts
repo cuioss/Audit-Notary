@@ -206,22 +206,23 @@ describe('the focus ring of a row in the first list column (UA-110)', () => {
   }
 
   /**
-   * @returns the room the focus ring needs past its control, in px, as the end-to-end check measures it
-   *   (`web-e2e/tests/helpers/focus-ring.js`): the widest spread of `--focus-ring` and the outline offset of `base.css`
+   * @returns how far the focus ring reaches past its control, in px, as the end-to-end check measures it
+   *   (`web-e2e/tests/helpers/focus-ring.js`): the widest spread of `--focus-ring`, or the outline of forced colours
+   *   with its offset (`base.css`), whichever reaches further
    */
   function ringReach(): number {
     const ring = /--focus-ring:\s*([^;]+);/.exec(tokens);
     if (!ring) throw new Error('tokens.css has no --focus-ring');
-    const offset = /outline-offset:\s*(\d+)px/.exec(base);
-    if (!offset) throw new Error('base.css has no outline offset in px');
-    return (
-      Math.max(...[...ring[1].matchAll(/0 0 0 (\d+)px/g)].map((spread) => Number(spread[1]))) +
-      Number(offset[1])
+    const outline = /outline:\s*(\d+)px solid transparent;\s*outline-offset:\s*(\d+)px/.exec(base);
+    if (!outline) throw new Error('base.css has no transparent outline with an offset in px');
+    return Math.max(
+      ...[...ring[1].matchAll(/0 0 0 (\d+)px/g)].map((spread) => Number(spread[1])),
+      Number(outline[1]) + Number(outline[2]),
     );
   }
 
-  it('measures the ring from the tokens: 4 px of shadow and 2 px of outline offset', () => {
-    expect(ringReach()).toBe(6);
+  it('measures the ring from the tokens: 4 px of shadow, and 2 px of outline at 2 px under forced colours', () => {
+    expect(ringReach()).toBe(4);
   });
 
   it('keeps room at the start of the column for the ring, which the scrolling column would clip', () => {
