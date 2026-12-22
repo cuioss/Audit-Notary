@@ -33,13 +33,14 @@ export function measureFit(frame: HTMLElement): boolean {
  * Loading Module Level 3, 3.1 Events, https://www.w3.org/TR/css-font-loading-3/#FontFaceSet-events). A measurement
  * changes at most the height of the frame, and the same width and type give the same answer, so the measurements end.
  *
- * @param table the table's node: a table that is drawn anew is measured anew
+ * @param table the table's node. The page calls this with the node it draws, so a table that is drawn anew gets a new
+ *   attachment and is measured anew (svelte.dev/docs/svelte/@attach, attachment factories); a table without content
+ *   has no word to keep whole and is not measured
  * @returns the attachment for the frame of the table
  */
 export function shortWordsThatFit(table: SafeElement): Attachment<HTMLElement> {
   return (frame) => {
-    // Read here so that a table drawn anew makes a new attachment (svelte.dev/docs/svelte/@attach, attachment factories).
-    void table.children.length;
+    if (table.children.length === 0) return undefined;
     const measure = (): void => {
       measureFit(frame);
     };

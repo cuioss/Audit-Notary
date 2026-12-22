@@ -4,7 +4,12 @@ import RenderedHtml from './RenderedHtml.svelte';
 import { sanitizeHtml, type SafeElement } from './sanitize';
 import { TIGHT_ATTRIBUTE, measureFit, shortWordsThatFit } from './tableFit';
 
-const TABLE: SafeElement = { type: 'element', tag: 'table', attrs: {}, children: [] };
+const TABLE: SafeElement = {
+  type: 'element',
+  tag: 'table',
+  attrs: {},
+  children: [{ type: 'element', tag: 'tbody', attrs: {}, children: [] }],
+};
 
 /**
  * A frame with a table whose width depends on whether its short words are whole, as in the page: the words whole need
@@ -140,6 +145,15 @@ describe('the mark of a frame follows its size', () => {
     } finally {
       Reflect.deleteProperty(document, 'fonts');
     }
+  });
+
+  it('measures nothing for a table without content', () => {
+    vi.stubGlobal('ResizeObserver', ObserverStub);
+    const frame = frameOf(262, 264.25);
+    const empty: SafeElement = { type: 'element', tag: 'table', attrs: {}, children: [] };
+    expect(shortWordsThatFit(empty)(frame)).toBeUndefined();
+    expect(frame.hasAttribute(TIGHT_ATTRIBUTE)).toBe(false);
+    expect(ObserverStub.made).toEqual([]);
   });
 
   it('is attached to the frame the preview draws around a table', () => {
