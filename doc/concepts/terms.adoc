@@ -137,8 +137,8 @@ which the application does not use
 |Tag (_das Tag_, plural _die Tags_)
 |An entry of a tag catalog, set on a person or a document; never a Git version, which is called a
 _version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]). The German word is the owner's
-decision of 2026-12-21 (see _Clashes Checked_). The page of the own entry in the directory heads a person's tags
-*Kennzeichnungen* today (asserted by `web-app/src/lib/views/directory/profile.test.ts`)
+decision of 2026-12-21 (see _Clashes Checked_). The German texts of the web app say _Tag_ for a tag of a person as for
+a tag of a document (asserted by `web-app/src/lib/i18n/catalogue.test.ts`)
 |Content; on a person, personal data held with `persons`
 |—
 

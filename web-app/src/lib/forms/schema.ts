@@ -52,6 +52,15 @@ export function isScalarKind(kind: FieldKind): boolean {
   return Object.hasOwn(SCALAR_KINDS, kind);
 }
 
+/**
+ * @param kind the component of a field
+ * @returns whether a reading shows the field as one value in one place (`ReadValue`): a scalar, or a tag field, which
+ * reads its tag or its tags as the labels of their entries. The structures and the plain data are read part by part
+ */
+export function isValueKind(kind: FieldKind): boolean {
+  return kind === 'tag' || isScalarKind(kind);
+}
+
 /** The deepest chain of `$ref` the form follows: a cycle ends the chain instead of looping. */
 const MAX_REF_DEPTH = 16;
 
@@ -287,6 +296,23 @@ export function tagFieldOf(
 }
 
 /**
+ * The kind of a string that the schema marks as more than a text, by rules 3 to 7 of "Choosing the Component" in their
+ * order: a catalog entry, a person, AsciiDoc, a document, a date and time or a date.
+ *
+ * @param schema a resolved schema of the type `string`
+ * @returns the kind, or `null` for a string that none of those rules marks
+ */
+function referenceKind(schema: JsonSchema): FieldKind | null {
+  if (catalogsOf(schema).length > 0) return 'catalog';
+  if (schema['x-person'] === true) return 'person';
+  if (schema['x-asciidoc'] === true) return 'asciidoc';
+  const format = stringKeyword(schema, 'format');
+  if (format === 'gdr-link') return 'docref';
+  if (format === 'date-time' || format === 'date') return format;
+  return null;
+}
+
+/**
  * The kind of a scalar property, by rules 2 to 11 of "Choosing the Component": rule 2 for one tag, before the catalog
  * of rule 3 (a list of tags is chosen by {@link chooseKind}).
  *
@@ -296,14 +322,8 @@ export function tagFieldOf(
 function scalarKind(schema: JsonSchema): FieldKind | null {
   const type = schema.type;
   if (isTagString(schema)) return 'tag';
-  if (type === 'string') {
-    if (catalogsOf(schema).length > 0) return 'catalog';
-    if (schema['x-person'] === true) return 'person';
-    if (schema['x-asciidoc'] === true) return 'asciidoc';
-    if (stringKeyword(schema, 'format') === 'gdr-link') return 'docref';
-    const format = stringKeyword(schema, 'format');
-    if (format === 'date-time' || format === 'date') return format;
-  }
+  const reference = type === 'string' ? referenceKind(schema) : null;
+  if (reference) return reference;
   if (enumMembers(schema)) return 'select';
   if (type === 'boolean') return 'toggle';
   if (type === 'string') return 'text';

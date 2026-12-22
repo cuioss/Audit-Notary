@@ -1,11 +1,12 @@
 <script lang="ts">
-  import { orderTags, tagEntry, type TagCatalog } from '../catalogs/tags';
+  import { orderTags, tagEntry, tagIdOf, type TagCatalog } from '../catalogs/tags';
   import CatalogLabel from './CatalogLabel.svelte';
 
   /**
    * The tags of a row as chips (AUN-WEB-12; rest-api.adoc, The Tag Filter): each by the display descriptor of its entry,
    * as `CatalogLabel` draws it (the name in the user's language, the icon before it, the colour as a swatch beside it, the
-   * description as the tooltip), in the order of the declared catalogs and of their entries. A retired tag keeps its name
+   * description as the tooltip), in the order of the declared catalogs and of their entries, each tag once although a row
+   * may list one twice (a chip is keyed by its tag). A retired tag keeps its name
    * and says *retired* with a dot; a reference the catalogs do not list is shown as the reference itself, or by its id
    * where the caller says so (the person directory). Never the monospace `Chip`, which stays for identifiers.
    */
@@ -37,7 +38,7 @@
       <li>
         <CatalogLabel
           name={chip.entry?.name}
-          id={chip.entry || unresolved === 'id' ? chip.tag.slice(chip.tag.indexOf(':') + 1) : chip.tag}
+          id={chip.entry || unresolved === 'id' ? tagIdOf(chip.tag) : chip.tag}
           description={chip.entry?.description ?? null}
           icon={chip.entry?.icon ?? null}
           color={chip.entry?.color ?? null}

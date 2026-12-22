@@ -132,7 +132,7 @@
   const announcer = filterAnnouncer(
     () =>
       refused
-        ? $t('documents.list.filter.tags.refused')
+        ? $t('tags.filter.refused')
         : shown.length === 0
           ? $t('documents.list.none-match.announce')
           : $t('documents.list.matches', { count: shown.length }),
@@ -239,7 +239,7 @@
     {#if refused}
       <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
       <div class="column__refused" data-testid="filter-tags-refused">
-        <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
+        <Notice tone="danger" title={$t('tags.filter.refused')} />
       </div>
     {:else if shown.length === 0}
       <EmptyState

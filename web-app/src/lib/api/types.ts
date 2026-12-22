@@ -2102,13 +2102,14 @@ export interface ConfigurationSaved {
  */
 
 /**
- * A tag filter of the document list and the search: the tags a document must carry (`tagAll`), of which it must carry
- * one (`tagAny`) and which it must not carry (`tagNone`), combined with "and". A missing or empty list narrows nothing.
+ * The tag filter of a list (rest-api.adoc, The Tag Filter, PROVISIONAL), the one shape for the documents, the search
+ * and the persons: the tags a row must all carry (`tagAll`), the tags of which it must carry at least one (`tagAny`)
+ * and the tags it must carry none of (`tagNone`), the three combined with "and". An empty list narrows nothing.
  */
-export interface TagFilter {
-  all?: string[];
-  any?: string[];
-  none?: string[];
+export interface TagFilterState {
+  all: string[];
+  any: string[];
+  none: string[];
 }
 
 /** The tags of a row: the tag references of its `gdr-tag` fields, in the order the document holds them. */

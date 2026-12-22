@@ -2256,6 +2256,15 @@ describe('TagChips (AUN-WEB-12)', () => {
     expect(names()).toEqual(['GIP', 'vanished']);
   });
 
+  it('draws a tag a row lists twice once: a chip is keyed by its tag', () => {
+    render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: ['topic:retention', 'company:gip', 'topic:retention', 'other:thing', 'other:thing'],
+      label: 'Tags',
+    });
+    expect(names()).toEqual(['GIP', 'Retention', 'other:thing']);
+  });
+
   it('shows the words for no tag where given, and nothing without them', () => {
     const view = render(TagChips, { catalogs: TAG_CATALOGS, tags: [], label: 'Tags', none: 'None' });
     expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull();
@@ -2335,6 +2344,17 @@ describe('TagFilter (AUN-WEB-12)', () => {
     expect(screen.getByRole('button', { name: 'Remove GIP' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove vanished' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove Paper archive' })).toBeInTheDocument();
+  });
+
+  it('shows a tag a field names twice once, and hands it on once after a change', async () => {
+    const onchange = renderFilter({
+      all: ['company:gip', 'topic:retention', 'company:gip'],
+      any: [],
+      none: [],
+    });
+    expect(screen.getAllByRole('button', { name: 'Remove GIP' })).toHaveLength(1);
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Retention' }));
+    expect(onchange).toHaveBeenLastCalledWith({ all: ['company:gip'], any: [], none: [] });
   });
 
   it('places a refusal at its own field only', () => {

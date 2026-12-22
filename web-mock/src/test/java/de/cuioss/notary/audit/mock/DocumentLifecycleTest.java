@@ -326,7 +326,9 @@ class DocumentLifecycleTest {
                         () -> assertEquals(List.of(N1), listed(client, "?state=released&tagAny=" + GIP)),
                         () -> assertEquals(List.of(), listed(client, "?state=draft&tagAny=" + GIP)),
                         () -> assertEquals(9, listed(client, "?kind=&state=&tagAll=&tagAny=&tagNone=").size()),
-                        () -> assertEquals(List.of(N1), listed(client, "?tagAll=&tagAll=" + GIP)));
+                        () -> assertEquals(List.of(N1), listed(client, "?tagAll=&tagAll=" + GIP)),
+                        () -> assertEquals(List.of(N1), listed(client, "?tagAll=%20&tagAll=%20" + GIP + "%20"),
+                                "blanks only count as absent, and a tag is read without the blanks at its ends"));
             }
         }
 

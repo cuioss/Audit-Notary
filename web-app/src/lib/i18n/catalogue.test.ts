@@ -63,7 +63,6 @@ const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
   { prefix: 'incidents.span.', site: 'lib/incidents/model.ts' },
   { prefix: 'login-problem.reason.', site: 'lib/views/access/LoginProblemView.svelte' },
   { prefix: 'form.error.', site: 'lib/forms/fieldErrors.ts' },
-  { prefix: 'form.tag.error.', site: 'lib/forms/fieldErrors.ts' },
   { prefix: 'samm.scope.lede.', site: 'lib/views/samm/ScopeSheet.svelte' },
   { prefix: 'samm.open.', site: 'lib/views/samm/ScopeListColumn.svelte' },
   { prefix: 'error.read.', site: 'lib/api/errors.ts' },
@@ -158,6 +157,26 @@ describe('the message catalogue', () => {
       .filter(([, text]) => /[Mm]arken?\b/.test(text))
       .map(([key]) => key);
     expect(marks).toEqual([]);
+  });
+
+  it('calls a tag "das Tag" in German, for a person as for a document, never a Kennzeichnung', () => {
+    // The owner's word (doc/concepts/terms.adoc, Tag): one word and one set of texts for persons and documents.
+    const other = Object.entries(de)
+      .filter(([, text]) => /Kennzeichn/i.test(text))
+      .map(([key]) => key);
+    expect(other).toEqual([]);
+    // The neuter: no text of a tag says "der Tag", "einen Tag" or refers to it by "ihn".
+    const tagKeys = Object.keys(de).filter((key) => /(^|\.)tags?(\.|-|$)/.test(key));
+    expect(tagKeys.length).toBeGreaterThan(10);
+    const masculine = tagKeys.filter((key) =>
+      /\b(?:[Dd]er|[Dd]en|[Ee]inen|[Dd]iesen|[Kk]einen|[Jj]eden) Tag\b|\bihn\b/.test(de[key]),
+    );
+    expect(masculine).toEqual([]);
+    // The filter and the refusals of a tag exist once, under keys that name neither persons nor documents.
+    expect(Object.keys(de).filter((key) => /filter\.tags|\.tags\.error|form\.tag\.error/.test(key))).toEqual([]);
+    for (const key of ['tags.filter.title', 'tags.filter.refused', 'form.error.tag-max-items']) {
+      expect(de[key], key).toMatch(/\bTags?\b/);
+    }
   });
 
   it('writes the German with typographic quotes and a closed ellipsis', () => {

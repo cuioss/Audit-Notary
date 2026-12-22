@@ -10,6 +10,7 @@
     childNodes,
     isObject,
     isScalarKind,
+    isValueKind,
     itemNode,
     toPointer,
     type FieldNode,
@@ -19,8 +20,9 @@
   /**
    * One side of a change in the diff of a release: the value as the form reads it (the name of a person, the text of an
    * option, the title of a document, the localised date, a yes or a no), so the approver reads the words of the domain
-   * and never a pseudonym or a code. A list or a row that is new or gone is read row by row, field by field, the same
-   * way; a list of plain values (the classification, the tickets of an action) is read entry by entry; a section of more than that or a field the
+   * and never a pseudonym or a code. A tag, one or a list of them, is read as the label of its entry: the name, the icon
+   * and the colour, a retired one marked, as a chip of a list shows it (AUN-WEB-12). A list or a row that is new or gone
+   * is read row by row, field by field, the same way; a list of plain values (the classification, the tickets of an action) is read entry by entry; a section of more than that or a field the
    * schema no longer has is told in one line.
    *
    * It stands under a form's services (`provideFormServices`), which resolve the references once for the whole diff.
@@ -71,7 +73,7 @@
   let node = $derived(nodeAtPointer(schema, pointer));
   /** The source of AsciiDoc is read as text, line by line: a preview per side would hide what changed. */
   let shown: FieldNode | null = $derived(
-    node && isScalarKind(node.kind)
+    node && isValueKind(node.kind)
       ? node.kind === 'asciidoc'
         ? { ...node, kind: 'text' }
         : node
@@ -99,13 +101,13 @@
   /**
    * @param section a row of a table, as a section
    * @param held the value of the row
-   * @returns its fields as cells, or `null` when the row holds more than plain fields and lists of plain values
+   * @returns its fields as cells, or `null` when the row holds more than plain fields, tags and lists of plain values
    */
   function cellsOf(section: FieldNode, held: unknown): Cell[] | null {
     if (!isObject(held)) return null;
     const fields = childNodes(section, schema);
     if (Object.keys(held).some((key) => !fields.some((field) => field.name === key))) return null;
-    if (fields.some((field) => !isScalarKind(field.kind) && entryOf(field) === null)) return null;
+    if (fields.some((field) => !isValueKind(field.kind) && entryOf(field) === null)) return null;
     return fields
       .filter((field) => Object.hasOwn(held, field.name))
       .map((field) => ({

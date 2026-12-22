@@ -661,12 +661,14 @@ the contribution of `web-app` when its resources are newer than the last build).
   the data file of their index, document list, catalog or person list, read like a `body_file`; no other handler has
   one: `risk-draft` reads the other answers of the scenario.
 
-* The handlers `document-list` and `search-documents` share the tag filter of `doc/specification/rest-api.adoc` (_The
-  Tag Filter_): `tagAll`, `tagAny` and `tagNone`, each repeated once per tag and combined with "and"; an empty value
-  counts as absent, a row or an entry without `tags` carries none. The tags a filter may name are the entries, retired
+* The handlers `document-list`, `search-documents` and `directory-persons` share the tag filter of
+  `doc/specification/rest-api.adoc` (_The Tag Filter_), one class (`runtime/TagFilter.java`): `tagAll`, `tagAny` and
+  `tagNone`, each repeated once per tag and combined with "and"; a value is read without the blanks at its ends, an
+  empty value counts as absent, and a row or an entry without `tags` carries none. A value that names no tag the list
+  may be filtered by answers `422 VALIDATION` with one `REFERENCE_NOT_FOUND` per such value at its pointer
+  (`/tagAll/0`). For the documents and the search the tags a filter may name are the entries, retired
   ones included, of the declared catalogs whose `tag.appliesTo` names `documents`, read from the answers of
-  `GET /api/v1/catalogs` and `GET /api/v1/catalogs/<catalog>` of the current state; any other value answers
-  `422 VALIDATION` with `REFERENCE_NOT_FOUND` at its pointer (`/tagAll/0`). `document-list` answers
+  `GET /api/v1/catalogs` and `GET /api/v1/catalogs/<catalog>` of the current state. `document-list` answers
   `GET /api/v1/documents/<repository>` over a data file `{"repository", "documents": [...], "truncated"}`: `kind` and
   `state` keep the rows of that kind and state, the tag filter the rows whose `tags` pass it, and without a query the
   answer is the file. `search-documents` takes the tag filter beside `q`, which may then be absent; `q` never matches a
@@ -683,8 +685,8 @@ the contribution of `web-app` when its resources are newer than the last build).
   `tagAll`, `tagAny` and `tagNone` as often as it is given: `tagAll` keeps the persons whose `tags` hold every tag named,
   `tagAny` those holding at least one, `tagNone` those holding none; all filters are combined with "and", and an empty
   value counts as absent. A tag that is in no tag catalog of the handler's data, or in one whose `appliesTo` does not
-  name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of the value (`/tagAny/1`), never an
-  empty list; a retired tag is accepted. The answer is ordered by name, holds at most 100 persons and sets `truncated`
+  name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of each such value (`/tagAny/1`),
+  never an empty list; a retired tag is accepted. The answer is ordered by name, holds at most 100 persons and sets `truncated`
   when more matched. No log line of the handler names a tag or the tags of a person.
 
 * `directory_confirmation_due` (a boolean, default `false`) is a member of the scenario and, as an override like

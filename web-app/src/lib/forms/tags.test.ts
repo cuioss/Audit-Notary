@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogTag } from '../api/types';
 import { currentLocale } from '../i18n';
 import { mockMessages } from '../test/scenarioFetch';
-import { errorKeyOf } from './fieldErrors';
+import { errorKeyOf, tagErrorKey } from './fieldErrors';
 import { last } from './formHarness';
 import type { JsonObject } from './schema';
 import SchemaForm from './SchemaForm.svelte';
@@ -299,12 +299,11 @@ describe('the refusals of a tag at the tag field', () => {
     for (const { code, pointer } of REFUSALS) {
       it(`shows ${code} at ${pointer} with its own text at the field, in ${lang}`, async () => {
         const words = mockMessages(lang);
-        // The text the tag field of a document words: its own key where it has one, else the general one of the code.
-        const own = `form.tag.error.${code.toLowerCase().replaceAll('_', '-')}`;
-        const key = Object.hasOwn(words, own) ? own : errorKeyOf(code);
+        // The one key of the refusal, which the directory shows for a tag of a person as well.
+        const key = tagErrorKey(code);
         expect(Object.hasOwn(words, key)).toBe(true);
-        // Not the text the directory shows for a person.
-        if (Object.hasOwn(words, own)) expect(words[own]).not.toBe(words[errorKeyOf(code)]);
+        // A refusal of too many tags speaks of tags, not of the entries of a list.
+        if (code === 'MAX_ITEMS') expect(words[key]).not.toBe(words[errorKeyOf(code)]);
         await openNote(
           { tags: ['topic:paper-archive', 'topic:retention'] },
           { props: { errors: [{ pointer, code }] } },
@@ -324,8 +323,9 @@ describe('the refusals of a tag at the tag field', () => {
 
   it('words the refusals of a tag in German with the word Tag', () => {
     const de = mockMessages('de');
-    expect(de['form.tag.error.tag-retired']).toMatch(/\bTag\b/);
-    expect(de['form.tag.error.tag-not-applicable']).toMatch(/\bTags\b/);
+    expect(de['form.error.tag-retired']).toMatch(/\bTag\b/);
+    expect(de['form.error.tag-not-applicable']).toMatch(/\bTags\b/);
+    expect(de['form.error.tag-max-items']).toMatch(/\bTags\b/);
     expect(de['form.tag.retired']).toMatch(/\bTag\b/);
     expect(de['form.tag.nothing']).toMatch(/\bTag\b/);
   });

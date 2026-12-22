@@ -369,18 +369,38 @@ describe('the search by tag (AUN-WEB-12)', () => {
     expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Nach Tag suchen');
   });
 
-  it('known gap: offers no field of the tag when the tag catalogs cannot be read, and says nothing of it', async () => {
-    await open('rotation', 'workshop', 'en', {
+  it('offers no field of the tag while the tag catalogs cannot be read, and reads them again at the next opening', async () => {
+    const answers: Record<string, unknown> = {
       'GET /api/v1/catalogs/company': Response.json(
         { outcome: 'GIT_UNAVAILABLE' },
         { status: 503 },
       ),
-    });
-    await vi.advanceTimersByTimeAsync(300);
+    };
+    const kit = await useProfile('workshop', 'en', answers);
+    categoryList.set(await apiClient.listCategories());
+    const reads = () =>
+      kit.requests.filter((request) => request === 'GET /api/v1/catalogs/company').length;
+    const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
+    await type('rotation');
     expect(screen.queryByTestId('search-tag')).toBeNull();
-    // The text search still works; nothing tells the person that the search by tag is missing.
+    // The text search still works; the palette says nothing of the search by tag that is missing.
     expect(screen.getByTestId(`search-document-${N1}`)).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(reads()).toBe(1);
+
+    // The Git server answers again: the next opening reads the catalogs, without a reload of the app.
+    delete answers['GET /api/v1/catalogs/company'];
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Search by tag');
+    expect(reads()).toBe(2);
+
+    // Once read, the catalogs are not read at every opening.
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(screen.getByTestId('search-tag')).toBeInTheDocument();
+    expect(reads()).toBe(2);
   });
 });
 

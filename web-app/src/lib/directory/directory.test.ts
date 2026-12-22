@@ -11,13 +11,11 @@ import {
   byteLength,
   changedFieldLabel,
   confirmationDue,
-  emptyTagFilter,
   errorKeysByPointer,
   filterOutcome,
   hasName,
   importBudget,
   importReasonKey,
-  loadPersonTagCatalogs,
   loadTeamsAndRoles,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_DOCUMENTS,
@@ -27,23 +25,27 @@ import {
   nameKey,
   namesOf,
   narrowPersons,
-  orderTags,
   personInitials,
   personMatches,
-  personMatchesTags,
   personStateKey,
-  personTagCatalogs,
   referenceName,
   sameMemberships,
   sameTags,
   sizeParts,
-  tagCatalogOf,
   tagErrors,
-  tagFilterErrors,
-  tagFilterParameters,
-  tagFilterSet,
-  type TagCatalog,
 } from './directory';
+import {
+  emptyTagFilter,
+  loadTagCatalogs,
+  orderTags,
+  PERSONS,
+  tagCatalogOf,
+  tagCatalogsFor,
+  tagFilterErrors,
+  tagFilterSet,
+  tagsMatch,
+  type TagCatalog,
+} from '../catalogs/tags';
 
 afterEach(() => {
   messagesStore.set({});
@@ -323,9 +325,9 @@ describe('tags on persons', () => {
   const TEAM = CATALOG('team', null);
 
   it('takes the tag catalogs that apply to persons, in declared order', () => {
-    expect(personTagCatalogs([TEAM, SKILL, DATA_CLASS, COMPANY])).toEqual([SKILL, COMPANY]);
-    expect(personTagCatalogs([TEAM, DATA_CLASS])).toEqual([]);
-    expect(personTagCatalogs([])).toEqual([]);
+    expect(tagCatalogsFor({ state: 'read', catalogs: [TEAM, SKILL, DATA_CLASS, COMPANY] }, PERSONS)).toEqual([SKILL, COMPANY]);
+    expect(tagCatalogsFor({ state: 'read', catalogs: [TEAM, DATA_CLASS] }, PERSONS)).toEqual([]);
+    expect(tagCatalogsFor({ state: 'read', catalogs: [] }, PERSONS)).toEqual([]);
   });
 
   it('reads the declared list once and the entries of each tag catalog of persons', async () => {
@@ -335,19 +337,19 @@ describe('tags on persons', () => {
     const get = vi.spyOn(apiClient, 'getCatalog').mockImplementation(async (catalog) => ({
       entries: [{ id: `${catalog}-1`, name: catalog }],
     }));
-    expect(await loadPersonTagCatalogs()).toEqual([
+    expect(await loadTagCatalogs(PERSONS)).toEqual([
       { catalog: COMPANY, entries: [{ id: 'company-1', name: 'company' }] },
       { catalog: SKILL, entries: [{ id: 'skill-1', name: 'skill' }] },
     ]);
     expect(get.mock.calls.map(([catalog]) => catalog)).toEqual(['company', 'skill']);
-    await loadPersonTagCatalogs();
+    await loadTagCatalogs(PERSONS);
     expect(list).toHaveBeenCalledTimes(1);
   });
 
   it('reads nothing more when no declared catalog tags persons', async () => {
     vi.spyOn(apiClient, 'listCatalogs').mockResolvedValue({ catalogs: [TEAM, DATA_CLASS] });
     const get = vi.spyOn(apiClient, 'getCatalog');
-    expect(await loadPersonTagCatalogs()).toEqual([]);
+    expect(await loadTagCatalogs(PERSONS)).toEqual([]);
     expect(get).not.toHaveBeenCalled();
   });
 
@@ -355,13 +357,13 @@ describe('tags on persons', () => {
     const list = vi
       .spyOn(apiClient, 'listCatalogs')
       .mockRejectedValue(new ApiError('NETWORK', 0));
-    await expect(loadPersonTagCatalogs()).rejects.toMatchObject({ outcome: 'NETWORK' });
+    await expect(loadTagCatalogs(PERSONS)).rejects.toMatchObject({ outcome: 'NETWORK' });
     list.mockResolvedValue({ catalogs: [COMPANY, SKILL] });
     vi.spyOn(apiClient, 'getCatalog').mockImplementation(async (catalog) => {
       if (catalog === 'skill') throw new ApiError('FORBIDDEN', 403);
       return { entries: [] };
     });
-    await expect(loadPersonTagCatalogs()).rejects.toMatchObject({ outcome: 'FORBIDDEN' });
+    await expect(loadTagCatalogs(PERSONS)).rejects.toMatchObject({ outcome: 'FORBIDDEN' });
   });
 
   it('names the catalog of a tag, and none for a text that is no reference', () => {
@@ -407,7 +409,7 @@ describe('tags on persons', () => {
         '/tags',
         sent,
       ),
-    ).toEqual({ company: 'directory.tags.error.max-items' });
+    ).toEqual({ company: 'form.error.tag-max-items' });
   });
 
   it('reads the pointers of one person of a list, and leaves every other pointer alone', () => {
@@ -486,8 +488,8 @@ describe('the chips and the tag filter of the persons table', () => {
   it('keeps every person with an empty filter, and knows when a filter is set', () => {
     const none = emptyTagFilter();
     expect(tagFilterSet(none)).toBe(false);
-    expect(personMatchesTags(TAGGED(undefined), none)).toBe(true);
-    expect(personMatchesTags(TAGGED([]), none)).toBe(true);
+    expect(tagsMatch(TAGGED(undefined).tags, none)).toBe(true);
+    expect(tagsMatch(TAGGED([]).tags, none)).toBe(true);
     expect(tagFilterSet({ ...none, none: ['company:gip'] })).toBe(true);
     // A new filter each time: the fields are not shared.
     expect(emptyTagFilter()).not.toBe(none);
@@ -502,21 +504,21 @@ describe('the chips and the tag filter of the persons table', () => {
     const filter = (all: string[], any: string[], none: string[]) => ({ all, any, none });
     // Every person of company:gip.
     const gip = filter(['company:gip'], [], []);
-    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, gip))).toEqual([
+    expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, gip))).toEqual([
       true,
       true,
       false,
       false,
     ]);
     const any = filter([], ['skill:trainee', 'company:google'], []);
-    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, any))).toEqual([
+    expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, any))).toEqual([
       true,
       false,
       true,
       false,
     ]);
     const not = filter([], [], ['company:gip']);
-    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, not))).toEqual([
+    expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, not))).toEqual([
       false,
       false,
       true,
@@ -525,23 +527,12 @@ describe('the chips and the tag filter of the persons table', () => {
     const together = filter(['company:gip'], ['skill:secure-coding', 'skill:trainee'], [
       'skill:trainee',
     ]);
-    expect([lea, jordan, mira, sam].map((person) => personMatchesTags(person, together))).toEqual([
+    expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, together))).toEqual([
       false,
       true,
       false,
       false,
     ]);
-  });
-
-  it('sends the filter as tagAll, tagAny and tagNone, as copies', () => {
-    const filter = { all: ['company:gip'], any: ['skill:a', 'skill:b'], none: [] };
-    const parameters = tagFilterParameters(filter);
-    expect(parameters).toEqual({
-      tagAll: ['company:gip'],
-      tagAny: ['skill:a', 'skill:b'],
-      tagNone: [],
-    });
-    expect(parameters.tagAll).not.toBe(filter.all);
   });
 
   it('places the refusal of a tag of the filter at its field, the first per field', () => {

@@ -580,7 +580,7 @@ class IncidentsTest {
         }
 
         @Test
-        @DisplayName("the revisions end with the release v1 of a released incident, the diff of the credential stuffing is additions")
+        @DisplayName("the revisions end with the release v1 of a released incident")
         void shouldKeepTheRevisions() {
             for (String slug : SLUGS) {
                 var read = read(slug);
@@ -601,9 +601,13 @@ class IncidentsTest {
                             }
                         });
             }
+        }
+
+        @Test
+        @DisplayName("the read at the release v1 is frozen and holds what the incident holds")
+        void shouldReadTheReleaseAsItWasReleased() {
             var atTag = data("incident-notification-outage-at-v1.json");
             var base = read("notification-outage");
-            var diff = data("incident-credential-stuffing-diff.json");
             assertAll(
                     () -> assertTrue(atTag.path("frozen").asBoolean()),
                     () -> assertTrue(atTag.path("draft").isNull()),
@@ -612,7 +616,14 @@ class IncidentsTest {
                     () -> assertEquals(base.path("release").path("tag"), atTag.path("at").path("tag")),
                     () -> assertEquals(base.path("stages"), atTag.path("stages")),
                     () -> assertEquals(base.path("deadlines"), atTag.path("deadlines")),
-                    () -> assertEquals(base.path("parts"), atTag.path("parts")),
+                    () -> assertEquals(base.path("parts"), atTag.path("parts")));
+        }
+
+        @Test
+        @DisplayName("the diff of the credential stuffing is additions: every field of every stage that applies, its tags among them")
+        void shouldDiffTheFirstReleaseAsAdditions() {
+            var diff = data("incident-credential-stuffing-diff.json");
+            assertAll(
                     () -> assertTrue(diff.path("from").isNull()),
                     () -> assertEquals("working", diff.path("to").asText()),
                     () -> assertEquals(List.of("data", "triage", "response", "review"), texts(diff.path("sections").findValues("part"))),

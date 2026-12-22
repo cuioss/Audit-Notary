@@ -1,11 +1,11 @@
 /**
  * What the pages of the directory know (rest-api.adoc, Directory and Catalog Requests): who may administer it, the
  * limits of the import and of the prefill, the words of a person and of a membership, the reasons the import leaves an
- * entity out, whether the own entry is due for its confirmation, and the tags of a person: their catalogs, the order of
- * their chips and the tag filter of the persons table.
+ * entity out, whether the own entry is due for its confirmation, and of the tags of a person what is the directory's
+ * own: whether two lists hold the same tags, the field a refusal belongs to and the words of the filter's outcome. What
+ * a tag is, its chips, its filter and the reading of the tag catalogs are `catalogs/tags.ts`, for persons and documents.
  */
 import {
-  ApiClient,
   apiClient,
   MAX_IMPORT_BYTES,
   MAX_IMPORT_DOCUMENTS,
@@ -15,7 +15,6 @@ import {
 import type { FieldError } from '../api/errors';
 import type {
   CatalogEntry,
-  DeclaredCatalog,
   ImportDocument,
   Membership,
   PersonState,
@@ -23,35 +22,16 @@ import type {
   Session,
 } from '../api/types';
 import { humanizeKey, hasMessage } from '../i18n';
-import { errorKey } from '../forms/fieldErrors';
+import { errorKey, tagErrorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
 import { CATALOG_CATEGORY, entryName } from '../catalogs/catalogs';
-import {
-  loadTagCatalogs,
-  PERSONS,
-  tagCatalogOf,
-  tagFilterSet,
-  tagsMatch,
-  type TagCatalog,
-  type TagFilterState as TagFilter,
-} from '../catalogs/tags';
+import { tagCatalogOf, tagFilterSet, type TagFilterState } from '../catalogs/tags';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
 
-// The tags of a person are tags like those of a document: what they are, their chips and their filter live with the tag
-// catalogs (`catalogs/tags.ts`) and are named here as well, where the pages of the directory read them.
-export {
-  emptyTagFilter,
-  orderTags,
-  TAG_FILTER_FIELDS,
-  tagCatalogOf,
-  tagDescriptor,
-  tagFilterErrors,
-  tagFilterSet,
-  type TagCatalog,
-  type TagFilterField,
-} from '../catalogs/tags';
-export type { TagFilter };
+// The tags of a person are tags like those of a document: what they are, their chips, their filter and the reading of
+// their catalogs live with the tag catalogs (`catalogs/tags.ts`). This module keeps only what is the directory's own:
+// the place of a refusal among the fields of the catalogs and the parameters of its request.
 
 /** The address of the person directory. */
 export const PERSONS_ADDRESS = '/directory/persons';
@@ -317,27 +297,6 @@ export function membershipsComplete(memberships: Membership[]): boolean {
 }
 
 /**
- * @param catalogs the declared catalogs in their declared order
- * @returns the tag catalogs whose `appliesTo` names `persons`, in the same order (rest-api.adoc, the row of
- * `GET /api/v1/catalogs`, PROVISIONAL)
- */
-export function personTagCatalogs(catalogs: readonly DeclaredCatalog[]): DeclaredCatalog[] {
-  return catalogs.filter((catalog) => catalog.tag?.appliesTo.includes(PERSONS) === true);
-}
-
-/**
- * Reads the tag catalogs that apply to persons and their entries: the declared list once per session, then the entries of
- * each such catalog.
- *
- * @param client the client, {@link apiClient} by default
- * @returns the tag catalogs in declared order with their entries; empty when no declared catalog tags persons
- * @throws the error of the declared list or of a catalog's entries when either cannot be read
- */
-export function loadPersonTagCatalogs(client: ApiClient = apiClient): Promise<TagCatalog[]> {
-  return loadTagCatalogs(PERSONS, client);
-}
-
-/**
  * @param left tag references
  * @param right tag references
  * @returns whether both hold the same tags, in whatever order: a person's tags are a set
@@ -345,15 +304,6 @@ export function loadPersonTagCatalogs(client: ApiClient = apiClient): Promise<Ta
 export function sameTags(left: readonly string[], right: readonly string[]): boolean {
   const held = new Set(left);
   return held.size === new Set(right).size && right.every((tag) => held.has(tag));
-}
-
-/**
- * @param code the code of a refusal of a tag
- * @returns the catalogue key of its text: `MAX_ITEMS` says that the catalog takes fewer tags, every other code has the
- * text of the form kit (`REFERENCE_NOT_FOUND`, `TAG_NOT_APPLICABLE`, `TAG_RETIRED`)
- */
-function tagErrorKey(code: string): string {
-  return code === 'MAX_ITEMS' ? 'directory.tags.error.max-items' : errorKey(code);
 }
 
 /**
@@ -383,28 +333,6 @@ export function tagErrors(
   return result;
 }
 
-/**
- * @param filter a tag filter
- * @returns the filter as the parameters of `GET /api/v1/directory/persons`, `tagAll`, `tagAny`, `tagNone`
- */
-export function tagFilterParameters(filter: TagFilter): {
-  tagAll: string[];
-  tagAny: string[];
-  tagNone: string[];
-} {
-  return { tagAll: [...filter.all], tagAny: [...filter.any], tagNone: [...filter.none] };
-}
-
-/**
- * @param person a person of the directory
- * @param filter a tag filter
- * @returns whether the tags of the person's row pass the filter as the server applies it: every tag of `all`, at least
- * one of `any` when it names one, none of `none`
- */
-export function personMatchesTags(person: PersonSummary, filter: TagFilter): boolean {
-  return tagsMatch(person.tags, filter);
-}
-
 /** What the persons table says of its search and its filter once the answer is known. */
 export interface FilterOutcome {
   /** The catalogue key of the sentence. */
@@ -422,7 +350,7 @@ export interface FilterOutcome {
  */
 export function filterOutcome(
   searched: boolean,
-  filter: TagFilter,
+  filter: TagFilterState,
   count: number,
 ): FilterOutcome | null {
   if (!searched && !tagFilterSet(filter)) return null;

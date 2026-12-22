@@ -128,6 +128,19 @@ describe('the review', () => {
     expect(triage.querySelectorAll('del')).toHaveLength(0);
   });
 
+  it('reads the tags of the incident as the labels of their entries, never as references', async () => {
+    await open('workshop#incident-submitted');
+    const triage = screen.getByTestId('record-triage');
+    await vi.waitFor(() => expect(triage).toHaveTextContent('Key management'));
+    expect(triage).not.toHaveTextContent('topic:key-management');
+    const label = within(triage).getByText('Key management').closest('.label') as HTMLElement;
+    expect(label.querySelector('.ui-icon')).not.toBeNull();
+    expect(label.querySelector('.label__swatch')).not.toBeNull();
+    // The field has its name: a term of the list reads "Tags", never the property name of the schema.
+    expect(triage.innerHTML).toMatch(/>\s*Tags\s*</);
+    expect(triage.innerHTML).not.toMatch(/>\s*tags\s*</);
+  });
+
   it('reads a list of plain values value by value, with no row number that says nothing', async () => {
     await open('workshop#incident-submitted');
     const triage = screen.getByTestId('record-triage');

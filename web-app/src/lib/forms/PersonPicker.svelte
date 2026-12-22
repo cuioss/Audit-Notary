@@ -3,7 +3,8 @@
   import StatusLabel from '../components/StatusLabel.svelte';
   import type { CatalogEntry, Membership, PersonSummary } from '../api/types';
   import { catalogTitle, entryName } from '../catalogs/catalogs';
-  import { personInitials, personMatches, tagDescriptor } from '../directory/directory';
+  import { tagDescriptor } from '../catalogs/tags';
+  import { personInitials, personMatches } from '../directory/directory';
   import { currentLocale, t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
   import { parseCatalogRef, useLookup } from './lookup.svelte';

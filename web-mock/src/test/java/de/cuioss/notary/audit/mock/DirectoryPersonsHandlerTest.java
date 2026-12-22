@@ -240,6 +240,22 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
+    @DisplayName("refuses every unknown tag of the filter at its own pointer, as the document lists do")
+    void shouldRefuseEveryUnknownTag() {
+        try (var workshop = MockClient.start("workshop").login()) {
+            var response = workshop.get(PERSONS
+                    + "?tagAll=company%3Agip&tagAll=company%3Anope&tagNone=%20&tagNone=topic%3Aretention");
+            var errors = json(response).path("errors");
+            assertAll(
+                    () -> assertEquals(422, response.statusCode()),
+                    () -> assertEquals(List.of("/tagAll/1", "/tagNone/1"),
+                            errors.findValuesAsText("pointer")),
+                    () -> assertEquals(List.of("REFERENCE_NOT_FOUND", "REFERENCE_NOT_FOUND"),
+                            errors.findValuesAsText("code")));
+        }
+    }
+
+    @Test
     @DisplayName("answers at most 100 persons and sets truncated; an empty value counts as absent")
     void shouldTruncateAtOneHundred() {
         for (String query : List.of("", "?q=&team=", "?q=%20")) {

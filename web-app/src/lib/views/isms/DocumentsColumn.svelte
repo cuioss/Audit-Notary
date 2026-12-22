@@ -111,7 +111,7 @@
   const announcer = filterAnnouncer(
     () =>
       refused
-        ? $t('documents.list.filter.tags.refused')
+        ? $t('tags.filter.refused')
         : shown.length === 0 && truncated
           ? $t('isms.documents.truncated-none', { count: (documents ?? []).length })
           : shown.length === 0
@@ -181,7 +181,7 @@
   {:else if refused}
     <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
     <div class="column__refused" data-testid="filter-tags-refused">
-      <Notice tone="danger" title={$t('documents.list.filter.tags.refused')} />
+      <Notice tone="danger" title={$t('tags.filter.refused')} />
     </div>
   {:else if shown.length === 0 && tagged && !truncated}
     <!-- Only a complete list can say that no document matches: a cut one may hold matches of this type beyond its page. -->

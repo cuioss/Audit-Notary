@@ -16,7 +16,7 @@ import type {
   PersonSummary,
   ReferenceAnswer,
 } from '../api/types';
-import { loadPersonTagCatalogs, type TagCatalog } from '../directory/directory';
+import { emptyTagFilter, loadTagCatalogs, PERSONS, type TagCatalog } from '../catalogs/tags';
 import { translate } from '../i18n';
 
 /** The most bytes of AsciiDoc source the server renders (`rest-api.adoc`, Form Kit Requests). */
@@ -125,7 +125,8 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
 
     persons: (query, team, tag) => {
       if ((query ?? '') !== '' || (team ?? '') !== '' || (tag ?? '') !== '') {
-        return client.listPersons({ query, team, tagAll: tag ? [tag] : [] }).then(
+        const tags = tag ? { ...emptyTagFilter(), all: [tag] } : undefined;
+        return client.listPersons({ query, team, tags }).then(
           (answer): Lookup<PersonList> => ({ state: 'found', value: answer }),
           (): Lookup<PersonList> => ({ state: 'failed' }),
         );
@@ -143,7 +144,7 @@ export function createFormServices(client: ApiClient = apiClient): FormServices 
 
     personTags: () =>
       remember(tagCatalogs, 'persons', () =>
-        loadPersonTagCatalogs(client).then(
+        loadTagCatalogs(PERSONS, client).then(
           (catalogs): Lookup<TagCatalog[]> => ({ state: 'found', value: catalogs }),
           (): Lookup<TagCatalog[]> => ({ state: 'failed' }),
         ),

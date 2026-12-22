@@ -524,7 +524,7 @@ function renderPicker(directory: Directory): {
   const listed = vi.spyOn(kit.client, 'listPersons').mockImplementation(async (filter = {}) => {
     const query = filter.query ?? '';
     const team = filter.team ?? '';
-    const tags = filter.tagAll ?? [];
+    const tags = filter.tags?.all ?? [];
     if (query === '' && team === '' && tags.length === 0) {
       return { persons: directory.persons, truncated: directory.truncated ?? false };
     }
@@ -675,14 +675,14 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     // Nothing is asked before the typing pauses.
     expect(listed).toHaveBeenCalledTimes(1);
     await waitFor(() =>
-      expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tagAll: [] }),
+      expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tags: undefined }),
     );
     await waitFor(() => expect(groupsOf(input)).toEqual([['Payments', ['Person 7']]]));
     await fireEvent.input(input, { target: { value: '' } });
     await waitFor(() => expect(groupsOf(input)[0]?.[0]).toBe('Find by team'));
     await fireEvent.click(optionsNamed(input, 'Payments')[0]);
     await waitFor(() =>
-      expect(listed).toHaveBeenCalledWith({ query: undefined, team: 'payments', tagAll: [] }),
+      expect(listed).toHaveBeenCalledWith({ query: undefined, team: 'payments', tags: undefined }),
     );
   });
 
@@ -725,7 +725,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
       expect(listed).toHaveBeenCalledWith({
         query: undefined,
         team: undefined,
-        tagAll: ['company:gip'],
+        tags: { all: ['company:gip'], any: [], none: [] },
       }),
     );
     await waitFor(() =>
@@ -850,7 +850,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     await waitFor(() =>
       expect(screen.queryByText(/More people match than the list can show/)).toBeNull(),
     );
-    expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tagAll: [] });
+    expect(listed).toHaveBeenCalledWith({ query: '7', team: undefined, tags: undefined });
   });
 
   it('says that the search failed, and not that nobody matches, when the server cannot narrow a cut-off list', async () => {

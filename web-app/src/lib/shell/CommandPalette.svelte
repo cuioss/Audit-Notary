@@ -14,12 +14,13 @@
   import { apiClient } from '../api/client';
   import { isApiError } from '../api/errors';
   import type { SearchResult } from '../api/types';
-  import { catalogTitle, entryName } from '../catalogs/catalogs';
   import {
+    emptyTagFilter,
+    heldChip,
+    heldTagOf,
     loadTagCatalogs,
-    tagDescriptor,
-    tagEntry,
     tagFilterErrors,
+    tagFilterOptions,
     type TagCatalog,
   } from '../catalogs/tags';
   import { stateWord } from '../choices/choices';
@@ -86,8 +87,10 @@
   });
   /** The catalogue key of the server's refusal of the tag, `null` for none. */
   let tagError = $state<string | null>(null);
-  /** The tag catalogs of the documents; `null` until the palette was first opened, empty when none or not readable. */
+  /** The tag catalogs of the documents; `null` until they are read, empty when the installation declares none. */
   let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
+  /** Whether a read of the tag catalogs is on its way; no state, nothing is drawn from it. */
+  let readingTags = false;
 
   let input: HTMLInputElement | undefined = $state();
   let documents = $state<Documents>({ state: 'idle' });
@@ -97,14 +100,18 @@
   let textSearch = $derived(needle.length >= MIN_LENGTH);
   let searching = $derived(textSearch || tag !== '');
 
-  // The tag catalogs are read once, when the palette is first opened; a failed read offers no tag.
+  // The tag catalogs are read when the palette is opened, until one read has answered. A failed read offers no tag in
+  // this opening and is kept as no answer, so the next opening reads again and the search by tag comes back without a
+  // reload of the app.
   $effect(() => {
-    if (!open || tagCatalogs !== null) return;
-    tagCatalogs = [];
-    loadTagCatalogs().then(
-      (catalogs) => (tagCatalogs = catalogs),
-      () => (tagCatalogs = []),
-    );
+    if (!open || tagCatalogs !== null || readingTags) return;
+    readingTags = true;
+    loadTagCatalogs()
+      .then(
+        (catalogs) => (tagCatalogs = catalogs),
+        () => undefined,
+      )
+      .finally(() => (readingTags = false));
   });
 
   /**
@@ -113,33 +120,20 @@
    */
   function tagOptions(): ComboboxOption[] {
     const needle = tagText.trim().toLocaleLowerCase($currentLocale);
-    return (tagCatalogs ?? []).flatMap((tagCatalog) =>
-      tagCatalog.entries
-        .map((entry) => ({ entry, name: entryName(entry.name, $currentLocale, entry.id) }))
-        .filter(({ name }) => name.toLocaleLowerCase($currentLocale).includes(needle))
-        .map(({ entry, name }) => ({
-          value: `${tagCatalog.catalog.id}:${entry.id}`,
-          label: name,
-          group: catalogTitle(tagCatalog.catalog, $currentLocale),
-          detail: entry.retired ? $t('form.mark.retired') : undefined,
-          descriptor: tagDescriptor(entry, $currentLocale),
-        })),
-    );
+    return tagFilterOptions(tagCatalogs ?? [], $currentLocale)
+      .filter((option) => option.label.toLocaleLowerCase($currentLocale).includes(needle))
+      .map((option) => ({
+        value: option.value,
+        label: option.label,
+        group: option.group,
+        detail: option.retired ? $t('form.mark.retired') : undefined,
+        descriptor: option.descriptor,
+      }));
   }
 
-  /** @returns how the chosen tag is shown: the entry's name and the mark of a retired one; an unlisted one by itself */
+  /** @returns how the chosen tag is shown: the entry's name and the mark of a retired one; an unlisted one by its id */
   function heldTag(): ComboboxHeld[] {
-    if (tag === '') return [];
-    const entry = tagEntry(tag, tagCatalogs ?? []);
-    if (!entry) return [{ value: tag, label: tag }];
-    return [
-      {
-        value: tag,
-        label: entryName(entry.name, $currentLocale, entry.id),
-        mark: entry.retired ? 'retired' : undefined,
-        descriptor: tagDescriptor(entry, $currentLocale),
-      },
-    ];
+    return tag === '' ? [] : [heldChip(heldTagOf(tag, tagCatalogs ?? [], $currentLocale), 'id')];
   }
 
   let matches: NavItem[] = $derived.by(() => {
@@ -204,7 +198,7 @@
       const answer =
         chosen === ''
           ? await apiClient.search(text)
-          : await apiClient.search(text, { all: [chosen] });
+          : await apiClient.search(text, { ...emptyTagFilter(), all: [chosen] });
       if (read !== latest) return;
       tagError = null;
       // The address is the server's and is no more than data until it has passed the canonical-address check: an

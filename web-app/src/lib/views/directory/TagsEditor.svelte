@@ -3,9 +3,15 @@
     type ComboboxHeld,
     type ComboboxOption,
   } from '../../components/Combobox.svelte';
-  import type { CatalogEntry } from '../../api/types';
-  import { catalogDescription, catalogTitle, entryName } from '../../catalogs/catalogs';
-  import { tagCatalogOf, tagDescriptor, type TagCatalog } from '../../directory/directory';
+  import { catalogDescription, catalogTitle } from '../../catalogs/catalogs';
+  import {
+    heldChip,
+    heldTag,
+    offeredTags,
+    tagCatalogOf,
+    uniqueTags,
+    type TagCatalog,
+  } from '../../catalogs/tags';
   import { currentLocale, t } from '../../i18n';
 
   /**
@@ -34,35 +40,27 @@
   let typed = $state<Record<string, string>>({});
 
   /**
-   * @param entry an entry of a tag catalog
-   * @returns its name in the user's language
-   */
-  function nameOf(entry: CatalogEntry): string {
-    return entryName(entry.name, $currentLocale, entry.id);
-  }
-
-  /**
    * @param tagCatalog a tag catalog with its entries
    * @returns the entries that are not retired and whose name contains the typed text, upper and lower case alike
    */
   function optionsOf(tagCatalog: TagCatalog): ComboboxOption[] {
     const needle = (typed[tagCatalog.catalog.id] ?? '').trim().toLocaleLowerCase($currentLocale);
-    return tagCatalog.entries
-      .filter((entry) => !entry.retired)
-      .filter((entry) => nameOf(entry).toLocaleLowerCase($currentLocale).includes(needle))
-      .map((entry) => ({
-        value: `${tagCatalog.catalog.id}:${entry.id}`,
-        label: nameOf(entry),
-        descriptor: tagDescriptor(entry, $currentLocale),
+    return offeredTags(tagCatalog.catalog.id, tagCatalog.entries, $currentLocale)
+      .filter((option) => option.label.toLocaleLowerCase($currentLocale).includes(needle))
+      .map((option) => ({
+        value: option.value,
+        label: option.label,
+        descriptor: option.descriptor,
       }));
   }
 
   /**
    * @param catalog a catalog id
-   * @returns the tags of that catalog, in the order they are held
+   * @returns the tags of that catalog, in the order they are held and each once: nothing keeps the list a person's
+   * entry holds from naming a tag twice, and a chip is keyed by its tag
    */
   function heldOf(catalog: string): string[] {
-    return tags.filter((tag) => tagCatalogOf(tag) === catalog);
+    return uniqueTags(tags).filter((tag) => tagCatalogOf(tag) === catalog);
   }
 
   /**
@@ -71,17 +69,10 @@
    * tag the catalog does not list is shown by its id
    */
   function describeHeld(tagCatalog: TagCatalog): ComboboxHeld[] {
-    return heldOf(tagCatalog.catalog.id).map((tag) => {
-      const id = tag.slice(tag.indexOf(':') + 1);
-      const entry = tagCatalog.entries.find((candidate) => candidate.id === id);
-      if (!entry) return { value: tag, label: id };
-      return {
-        value: tag,
-        label: nameOf(entry),
-        mark: entry.retired ? 'retired' : undefined,
-        descriptor: tagDescriptor(entry, $currentLocale),
-      };
-    });
+    const id = tagCatalog.catalog.id;
+    return heldOf(id).map((tag) =>
+      heldChip(heldTag(tag, id, tagCatalog.entries, $currentLocale), 'id'),
+    );
   }
 
   /**
@@ -91,7 +82,7 @@
    * @param values the tags of that catalog after the change
    */
   function setTags(catalog: string, values: string[]) {
-    tags = [...tags.filter((tag) => tagCatalogOf(tag) !== catalog), ...values];
+    tags = uniqueTags([...tags.filter((tag) => tagCatalogOf(tag) !== catalog), ...values]);
   }
 </script>
 
@@ -121,7 +112,8 @@
 <style>
   .tags {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    /* A column narrower than one field (a list column of a TriagePage) holds one field of its own width. */
+    grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
     gap: var(--space-4);
   }
 </style>

@@ -98,6 +98,10 @@ public final class MockEngine implements AutoCloseable {
     private static final String OUTCOME = "outcome";
     private static final String ENTRIES = "entries";
     private static final String PERSONS = "persons";
+    /** The member that holds the rows of a document list, and what a tag catalog's {@code appliesTo} names. */
+    private static final String DOCUMENTS = "documents";
+    /** The member and the query parameter that name a state: of a document, or of the scenario. */
+    private static final String STATE = "state";
     private static final String STATUS_ROUTE = GET + " " + API + "status";
     private static final String LOGIN_ROUTE = GET + " " + LOGIN_PATH;
     private static final String CALLBACK_ROUTE = GET + " " + CALLBACK_PATH;
@@ -397,8 +401,9 @@ public final class MockEngine implements AutoCloseable {
      * {@code tagAny} and {@code tagNone} are read as often as they are given and keep the persons whose {@code tags}
      * hold every, at least one or none of the tags named. All filters narrow together, and an empty value counts as
      * absent. A tag that is in no tag catalog of the data, or in one whose {@code appliesTo} does not name
-     * {@code persons}, answers {@code 422 VALIDATION} with {@code REFERENCE_NOT_FOUND} at the pointer of the value
-     * ({@code /tagAny/1}); a retired tag is accepted. The answer is ordered by name, holds at most
+     * {@code persons}, answers {@code 422 VALIDATION} with {@code REFERENCE_NOT_FOUND} at the pointer of each such value
+     * ({@code /tagAny/1}); a retired tag is accepted. The filter is the one {@link TagFilter} of the document lists and
+     * the search. The answer is ordered by name, holds at most
      * {@value #PERSONS_LIMIT} persons and says with {@code truncated} whether more matched. No tag is logged.
      */
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
@@ -406,18 +411,10 @@ public final class MockEngine implements AutoCloseable {
                 .orElse(null);
         String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
                 .orElse(null);
-        Set<String> known = personTags(data.path("tagCatalogs"));
-        Map<String, List<String>> tagFilters = new LinkedHashMap<>();
-        for (String parameter : List.of("tagAll", "tagAny", "tagNone")) {
-            List<String> values = request.queryParameterValues(parameter);
-            for (int index = 0; index < values.size(); index++) {
-                String value = blanksTrimmed(values.get(index));
-                if (!value.isEmpty() && !known.contains(value)) {
-                    return invalid("/" + parameter + "/" + index, "REFERENCE_NOT_FOUND");
-                }
-            }
-            tagFilters.put(parameter, values.stream().map(MockEngine::blanksTrimmed)
-                    .filter(value -> !value.isEmpty()).toList());
+        var tagFilter = TagFilter.of(request);
+        var unknown = tagFilter.unknownPointers(personTags(data.path("tagCatalogs")));
+        if (!unknown.isEmpty()) {
+            return referencesNotFound(unknown);
         }
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
@@ -426,7 +423,7 @@ public final class MockEngine implements AutoCloseable {
             boolean textMatches = text == null || folded(name).contains(text)
                     || folded(initials(name)).startsWith(text);
             boolean teamMatches = team == null || memberOf(person, teams);
-            if (textMatches && teamMatches && tagsMatch(person, tagFilters)) {
+            if (textMatches && teamMatches && tagFilter.keeps(person.path("tags"))) {
                 hits.add(person);
             }
         }
@@ -457,17 +454,6 @@ public final class MockEngine implements AutoCloseable {
             }
         }
         return tags;
-    }
-
-    /** Whether the {@code tags} of a person row pass {@code tagAll}, {@code tagAny} and {@code tagNone} together. */
-    private static boolean tagsMatch(JsonNode person, Map<String, List<String>> filters) {
-        Set<String> held = new HashSet<>();
-        person.path("tags").forEach(tag -> held.add(tag.asText()));
-        List<String> all = filters.getOrDefault("tagAll", List.of());
-        List<String> any = filters.getOrDefault("tagAny", List.of());
-        List<String> none = filters.getOrDefault("tagNone", List.of());
-        return held.containsAll(all) && (any.isEmpty() || any.stream().anyMatch(held::contains))
-                && none.stream().noneMatch(held::contains);
     }
 
     /**
@@ -562,7 +548,7 @@ public final class MockEngine implements AutoCloseable {
      * of the text is tried from every position of an inner run of blanks, which takes time quadratic in the length of
      * the run, and the text is a query parameter of the request.
      */
-    private static String blanksTrimmed(String text) {
+    static String blanksTrimmed(String text) {
         Matcher blank = BLANK.matcher(text);
         int start = 0;
         int end = text.length();
@@ -668,17 +654,17 @@ public final class MockEngine implements AutoCloseable {
             return referencesNotFound(unknown);
         }
         String kind = request.queryParameter("kind").filter(value -> !value.isEmpty()).orElse(null);
-        String documentState = request.queryParameter("state").filter(value -> !value.isEmpty()).orElse(null);
+        String documentState = request.queryParameter(STATE).filter(value -> !value.isEmpty()).orElse(null);
         ArrayNode rows = JsonNodeFactory.instance.arrayNode();
-        data.path("documents").forEach(row -> {
+        data.path(DOCUMENTS).forEach(row -> {
             if ((kind == null || kind.equals(row.path("kind").asText()))
-                    && (documentState == null || documentState.equals(row.path("state").asText()))
+                    && (documentState == null || documentState.equals(row.path(STATE).asText()))
                     && filter.keeps(row.path("tags"))) {
                 rows.add(row);
             }
         });
         ObjectNode body = data.deepCopy();
-        body.set("documents", rows);
+        body.set(DOCUMENTS, rows);
         return json(200, body);
     }
 
@@ -694,7 +680,7 @@ public final class MockEngine implements AutoCloseable {
         answers.read(API + "catalogs").ifPresent(declared -> declared.path("catalogs").forEach(catalog -> {
             boolean forDocuments = false;
             for (var applies : catalog.path("tag").path("appliesTo")) {
-                forDocuments |= "documents".equals(applies.asText());
+                forDocuments |= DOCUMENTS.equals(applies.asText());
             }
             if (forDocuments) {
                 String id = catalog.path("id").asText();
@@ -705,7 +691,7 @@ public final class MockEngine implements AutoCloseable {
         return known;
     }
 
-    /** The refusal of a tag filter that names tags documents cannot carry: one error per value. */
+    /** The refusal of a tag filter that names tags the list cannot be filtered by: one error per value. */
     private MockResponse referencesNotFound(List<String> pointers) {
         ObjectNode body = object().put(OUTCOME, "VALIDATION");
         var errors = body.putArray("errors");
@@ -950,7 +936,7 @@ public final class MockEngine implements AutoCloseable {
                 if (found.isEmpty()) {
                     String reference = scenario.name() + "#" + target;
                     LOGGER.warn(WebMockLogMessages.WARN.UNKNOWN_REFERENCE, reference);
-                    return json(404, object().put(OUTCOME, "MOCK_UNKNOWN_STATE").put("state", target));
+                    return json(404, object().put(OUTCOME, "MOCK_UNKNOWN_STATE").put(STATE, target));
                 }
                 publishStatus(found.get());
                 enter(found.get(), 0);
@@ -1026,7 +1012,7 @@ public final class MockEngine implements AutoCloseable {
     }
 
     private ObjectNode stateBody() {
-        ObjectNode body = object().put(SCENARIO_FIELD, scenario.name()).put("state", state.id())
+        ObjectNode body = object().put(SCENARIO_FIELD, scenario.name()).put(STATE, state.id())
                 .put("description", state.description())
                 .put("first_login_required", scenario.firstLoginRequired(state))
                 .put("directory_confirmation_due", scenario.directoryConfirmationDue(state))

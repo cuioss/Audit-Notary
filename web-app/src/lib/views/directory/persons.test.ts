@@ -658,9 +658,9 @@ describe('the tag filter', () => {
     await open('workshop');
     const filter = await screen.findByTestId('persons-filter');
     expect(screen.getByRole('group', { name: 'Filter by tags' })).toBe(filter);
-    expect(screen.getByTestId('persons-filter-all')).toHaveAccessibleName('Has all of');
-    expect(screen.getByTestId('persons-filter-any')).toHaveAccessibleName('Has any of');
-    expect(screen.getByTestId('persons-filter-none')).toHaveAccessibleName('Has none of');
+    expect(screen.getByTestId('persons-filter-all')).toHaveAccessibleName('Tagged with all of');
+    expect(screen.getByTestId('persons-filter-any')).toHaveAccessibleName('Tagged with any of');
+    expect(screen.getByTestId('persons-filter-none')).toHaveAccessibleName('Tagged with none of');
     await fireEvent.input(screen.getByTestId('persons-filter-all'), { target: { value: 'r' } });
     // A retired tag is offered as well, since a filter accepts it.
     expect(await screen.findByRole('option', { name: /Trainee/ })).toHaveTextContent('Retired');
@@ -729,7 +729,7 @@ describe('the tag filter', () => {
     });
     await choose('all', 'gip', /GIP/);
     expect(await screen.findByTestId('persons-filter-refused')).toHaveTextContent(
-      'The filter names a tag that is not known. Remove it from the filter.',
+      'The filter names a tag that this list cannot be filtered by. Remove it from the filter.',
     );
     const field = screen.getByTestId('persons-filter-all');
     expect(field).toHaveAttribute('aria-invalid', 'true');

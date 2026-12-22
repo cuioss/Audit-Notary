@@ -1126,8 +1126,8 @@ test.describe('tags on persons', () => {
   /** The refusals of a tag the server names at `/tags/<n>`, with the sentence the field says. */
   const TAG_REFUSALS = [
     ['REFERENCE_NOT_FOUND', /This reference leads nowhere/],
-    ['TAG_NOT_APPLICABLE', /This tag cannot be set on a person\. Remove it\./],
-    ['MAX_ITEMS', /A person holds fewer tags of this catalog\. Remove one\./],
+    ['TAG_NOT_APPLICABLE', /The tags of this catalog cannot be set here\. Remove this tag\./],
+    ['MAX_ITEMS', /This catalog takes fewer tags here\. Remove one\./],
     ['TAG_RETIRED', /This tag is retired and cannot be newly set\. Remove it\./],
   ];
 
@@ -1233,7 +1233,7 @@ test.describe('tags on persons', () => {
     await asked;
     await expect(rows).toHaveText([/Alex Example/, /Jordan Weber/, /Lea Brandt/]);
     await expectNoSeriousViolations(page, 'persons filtered by a tag');
-    // "Has none of" the same tag leaves the others.
+    // "Tagged with none of" the same tag leaves the others.
     await removeTag(page, 'persons-filter-all', 'GIP');
     await chooseTag(page, 'persons-filter-none', 'GIP');
     await expect(rows).toHaveText([/Mira Haas/, /Sam Okafor/]);

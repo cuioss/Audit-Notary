@@ -87,7 +87,7 @@ import type {
   IncidentYears,
   StageActed,
   StageRequest,
-  TagFilter,
+  TagFilterState,
   ThreatEvaluation,
   ThreatModelCreate,
   ThreatModelCreated,
@@ -111,15 +111,15 @@ const seg = (segment: string): string => encodeURIComponent(segment);
  * @returns its query parameters, `tagAll`, `tagAny` and `tagNone` in that order, one parameter per tag, URL-encoded;
  * an empty reference is left out, as the server counts it absent
  */
-function tagParameters(filter: TagFilter | undefined): string[] {
+function tagParameters(filter: TagFilterState | undefined): string[] {
   if (filter === undefined) return [];
-  const parameters: [string, string[] | undefined][] = [
+  const parameters: [string, string[]][] = [
     ['tagAll', filter.all],
     ['tagAny', filter.any],
     ['tagNone', filter.none],
   ];
   return parameters.flatMap(([name, references]) =>
-    (references ?? [])
+    references
       .filter((reference) => reference !== '')
       .map((reference) => `${name}=${encodeURIComponent(reference)}`),
   );
@@ -362,12 +362,10 @@ export class ApiClient {
    * @throws ApiError `VALIDATION` with `REFERENCE_NOT_FOUND` at `/tagAll/<n>`, `/tagAny/<n>` or `/tagNone/<n>` for a
    * tag documents cannot carry
    */
-  listDocuments(repository: string, filter?: TagFilter): Promise<DocumentList> {
+  listDocuments(repository: string, filter?: TagFilterState): Promise<DocumentList> {
     const query = tagParameters(filter).join('&');
-    return this.request<DocumentList>(
-      'GET',
-      `/api/v1/documents/${seg(repository)}${query === '' ? '' : `?${query}`}`,
-    );
+    const address = `/api/v1/documents/${seg(repository)}`;
+    return this.request<DocumentList>('GET', query === '' ? address : `${address}?${query}`);
   }
 
   /**
@@ -382,7 +380,7 @@ export class ApiClient {
    * @throws ApiError `VALIDATION` with `REQUIRED`, `MIN_LENGTH` or `MAX_LENGTH` at `/q`, or `REFERENCE_NOT_FOUND` at the
    * pointer of a tag documents cannot carry
    */
-  search(query: string, filter?: TagFilter): Promise<SearchResults> {
+  search(query: string, filter?: TagFilterState): Promise<SearchResults> {
     const tags = tagParameters(filter);
     const parameters =
       query === '' && tags.length > 0 ? tags : [`q=${encodeURIComponent(query)}`, ...tags];
@@ -706,21 +704,14 @@ export class ApiClient {
    * @param filter.query the typed text (`q`); the server keeps the entries whose name contains it or whose initials
    * start with it, upper and lower case and diacritics alike
    * @param filter.team the id of a team (`team`); the server keeps the members of the team and of the teams below it
-   * @param filter.tagAll tag references (`company:gip`) the person must all carry, one `tagAll` each
-   * @param filter.tagAny tag references of which the person must carry at least one, one `tagAny` each
-   * @param filter.tagNone tag references the person must carry none of, one `tagNone` each
+   * @param filter.tags the tag filter, the one of the document lists and the search: the tags (`company:gip`) the
+   * person must all carry (`tagAll`), of which the person must carry at least one (`tagAny`) and none (`tagNone`)
    * @returns the persons, and whether more entries matched
    * @throws ApiError `VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of a tag no tag catalog of persons holds
    * (`/tagAny/1`)
    */
   listPersons(
-    filter: {
-      query?: string;
-      team?: string;
-      tagAll?: string[];
-      tagAny?: string[];
-      tagNone?: string[];
-    } = {},
+    filter: { query?: string; team?: string; tags?: TagFilterState } = {},
   ): Promise<PersonList> {
     const parameters: string[] = [];
     if (filter.query !== undefined && filter.query !== '') {
@@ -729,13 +720,7 @@ export class ApiClient {
     if (filter.team !== undefined && filter.team !== '') {
       parameters.push(`team=${encodeURIComponent(filter.team)}`);
     }
-    for (const name of ['tagAll', 'tagAny', 'tagNone'] as const) {
-      for (const tag of filter[name] ?? []) {
-        if (tag !== '') {
-          parameters.push(`${name}=${encodeURIComponent(tag)}`);
-        }
-      }
-    }
+    parameters.push(...tagParameters(filter.tags));
     const query = parameters.length === 0 ? '' : `?${parameters.join('&')}`;
     return this.request<PersonList>('GET', `/api/v1/directory/persons${query}`);
   }
@@ -1279,7 +1264,8 @@ export class ApiClient {
    * `REQUIRED`
    */
   getDiffBetween(repository: string, id: string, from: string, to?: string): Promise<DocumentDiff> {
-    const query = `from=${encodeURIComponent(from)}${to ? `&to=${encodeURIComponent(to)}` : ''}`;
+    const later = to ? `&to=${encodeURIComponent(to)}` : '';
+    const query = `from=${encodeURIComponent(from)}${later}`;
     return this.request<DocumentDiff>(
       'GET',
       `/api/v1/documents/${seg(repository)}/${seg(id)}/diff?${query}`,

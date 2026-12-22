@@ -101,6 +101,35 @@ describe('the changes between two releases', () => {
     ]);
   });
 
+  it('reads a changed tag as the label of its entry, a retired one marked, never as the reference', async () => {
+    await open(POLICY, { from: 'v1', to: 'v2' }, 'en', {
+      [`GET /api/v1/documents/isms-core/${POLICY}/diff`]: {
+        repository: 'isms-core',
+        id: POLICY,
+        from: `policies/${POLICY}/v1`,
+        to: `policies/${POLICY}/v2`,
+        sections: [
+          {
+            part: 'data',
+            changes: [
+              {
+                pointer: '/tags',
+                before: ['topic:paper-archive'],
+                after: ['topic:key-management'],
+              },
+            ],
+          },
+        ],
+      },
+    });
+    const tags = await screen.findByTestId('record-tags');
+    await vi.waitFor(() => expect(tags).toHaveTextContent('Key management'));
+    expect(tags).not.toHaveTextContent('topic:');
+    expect(tags.querySelector('ins .label__swatch')).not.toBeNull();
+    expect(tags.querySelector('del')).toHaveTextContent('Paper archive');
+    expect(tags.querySelector('del')).toHaveTextContent('Retired');
+  });
+
   it('says that two versions hold the same content', async () => {
     await open(POLICY, { from: 'v1', to: 'v2' }, 'en', {
       [`GET /api/v1/documents/isms-core/${POLICY}/diff`]: {

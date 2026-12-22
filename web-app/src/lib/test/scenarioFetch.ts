@@ -717,8 +717,9 @@ function riskDraftAnswer(context: HandlerContext): Response {
 const TAG_PARAMETERS = ['tagAll', 'tagAny', 'tagNone'] as const;
 
 /**
- * The tag filter of a request: the values of each parameter, in the order sent, as the mock's `TagFilter`. An empty value
- * stays at its place, so that a pointer names the position in the request; it counts as absent for matching.
+ * The tag filter of a request, the one of the persons, the document lists and the search: the values of each parameter,
+ * in the order sent and without the blanks at their ends, as the mock's `TagFilter`. An empty value stays at its place, so
+ * that a pointer names the position in the request; it counts as absent for matching.
  */
 type TagFilterValues = Record<(typeof TAG_PARAMETERS)[number], string[]>;
 
@@ -728,7 +729,10 @@ type TagFilterValues = Record<(typeof TAG_PARAMETERS)[number], string[]>;
  */
 function tagFilterOf(url: URL): TagFilterValues {
   return Object.fromEntries(
-    TAG_PARAMETERS.map((name) => [name, url.searchParams.getAll(name)]),
+    TAG_PARAMETERS.map((name) => [
+      name,
+      url.searchParams.getAll(name).map((value) => value.trim()),
+    ]),
   ) as TagFilterValues;
 }
 
@@ -788,18 +792,18 @@ function documentTags(answers: Answers): Set<string> {
 }
 
 /**
- * The refusal of a tag filter that names tags documents cannot carry, as the mock's `referencesNotFound`: one
+ * The refusal of a tag filter that names tags the list cannot be filtered by, as the mock's `referencesNotFound`: one
  * `REFERENCE_NOT_FOUND` per such value at its pointer (`/tagAll/0`, the position in the request; an empty value is
  * skipped), in the order of the parameters; a retired tag is
  * known. A filter that names no tag reads no catalog.
  *
  * @param filter the tag filter
- * @param answers the answers
+ * @param knownTags reads the tag references the list may be filtered by
  * @returns the `422 VALIDATION` answer, or `undefined` when every value is known
  */
-function unknownTags(filter: TagFilterValues, answers: Answers): Response | undefined {
+function unknownTags(filter: TagFilterValues, knownTags: () => Set<string>): Response | undefined {
   if (isEmptyFilter(filter)) return undefined;
-  const known = documentTags(answers);
+  const known = knownTags();
   const errors = TAG_PARAMETERS.flatMap((name) =>
     filter[name].flatMap((reference, index) =>
       reference === '' || known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
@@ -837,7 +841,7 @@ function searchAnswer(context: HandlerContext): Response {
   const text = parameter === null ? '' : parameter.trim();
   if (parameter !== null && text.length < 2) return refuse('MIN_LENGTH');
   if (text.length > 200) return refuse('MAX_LENGTH');
-  const refused = unknownTags(filter, context.answers);
+  const refused = unknownTags(filter, () => documentTags(context.answers));
   if (refused !== undefined) return refused;
   const needle = text.toLowerCase();
   const readable = new Set(
@@ -980,9 +984,6 @@ function teamAndBelow(
   return found;
 }
 
-/** The tag filter parameters of the person list, in the order the mock checks them. */
-const TAG_FILTERS = ['tagAll', 'tagAny', 'tagNone'] as const;
-
 /**
  * @param catalogs the tag catalogs of the data file
  * @returns the tag references `<catalog>:<entry>` of every tag catalog whose `appliesTo` names `persons`, retired
@@ -1008,7 +1009,7 @@ function personTags(
  * read as often as they are given and keep the persons whose `tags` hold every, at least one or none of the tags named.
  * All filters narrow together, and an empty value counts as absent. A tag that is in no tag catalog of the data, or in
  * one whose `appliesTo` does not name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of
- * the value (`/tagAny/1`); a retired tag is accepted. The answer is ordered by the folded name, then by the name, holds
+ * each such value (`/tagAny/1`); a retired tag is accepted. The filter is the one of the document lists and the search. The answer is ordered by the folded name, then by the name, holds
  * at most 100 persons and says with `truncated` whether more matched.
  *
  * @param context the request
@@ -1024,30 +1025,13 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
     const value = context.url.searchParams.get(name)?.trim() ?? '';
     return value === '' ? null : value;
   };
-  const known = personTags(data.tagCatalogs ?? []);
-  const tagFilters = new Map<string, string[]>();
-  for (const parameter of TAG_FILTERS) {
-    const values = context.url.searchParams.getAll(parameter).map((value) => value.trim());
-    // The index of the pointer counts the empty values too, as the mock's does.
-    const unknown = values.findIndex((value) => value !== '' && !known.has(value));
-    if (unknown !== -1) {
-      return answer({
-        status: 422,
-        body: {
-          outcome: 'VALIDATION',
-          errors: [{ pointer: `/${parameter}/${unknown}`, code: 'REFERENCE_NOT_FOUND' }],
-        },
-      });
-    }
-    tagFilters.set(parameter, values.filter((value) => value !== ''));
-  }
+  const tagFilter = tagFilterOf(context.url);
+  const refusal = unknownTags(tagFilter, () => personTags(data.tagCatalogs ?? []));
+  if (refusal) return refusal;
   const query = present('q');
   const text = query === null ? null : folded(query);
   const team = present('team');
   const teams = team === null ? new Set<string>() : teamAndBelow(data.teams ?? [], team);
-  const all = tagFilters.get('tagAll') ?? [];
-  const any = tagFilters.get('tagAny') ?? [];
-  const none = tagFilters.get('tagNone') ?? [];
   const hits = (data.persons ?? []).filter((person) => {
     const textMatches =
       text === null ||
@@ -1055,12 +1039,7 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
       folded(initialsOf(person.name)).startsWith(text);
     const teamMatches =
       team === null || (person.memberships ?? []).some((membership) => teams.has(membership.team));
-    const held = new Set(person.tags ?? []);
-    const tagsMatch =
-      all.every((tag) => held.has(tag)) &&
-      (any.length === 0 || any.some((tag) => held.has(tag))) &&
-      none.every((tag) => !held.has(tag));
-    return textMatches && teamMatches && tagsMatch;
+    return textMatches && teamMatches && keeps(tagFilter, person.tags);
   });
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   hits.sort((a, b) => compare(folded(a.name), folded(b.name)) || compare(a.name, b.name));
@@ -1082,7 +1061,7 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
  */
 function documentListAnswer(context: HandlerContext): Response {
   const filter = tagFilterOf(context.url);
-  const refused = unknownTags(filter, context.answers);
+  const refused = unknownTags(filter, () => documentTags(context.answers));
   if (refused !== undefined) return refused;
   const present = (name: string): string | null => {
     const value = context.url.searchParams.get(name) ?? '';

@@ -80,7 +80,8 @@ Decided against a lens; do not raise these again:
    groups, the initials in an avatar and a detail line; the caller hands in the options and says the end states, and
    `PersonPicker`, `TagField` and the tag filter are built on it. The tags of a row are `TagChips` and the tag filter of a
    list is `TagFilter` (*all of*, *any of*, *none of*), one pair for the persons and every list of documents, tested in
-   `components.test.ts`; a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
+   `components.test.ts`; what they share (the filter's shape, the tags a filter offers, a held tag as a chip, the guard
+   against a tag listed twice) is `catalogs/tags.ts`, never a copy in a lens; a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
    a list of its own. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
    `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
    without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
