@@ -213,15 +213,21 @@ export function leaveAnnouncementScope(regions: AnnouncementRegions): void {
     // What the scope under it still says is old: emptied, so that the next text written there is read even when it
     // is the same.
     current()[region] = [];
-    if (last?.scope === regions && Date.now() - last.at < READ_WINDOW_MS) {
-      // What was read too briefly is said first; what still waits keeps its place after it, and its owners.
-      const later = pending[region];
-      pending[region] = [];
-      queue(region, last.parts, Symbol('said again'));
-      for (const part of later) {
-        if (!pending[region].includes(part)) pending[region].push(part);
-      }
-    }
+    if (last?.scope === regions && Date.now() - last.at < READ_WINDOW_MS)
+      sayAgain(region, last.parts);
+  }
+}
+
+/**
+ * Says again what a scope held too briefly to be read: it is said first, and what still waits keeps its place after
+ * it, with its owners.
+ */
+function sayAgain(region: Region, parts: readonly string[]): void {
+  const later = pending[region];
+  pending[region] = [];
+  queue(region, parts, Symbol('said again'));
+  for (const part of later) {
+    if (!pending[region].includes(part)) pending[region].push(part);
   }
 }
 
