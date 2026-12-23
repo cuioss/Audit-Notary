@@ -25,7 +25,7 @@ the lists. Closed when PLAN-07 and PLAN-08 have landed.
 |------|--------|-------|
 | PLAN-07-tags-on-persons | staged | Set, remove and filter tags of persons |
 | PLAN-08-tags-on-documents | staged | Tag fields in documents, chips, filters, search |
-| PLAN-42-web-app-leftovers | staged | The leftovers of PLAN-41 in the web app, and three skills that read what CI measures; before PLAN-22 |
+| PLAN-42-web-app-leftovers | running | The leftovers of PLAN-41 in the web app, and three skills that read what CI measures; before PLAN-22 |
 
 ## Sequencing and Surface Notes
 
