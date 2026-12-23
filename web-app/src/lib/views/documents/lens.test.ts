@@ -1008,12 +1008,13 @@ describe('moving between addresses without leaving the lens', () => {
     // Every text written into the polite region: read several times within the pause of the announcer, so none is missed.
     const said: string[] = [];
     let last = '';
-    const timer = setInterval(() => {
+    const read = () => {
       const now = announcements.polite.join('\n');
       if (now === last) return;
       last = now;
       said.push(...announcements.polite);
-    }, ANNOUNCE_DELAY_MS / 10);
+    };
+    const timer = setInterval(read, ANNOUNCE_DELAY_MS / 10);
     await view.rerender({
       route: 'categories.document',
       params: { category: 'test-note', document: N2 },
@@ -1022,6 +1023,8 @@ describe('moving between addresses without leaving the lens', () => {
     const title = within(sheet).getByRole('heading', { level: 1 }).textContent;
     await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 3));
     clearInterval(timer);
+    // Once more: on a loaded machine the timers of the whole pause can come due together.
+    read();
     clearAnnouncements();
     expect(title).not.toBe('');
     expect(said).toEqual([`Document ${title} opened`]);

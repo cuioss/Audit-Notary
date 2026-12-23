@@ -247,18 +247,27 @@ describe('the catalogs', () => {
     /**
      * Listens to the polite region: every text written into it, in the order it was said. A text stays in the region
      * until the next announcement empties it, and the next text follows the pause of the announcer later, so reading
-     * the region several times within that pause misses no text and sees the empty region between two of them.
+     * the region several times within that pause misses no text and sees the empty region between two of them. The
+     * region is read once more when the listening stops: on a loaded machine the timers of a whole pause can come due
+     * together, and the text that was said last is in the region then all the same.
      */
     function listen(): { said: string[]; stop: () => void } {
       const said: string[] = [];
       let last = '';
-      const timer = setInterval(() => {
+      const read = () => {
         const now = announcements.polite.join('\n');
         if (now === last) return;
         last = now;
         said.push(...announcements.polite);
-      }, ANNOUNCE_DELAY_MS / 10);
-      return { said, stop: () => clearInterval(timer) };
+      };
+      const timer = setInterval(read, ANNOUNCE_DELAY_MS / 10);
+      return {
+        said,
+        stop: () => {
+          clearInterval(timer);
+          read();
+        },
+      };
     }
 
     /** Draws the entries of the services and chooses one of them, as a click on its row does. */
