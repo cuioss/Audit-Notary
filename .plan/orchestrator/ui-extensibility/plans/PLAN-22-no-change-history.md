@@ -38,7 +38,7 @@ are settled below.
    (`the owner's decision of 2026-12-09`), no decision letter, no plan id and no sentence about how a rule changed
    (`since`, `no longer`, `corrected`, `replaces`, `formerly`); each sentence is restated as the rule that holds. The pages
    with the most are `configurable-content.adoc`, `choices-and-catalogs.adoc` and `authentication-and-identity.adoc`. The
-   section _Tag and Version_ of `choices-and-catalogs.adoc` (`:454-467` at `53096a99`) still says "Where the interface says
+   section _Tag and Version_ of `choices-and-catalogs.adoc` (`:454-467` at `36e274fa`) still says "Where the interface says
    "tag" for a Git version today" and "The texts change with the implementation of the tags": PLAN-08 has made that change,
    so the section states the rule alone and lists no text to change.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
@@ -50,18 +50,24 @@ are settled below.
    wrote: `rest-api.adoc` "Each entry of `assessments` gains `maximum`" and "Each point gains `maximum` and `tailoring`",
    and `category-samm.adoc` (specification) AUN-SAMM-5's closing ", unchanged" (read at `8a5e014e`; the idiom "gains" is
    used throughout `rest-api.adoc`, so the sweep takes every one of them). Two statements are corrected with it, at
-   `53096a99`: (a) AUN-WEB-12 (`web-app.adoc:883`) asks the search for a tag filter of three lists, while the command palette
+   `36e274fa`: (a) AUN-WEB-12 (`web-app.adoc:889-904`, its third bullet) asks the search for a tag filter of three lists, while the command palette
    takes one tag, sent as `tagAll`, as the row _Search by tag_ of the same page says; the requirement and
    `doc/use-cases/02-documents.adoc` (its passage on the search) say what the search offers. (b) The measures of AUN-DP-5
    against logging a query string (`data-protection.adoc:250-264`) name Quarkus's own error handler too: for an unhandled
    exception it logs the address of the request with the query (`QuarkusErrorHandler.java:174-178` in the sources of
-   `quarkus-vertx-http` 3.40.1; the run reads the version this repository resolves and cites that one). The page says that
+   `quarkus-vertx-http` 3.40.1; the class of 4.0.2 holds the same message; the run reads the version this repository
+   resolves and cites that one). The page says that
    the application answers an unhandled exception itself and logs the path only, and that this is not built yet.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 4. **The use cases, the development pages and the READMEs state the current state only.** The same for
    `doc/use-cases/`, `doc/development/`, `doc/README.adoc`, the module `README.adoc` files and the root `README.md`: the
-   statement of what is built and what is open stays, the account of when and by whom a change was made goes.
+   statement of what is built and what is open stays, the account of when and by whom a change was made goes. One page
+   contradicts itself and is corrected with it: `screenshot-critique.adoc:186-231` (at `36e274fa`) says that the record
+   holds no capture of the profile's tags and of the persons table, while its section _The Tags of Persons and Documents,
+   Captured_ (`:404`) records both. The two rows name that section, the sentence above the table counts the parts that are
+   still not seen (the open list of a catalog picker, a held retired entry, the open person picker), and no capture that
+   was not taken is claimed.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 5. **The rule is written down and checkable.** The rule is one sentence in the conventions of `AGENTS.md` and one
@@ -91,7 +97,9 @@ are settled below.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on, and the merge condition is the one
   `AGENTS.md` states at the time of the pull request.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
-  owner. The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+  owner. CI skips the Sonar job for a pull request that changes `.adoc` and `.md` files alone; `/land-spec`, gate 5, says that
+  the count is then not owed and what the landing states (PLAN-42 adds this exception, and this plan runs after it). A failed
+  read is `unknown`, never `0`, and blocks the merge.
 
 ## Owner's Choices
 
@@ -118,15 +126,17 @@ Settled by the owner on 2026-12-22; the run does not ask again.
   rules that were restated.
 - AUN-WEB-12, its row _Search by tag_ and `doc/use-cases/02-documents.adoc` say the same about the search by tag, and
   `data-protection.adoc` names the error handler of Quarkus among the sources of a logged query string, with its citation.
+- `screenshot-critique.adoc` lists as not seen only what none of its sections records.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0`; a failed read is `unknown` and is not `0`.
+- The pull request changes `.adoc` and `.md` files alone and CI skipped the Sonar job, which the landing names; when the job ran,
+  the open-finding read at the head is `0`, and a failed read is `unknown`.
 
 ## Claim Labels
 
 - OBSERVED: `doc/` holds 60 AsciiDoc files and the repository 7 module `README.adoc` files besides the root `README.md` —
   read at `cf0f4575`. Re-grounded 2026-12-21 at `b2c73c84` (cleanup): `doc/` holds 60 and the repository 5 module
-  `README.adoc` files (`audit-notary`, `integration-tests`, `web-app`, `web-e2e`, `web-mock`).
-  - verdict: contradicted | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 07261135 doc/ holds 60 AsciiDoc files and 5 module README.adoc files (audit-notary, integration-tests, web-app, web-e2e, web-mock), not 7; counts corrected in place
+  `README.adoc` files (`audit-notary`, `integration-tests`, `web-app`, `web-e2e`, `web-mock`). The same at `36e274fa`.
+  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 36e274fa doc/ holds 60 AsciiDoc files and 5 module README.adoc files (audit-notary, integration-tests, web-app, web-e2e, web-mock), not 7; counts corrected in place and the five files declared in the surface
 - OBSERVED: `git grep -E 'PLAN-[0-9]+'` finds 64 lines in 15 of them (`rest-api.adoc` 16, `configurable-content.adoc` 13,
   ADR-0007 10, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); a decision letter `(decision|decided) ([a-z])`
   36 lines in 8 (`configurable-content.adoc` 12, ADR-0008 12, `choices-and-catalogs.adoc` 4, ADR-0009 4) — read at `cf0f4575`.
@@ -134,14 +144,17 @@ Settled by the owner on 2026-12-22; the run does not ask again.
   at `b2c73c84` (cleanup): the plan-id pattern finds 54 lines in 13 files (`rest-api.adoc` 17, ADR-0007 10,
   `configurable-content.adoc` 5, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); the decision-letter
   count was not re-measured, the run counts it again before the first edit. At `07261135` (cleanup, after PLAN-07): 57 lines in 14 files.
-  - verdict: contradicted | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: yes | evidence: git grep -E 'PLAN-[0-9]+' over *.adoc and README.md at 07261135 finds 57 lines in 14 files, not 64 in 15; the decision-letter count was not re-measured
+  At `36e274fa` (cleanup, after PLAN-41): 63 lines in 14 files (`rest-api.adoc` 25, ADR-0007 10); the decision-letter
+  pattern `(decision|decided) \([a-z]\)` finds 43 lines in 8 files (`configurable-content.adoc` 14, ADR-0008 12).
+  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 36e274fa git grep over *.adoc and *README.md finds 63 plan-id lines in 14 files and 43 decision-letter lines in 8 files, not 64 in 15 and 36 in 8; added in place
 - OBSERVED: a date of the form `YYYY-MM-DD` appears on 471 lines in 38 files; most are not history (sample data, citations,
   the status line of an ADR), so the count is the population to judge, not the work — read at `cf0f4575`. Re-grounded
   2026-12-21 at `b2c73c84` (cleanup): 482 lines in 39 files of `*.adoc` and `README.md`. At `07261135` (cleanup, after PLAN-07): 488 lines in 39 files.
-  - verdict: contradicted | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date appears on 488 lines in 39 files of *.adoc and README.md at 07261135, not 471 in 38; the count is the population to judge, not the work
+  At `36e274fa` (cleanup, after PLAN-41): 493 lines in 40 files.
+  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date stands on 493 lines in 40 files of *.adoc and *README.md at 36e274fa, not 471 in 38; the count is the population to judge, not the work
 - HYPOTHESIS: the other plans of the epic add more of the same to the pages they write (PLAN-16, PLAN-19, PLAN-06, PLAN-07,
   PLAN-08, PLAN-17, PLAN-21); the sweep is therefore sequenced after all of them and counts again before its first edit.
-  - verdict: unverifiable | checked_at: 07261135984a498ef703c69ff1740c3fa9ddae91 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: A forecast; PLAN-06, PLAN-07 and PLAN-21 have landed and added plan-named or dated text to the pages the sweep covers (rest-api.adoc, screenshot-critique.adoc, configuration.adoc); PLAN-08 is running; the sweep recounts at its outline
+  - verdict: corroborated | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Every other plan has landed; the plan-id lines rose from 57 at 07261135 to 63 at 36e274fa, 25 of them in rest-api.adoc; the run counts again before its first edit
 
 ## Expected Surface
 
@@ -153,11 +166,15 @@ Settled by the owner on 2026-12-22; the run does not ask again.
 - OBSERVED: `doc/specification/`
 - OBSERVED: `doc/use-cases/`
 - OBSERVED: `doc/development/`
-- HYPOTHESIS: the module `README.adoc` files of the modules that exist when the run starts (verify-at-outline)
+- OBSERVED: `audit-notary/README.adoc`
+- OBSERVED: `integration-tests/README.adoc`
+- OBSERVED: `web-app/README.adoc`
+- OBSERVED: `web-e2e/README.adoc`
+- OBSERVED: `web-mock/README.adoc`
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23, PLAN-24, PLAN-40, PLAN-41
+- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23, PLAN-24, PLAN-40, PLAN-41, PLAN-42
 - Overlaps with: every plan of the epic that writes a page (the whole of `doc/`) — sequenced after all of them, as the final plan, so the sweep covers what they write.
 - Adjacent to: PLAN-17's deliverable 7 items (7) and (8) (the ADR rule and the two edits of `configurable-content.adoc`, which this plan verifies and does not redo) and rule 6 of `AGENTS.md` (changed by the operator's chore pull request #174, merged; this plan does not touch it).
 
