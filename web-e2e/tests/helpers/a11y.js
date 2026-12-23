@@ -210,20 +210,37 @@ export function smallTargets(page) {
  * Walks the page with the Tab key and reports what the keyboard finds: every stop with its place in the document and whether
  * it shows a focus ring, and the controls that no stop reached. A radio button stands for its group, as the browser has it.
  *
+ * The walk starts where the page left the focus: on a page nobody acted on that is its top, so a view that takes the focus
+ * by itself when it is visited shows as the controls before that place, which no stop reaches. A row whose reveal step
+ * acts on the page (it chooses a tag, opens a picker) leaves the focus in the control it used; for such a row the walk is
+ * started from the top (`fromTop`), or it would begin behind that control for the pass's own act.
+ *
  * @param page the page
+ * @param options `fromTop` starts the walk at the top of the page, wherever the focus stands
  * @returns `{ stops, missed, positive, end, jump, total }`: the stops in order (`index` is the place in the document order of the controls,
  * -1 for a stop that is no listed control), the names of the controls that were not reached, and the names of the controls
  * that put themselves in front of the order with a positive tabindex, why the walk ended (`browser`, `wrapped`, `jumped`, `stuck` or
  * `limit`), the control a jump went to and the number of listed controls
  */
-export async function walkWithTab(page) {
+export async function walkWithTab(page, { fromTop = false } = {}) {
   const total = await page.evaluate(
-    ({ selector, listSource }) => {
+    ({ selector, listSource, top }) => {
       const list = new Function(`return (${listSource})`)();
       document.activeElement?.blur?.();
+      if (top) {
+        // A blur leaves the place the Tab key goes on from where the focus was. Chrome goes on from the parent of a start
+        // point that is removed from the document (https://developer.chrome.com/blog/focus-start-point: "if the element
+        // which was the focus start point is removed from the DOM, its parent becomes the focus start point"): a start
+        // point put in front of everything and removed again leaves the body, so the next Tab reaches the first control.
+        const start = document.createElement('span');
+        start.tabIndex = -1;
+        document.body.prepend(start);
+        start.focus();
+        start.remove();
+      }
       return list(selector).length;
     },
-    { selector: REACHABLE, listSource: listControls.toString() },
+    { selector: REACHABLE, listSource: listControls.toString(), top: fromTop },
   );
   const stops = [];
   // Why the walk ended: `browser` (the focus left the page), `wrapped` (it went back to the first control), `jumped` (it went back to another control), `stuck` (ten presses on one
@@ -328,9 +345,10 @@ export async function walkWithTab(page) {
  *
  * @param page the page
  * @param view the name of the view, for the message
+ * @param options `fromTop` for a page the pass itself acted on before the walk (`walkWithTab`)
  */
-export async function expectKeyboardWalk(page, view) {
-  const { stops, missed, positive, end, jump, total } = await walkWithTab(page);
+export async function expectKeyboardWalk(page, view, options) {
+  const { stops, missed, positive, end, jump, total } = await walkWithTab(page, options);
   const real = stops.filter((stop) => !stop.body);
   expect(positive, `${view}: a positive tabindex puts a control in front of the order`).toEqual([]);
   const last = real.slice(-3).map((stop) => `${stop.index} ${stop.name}`);

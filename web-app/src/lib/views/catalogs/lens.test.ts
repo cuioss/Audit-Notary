@@ -3,7 +3,11 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
-import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
@@ -125,6 +129,65 @@ describe('the catalogs', () => {
     expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
     expect(screen.getByTestId('catalog-service')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('catalog-team')).not.toHaveAttribute('aria-current');
+  });
+
+  describe('a visit by the address', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('leaves the focus where it is when the address names a catalog: nobody acted, and Tab starts at the top', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Services' })).toBeInTheDocument();
+      // The catalog is known only once the declared list is read: it is the object of the address all the same, not a
+      // second object the person opened.
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('says nothing when the address names an entry, whose sheet is still read', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('keeps the levels of the address while the declared catalogs cannot be read, and says so once', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(document.activeElement).toBe(document.body);
+      // The page does not stay at "Loading…" where the read failed: the notice says it and offers to read again.
+      expect(screen.queryByText('Loading…')).toBeNull();
+      expect(get(breadcrumb)).toEqual([{ label: 'Service', href: '/catalogs/service' }]);
+    });
+
+    it('names the entry of the address by its id while nothing of it can be read', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+      await waitFor(() =>
+        expect(get(breadcrumb)).toEqual([
+          { label: 'Service', href: '/catalogs/service' },
+          { label: 'payment-api', href: '/catalogs/service/payment-api' },
+        ]),
+      );
+    });
   });
 
   it('shows the not-found view for an address that names no catalog', async () => {

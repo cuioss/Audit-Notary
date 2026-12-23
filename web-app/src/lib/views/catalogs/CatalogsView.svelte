@@ -91,6 +91,15 @@
   let catalog = $derived(
     params.catalog && isCatalog(params.catalog, $declaredCatalogs) ? params.catalog : null,
   );
+  /**
+   * The catalog the address names, for the chain of the levels: also while the declared list is not read yet or could
+   * not be read, when nobody knows whether it is declared. The object of the address stands in the chain from the first
+   * draw, so the list that arrives adds no object: the template takes a new object for the person's act and moves the
+   * focus to its heading (doc/concepts/visual-design.adoc, Focus and Announcements).
+   */
+  let addressed = $derived(
+    catalog ?? ($declaredCatalogs.state !== 'read' && params.catalog ? params.catalog : null),
+  );
   /** The declared catalogs in their declared order; none while the list is not read. */
   let declared = $derived($declaredCatalogs.state === 'read' ? $declaredCatalogs.catalogs : []);
   /** The declared catalog of the address: its descriptor, whether it is read-only, where it is tailored. */
@@ -330,31 +339,38 @@
         href: '/catalogs',
       },
     ];
-    if (catalog) {
+    if (addressed) {
       chain.push({
-        key: `catalog:${catalog}`,
+        key: `catalog:${addressed}`,
         kind: 'catalog',
         kindLabel: $t('lens.catalogs'),
-        title: catalogTitle(current ?? catalog, $currentLocale),
-        href: `/catalogs/${catalog}`,
+        // Before the list is read, and when it cannot be read, the id in words stands for the name: the link up of a
+        // narrow page and the crumb name the level, they do not say "Loading…".
+        title: catalogTitle(current ?? addressed, $currentLocale),
+        href: `/catalogs/${addressed}`,
       });
     }
-    if (catalog && route === 'catalogs.new') {
+    if (addressed && route === 'catalogs.new') {
       chain.push({
         key: 'new',
         kind: 'entry',
         kindLabel: $t('catalogs.entry.kind'),
         title: $t('catalogs.new'),
-        href: `/catalogs/${catalog}/new`,
+        href: `/catalogs/${addressed}/new`,
       });
     }
-    if (catalog && route === 'catalogs.entry' && params.id) {
+    if (addressed && route === 'catalogs.entry' && params.id) {
       chain.push({
         key: `entry:${params.id}`,
         kind: 'entry',
         kindLabel: $t('catalogs.entry.kind'),
-        title: entry ? entryName(entry.name, $currentLocale, entry.id) : loading,
-        href: `/catalogs/${catalog}/${params.id}`,
+        // Not read yet: no name to show. A read that failed leaves the id, so the crumb does not stay at "Loading…".
+        title: entry
+          ? entryName(entry.name, $currentLocale, entry.id)
+          : failure
+            ? params.id
+            : loading,
+        href: `/catalogs/${addressed}/${params.id}`,
       });
     }
     return chain;
@@ -408,7 +424,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !failure}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('entry:')}
@@ -424,7 +440,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !failure}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if catalog && current}
@@ -435,6 +451,9 @@
           canAdminister={administer}
           {object}
         />
+      {:else if $declaredCatalogs.state === 'unread'}
+        <!-- The catalog of the address before the declared list says whether it is one. -->
+        <p class="muted">{$t('common.loading')}</p>
       {/if}
     {/snippet}
   </TriagePage>

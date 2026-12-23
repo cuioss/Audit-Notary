@@ -155,7 +155,12 @@ test.describe('the keyboard', () => {
   for (const entry of ROWS) {
     test(`${entry.row[0]} at ${entry.row[3]} (${entry.row[2]})`, async ({ page, request }) => {
       await openRow(page, request, entry);
-      await expectKeyboardWalk(page, `${entry.row[0]} (${entry.row[2]})`);
+      // A reveal step may act on the page and leave the focus in the control it used: the walk of such a row starts at the
+      // top. A row without one is walked from where the page itself left the focus, which is how a view that takes the
+      // focus on a visit is found.
+      await expectKeyboardWalk(page, `${entry.row[0]} (${entry.row[2]})`, {
+        fromTop: Boolean(entry.row[6]),
+      });
     });
   }
 });
@@ -237,6 +242,27 @@ test.describe('the keyboard walk', () => {
       expect(walk.end).toBe(end);
     });
   }
+
+  // The start of the walk: behind the control that holds the focus, which is how a page that took the focus by itself is
+  // found, and at the top for a row whose reveal step used a control.
+  const THREE = '<button id="b0">0</button><button id="b1">1</button><button id="b2">2</button>';
+  test('starts behind the control that holds the focus, and misses the ones before it', async ({
+    page,
+  }) => {
+    await page.setContent(THREE);
+    await page.locator('#b1').focus();
+    const walk = await walkWithTab(page);
+    expect(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)).toEqual([2]);
+    expect(walk.missed).toHaveLength(2);
+  });
+
+  test('starts at the top when asked, wherever the focus stands', async ({ page }) => {
+    await page.setContent(THREE);
+    await page.locator('#b1').focus();
+    const walk = await walkWithTab(page, { fromTop: true });
+    expect(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)).toEqual([0, 1, 2]);
+    expect(walk.missed).toEqual([]);
+  });
 });
 
 test.describe('the phone, 390 px', () => {
