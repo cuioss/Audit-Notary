@@ -635,11 +635,13 @@ own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 A row of the table may end in a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
 reload of a pass): the configuration is listed twice, as it stands (the eight settings sections folded) and with every section open.
 
-The keyboard pass walks a row from where the page left the focus. On a page nobody acted on that is its top, so a view that
-takes the focus by itself on a visit fails the pass: the controls before that place are not reached. A step that acts on the
-page (it chooses a tag in a filter, opens a picker) leaves the focus in the control it used, so the walk of a row with a step
-starts at the top of the page (`walkWithTab` with `fromTop`), and the page is walked whole. The two controls of the pass in
-`a11y-sweep.spec.js` (_the keyboard walk_) assert both starts.
+The keyboard pass looks at a row twice. Before the step of the row it asserts that nothing holds the focus: a view that takes
+the focus by itself on a visit fails there, by the name of the element that holds it. After the step it walks the page from
+where the focus stands. A step either moves no focus or says that it uses a control of the page (`usingControl` in
+`helpers/sweep-views.js`: it chooses a tag in a filter, opens a picker with a key); the walk of such a row starts at the top of
+the page (`walkWithTab` with `fromTop`), so the page is walked whole. A step that moves the focus without saying so fails the
+pass, because the walk begins behind the control it used. Two control tests of `a11y-sweep.spec.js` (_the keyboard walk_)
+assert the two starts of the walk.
 
 A new view gets its address in `navigation.spec.js`, its audit in `theme-readability.spec.js` and its row in `helpers/sweep-views.js`; the
 audit and the row run in the sweep target (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`), not in the default one. A new profile of

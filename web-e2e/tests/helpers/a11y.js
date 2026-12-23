@@ -210,10 +210,11 @@ export function smallTargets(page) {
  * Walks the page with the Tab key and reports what the keyboard finds: every stop with its place in the document and whether
  * it shows a focus ring, and the controls that no stop reached. A radio button stands for its group, as the browser has it.
  *
- * The walk starts where the page left the focus: on a page nobody acted on that is its top, so a view that takes the focus
- * by itself when it is visited shows as the controls before that place, which no stop reaches. A row whose reveal step
- * acts on the page (it chooses a tag, opens a picker) leaves the focus in the control it used; for such a row the walk is
- * started from the top (`fromTop`), or it would begin behind that control for the pass's own act.
+ * The walk starts where the focus stands: at the top of a page that nothing holds the focus of, and behind the control
+ * that holds it otherwise, so the controls before that one are not reached (the control tests of `a11y-sweep.spec.js`,
+ * _the keyboard walk_, assert both). A step of a row that uses a control of the page (it chooses a tag, opens a picker)
+ * leaves the focus in it; for such a row the walk is started from the top (`fromTop`), or it would begin behind that
+ * control for the pass's own act.
  *
  * @param page the page
  * @param options `fromTop` starts the walk at the top of the page, wherever the focus stands
@@ -228,10 +229,12 @@ export async function walkWithTab(page, { fromTop = false } = {}) {
       const list = new Function(`return (${listSource})`)();
       document.activeElement?.blur?.();
       if (top) {
-        // A blur leaves the place the Tab key goes on from where the focus was. Chrome goes on from the parent of a start
-        // point that is removed from the document (https://developer.chrome.com/blog/focus-start-point: "if the element
-        // which was the focus start point is removed from the DOM, its parent becomes the focus start point"): a start
-        // point put in front of everything and removed again leaves the body, so the next Tab reaches the first control.
+        // After the blur the Tab key still goes on from where the focus was (the control test "starts behind the control
+        // that holds the focus" asserts it). Chrome moves a start point that is removed from the document to its parent
+        // (https://developer.chrome.com/blog/focus-start-point: "if the element which was the focus start point is
+        // removed from the DOM, its parent becomes the focus start point"), so a start point put into the body and
+        // removed again leaves the body; that the next Tab then reaches the first control is asserted by the control test
+        // "starts at the top when asked".
         const start = document.createElement('span');
         start.tabIndex = -1;
         document.body.prepend(start);
@@ -340,12 +343,29 @@ export async function walkWithTab(page, { fromTop = false } = {}) {
 }
 
 /**
+ * What holds the focus of the page: nothing on a page that was only visited, the control a person or a step used, or an
+ * element the page focused by itself (a heading it moved the focus to).
+ *
+ * @param page the page
+ * @returns the element that holds the focus, as its tag, its test id and the start of its text; `''` when nothing does
+ */
+export function focusHolder(page) {
+  return page.evaluate(() => {
+    const element = document.activeElement;
+    if (!element || element === document.body) return '';
+    const testId = element.getAttribute('data-testid');
+    const text = (element.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    return `${element.tagName.toLowerCase()}${testId ? `[${testId}]` : ''} "${text}"`;
+  });
+}
+
+/**
  * Fails when the keyboard does not walk the page well: every control is reached, in the order of the document, each with a
  * visible focus ring, and the focus never sticks.
  *
  * @param page the page
  * @param view the name of the view, for the message
- * @param options `fromTop` for a page the pass itself acted on before the walk (`walkWithTab`)
+ * @param options `fromTop` for a page on which a step of the pass used a control before the walk (`walkWithTab`)
  */
 export async function expectKeyboardWalk(page, view, options) {
   const { stops, missed, positive, end, jump, total } = await walkWithTab(page, options);

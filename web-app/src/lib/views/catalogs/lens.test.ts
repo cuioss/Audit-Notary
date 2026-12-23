@@ -160,7 +160,48 @@ describe('the catalogs', () => {
       expect(announcements.polite).toEqual([]);
     });
 
-    it('keeps the levels of the address while the declared catalogs cannot be read, and says so once', async () => {
+    it('shows the catalog of the address by its id, and "Loading…" in its column, until the declared list is read', async () => {
+      await useProfile('catalog-admin', 'en');
+      let answer: (list: Awaited<ReturnType<typeof apiClient.listCatalogs>>) => void = () => {};
+      const read = apiClient.listCatalogs.bind(apiClient);
+      vi.spyOn(apiClient, 'listCatalogs').mockImplementation(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByText('Loading…')).toBeInTheDocument();
+      expect(get(breadcrumb)).toEqual([{ label: 'Service', href: '/catalogs/service' }]);
+      vi.mocked(apiClient.listCatalogs).mockRestore();
+      answer(await read());
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+      expect(get(breadcrumb)).toEqual([{ label: 'Services', href: '/catalogs/service' }]);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves the focus where it is when the address names a new entry', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, {
+        route: 'catalogs.new',
+        params: { catalog: 'service' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('takes no focus and says nothing when the address names no catalog', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, { ...CATALOG('nothing'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+      expect(announcements.assertive).toEqual([]);
+    });
+
+    it('keeps the levels of the address while the declared catalogs cannot be read', async () => {
       await useProfile('catalog-admin', 'en');
       vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
       render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });

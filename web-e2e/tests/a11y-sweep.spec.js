@@ -6,6 +6,7 @@ import {
   expectKeyboardWalk,
   expectNoSeriousViolations,
   expectNoSidewaysScroll,
+  focusHolder,
   motionOnPage,
   settle,
   smallTargets,
@@ -14,14 +15,15 @@ import {
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
-import { OUTSIDE_VIEWS, SHELL_VIEWS } from './helpers/sweep-views.js';
+import { OUTSIDE_VIEWS, SHELL_VIEWS, usesControl } from './helpers/sweep-views.js';
 
 /**
  * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address of `canonical-addresses.json`, in the states of
  * `helpers/sweep-views.js`, goes through the same five passes, driven by one table:
  *
  * - axe (WCAG 2.1 A and AA) in the light and the dark theme, in English and in German,
- * - the keyboard: every control is reached by Tab, in the order of the document, with a visible focus ring,
+ * - the keyboard: a visit leaves the focus nowhere, and every control is reached by Tab, in the order of the document, with a
+ *   visible focus ring,
  * - reduced motion: nothing runs, nothing is declared with a duration, nothing scrolls smoothly,
  * - the phone, 390 px wide: nothing scrolls sideways, every control is a target of 44 px, and axe passes,
  * - the dialogs: they hold the focus, Escape closes them, and the focus goes back to what opened them.
@@ -154,13 +156,19 @@ test.describe('axe, in both themes and both languages', () => {
 test.describe('the keyboard', () => {
   for (const entry of ROWS) {
     test(`${entry.row[0]} at ${entry.row[3]} (${entry.row[2]})`, async ({ page, request }) => {
-      await openRow(page, request, entry);
-      // A reveal step may act on the page and leave the focus in the control it used: the walk of such a row starts at the
-      // top. A row without one is walked from where the page itself left the focus, which is how a view that takes the
-      // focus on a visit is found.
-      await expectKeyboardWalk(page, `${entry.row[0]} (${entry.row[2]})`, {
-        fromTop: Boolean(entry.row[6]),
-      });
+      const name = `${entry.row[0]} (${entry.row[2]})`;
+      const reveal = entry.row[6];
+      // The page as a visit shows it, before the step of the row: nobody has acted, so nothing holds the focus and the Tab
+      // key starts at the top.
+      await openRow(page, request, { ...entry, row: entry.row.slice(0, 6) });
+      expect(
+        await focusHolder(page),
+        `${name}: the page took the focus on a visit, although nobody acted`,
+      ).toBe('');
+      await reveal?.(page);
+      // A step that uses a control of the page leaves the focus in it: the walk of such a row starts at the top. Every
+      // other row is walked from where the page left the focus.
+      await expectKeyboardWalk(page, name, { fromTop: usesControl(reveal) });
     });
   }
 });
@@ -243,8 +251,8 @@ test.describe('the keyboard walk', () => {
     });
   }
 
-  // The start of the walk: behind the control that holds the focus, which is how a page that took the focus by itself is
-  // found, and at the top for a row whose reveal step used a control.
+  // The start of the walk: behind the control that holds the focus, so a step that moves the focus without saying so
+  // shows as controls that are not reached, and at the top for a row whose step says that it uses a control.
   const THREE = '<button id="b0">0</button><button id="b1">1</button><button id="b2">2</button>';
   test('starts behind the control that holds the focus, and misses the ones before it', async ({
     page,

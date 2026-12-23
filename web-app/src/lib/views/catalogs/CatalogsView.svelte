@@ -77,6 +77,13 @@
   let failures = $state<Partial<Record<Load, string>>>({});
   let failure = $derived(Object.values(failures).find(Boolean) ?? null);
 
+  /**
+   * Whether a read failed that the sheet of an entry needs: the declared list, the schema or the entry. Such a sheet is
+   * not drawn then and names its entry by the id, so the page does not stay at "Loading…" beside the notice of the
+   * failure. The list of the entries is not among them: a sheet stands without it.
+   */
+  let sheetUnreadable = $derived(Boolean(failures.catalogs || failures.schema || failures.entry));
+
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
   }
@@ -367,7 +374,7 @@
         // Not read yet: no name to show. A read that failed leaves the id, so the crumb does not stay at "Loading…".
         title: entry
           ? entryName(entry.name, $currentLocale, entry.id)
-          : failure
+          : sheetUnreadable
             ? params.id
             : loading,
         href: `/catalogs/${addressed}/${params.id}`,
@@ -424,7 +431,7 @@
               {onnavigate}
             />
           {/key}
-        {:else if !failure}
+        {:else if !sheetUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('entry:')}
@@ -440,7 +447,7 @@
               {onnavigate}
             />
           {/key}
-        {:else if !failure}
+        {:else if !sheetUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if catalog && current}
