@@ -97,7 +97,9 @@ are settled below.
 - **Review and merge (AGENTS.md, Git Workflow, step 6):** the review bots stay on, and the merge condition is the one
   `AGENTS.md` states at the time of the pull request.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
-  owner. The gate reads the open-finding count at the head: `unknown` for a failed read, never `0`.
+  owner. CI skips the Sonar job for a pull request that changes `.adoc` and `.md` files alone; `/land-spec`, gate 5, says that
+  the count is then not owed and what the landing states (PLAN-42 adds this exception, and this plan runs after it). A failed
+  read is `unknown`, never `0`, and blocks the merge.
 
 ## Owner's Choices
 
@@ -126,7 +128,8 @@ Settled by the owner on 2026-12-22; the run does not ask again.
   `data-protection.adoc` names the error handler of Quarkus among the sources of a logged query string, with its citation.
 - `screenshot-critique.adoc` lists as not seen only what none of its sections records.
 - The AsciiDoc validation and link check of `pm-documents:ref-asciidoc` report no new finding on the changed pages.
-- The Sonar open-finding read at the head is `0`; a failed read is `unknown` and is not `0`.
+- The pull request changes `.adoc` and `.md` files alone and CI skipped the Sonar job, which the landing names; when the job ran,
+  the open-finding read at the head is `0`, and a failed read is `unknown`.
 
 ## Claim Labels
 
@@ -171,7 +174,7 @@ Settled by the owner on 2026-12-22; the run does not ask again.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23, PLAN-24, PLAN-40, PLAN-41
+- Depends on: PLAN-06, PLAN-07, PLAN-08, PLAN-16, PLAN-17, PLAN-19, PLAN-21, PLAN-23, PLAN-24, PLAN-40, PLAN-41, PLAN-42
 - Overlaps with: every plan of the epic that writes a page (the whole of `doc/`) — sequenced after all of them, as the final plan, so the sweep covers what they write.
 - Adjacent to: PLAN-17's deliverable 7 items (7) and (8) (the ADR rule and the two edits of `configurable-content.adoc`, which this plan verifies and does not redo) and rule 6 of `AGENTS.md` (changed by the operator's chore pull request #174, merged; this plan does not touch it).
 
