@@ -136,7 +136,8 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
     await page.getByTestId('type-all').click();
     await expect(page).toHaveURL(documentsAddress());
     await expect(page.getByTestId('type-all')).toHaveAttribute('aria-current', 'page');
-    expect(await listedIds(page)).toEqual(DOCUMENTS.map((entry) => entry.id));
+    // The rows follow the address: the list is read until it holds them, not once before it is drawn again.
+    await expect.poll(() => listedIds(page)).toEqual(DOCUMENTS.map((entry) => entry.id));
     // A row of the list of every type names the type.
     await expect(page.getByTestId(`document-${AUDIT_2026.id}`)).toContainText('Audit report');
     await expect(page.getByTestId(`document-${AUDIT_2026.id}`)).toContainText('Draft');
@@ -202,7 +203,8 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
       'aria-disabled',
       'true',
     );
-    expect(await listedIds(page)).toHaveLength(3);
+    // The reason stands before the rows are read: the list is read until it holds them.
+    await expect.poll(() => listedIds(page)).toHaveLength(3);
   });
 
   test('is written in German: the types, the counts and the states', async ({ page, request }) => {
