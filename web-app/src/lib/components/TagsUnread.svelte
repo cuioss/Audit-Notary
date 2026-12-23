@@ -70,7 +70,11 @@
     // The act is gone with the notice: the focus it held fell to the page, which counts as still on the act.
     const active = globalThis.document.activeElement;
     const onAct = !active || active === globalThis.document.body || active === act;
-    if (onAct) void focusAfter(() => filtersOf(list), () => headOf(list));
+    if (onAct)
+      void focusAfter(
+        () => filtersOf(list),
+        () => headOf(list),
+      );
   }
 </script>
 
@@ -78,7 +82,11 @@
   <div data-testid={testId}>
     <Notice tone="info" title={$t('tags.unread.title')} body={$t('tags.unread.body')} live>
       {#snippet actions()}
-        <Button busy={reader.retrying} onclick={(event) => void retry(event.currentTarget as HTMLElement)} data-testid="{testId}-retry">
+        <Button
+          busy={reader.retrying}
+          onclick={(event) => void retry(event.currentTarget as HTMLElement)}
+          data-testid="{testId}-retry"
+        >
           {$t('common.retry')}
         </Button>
       {/snippet}
