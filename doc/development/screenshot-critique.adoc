@@ -307,7 +307,8 @@ At 320 px the sentence takes two lines and pushes no field out of the dialog.
 fits the record (`web-app/src/lib/forms/RenderedHtml.svelte`, `web-app/src/lib/forms/tableFit.ts`). At 390 px the cells
 keep the type of a table (14 px); at 320 px, where the record is 262 px wide, they stand in the smallest step for
 running text (12 px), and the table of five columns fills the record to its edge. A long word among others in its
-cell is hyphenated, which is no break inside a short word.
+cell is hyphenated, which is no break inside a short word. These captures were taken on macOS; in a Linux browser the
+table of five columns did not fit at 320 px, which <<narrow-record-in-a-linux-browser>> records with its fix.
 
 |The note of a preview that is not formatted
 |Seen, fine
@@ -619,16 +620,20 @@ page. The script and the captures are not committed; they stood under `.plan/tem
 |The five headers of the table of notices at 320 px
 |Seen, fixed
 |The record is 262 px wide. The five words _Notice_, _Sent_, _Recipient_, _Channel_ and _Reference_ measured 225 px on
-macOS and 235 px on Linux, where every word had a width in whole pixels and was between 0.5 and 3.8 px wider. With four
-gaps of 8 px the table needed 267 px on Linux, so it gave its words up and broke _Channel_ and _Reference_ inside; on
-macOS it fitted with 3 px to spare. In a record narrower than 20 rem the gap between two columns is now 4 px, and the
-table needs 251 px on Linux. The words stand whole in both browsers, with 5 to 8 px after each on Linux and 6 to 11 px
-on macOS.
+macOS and 235 px on Linux, where every word had a width in whole pixels and was between 0.5 and 3.8 px wider. With its
+words whole and four gaps of 8 px the table needed 267 px on Linux, so it gave its words up and broke _Channel_ and
+_Reference_ inside; on macOS it needed 258 px and fitted with 4 px to spare. (The need is the width of the table at its
+least, measured; it is the words, the gaps and the floor of a column whose word is shorter than the floor.) In a record
+narrower than 20 rem the gap between two columns is now 4 px: the table needs 251 px on Linux and 242 px on macOS. The
+Linux figures are the same in the image for x86-64, the processor of the CI runner, and in the one for ARM. The words
+stand whole in both browsers, with 5 to 8 px after each on Linux and 6 to 11 px on macOS. The end-to-end test of the table asks for 10 px of room at 320 px, so
+that a run on macOS fails where a run on Linux would.
 
 |The same tables at 360 and 390 px
 |Seen, fine
 |At 360 px the record is narrower than 20 rem too and takes the same rule, with 10 px and more after each header. At 390
-px nothing changed: the type of a table (14 px), the gap of 8 px, 9 px and more after each header in both browsers.
+px nothing changed: the type of a table (14 px), the gap of 8 px, 9 px and more after each header in both browsers. The
+table of five columns needs 322 px of its 332 px on macOS and 324 px on Linux there.
 
 |The add act of a table whose words are wider than the record
 |Seen, fixed
@@ -641,11 +646,11 @@ Seen and left as it is: at 320 px the headers of the five columns stand close, 5
 its word. A table whose short words still do not fit gives them up as before (`data-tight`), so no table stands past its
 record.
 
-Not captured: Firefox and WebKit (not installed, as above); a state under forced colours; the other tables of the
-application with an add act, which take the same component.
+Not captured: Firefox and WebKit (not run); a state under forced colours; the other tables of the application with an
+add act, which take the same component.
 
-A walk over every view of the sweep table at 320 px, in both languages in the Linux browser (182 pages), found sideways
-overflow in two places this change does not touch: the sheet of a threat model (15 px in English, 22 to 24 px in German,
+A walk over the views of the shell in the sweep table at 320 px, in both languages in the Linux browser (91 rows, every
+one but the row of an unknown address; 182 pages), found sideways overflow in two places this change does not touch: the sheet of a threat model (15 px in English, 22 to 24 px in German,
 on macOS as well) and the release of a threat model in German (9 px, on Linux only).
 
 == Findings Handed On

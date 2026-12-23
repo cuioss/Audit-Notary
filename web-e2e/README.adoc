@@ -27,31 +27,6 @@ npx playwright test tests/login.spec.js      # one spec, one process
 npx playwright show-report target/playwright-report   # the HTML report of the last unsharded run
 ----
 
-[#a-linux-browser]
-=== In the browser CI uses
-
-CI runs the suite in Chromium on Linux, and a width that depends on the letters can differ there from the browser of a
-developer's machine: at 12 px the five headers of a table measured 225 px in Chromium on macOS and 235 px in Chromium on
-Linux, enough to fail a test on CI that passed locally. To run a test in the Linux browser, start a Playwright server in
-a container of the image whose version is the one in `package-lock.json`, and let the test connect to it
-(https://playwright.dev/docs/docker[Playwright: Docker], _Remote Connection_: the command of the server, the variable
-`PW_TEST_CONNECT_WS_ENDPOINT`, and that the version of the image matches the version of the tests):
-
-[source,bash]
-----
-docker run --rm --init --ipc=host -p 127.0.0.1:3000:3000 mcr.microsoft.com/playwright:v<version>-noble \
-  /bin/sh -c "npx -y playwright@<version> run-server --port 3000 --host 0.0.0.0"
-PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3000/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
-  npx playwright test --project=phone tests/mobile.spec.js -g "<test title>"
-----
-
-The dev server and the mock stay on the developer's machine. The browser in the container reaches them because the
-connection exposes the loopback addresses of the machine that connects: the connect option `exposeNetwork` with the rule
-`<loopback>` (https://playwright.dev/docs/api/class-browsertype#browser-type-connect[Playwright: `browserType.connect`]).
-The test runner takes that option from the variable `PW_TEST_CONNECT_EXPOSE_NETWORK`, which the documentation does not
-name; it is read from the source of the installed version (`node_modules/playwright/lib/index.js`, 1.65.1), so check
-it again after an update of Playwright.
-
 Without one of the profiles `e2e` and `e2e-sweeps` the module only installs and lints. Both profiles run the execution
 `playwright-test`, which runs the npm script of the property `audit-notary.e2e.npmScript`: `test:e2e`
 (`--project=desktop --project=phone`) with `e2e`, `test:sweeps` (`--project=sweeps`) with `e2e-sweeps`. A bare
@@ -93,6 +68,33 @@ What the runner does:
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
   teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).
+
+[#a-linux-browser]
+=== In the browser CI uses
+
+CI runs the suite in Chromium on Linux, and a width that depends on the letters can differ there from the browser of a
+developer's machine: at 12 px the five headers of a table measured 225 px in Chromium on macOS and 235 px in Chromium on
+Linux, enough to fail a test on CI that passed locally
+(xref:../doc/development/screenshot-critique.adoc#narrow-record-in-a-linux-browser[the record of that case]). To run a
+test in the Linux browser, start a Playwright server in
+a container of the image whose version is the one in `package-lock.json`, and let the test connect to it
+(https://playwright.dev/docs/docker[Playwright: Docker], _Remote Connection_: the command of the server, the variable
+`PW_TEST_CONNECT_WS_ENDPOINT`, and that the version of the image matches the version of the tests):
+
+[source,bash]
+----
+docker run --rm --init --ipc=host -p 127.0.0.1:3000:3000 mcr.microsoft.com/playwright:v<version>-noble \
+  /bin/sh -c "npx -y playwright@<version> run-server --port 3000 --host 0.0.0.0"
+PW_TEST_CONNECT_WS_ENDPOINT=ws://127.0.0.1:3000/ PW_TEST_CONNECT_EXPOSE_NETWORK='<loopback>' \
+  npx playwright test --project=phone tests/mobile.spec.js -g "<test title>"
+----
+
+The dev server and the mock stay on the developer's machine. The browser in the container reaches them because the
+connection exposes the loopback addresses of the machine that connects: the connect option `exposeNetwork` with the rule
+`<loopback>` (https://playwright.dev/docs/api/class-browsertype#browser-type-connect[Playwright: `browserType.connect`]).
+The test runner takes that option from the variable `PW_TEST_CONNECT_EXPOSE_NETWORK`, which the documentation does not
+name; it is read from the source of the installed version (`node_modules/playwright/lib/index.js`, 1.65.1), so check
+it again after an update of Playwright.
 
 === Ports
 
