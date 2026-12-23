@@ -180,7 +180,10 @@ test.describe('the keyboard', () => {
             `${name}: after the step the focus is not in the control the step uses, but at ${holder || 'nothing'}`,
           ).toBe(true);
         } else {
-          expect(holder, `${name}: the step moved the focus and does not say which control it uses`).toBe('');
+          expect(
+            holder,
+            `${name}: the step moved the focus and does not say which control it uses`,
+          ).toBe('');
         }
       }
       await expectKeyboardWalk(page, name, { fromTop: control !== undefined });
