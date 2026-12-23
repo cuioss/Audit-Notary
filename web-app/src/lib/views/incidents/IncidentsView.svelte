@@ -335,6 +335,7 @@
         kind: 'incident',
         kindLabel: $t('incidents.kind.incident'),
         title: incident?.title ?? loading,
+        pending: !incident,
         href: incidentAddress(yearId, incidentId),
       });
     }

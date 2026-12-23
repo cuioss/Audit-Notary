@@ -285,6 +285,7 @@
         kind: 'entry',
         kindLabel: $t('threats.kind.service'),
         title: service?.service.name ?? loading,
+        pending: !service,
         href: serviceAddress(params.service),
       });
     }
@@ -302,6 +303,7 @@
         kind: 'threat-model',
         kindLabel: $t('threats.kind.model'),
         title: model?.title ?? loading,
+        pending: !model,
         href: modelAddress(params.service, params.model),
       });
     }

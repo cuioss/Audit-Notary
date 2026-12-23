@@ -263,6 +263,7 @@
         kind: 'document',
         kindLabel: $t('kind.document'),
         title: doc?.title ?? loading,
+        pending: !doc,
         href: documentAddress(documentId),
       });
     }

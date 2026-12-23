@@ -5,7 +5,14 @@ import { apiClient } from '../../api/client';
 import { idOf, riskAddress } from '../../isms/risks';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import type { RegisterRisk } from '../../api/types';
 import RiskListColumn from './RiskListColumn.svelte';
 import RisksView from './RisksView.svelte';
@@ -219,6 +226,21 @@ describe('the filters', () => {
   describe('by tags (AUN-WEB-12)', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
+
+    it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+      await useProfile('workshop', 'en');
+      const mend = failTagCatalogs();
+      render(RisksView, { route: 'isms.risks', params: {}, query: {}, onnavigate: vi.fn() });
+      await screen.findByTestId('risk-list');
+      await walkTagsUnread(mend, {
+        rows: () => rows().length,
+        chip: {
+          testId: 'risk-r-004-tag-topic:key-management',
+          reference: 'topic:key-management',
+          name: 'Key management',
+        },
+      });
+    });
 
     /** Types into a field of the tag filter and chooses the tag of that name. */
     async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {

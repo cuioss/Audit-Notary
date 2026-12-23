@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
 import { expectRingWhole } from './helpers/focus-ring.js';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
-import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
+import { FULL_LOAD_TIMEOUT, LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
 import { NOTES, field, loginToDocuments, noteAddress } from './helpers/documents.js';
 import {
@@ -42,6 +42,7 @@ import {
   editThreat,
   loginToSheet,
   loginToThreats,
+  modelAddress,
   newAddress,
   releaseAddress,
   serviceAddress,
@@ -1515,7 +1516,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('recipe-stepper-count')).toHaveText('Step 2 of 5');
     await expectTarget(page.getByTestId('step-back'));
     await expectTarget(page.getByTestId('step-next'));
-    await expectTarget(page.getByRole('button', { name: 'Add trust zone' }));
+    await expectTarget(page.getByRole('button', { name: 'Add a trust zone' }));
     await expectNoSideways(page);
   });
 
@@ -1527,7 +1528,7 @@ test.describe('at 390 px', () => {
     await loginToWizard(page, 'stride');
     await fillName(page);
     await goOn(page, 'Trust zones');
-    await addRow(page, 'Add trust zone');
+    await addRow(page, 'Add a trust zone');
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeInViewport();
     await expectTarget(dialog.getByRole('textbox', { name: /^Id/ }));
@@ -3015,6 +3016,92 @@ test.describe('the add act of a table at 320 px', () => {
     expect(drawn.lines).toBeGreaterThan(1);
     expect(drawn.sideways).toBeLessThanOrEqual(0);
   });
+});
+
+/**
+ * A threat model at 320 px, the narrowest phone: its sheet (while it is edited, read-only and at a released version)
+ * and its release view, in both languages, because the German words are the longer ones. Nothing may scroll the page
+ * sideways; a wide part scrolls inside its own container (the diagram). The widths of the letters differ between the
+ * browsers, so these cases are also run in the browser CI uses (web-e2e/README.adoc, _In the browser CI uses_).
+ */
+test.describe('a threat model at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 844 } });
+
+  const CASES = [
+    {
+      name: 'the sheet while it is edited',
+      scenario: 'workshop',
+      address: CHECKOUT.address,
+      drawn: 'mitigations-table',
+    },
+    {
+      name: 'the read-only sheet',
+      scenario: 'read-only',
+      address: CHECKOUT.address,
+      drawn: 'mitigations-table',
+    },
+    {
+      name: 'the sheet at a released version',
+      scenario: 'workshop',
+      address: modelAddress(CHECKOUT.service, CHECKOUT.model, 'v1'),
+      drawn: 'mitigations-table',
+    },
+    {
+      name: 'the release view',
+      scenario: 'workshop#threat-model-in-review',
+      address: releaseAddress(CHECKOUT.service, CHECKOUT.model),
+      drawn: 'release-record',
+    },
+  ];
+
+  /**
+   * What the page is wider than its window by, with the parts that reach past the right edge of the window and are
+   * not cut or scrolled by a container of their own: they are what a failure names.
+   */
+  function sideways(page) {
+    return page.evaluate(() => {
+      const scrolling = document.scrollingElement;
+      const edge = scrolling.clientWidth;
+      const clipped = (element) => {
+        for (let box = element.parentElement; box && box !== scrolling; box = box.parentElement) {
+          if (getComputedStyle(box).overflowX !== 'visible') return true;
+        }
+        return false;
+      };
+      const past = [...document.body.querySelectorAll('*')]
+        .filter((element) => element.getBoundingClientRect().right > edge + 0.5 && !clipped(element))
+        .map((element) => {
+          const name = element.getAttribute('data-testid') ?? element.className;
+          return `${element.tagName.toLowerCase()}.${name} +${Math.round(element.getBoundingClientRect().right - edge)}`;
+        });
+      return { scrollWidth: scrolling.scrollWidth, clientWidth: edge, past: past.slice(-8) };
+    });
+  }
+
+  for (const locale of ['en', 'de']) {
+    for (const { name, scenario, address, drawn } of CASES) {
+      test(`${name} does not scroll the page sideways (${locale})`, async ({ page, request }) => {
+        await useScenario(request, scenario);
+        await page.addInitScript(
+          (chosen) => window.localStorage.setItem('audit_notary_locale', chosen),
+          locale,
+        );
+        await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
+        await expect(page.getByTestId(drawn)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
+        await page.evaluate(() => document.fonts.ready);
+        const closed = await sideways(page);
+        expect(closed.past, 'no part reaches past the window').toEqual([]);
+        expect(closed.scrollWidth).toBe(closed.clientWidth);
+        // Every folded part of the page opened: the groups of the record of a release, a folded section of the sheet.
+        await page.evaluate(() => {
+          for (const details of document.querySelectorAll('details')) details.open = true;
+        });
+        const open = await sideways(page);
+        expect(open.past, 'no part reaches past the window with every group open').toEqual([]);
+        expect(open.scrollWidth).toBe(open.clientWidth);
+      });
+    }
+  }
 });
 
 /**

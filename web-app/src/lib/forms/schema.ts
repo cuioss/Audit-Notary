@@ -296,6 +296,29 @@ export function tagFieldOf(
 }
 
 /**
+ * The schema of the field a JSON Pointer of a value names: found through the properties of the sections and the items
+ * of the lists, each `$ref` followed.
+ *
+ * @param root the schema of the file
+ * @param pointer the pointer of a field of the value (`/tags`, `/findings/2/issues`)
+ * @returns the resolved schema of that field; `null` where the schema declares no such field
+ */
+export function schemaAt(root: JsonSchema, pointer: string): JsonSchema | null {
+  let schema = resolveRef(root, root);
+  for (const token of pointerTokens(pointer)) {
+    const property = isObject(schema.properties) ? schema.properties[token] : undefined;
+    if (isObject(property)) {
+      schema = resolveRef(property, root);
+    } else if (/^\d+$/.test(token) && isObject(schema.items)) {
+      schema = resolveRef(schema.items, root);
+    } else {
+      return null;
+    }
+  }
+  return schema;
+}
+
+/**
  * The kind of a string that the schema marks as more than a text, by rules 3 to 7 of "Choosing the Component" in their
  * order: a catalog entry, a person, AsciiDoc, a document, a date and time or a date.
  *

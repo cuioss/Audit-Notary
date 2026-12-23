@@ -11,6 +11,11 @@
     kindLabel: string;
     /** The level's title. */
     title: string;
+    /**
+     * Whether the title is a placeholder because the level is still read (*Loading…*). The crumb and the strip show it;
+     * the page announces such an object only once its title is there.
+     */
+    pending?: boolean;
     /** The level's own address: opening it closes the levels to its right. */
     href: string;
   }
@@ -43,6 +48,11 @@
    * heading to take the focus: a heading that takes it is read out, and a second announcement would say it twice. An object
    * that the page opens by itself (`openingByPage`: a lens that opens its first object on a visit) takes neither: nobody
    * acted, and the Tab key still starts at the top of the page.
+   *
+   * An object that is still read has no heading and no name yet (`Level.pending`). Its announcement waits for the name
+   * and is made once, when the lens hands the level over with its title: only an end state is announced, never
+   * *Loading…*. The focus stays where the person left it meanwhile. An object the person leaves before it is read is
+   * not announced.
    */
   interface Props {
     /** The chain, left to right; the last level is the object. */
@@ -85,10 +95,14 @@
   let lastObject = '';
   // Whether an object was ever shown: an empty chain in between does not make the next object the first again.
   let shownBefore = false;
+  // The key of the object whose announcement waits for its title; empty when none waits.
+  let owed = '';
   $effect(() => {
     const key = objectKey;
     if (key === lastObject) return;
     lastObject = key;
+    // The announcement owed to the object that was left is dropped with it.
+    owed = '';
     if (key === '') return;
     const first = !shownBefore;
     shownBefore = true;
@@ -98,14 +112,27 @@
     const openedByPage = object !== undefined && takeOpeningByPage(object.href);
     if (first || !object || openedByPage) return;
     void tick().then(() => {
+      // The object as it stands now: its title may have arrived, or the person may have moved on, since the effect ran.
+      const shown = levels.at(-1);
+      if (shown?.key !== key) return;
       const heading = root?.querySelector<HTMLElement>('[data-object-column] h1');
       if (heading) {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: false });
+      } else if (shown.pending) {
+        owed = key;
       } else {
-        announceObject(announce(object));
+        announceObject(announce(shown));
       }
     });
+  });
+
+  // The title of the object that waits for it has arrived: the object is announced, once.
+  $effect(() => {
+    const object = levels.at(-1);
+    if (!object || object.pending || object.key !== owed) return;
+    owed = '';
+    announceObject(announce(object));
   });
 
   /**

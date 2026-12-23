@@ -10,7 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import { modelAddress } from '../../threats/model';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
 
 /**
@@ -269,6 +276,26 @@ describe('a service', () => {
   describe('the tags of its models (AUN-WEB-12)', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
+
+    it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+      await useProfile('workshop', 'en');
+      const mend = failTagCatalogs();
+      render(ThreatModelsView, {
+        route: 'threat-models.service',
+        params: { service: 'payment-api' },
+        query: {},
+        onnavigate: vi.fn(),
+      });
+      await screen.findByTestId('model-list');
+      await walkTagsUnread(mend, {
+        rows: () => within(screen.getByTestId('model-list')).getAllByRole('link').length,
+        chip: {
+          testId: 'model-checkout-flow-tag-topic:supplier',
+          reference: 'topic:supplier',
+          name: 'Suppliers',
+        },
+      });
+    });
 
     /** @returns the models listed, in their order */
     const listed = (): string[] =>

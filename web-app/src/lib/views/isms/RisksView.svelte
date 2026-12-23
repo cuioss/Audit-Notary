@@ -307,6 +307,7 @@
         kind: 'document',
         kindLabel: $t('isms.risk.kind'),
         title: doc?.title ?? loading,
+        pending: !doc,
         href: riskAddress(riskId),
       });
     }

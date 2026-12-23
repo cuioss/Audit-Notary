@@ -1604,7 +1604,7 @@ const WIZARD_STATES = [
     async (page) => {
       await page.getByTestId('step-back').click();
       await expect(page.getByRole('table', { name: 'Trust zones' })).toBeVisible();
-      await addRow(page, 'Add trust zone');
+      await addRow(page, 'Add a trust zone');
     },
   ],
   [

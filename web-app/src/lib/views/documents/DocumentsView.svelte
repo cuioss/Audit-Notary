@@ -416,6 +416,7 @@
         kind: 'category',
         kindLabel: $t('kind.category'),
         title: category ? categoryName($messagesStore, category.id) : loading,
+        pending: !category,
         href: `/categories/${params.category}`,
       });
     }
@@ -434,6 +435,7 @@
         kind: 'document',
         kindLabel: $t('kind.document'),
         title: doc?.title ?? loading,
+        pending: !doc,
         href: `/categories/${params.category}/${params.document}`,
       });
     }

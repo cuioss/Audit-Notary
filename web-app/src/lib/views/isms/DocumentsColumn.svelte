@@ -11,6 +11,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
+  import TagsUnread from '../../components/TagsUnread.svelte';
   import type { DocumentSummary } from '../../api/types';
   import { stateWord, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
@@ -160,6 +161,9 @@
         />
       </div>
     </Disclosure>
+  {/if}
+  {#if readCatalogs.failed && documents !== null && ofKind.length > 0}
+    <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
   {/if}
 
   {#if documents === null}

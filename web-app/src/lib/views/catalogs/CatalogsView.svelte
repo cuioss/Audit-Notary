@@ -395,6 +395,8 @@
           : sheetUnreadable
             ? params.id
             : loading,
+        // The page announces the entry by its name, or by its id after a read that failed, never as "Loading…".
+        pending: !entry && !sheetUnreadable,
         href: `/catalogs/${addressed}/${params.id}`,
       });
     }

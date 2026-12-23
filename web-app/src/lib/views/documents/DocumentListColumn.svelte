@@ -12,6 +12,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
+  import TagsUnread from '../../components/TagsUnread.svelte';
   import TextField from '../../components/TextField.svelte';
   import type { Category, DocumentSummary, ValueDescriptor } from '../../api/types';
   import {
@@ -222,6 +223,9 @@
         {/if}
       </div>
     </Disclosure>
+    {#if readCatalogs.failed}
+      <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
+    {/if}
     {#if refused}
       <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
       <div class="column__refused" data-testid="filter-tags-refused">

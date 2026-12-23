@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Combobox, { type ComboboxHeld, type ComboboxOption } from '../components/Combobox.svelte';
   import Dialog from '../components/Dialog.svelte';
   import Icon from '../components/Icon.svelte';
@@ -91,6 +92,10 @@
   let tagCatalogs = $state.raw<TagCatalog[] | null>(null);
   /** Whether a read of the tag catalogs is on its way; no state, nothing is drawn from it. */
   let readingTags = false;
+  /** The number of the current opening of the palette. */
+  let opening = 0;
+  /** The opening in which the latest read of the tag catalogs was started. */
+  let readOpening = 0;
 
   let input: HTMLInputElement | undefined = $state();
   let documents = $state<Documents>({ state: 'idle' });
@@ -100,18 +105,35 @@
   let textSearch = $derived(needle.length >= MIN_LENGTH);
   let searching = $derived(textSearch || tag !== '');
 
-  // The tag catalogs are read when the palette is opened, until one read has answered. A failed read offers no tag in
-  // this opening and is kept as no answer, so the next opening reads again and the search by tag comes back without a
-  // reload of the app.
-  $effect(() => {
-    if (!open || tagCatalogs !== null || readingTags) return;
+  /**
+   * Reads the tag catalogs for the current opening. A read that fails offers no tag and is kept as no answer. When the
+   * read that failed was started by an earlier opening (the palette was closed and opened again while it ran), the
+   * opening that is on the screen has made no read of its own: it makes one now, so it does not stay without the search
+   * by tag for a failure that is over. A read that this opening started is not made again: one read per opening.
+   */
+  function readTags() {
     readingTags = true;
-    loadTagCatalogs()
-      .then(
-        (catalogs) => (tagCatalogs = catalogs),
-        () => undefined,
-      )
-      .finally(() => (readingTags = false));
+    readOpening = opening;
+    loadTagCatalogs().then(
+      (catalogs) => {
+        readingTags = false;
+        tagCatalogs = catalogs;
+      },
+      () => {
+        readingTags = false;
+        if (open && readOpening !== opening) readTags();
+      },
+    );
+  }
+
+  // The tag catalogs are read when the palette is opened, until one read has answered. A failed read offers no tag in
+  // this opening, so the next opening reads again and the search by tag comes back without a reload of the app.
+  $effect(() => {
+    if (!open) return;
+    untrack(() => {
+      opening += 1;
+      if (tagCatalogs === null && !readingTags) readTags();
+    });
   });
 
   /**

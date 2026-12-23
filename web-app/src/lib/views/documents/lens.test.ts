@@ -1,12 +1,27 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
-import { N1, N2, N3, N6, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
+import {
+  failTagCatalogs,
+  N1,
+  N2,
+  N3,
+  N6,
+  REPOSITORY,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from './testkit';
 
 /**
  * The documents lens against the `workshop` and `read-only` profiles of the scenario mock (AUN-TEST-1): the categories,
@@ -471,6 +486,17 @@ describe('the document list', () => {
 describe('the tags of the documents (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
+
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile();
+    const mend = failTagCatalogs();
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    await walkTagsUnread(mend, {
+      rows: () => rows(screen.getByTestId('document-list')).length,
+      chip: { testId: `document-${N1}-tag-company:gip`, reference: 'company:gip', name: 'GIP' },
+    });
+  });
 
   /**
    * @param id the id of a document
@@ -972,6 +998,33 @@ describe('moving between addresses without leaving the lens', () => {
       expect(kit.requests).toContain('GET /api/v1/categories/other-note/schema'),
     );
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+  });
+
+  it('announces a chosen document by its title once it is read, never as "Loading…"', async () => {
+    clearAnnouncements();
+    await useProfile();
+    const view = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    // Every text written into the polite region: read several times within the pause of the announcer, so none is missed.
+    const said: string[] = [];
+    let last = '';
+    const timer = setInterval(() => {
+      const now = announcements.polite.join('\n');
+      if (now === last) return;
+      last = now;
+      said.push(...announcements.polite);
+    }, ANNOUNCE_DELAY_MS / 10);
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+    });
+    const sheet = await screen.findByTestId('document-sheet');
+    const title = within(sheet).getByRole('heading', { level: 1 }).textContent;
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 3));
+    clearInterval(timer);
+    clearAnnouncements();
+    expect(title).not.toBe('');
+    expect(said).toEqual([`Document ${title} opened`]);
   });
 
   describe('a choice of an earlier state (UA-002)', () => {

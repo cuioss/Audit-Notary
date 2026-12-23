@@ -93,13 +93,21 @@
     padding-block: var(--space-1);
   }
 
+  /*
+   * The name and the count share a line while both fit. Where they do not (a long name in a narrow record), the count
+   * takes the next line, and a name wider than the record breaks at its syllables, at worst anywhere.
+   */
   .record__summary {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: 0 var(--space-3);
   }
 
   .record__name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
     font-family: var(--font-serif);
     font-size: var(--text-md);
     font-weight: var(--weight-semibold);

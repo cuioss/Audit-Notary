@@ -288,6 +288,7 @@
       kind: 'scope',
       kindLabel: $t('kind.scope'),
       title: scope?.title ?? loading,
+      pending: !scope,
       href: `/samm/${params.scope}`,
     });
     if (isNewAssessment) {
@@ -306,6 +307,7 @@
         kind: 'assessment',
         kindLabel: $t('kind.assessment'),
         title: summary?.title ?? loading,
+        pending: !summary,
         href: `/samm/${params.scope}/${params.assessment}`,
       });
     }
@@ -315,6 +317,7 @@
         kind: 'practice',
         kindLabel: $t('kind.practice'),
         title: practiceEntry?.practice.name ?? loading,
+        pending: !practiceEntry,
         href: `/samm/${params.scope}/${params.assessment}/${params.practice}`,
       });
     }

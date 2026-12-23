@@ -12,7 +12,6 @@ import {
   TAG_FILTER_FIELDS,
   TAG_FILTER_PARAMETERS,
   type CatalogEntry,
-  type CatalogTag,
   type DeclaredCatalog,
   type TagFilterField,
   type TagFilterState,
@@ -20,7 +19,6 @@ import {
 import { errorKey } from '../forms/fieldErrors';
 import {
   catalogTitle,
-  declaredCatalog,
   entryName,
   loadDeclaredCatalogs,
   localText,
@@ -225,16 +223,6 @@ export interface HeldTag {
 }
 
 /**
- * @param catalog the id of a catalog
- * @param catalogs the declared catalogs
- * @returns the tag block of that catalog; `null` for a catalog that tags nothing, is not declared, or while the list is
- * not read
- */
-export function tagBlockOf(catalog: string, catalogs: DeclaredCatalogs): CatalogTag | null {
-  return declaredCatalog(catalog, catalogs)?.tag ?? null;
-}
-
-/**
  * @param catalogs the declared catalogs
  * @param target what is tagged, the documents by default
  * @returns the declared catalogs whose tags apply to it, in the declared order; none while the list is not read
@@ -245,22 +233,6 @@ export function tagCatalogsFor(
 ): DeclaredCatalog[] {
   if (catalogs.state !== 'read') return [];
   return catalogs.catalogs.filter((catalog) => catalog.tag?.appliesTo.includes(target) === true);
-}
-
-/**
- * @param catalog the id of a catalog
- * @param catalogs the declared catalogs
- * @param target what is tagged, the documents by default
- * @returns `true` when the catalog's tags apply to it, `false` when they do not (or it tags nothing), `null` while the
- * declared list is not read and so nothing is known
- */
-export function appliesTo(
-  catalog: string,
-  catalogs: DeclaredCatalogs,
-  target: string = DOCUMENTS,
-): boolean | null {
-  if (catalogs.state !== 'read') return null;
-  return tagBlockOf(catalog, catalogs)?.appliesTo.includes(target) === true;
 }
 
 /**

@@ -5,7 +5,9 @@
 import { fireEvent, screen } from '@testing-library/svelte';
 import { expect, vi } from 'vitest';
 import { apiClient, type EventListener } from '../../api/client';
+import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
 import { currentLocale, messagesStore } from '../../i18n';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session, status } from '../../stores/app';
 import { mockMessages, scenarioFetch, type ScenarioFetch } from '../../test/scenarioFetch';
 
@@ -109,6 +111,87 @@ export async function chooseEarlierState(): Promise<string> {
   });
   await fireEvent.change(select, { target: { value: ref } });
   return ref;
+}
+
+/**
+ * Lets the declared catalogs fail, so that the tag catalogs of a list cannot be read, until the returned act is called.
+ * Call it after `useProfile` and before the view is drawn; `resetKit` removes it. The declared catalogs are read once
+ * per session, so they are forgotten here: the view reads them, and fails.
+ *
+ * @returns the act after which the catalogs are read again
+ */
+export function failTagCatalogs(): () => void {
+  const inner = globalThis.fetch;
+  let failing = true;
+  vi.stubGlobal('fetch', (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+    const method = (init?.method ?? 'GET').toUpperCase();
+    if (failing && method === 'GET' && url.pathname === '/api/v1/catalogs') {
+      return new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), { status: 503 });
+    }
+    return inner(input, init);
+  }) as typeof fetch);
+  forgetDeclaredCatalogs();
+  return () => {
+    failing = false;
+  };
+}
+
+/** The two sentences of the notice of a list whose tag catalogs cannot be read, as they are announced. */
+const TAGS_UNREAD = [
+  'The tags cannot be read now',
+  'The rows show their tags as references, and the list cannot be filtered by tags.',
+];
+
+/**
+ * Walks through what a list does while its tag catalogs cannot be read (AUN-WEB-12, `TagsUnread`): it keeps its rows,
+ * shows their tags as references, says so in one notice and offers no tag filter; a retry that fails again is announced
+ * again and leaves the act where it is; a retry that succeeds removes the notice, names the tags and takes the focus to
+ * the filters of the list. The caller has drawn the list in English while `failTagCatalogs` is in force, and has emptied
+ * the announcements.
+ *
+ * @param mend the act `failTagCatalogs` returned
+ * @param list `rows` counts the rows shown now; `chip` is the test id of the chip of one tag, with its reference and
+ * the name of its entry
+ */
+export async function walkTagsUnread(
+  mend: () => void,
+  list: { rows: () => number; chip: { testId: string; reference: string; name: string } },
+): Promise<void> {
+  const notice = await screen.findByTestId('tags-unread');
+  expect(notice).toHaveTextContent(TAGS_UNREAD[0]);
+  expect(notice).toHaveTextContent(TAGS_UNREAD[1]);
+  expect(screen.getAllByTestId('tags-unread')).toHaveLength(1);
+  expect(screen.queryByTestId('filter-tags')).toBeNull();
+  const rows = list.rows();
+  expect(rows).toBeGreaterThan(0);
+  expect(screen.getByTestId(list.chip.testId)).toHaveTextContent(list.chip.reference);
+  await vi.waitFor(() => expect(announcements.polite).toEqual(TAGS_UNREAD));
+
+  // A retry that fails again changes nothing on the screen: it is said again, and the act keeps the focus.
+  clearAnnouncements();
+  const again = screen.getByTestId('tags-unread-retry');
+  again.focus();
+  await fireEvent.click(again);
+  await vi.waitFor(() => expect(announcements.polite).toEqual(TAGS_UNREAD));
+  expect(screen.getByTestId('tags-unread-retry')).toBe(again);
+  expect(document.activeElement).toBe(again);
+  expect(list.rows()).toBe(rows);
+
+  // A retry that succeeds: the notice goes, the tags have their names, the rows stay, the filter is offered.
+  mend();
+  await fireEvent.click(again);
+  await vi.waitFor(() => expect(screen.queryByTestId('tags-unread')).toBeNull());
+  await vi.waitFor(() =>
+    expect(screen.getByTestId(list.chip.testId)).toHaveTextContent(list.chip.name),
+  );
+  expect(screen.getByTestId(list.chip.testId)).not.toHaveTextContent(list.chip.reference);
+  expect(list.rows()).toBe(rows);
+  expect(await screen.findByTestId('filter-tags')).toBeInTheDocument();
+  await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('SUMMARY'));
+  expect((document.activeElement as HTMLElement).closest('details')).toContainElement(
+    screen.getByTestId('filter-tags'),
+  );
 }
 
 /** Clears what a test set. */

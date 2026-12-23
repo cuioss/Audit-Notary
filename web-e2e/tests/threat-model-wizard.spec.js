@@ -573,7 +573,7 @@ test.describe('the steps (UC-TM-1)', () => {
     await goOn(page, 'Components');
     await addComponent(page);
     await goOn(page, 'Data flows');
-    await addRow(page, 'Add data flow');
+    await addRow(page, 'Add a data flow');
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('textbox', { name: /^Id/ }).fill('report');
     await dialog.getByRole('textbox', { name: /^Name/ }).fill('Report to the mailer');

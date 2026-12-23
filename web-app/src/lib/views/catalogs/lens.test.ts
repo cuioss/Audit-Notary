@@ -237,6 +237,85 @@ describe('the catalogs', () => {
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
+
+  describe('the announcement of an entry the person chose', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    const ENTRY = { route: 'catalogs.entry', params: { catalog: 'service', id: 'payment-api' } };
+
+    /**
+     * Listens to the polite region: every text written into it, in the order it was said. A text stays in the region
+     * until the next announcement empties it, and the next text follows the pause of the announcer later, so reading
+     * the region several times within that pause misses no text and sees the empty region between two of them.
+     */
+    function listen(): { said: string[]; stop: () => void } {
+      const said: string[] = [];
+      let last = '';
+      const timer = setInterval(() => {
+        const now = announcements.polite.join('\n');
+        if (now === last) return;
+        last = now;
+        said.push(...announcements.polite);
+      }, ANNOUNCE_DELAY_MS / 10);
+      return { said, stop: () => clearInterval(timer) };
+    }
+
+    /** Draws the entries of the services and chooses one of them, as a click on its row does. */
+    async function chooseEntry() {
+      const view = render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      await view.rerender(ENTRY);
+    }
+
+    /** Waits longer than the pause of the announcer, so that a text that was accepted is written. */
+    const pause = () => new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 3));
+
+    it('says the name once the entry is read, and nothing while a slow read is under way', async () => {
+      await useProfile('catalog-admin', 'en');
+      const original = apiClient.getCatalogEntry.bind(apiClient);
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      vi.spyOn(apiClient, 'getCatalogEntry').mockImplementation(async (catalog, id) => {
+        await gate;
+        return original(catalog, id);
+      });
+      const heard = listen();
+      await chooseEntry();
+      // The sheet is still read: the crumb may say so, the live region does not.
+      expect(await screen.findByText('Loading…')).toBeInTheDocument();
+      await pause();
+      expect(heard.said).toEqual([]);
+      release();
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await pause();
+      heard.stop();
+      expect(heard.said).toEqual(['Entry Payment API opened']);
+    });
+
+    it('says the name once after a fast read', async () => {
+      await useProfile('catalog-admin', 'en');
+      const heard = listen();
+      await chooseEntry();
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await pause();
+      heard.stop();
+      expect(heard.said).toEqual(['Entry Payment API opened']);
+    });
+
+    it('says the id once after a read that failed', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValue(new TypeError('Failed to fetch'));
+      const heard = listen();
+      await chooseEntry();
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      await pause();
+      heard.stop();
+      expect(heard.said).toEqual(['Entry payment-api opened']);
+    });
+  });
 });
 
 describe('the descriptors of the declared catalogs', () => {

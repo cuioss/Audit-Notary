@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
 
 /**
@@ -310,6 +317,26 @@ describe('the incidents of a year, the second column', () => {
 describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
+
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile('workshop', 'en');
+    const mend = failTagCatalogs();
+    render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await walkTagsUnread(mend, {
+      rows: () => within(screen.getByTestId('incident-list')).getAllByRole('link').length,
+      chip: {
+        testId: `incident-${STUFFING}-tag-topic:key-management`,
+        reference: 'topic:key-management',
+        name: 'Key management',
+      },
+    });
+  });
 
   /** @returns the ids of the incidents listed, in their order */
   const listed = (): string[] =>

@@ -15,6 +15,7 @@ import {
   pointerTokens,
   resolveRef,
   rootNode,
+  schemaAt,
   setAt,
   tableColumns,
   tagFieldOf,
@@ -421,5 +422,37 @@ describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', (
     const pointers = fieldPointers(schema, { tags: ['topic:retention', 'topic:supplier'] });
     expect(pointers).toContain('/tags');
     expect(pointers).not.toContain('/tags/0');
+  });
+});
+
+describe('the schema of the field a pointer names', () => {
+  const tag: JsonSchema = { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' };
+  const root: JsonSchema = {
+    type: 'object',
+    $defs: { tag },
+    properties: {
+      title: { type: 'string' },
+      tags: { type: 'array', items: { $ref: '#/$defs/tag' } },
+      findings: {
+        type: 'array',
+        items: { type: 'object', properties: { topic: { $ref: '#/$defs/tag' } } },
+      },
+    },
+  };
+
+  it('finds a property, an item of a list and a property of a row, each `$ref` followed', () => {
+    expect(schemaAt(root, '')).toBe(root);
+    expect(schemaAt(root, '/title')).toEqual({ type: 'string' });
+    expect(schemaAt(root, '/tags/0')).toEqual(tag);
+    expect(schemaAt(root, '/findings/2/topic')).toEqual(tag);
+    const tags = schemaAt(root, '/tags');
+    expect(tags && tagFieldOf(tags, root)).toEqual({ catalog: 'topic', list: true });
+  });
+
+  it('finds nothing where the schema declares no such field', () => {
+    expect(schemaAt(root, '/nothing')).toBeNull();
+    expect(schemaAt(root, '/title/0')).toBeNull();
+    expect(schemaAt(root, '/tags/first')).toBeNull();
+    expect(schemaAt({}, '/title')).toBeNull();
   });
 });

@@ -8,7 +8,14 @@ import { documentAddress } from '../../isms/model';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { scenarioFetch } from '../../test/scenarioFetch';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
 /**
@@ -411,6 +418,26 @@ describe('the document in the chain', () => {
 describe('the tags of the documents (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
+
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile('workshop', 'en');
+    const mend = failTagCatalogs();
+    render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await walkTagsUnread(mend, {
+      rows: () => within(screen.getByTestId('document-list')).getAllByRole('link').length,
+      chip: {
+        testId: `document-${POLICY}-tag-topic:supplier`,
+        reference: 'topic:supplier',
+        name: 'Suppliers',
+      },
+    });
+  });
 
   /** @returns the ids of the rows of the list of documents, in their order */
   const listed = (): string[] =>

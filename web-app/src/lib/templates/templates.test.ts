@@ -186,6 +186,60 @@ describe('TriagePage', () => {
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
   });
 
+  describe('an object whose title is still read', () => {
+    const plain = createRawSnippet((current: () => Level) => ({
+      render: () => `<div><p>${current().title}</p></div>`,
+    }));
+    const unread = (key: string): Level => ({ ...level(key), title: 'Loading…', pending: true });
+    const pause = () => new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+
+    it('is announced once its title is there, with the title, and not a second time', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
+      // The same object in a chain that was built again (a list beside it was read) is not a new object.
+      clearAnnouncements();
+      await rerender({ levels: chain('a', 'c') });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('is not announced when the person left it before its title was read', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await rerender({ levels: [level('a'), unread('d')] });
+      await pause();
+      // The title of the object that was left arrives late, as the answer of a read that nobody waits for.
+      await rerender({ levels: chain('a', 'd') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title d']));
+    });
+
+    it('is announced with its title when the title is there before the page is drawn again', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      void rerender({ levels: [level('a'), unread('c')] });
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
+    });
+
+    it('says nothing for an object of a visit by its address, read or not', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, {
+        ...props([level('a'), unread('c')]),
+        column: plain,
+      });
+      await rerender({ levels: chain('a', 'c') });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+  });
+
   it('draws nothing for an empty chain', () => {
     render(TriagePage, props([]));
     expect(screen.getByTestId('triage')).toHaveAttribute('data-columns', '0');
