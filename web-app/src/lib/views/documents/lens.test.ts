@@ -1,12 +1,29 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
-import { N1, N2, N3, N6, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
+import {
+  failTagCatalogs,
+  N1,
+  N2,
+  N3,
+  N6,
+  REPOSITORY,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from './testkit';
 
 /**
  * The documents lens against the `workshop` and `read-only` profiles of the scenario mock (AUN-TEST-1): the categories,
@@ -472,6 +489,17 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
 
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile();
+    const mend = failTagCatalogs();
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    await walkTagsUnread(mend, {
+      rows: () => rows(screen.getByTestId('document-list')).length,
+      chip: { testId: `document-${N1}-tag-company:gip`, reference: 'company:gip', name: 'GIP' },
+    });
+  });
+
   /**
    * @param id the id of a document
    * @returns the names of the chips of its row, in the order they stand
@@ -903,6 +931,40 @@ describe('a switched-off category that still holds documents', () => {
 });
 
 describe('the document of an address', () => {
+  it('says the id of a document whose read failed, once, and the id of the next one, also while the failure of the schema keeps the notice', async () => {
+    clearAnnouncements();
+    await useProfile();
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(DocumentsView, {
+      ...CATEGORY,
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N2 } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N2} opened`]));
+    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N6 } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N6} opened`]));
+    clearAnnouncements();
+  });
+
+  it('says the failed read of each document the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile();
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { category: 'test-note', document: N6 } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('opens its sheet beside the list, names it in the breadcrumb and selects its row', async () => {
     await useProfile();
     render(DocumentsView, {
@@ -972,6 +1034,36 @@ describe('moving between addresses without leaving the lens', () => {
       expect(kit.requests).toContain('GET /api/v1/categories/other-note/schema'),
     );
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+  });
+
+  it('announces a chosen document by its title once it is read, never as "Loading…"', async () => {
+    clearAnnouncements();
+    await useProfile();
+    const view = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    // Every text written into the polite region: read several times within the pause of the announcer, so none is missed.
+    const said: string[] = [];
+    let last = '';
+    const read = () => {
+      const now = announcements.polite.join('\n');
+      if (now === last) return;
+      last = now;
+      said.push(...announcements.polite);
+    };
+    const timer = setInterval(read, ANNOUNCE_DELAY_MS / 10);
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+    });
+    const sheet = await screen.findByTestId('document-sheet');
+    const title = within(sheet).getByRole('heading', { level: 1 }).textContent;
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 3));
+    clearInterval(timer);
+    // Once more: on a loaded machine the timers of the whole pause can come due together.
+    read();
+    clearAnnouncements();
+    expect(title).not.toBe('');
+    expect(said).toEqual([`Document ${title} opened`]);
   });
 
   describe('a choice of an earlier state (UA-002)', () => {

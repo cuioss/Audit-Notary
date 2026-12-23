@@ -8,7 +8,14 @@ import { documentAddress } from '../../isms/model';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { scenarioFetch } from '../../test/scenarioFetch';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
 
 /**
@@ -370,6 +377,67 @@ describe('the document in the chain', () => {
     expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
 
+  it('says the failed read of each document the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-retry');
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    // The next document fails the same way: its failure is its own, and is said for it.
+    await view.rerender({ params: { ismsdocument: ACCESS } });
+    await screen.findByTestId('document-retry');
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
+  it('says the id of a document whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${POLICY} opened`]));
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: ACCESS }, query: {} });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${ACCESS} opened`]));
+    clearAnnouncements();
+  });
+
+  it('says the refusal of a document the person chose, which no title will follow', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    const view = render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    expect(await screen.findByTestId('isms-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'You may not read the ISMS documents',
+        'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
+      ]),
+    );
+    clearAnnouncements();
+  });
+
   describe('a choice of an earlier state', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
@@ -411,6 +479,45 @@ describe('the document in the chain', () => {
 describe('the tags of the documents (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
+
+  it('offers to read the tag catalogs again where the page holds none of the type but the server holds more', async () => {
+    const page = await policiesOnlyPage();
+    await useProfile('workshop', 'en', page);
+    const mend = failTagCatalogs();
+    render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'audit-report' },
+      onnavigate: vi.fn(),
+    });
+    // No row of the type is on the page, yet a tag filter would find the documents beyond it: the notice stands.
+    expect(await screen.findByTestId('documents-incomplete')).toBeInTheDocument();
+    const again = await screen.findByTestId('tags-unread-retry');
+    mend();
+    await fireEvent.click(again);
+    expect(await screen.findByTestId('filter-tags')).toBeInTheDocument();
+    expect(screen.queryByTestId('tags-unread')).toBeNull();
+  });
+
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile('workshop', 'en');
+    const mend = failTagCatalogs();
+    render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await walkTagsUnread(mend, {
+      rows: () => within(screen.getByTestId('document-list')).getAllByRole('link').length,
+      chip: {
+        testId: `document-${POLICY}-tag-topic:supplier`,
+        reference: 'topic:supplier',
+        name: 'Suppliers',
+      },
+    });
+  });
 
   /** @returns the ids of the rows of the list of documents, in their order */
   const listed = (): string[] =>

@@ -93,13 +93,22 @@
     padding-block: var(--space-1);
   }
 
+  /*
+   * The name takes the line and wraps in itself, the count stands at its end. Only where the record leaves the name
+   * less than its least width beside the count (a phone at 320 px) does the count take the next line; a word wider
+   * than the name's room breaks at its syllables, at worst anywhere.
+   */
   .record__summary {
     display: flex;
-    justify-content: space-between;
-    gap: var(--space-3);
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
   }
 
   .record__name {
+    flex: 1 1 0;
+    min-inline-size: min(100%, 12rem);
+    overflow-wrap: anywhere;
+    hyphens: auto;
     font-family: var(--font-serif);
     font-size: var(--text-md);
     font-weight: var(--weight-semibold);

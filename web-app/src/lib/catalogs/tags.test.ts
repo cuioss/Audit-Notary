@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CatalogEntry, DeclaredCatalog } from '../api/types';
 import type { DeclaredCatalogs } from './catalogs';
 import {
-  appliesTo,
   DOCUMENTS,
   heldChip,
   heldTag,
@@ -10,7 +9,6 @@ import {
   heldValues,
   offeredTags,
   orderTags,
-  tagBlockOf,
   tagCatalogsFor,
   tagFilterOptions,
   tagIdOf,
@@ -72,13 +70,6 @@ const COMPANIES: CatalogEntry[] = [{ id: 'gip', name: 'GIP' }];
 const PLAIN = { icon: null, color: null, description: null };
 
 describe('which catalogs tag what (AUN-WEB-12)', () => {
-  it('reads the tag block of a declared catalog, and none of one that tags nothing or is not declared', () => {
-    expect(tagBlockOf('topic', READ)).toEqual({ appliesTo: [DOCUMENTS], cardinality: 'many' });
-    expect(tagBlockOf('team', READ)).toBeNull();
-    expect(tagBlockOf('unknown', READ)).toBeNull();
-    expect(tagBlockOf('topic', { state: 'unread' })).toBeNull();
-  });
-
   it('lists the catalogs whose tags apply to documents, in the declared order', () => {
     expect(tagCatalogsFor(READ).map((entry) => entry.id)).toEqual(['company', 'topic']);
     expect(tagCatalogsFor(READ, 'persons').map((entry) => entry.id)).toEqual(['company', 'badge']);
@@ -87,17 +78,6 @@ describe('which catalogs tag what (AUN-WEB-12)', () => {
   it('knows no catalog while the declared list is not read or could not be read', () => {
     expect(tagCatalogsFor({ state: 'unread' })).toEqual([]);
     expect(tagCatalogsFor({ state: 'failed', error: new Error('down') })).toEqual([]);
-  });
-
-  it('says whether the tags of a catalog apply, and that it is not known while the list is not read', () => {
-    expect(appliesTo('topic', READ)).toBe(true);
-    expect(appliesTo('company', READ)).toBe(true);
-    expect(appliesTo('badge', READ)).toBe(false);
-    expect(appliesTo('team', READ)).toBe(false);
-    expect(appliesTo('unknown', READ)).toBe(false);
-    expect(appliesTo('badge', READ, 'persons')).toBe(true);
-    expect(appliesTo('topic', { state: 'unread' })).toBeNull();
-    expect(appliesTo('topic', { state: 'failed', error: null })).toBeNull();
   });
 });
 

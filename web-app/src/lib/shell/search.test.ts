@@ -402,6 +402,88 @@ describe('the search by tag (AUN-WEB-12)', () => {
     expect(screen.getByTestId('search-tag')).toBeInTheDocument();
     expect(reads()).toBe(2);
   });
+
+  it('reads the tag catalogs again when the read of an earlier opening fails under the open palette, once', async () => {
+    const kit = await useProfile('workshop', 'en');
+    categoryList.set(await apiClient.listCategories());
+    // The first read waits, and fails when the test says so; every later read is the profile's own.
+    const inner = globalThis.fetch;
+    let fail: () => void = () => undefined;
+    const gate = new Promise<Response>((resolve) => {
+      fail = () => resolve(Response.json({ outcome: 'GIT_UNAVAILABLE' }, { status: 503 }));
+    });
+    let held = false;
+    vi.stubGlobal('fetch', (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+      if (!held && url.pathname === '/api/v1/catalogs/company') {
+        held = true;
+        kit.requests.push('GET /api/v1/catalogs/company');
+        return gate;
+      }
+      return inner(input, init);
+    }) as typeof fetch);
+    const reads = () =>
+      kit.requests.filter((request) => request === 'GET /api/v1/catalogs/company').length;
+
+    const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
+    await vi.waitFor(() => expect(reads()).toBe(1));
+    // Closed and opened again while the first read is still under way: no second read beside it.
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    await vi.advanceTimersByTimeAsync(300);
+    expect(reads()).toBe(1);
+    expect(screen.queryByTestId('search-tag')).toBeNull();
+
+    // The read fails under the open palette: this opening reads again, and the search by tag is there.
+    fail();
+    expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Search by tag');
+    expect(reads()).toBe(2);
+  });
+
+  it('reads once per opening: a read of this opening that fails is not made again until the next opening', async () => {
+    const answers: Record<string, unknown> = {
+      'GET /api/v1/catalogs/company': Response.json(
+        { outcome: 'GIT_UNAVAILABLE' },
+        { status: 503 },
+      ),
+    };
+    const kit = await useProfile('workshop', 'en', answers);
+    categoryList.set(await apiClient.listCategories());
+    const reads = () =>
+      kit.requests.filter((request) => request === 'GET /api/v1/catalogs/company').length;
+    // The first read waits until the palette was closed and opened again, then fails; so does the read that follows it.
+    const inner = globalThis.fetch;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let held = false;
+    vi.stubGlobal('fetch', (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), 'http://localhost');
+      if (!held && url.pathname === '/api/v1/catalogs/company') {
+        held = true;
+        await gate;
+      }
+      return inner(input, init);
+    }) as typeof fetch);
+
+    const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    release();
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    await vi.advanceTimersByTimeAsync(300);
+    // The read of this opening failed as well: it is not asked a third time while the palette stays open.
+    expect(reads()).toBe(2);
+    expect(screen.queryByTestId('search-tag')).toBeNull();
+
+    // The next opening reads again.
+    delete answers['GET /api/v1/catalogs/company'];
+    await view.rerender({ open: false });
+    await view.rerender({ open: true });
+    expect(await screen.findByTestId('search-tag')).toBeInTheDocument();
+    expect(reads()).toBe(3);
+  });
 });
 
 describe('the keyboard', () => {

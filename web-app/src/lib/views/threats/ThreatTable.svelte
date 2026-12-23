@@ -488,15 +488,17 @@
               testId="threat-status-{threat.id}"
             />
           {:else}
-            <Select
-              label={$t('threats.col.status.of', { id: threat.id })}
-              labelHidden
-              options={statusOptions}
-              value={treatmentOf(threat.attributes.status, statuses)}
-              placeholder={$t('threats.col.status.choose')}
-              onchange={(value) => setStatus(row, value)}
-              testId="threat-status-{threat.id}"
-            />
+            <span class="status">
+              <Select
+                label={$t('threats.col.status.of', { id: threat.id })}
+                labelHidden
+                options={statusOptions}
+                value={treatmentOf(threat.attributes.status, statuses)}
+                placeholder={$t('threats.col.status.choose')}
+                onchange={(value) => setStatus(row, value)}
+                testId="threat-status-{threat.id}"
+              />
+            </span>
           {/if}
           {#if threat.attributes.transferred}
             <span class="meta" data-testid="threat-transferred-{threat.id}">
@@ -692,6 +694,18 @@
     gap: var(--space-1);
   }
 
+  /*
+   * A line of a cell is never wider than the cell. On the narrowest phone the value of a stacked row has about 110 px,
+   * less than a long word of a long language (Eintrittswahrscheinlichkeit) and less than the status control at the
+   * width of its longest choice: the word breaks at its syllables, at worst anywhere, and the control gives way.
+   */
+  .name,
+  .meta,
+  .measure,
+  .status {
+    max-inline-size: 100%;
+  }
+
   .name {
     font-family: var(--font-serif);
     font-weight: var(--weight-semibold);
@@ -700,6 +714,12 @@
   .meta {
     font-size: var(--text-sm);
     color: var(--color-text-muted);
+    hyphens: auto;
+  }
+
+  /* The holder of the status control is a block, so the control inside it fills it and shrinks with it. */
+  .status {
+    display: block;
   }
 
   /* A figure stands under its name, so a long name in either language never leaves the figure trailing behind it. */

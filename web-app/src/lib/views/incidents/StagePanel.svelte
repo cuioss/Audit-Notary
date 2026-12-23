@@ -173,6 +173,7 @@
     {conflicts}
     category={INCIDENT_CATEGORY}
     {kind}
+    schema={formSchema}
     labels={formLabels}
     locked={controller.locked}
     onresolve={(pointer, keep) => controller.resolve(pointer, keep)}

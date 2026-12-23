@@ -1,10 +1,14 @@
 <script lang="ts">
   import Button from '../../components/Button.svelte';
   import Notice from '../../components/Notice.svelte';
-  import type { ConflictField } from '../../api/types';
+  import TagChips from '../../components/TagChips.svelte';
+  import type { ConflictField, JsonSchema } from '../../api/types';
+  import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
+  import { DOCUMENTS, heldValues } from '../../catalogs/tags';
   import type { FieldLabels } from '../../choices/choices';
   import { fieldLabel } from '../../documents/categories';
   import { plainValue } from '../../documents/display';
+  import { schemaAt, tagFieldOf } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
   import { tick } from 'svelte';
 
@@ -12,6 +16,11 @@
    * The conflict of a save (UC-DOC-4, AUN-WEB-5): each field that someone else changed meanwhile, with the own and the
    * other version side by side and the person's decision per field. Nothing is saved until every field is decided; the
    * own changes are kept as a draft meanwhile.
+   *
+   * A side is one plain line of words. The tags of a tag field (AUN-WEB-12) are the exception: both sides show them as
+   * the lists do (`TagChips`), each by the name of its entry, a retired one marked. Which field is a tag field is read
+   * from the schema, never from the form of a value: a text that looks like a tag stays the text it is. While the tag
+   * catalogs are read, or when they cannot be read, a tag stands as its reference.
    */
   interface Props {
     /** The fields to decide, by JSON Pointer. */
@@ -20,6 +29,8 @@
     category: string;
     /** The document type id, for the labels. */
     kind: string;
+    /** The schema the pointers of the conflicts lead into, for its tag fields; without it every side is a plain line. */
+    schema?: JsonSchema | null;
     /** The labels the server serves for the values of the document's fields; absent where it serves none. */
     labels?: FieldLabels;
     /** Whether nothing can be decided now (the sheet cannot be edited). */
@@ -32,8 +43,20 @@
     describe?: (pointer: string, value: unknown, other: unknown) => string | null;
   }
 
-  let { conflicts, category, kind, labels, locked, onresolve, ondecided, describe }: Props =
+  let { conflicts, category, kind, schema, labels, locked, onresolve, ondecided, describe }: Props =
     $props();
+
+  /** The tag catalogs, read only once a tag field is in conflict: most sheets never show one. */
+  const tagCatalogs = readTagCatalogs(DOCUMENTS, () =>
+    Object.keys(conflicts).some((pointer) => holdsTags(pointer)),
+  );
+
+  /** @returns whether the schema declares the field of a pointer as a tag field: one tag, or a list of them */
+  function holdsTags(pointer: string): boolean {
+    if (!schema) return false;
+    const field = schemaAt(schema, pointer);
+    return field !== null && tagFieldOf(field, schema) !== null;
+  }
 
   /** @returns the value of a side of a conflict as one plain line; `other` is the other side of the same conflict */
   function lineOf(pointer: string, value: unknown, other: unknown): string {
@@ -73,17 +96,42 @@
     />
     <ul class="conflicts__list">
       {#each entries as [pointer, conflict] (pointer)}
+        {@const tagged = holdsTags(pointer)}
+        {@const ownLabel = $t('documents.conflict.own')}
+        {@const otherLabel = $t('documents.conflict.other', { name: conflict.by.name })}
         <li class="conflict" data-testid="conflict-{pointer}">
           <!-- A field in conflict stands right under the sheet's title, beside the sections of the form: a level 2. -->
           <h2 class="conflict__field">{fieldLabel($messagesStore, category, kind, pointer)}</h2>
           <dl class="conflict__versions">
             <div>
-              <dt>{$t('documents.conflict.own')}</dt>
-              <dd>{lineOf(pointer, conflict.own, conflict.other)}</dd>
+              <dt>{ownLabel}</dt>
+              <dd data-testid="conflict-own-{pointer}">
+                {#if tagged}
+                  <TagChips
+                    catalogs={tagCatalogs.current ?? []}
+                    tags={heldValues(conflict.own)}
+                    label={ownLabel}
+                    none={$t('form.read.empty')}
+                  />
+                {:else}
+                  {lineOf(pointer, conflict.own, conflict.other)}
+                {/if}
+              </dd>
             </div>
             <div>
-              <dt>{$t('documents.conflict.other', { name: conflict.by.name })}</dt>
-              <dd>{lineOf(pointer, conflict.other, conflict.own)}</dd>
+              <dt>{otherLabel}</dt>
+              <dd data-testid="conflict-other-{pointer}">
+                {#if tagged}
+                  <TagChips
+                    catalogs={tagCatalogs.current ?? []}
+                    tags={heldValues(conflict.other)}
+                    label={otherLabel}
+                    none={$t('form.read.empty')}
+                  />
+                {:else}
+                  {lineOf(pointer, conflict.other, conflict.own)}
+                {/if}
+              </dd>
             </div>
           </dl>
           <div class="conflict__acts">

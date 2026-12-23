@@ -9,6 +9,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
+  import TagsUnread from '../../components/TagsUnread.svelte';
   import type { ThreatModelService } from '../../api/types';
   import {
     emptyTagFilter,
@@ -122,6 +123,9 @@
         </div>
       </Disclosure>
     </div>
+  {/if}
+  {#if readCatalogs.failed && service.models.length > 0}
+    <div class="column__notice"><TagsUnread reader={readCatalogs} /></div>
   {/if}
   {#if service.models.length === 0}
     <p class="column__empty" data-testid="service-no-models">{$t('threats.service.no-models')}</p>

@@ -161,6 +161,36 @@ describe('the add act of the tables of the shipped categories', () => {
     },
   );
 
+  it('names what a sheet of a threat model adds in one form: every add act carries the article', () => {
+    const acts = [
+      ...Object.values(OWN_EDITORS),
+      ...shipped
+        .filter((key) => key.startsWith(`category.${THREAT_CATEGORY}.${THREAT_KIND}.field.`))
+        .map((key) => `${key}.add`),
+    ];
+    // The two lists with editors of their own and the three tables of the generated form.
+    expect(acts.length).toBeGreaterThanOrEqual(5);
+    const without = acts.filter((key) => !/^Add an? \S/.test(catalogue.en[key] ?? ''));
+    expect(without).toEqual([]);
+  });
+
+  it.each(['en', 'de'] as const)(
+    'says in %s of no list of text entries that they are separated by commas: such a list takes one entry per item',
+    (lang) => {
+      // The help of a table whose rows are one text each; a single text field that takes commas has no such key.
+      const helps = shipped.map((key) => `${key}.help`).filter((key) => catalogue[lang][key]);
+      for (const key of [
+        'category.isms.audit-report.field.findings.issues.help',
+        'category.isms.management-review.field.decisions.issues.help',
+        'category.isms.risk.field.issues.help',
+      ]) {
+        expect(helps, key).toContain(key);
+      }
+      const commas = helps.filter((key) => /\bcommas?\b|Komma/i.test(catalogue[lang][key]));
+      expect(commas).toEqual([]);
+    },
+  );
+
   it('keeps no words of an add act for a list that is no table', () => {
     const tables = new Set(shipped.map((key) => `${key}.add`));
     const orphans = Object.keys(catalogue.en).filter(

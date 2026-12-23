@@ -65,6 +65,15 @@ What the runner does:
 * Shard 1 starts alone; the others follow once its global setup has written its ready marker
   (`target/shard-1/.ready`), so the build of the mock and the first preparation of the dev server run once.
 
+* Before it starts a shard, the runner creates the output base of every shard and removes the `results.json` of an
+  earlier run from it. A shard that ends before it writes its report, or is never started, is then a shard without a
+  report in the sweep result (see _The sweeps in CI_), which cannot say `passed` on the reports of the other shards
+  alone. One checkout therefore holds one run at a time: a second run started in it removes the `results.json` of the
+  first, and its traces and screenshots as well, because Playwright cleans the output directory at the start
+  (https://playwright.dev/docs/api/class-testconfig#test-config-output-dir[`testConfig.outputDir`]: "This directory is
+  cleaned at the start"). A run beside another one takes a checkout of its own, a linked worktree, which also gives it
+  ports of its own (see _Ports_).
+
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
   teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).
@@ -190,10 +199,11 @@ https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-
 Docs: custom artifact retention period]), with
 `sweep-result.json` at its root next to the Playwright output. The job's last step reads `sweep-result.json` and fails
 the job when its `status` is `failed` or `infrastructure_error`, or when the file is missing; `infrastructure_error` means
-the run itself broke and is no finding. The artifact name and the file name are a contract: the project skills
-`/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the findings of the latest
-run on `main`, and `/release`, which checks the latest result before a release, read them; both read the artifact
-`e2e-sweeps-sweeps` and nothing of the default target.
+the run itself broke and is no finding. The artifact name and the file name are a contract, which three project skills
+read: `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the failures of the
+latest run on `main`, `/release`, which checks the latest result before a release, and `/land-spec`, which reads the run
+at the merge commit of a pull request that changed `web-app`, `web-e2e` or `web-mock`. Each of them reads both
+artifacts, `e2e-sweeps-sweeps` and `e2e-sweeps-default`: a result counts as clean only when both say `passed`.
 
 The flake rate of the default target is read from the job `e2e (default)` of a push run: `counts.flaky` of the
 `sweep-result.json` in its artifact `e2e-sweeps-default` (tests that passed on their retry), beside `counts.failed`.

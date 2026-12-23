@@ -1,24 +1,25 @@
 ---
 name: e2e-sweep-findings
-description: Check and fix the findings of the latest run of the accessibility and theming sweeps on main (the workflow e2e-sweeps.yml, which runs them after every merge that touches the web code). Use when the sweeps found problems on main, before a release (the release runbook calls it and reads its verdict line), or when the user asks to check or fix the accessibility or theming findings. Covers finding the run, reading its sweep-result.json, classifying each failure, fixing the cause through /audit-notary-design, verifying locally and shipping through a pull request.
+description: Check and fix what the latest run of the workflow e2e-sweeps.yml found on main - the accessibility and theming sweeps and the default end-to-end target, which it runs after every merge that touches the web code. Use when that run found problems on main, before a release (the release runbook calls it and reads its verdict line), or when the user asks to check or fix the accessibility, theming or end-to-end findings. Covers finding the run, reading the sweep-result.json of both targets, classifying each failure, fixing the cause (a look or an interaction through /audit-notary-design), verifying locally and shipping through a pull request.
 user-invocable: true
 allowed-tools: Bash, Read, Edit, Write, Skill, AskUserQuestion
 ---
 
 # E2E Sweep Findings Skill
 
-The two sweeps over every view (`a11y-sweep.spec.js`, the accessibility sweep, and `theme-readability.spec.js`, the
-readability of both themes; the Playwright project `sweeps`, `-Pe2e-sweeps`) run in CI after every merge on `main` that
-touches `web-app`, `web-e2e` or `web-mock` (`.github/workflows/e2e-sweeps.yml`). The run gates nothing, but a finding turns
-it red. This skill reads the latest run, fixes the cause of every finding and reports.
+Two targets run in CI after every merge on `main` that touches `web-app`, `web-e2e` or `web-mock`
+(`.github/workflows/e2e-sweeps.yml`), each in its own job: the two sweeps over every view (`a11y-sweep.spec.js`, the
+accessibility sweep, and `theme-readability.spec.js`, the readability of both themes; the Playwright project `sweeps`,
+`-Pe2e-sweeps`) and the default end-to-end target (every other spec, `-Pe2e`). The run gates nothing. A finding of the
+sweeps turns it red; a failure of the default target does not, so the colour of the run says nothing about that target.
+This skill reads the result of both targets of the latest run, fixes the cause of every failure and reports.
 
 Follow the steps in order; do not improvise. Always pass `--repo cuioss/Audit-Notary` to `gh`. Temporary files go under
 `.plan/temp/`.
 
 **The contract it reads** (written by `.github/workflows/e2e-sweeps.yml` and `web-e2e/scripts/sweep-report.js`): every job
 whose checkout succeeds uploads the artifact `e2e-sweeps-<target>`, kept 30 days. A push leaves two: `e2e-sweeps-sweeps` and
-`e2e-sweeps-default` (the default end-to-end target, which does not gate). This skill reads `e2e-sweeps-sweeps` only. The
-root of each holds `sweep-result.json`, schema 1:
+`e2e-sweeps-default`. This skill reads both. The root of each holds `sweep-result.json`, schema 1:
 
 | Field | Meaning |
 |---|---|
@@ -30,11 +31,13 @@ root of each holds `sweep-result.json`, schema 1:
 | `counts` | `total`, `passed`, `failed`, `flaky` (passed on a retry), `skipped` |
 | `failures[]` | `project`, `file` (relative to `web-e2e/tests`), `line`, `title`, `error` (the first 20 lines), `duration_ms`, `attachments` (screenshots and traces, relative to the artifact root) |
 
-Read `status`, never the colour of the run: a red run can be a finding or a broken run, and only the result says which.
+Read `status`, never the colour of the run: a red run can be a finding or a broken run, a green run can hold a failed
+default target, and only the two results say which. A test counted in `counts.flaky` failed and then passed on its retry:
+it is no failure, `status` stays `passed`, and `failures[]` does not list it. Report the count of each target.
 
 ---
 
-## Step 1 — Find the latest sweep run on main
+## Step 1 — Find the latest run on main
 
 ```bash
 gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main --limit 5 \
@@ -46,41 +49,53 @@ Take the newest run whose `status` is `completed`. Then:
 
 - **The newest run is still running** (`queued` or `in_progress`): wait for it with
   `gh run watch <id> --repo cuioss/Audit-Notary`, then use it. Never fall back to an older run without saying so.
-- **There is no run**: dispatch one, then wait for it:
-  `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=sweeps`. This dispatch is the one
+- **There is no run**: dispatch one for both targets, then wait for it:
+  `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`. This dispatch is the one
   write this step makes; every other `gh` call here only reads.
+- **The run cannot give a verdict and no fix will change it**: a broken run (Step 2 and Step 3), a run with the
+  artifact of one target only, or a run whose failures were all load artefacts (Step 5). What the run holds is read
+  first: the failures of a target whose result is there are classified and handled from Step 3 on, so a replacement
+  that passes does not pass over them. Then dispatch a new run for both targets with the command above, wait for it
+  and read it from Step 2.
 - **The run's `headSha` is older than `origin/main`**: list what it does not cover,
   `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock`. Empty: the run covers the web code of
   `main`. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
 
-## Step 2 — Fetch and read the result
+## Step 2 — Fetch and read both results
 
 ```bash
-gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir .plan/temp/sweep-<id>
+gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir .plan/temp/sweep-<id>/sweeps
+gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-default --dir .plan/temp/sweep-<id>/default
 ```
 
-Read `.plan/temp/sweep-<id>/sweep-result.json` and branch on `status`:
+Read `sweep-result.json` in each of the two directories and take the `status` of each target:
 
-- **`passed`**: nothing to fix. Report the run id, the commit and the counts, and stop.
-- **`failed`**: continue with Step 3.
-- **`infrastructure_error`**: the run itself broke (checkout, Java, the library install, no Playwright report). It is
-  not a finding: do not fix code. Report the failing step from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`
-  and stop.
+- **Both `passed`**: nothing to fix. Report the run id, the commit and the counts of both targets, `counts.flaky`
+  included, and stop. When the release runbook called this skill, the report ends with the verdict line of Step 7,
+  also for a run that replaced another one.
+- **`failed` in one or both**: continue with Step 3 for the failures of every target that failed.
+- **`infrastructure_error` in one or both**: the job of that target broke (checkout, Java, the library install, no
+  Playwright report). It is not a finding: do not fix code for it. Report the failing step from
+  `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. A target that `failed` beside it is still handled from
+  Step 3 on; the verdict of Step 7 is then `BLOCKED`.
 
-A missing artifact or a missing `sweep-result.json` is treated as `infrastructure_error`.
+A missing artifact or a missing `sweep-result.json` is treated as `infrastructure_error` of that target. A run that was
+dispatched for one target only has one artifact: dispatch a run for both (Step 1) before a verdict is given.
 
 ## Step 3 — Classify every failure
 
-Read each entry of `failures[]` (and its screenshot under `attachments`):
+Read each entry of `failures[]` of both results (and its screenshot under `attachments`):
 
 | Class | How to tell |
 |---|---|
 | Accessibility finding | `file` is `a11y-sweep.spec.js`; the error names an axe rule id and its nodes, or the keyboard, reduced-motion, phone or dialog pass that failed |
 | Theming finding | `file` is `theme-readability.spec.js`; contrast or readability of a view in a theme or a language |
+| Functional failure | an entry of the default target (any other spec): an assertion about what a view does failed. The cause is in the web app, in the mock or in the spec |
 | Probable load artefact | a time-out of 5 s or more with no assertion detail, or the same test passed in the neighbouring run. CI runners are slower than a workstation, so it is re-run first (Step 5) and called a finding only if it fails again |
 
 An entry with no `project` (a shard without a report, an error outside a test) is a broken run, handled as
-`infrastructure_error`.
+`infrastructure_error`. No fix answers it: a new run for both targets replaces it (the dispatch of Step 1), read again
+from Step 2.
 
 ## Step 4 — Fix the cause
 
@@ -89,14 +104,17 @@ An entry with no `project` (a shard without a report, an error outside a test) i
   `doc/concepts/visual-design.adoc` before changing a token or a component.
 - Fix the **cause** in the component or the token. Never weaken, skip or exclude a sweep test or a case of its
   generated matrix; no sweep test is removed or weakened.
+- A functional failure is fixed where its cause is: the view, the mock's data, or the spec when the spec asserts what
+  the application no longer does by decision. An assertion is never removed or weakened to make a test pass; a spec
+  that is wrong is corrected to the behaviour the specification states (`doc/specification/`), and the report names it.
 - Group the findings by cause: one token often fixes many rows. Say so in the report.
 - Work on a branch with the prefix `fix/` (AGENTS.md, Git Workflow).
 
 ## Step 5 — Verify
 
-- Re-run the affected sweep tests locally, on own ports, so that the run never reuses a server it did not start
+- Re-run the affected tests locally, on own ports, so that the run never reuses a server it did not start
   (`web-e2e/README.adoc`, Running). One spec or one test, from `web-e2e` after `npm ci`, with base ports that no other run
-  uses:
+  uses; `--project` is the `project` of the entry in `failures[]`:
 
   ```bash
   AUDIT_NOTARY_WEB_PORT=<web port> AUDIT_NOTARY_MOCK_PORT=<mock port> \
@@ -104,8 +122,16 @@ An entry with no `project` (a shard without a report, an error outside a test) i
   ```
 
 - Re-run the probable load artefacts of Step 3 the same way; one that passes is reported as a load artefact, not fixed.
-- When the fixes were broad, run the sharded sweep target once:
-  `./mvnw verify -Pe2e-sweeps -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>`.
+  The local pass is no result of the run: the `status` of its target stays `failed`. When every failure of the run was
+  a load artefact, a new run for both targets (Step 1) gives the verdict, and `sweeps: clean` is said only of that run.
+- When the fixes were broad, run the sharded target they belong to once:
+
+  ```bash
+  # the sweep target
+  ./mvnw verify -Pe2e-sweeps -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>
+  # the default target
+  ./mvnw verify -Pe2e -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>
+  ```
 - Local timings on a shared machine are not trusted: record the load of the machine with any timing you report.
 - GitHub dispatches only workflows that exist on the default branch, so a fix branch cannot run the workflow before the
   merge. The final proof is the next run on `main` after the fix is merged.
@@ -118,7 +144,8 @@ Ship through the pull-request flow of AGENTS.md: the `fix/` branch, a pull reque
 Report:
 
 - the run id and the commit examined;
-- the findings by class (Step 3);
+- the `status` and the counts of each target, `counts.flaky` included;
+- the findings by class (Step 3), each with its target;
 - what was fixed, grouped by cause, and the pull request;
 - what was a load artefact;
 - what remains, and why.
@@ -127,15 +154,18 @@ Report:
 
 When the release runbook calls this skill, end with exactly one of these lines; the release reads it:
 
-- `sweeps: clean on <sha>` — the latest run on `main` is `passed` and covers the web code of `<sha>`;
+- `sweeps: clean on <sha>` — both results of the latest run on `main`, `e2e-sweeps-sweeps` and `e2e-sweeps-default`,
+  are `passed`, and the run covers the web code of `<sha>`. One target that passed is not enough for this line;
 - `sweeps: findings fixed in PR #<n>, re-check after merge` — the fixes wait for their merge and a new run;
-- `sweeps: BLOCKED - <reason>` — an `infrastructure_error`, a run that cannot be had, or a finding that is not fixed.
+- `sweeps: BLOCKED - <reason>` — an `infrastructure_error` of either target, a run that cannot be had or that holds one
+  target only, or a failure of either target that is not fixed.
 
 ---
 
 ## Limits
 
-- It never edits a sweep spec or its generated matrix to make it pass.
+- It never edits a sweep spec or its generated matrix to make it pass, and it removes or weakens no assertion of any
+  spec.
 - It never edits `.github/project.yml`.
 - It never dispatches a release.
 - It dispatches no workflow other than `e2e-sweeps.yml`, and that one only in Step 1.

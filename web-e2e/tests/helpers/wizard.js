@@ -174,7 +174,7 @@ export async function fillName(page, name = CREATED.name) {
  * Opens the dialog of a new row of the table of the step and waits for it.
  *
  * @param page the page
- * @param name the words of the add act of the table, which name what it adds (`Add trust zone`)
+ * @param name the words of the add act of the table, which name what it adds (`Add a trust zone`)
  */
 export async function addRow(page, name) {
   await page.getByRole('button', { name }).click();
@@ -183,7 +183,7 @@ export async function addRow(page, name) {
 
 /** Adds the zone `internal` (trust rating 80) in the dialog of a new row, and waits for it to close. */
 export async function addZone(page, zone = DRAFT.zone) {
-  await addRow(page, 'Add trust zone');
+  await addRow(page, 'Add a trust zone');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: /^Id/ }).fill(zone.id);
   await dialog.getByRole('textbox', { name: /^Name/ }).fill(zone.name);
@@ -194,7 +194,7 @@ export async function addZone(page, zone = DRAFT.zone) {
 
 /** Adds a component of the kind process in the zone `internal`. */
 export async function addComponent(page, id = 'scheduler', name = 'Scheduler') {
-  await addRow(page, 'Add component');
+  await addRow(page, 'Add a component');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: /^Id/ }).fill(id);
   await dialog.getByRole('textbox', { name: /^Name/ }).fill(name);

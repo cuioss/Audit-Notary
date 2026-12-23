@@ -17,8 +17,8 @@
  *   (the screenshot and trace files, relative to target).
  *
  * The file name sweep-result.json and the artifact that carries it (.github/workflows/e2e-sweeps.yml) are read by
- * the project skills e2e-sweep-findings and release. Under GitHub Actions the script also appends the failing tests to
- * the job summary and prints one warning annotation per failing test, at most 50.
+ * the project skills e2e-sweep-findings, release and land-spec. Under GitHub Actions the script also appends the
+ * failing tests to the job summary and prints one warning annotation per failing test, at most 50.
  *
  * It exits 0 whenever it wrote a result, a failed one included, and 1 when it could read no report (the result then
  * says infrastructure_error, when it can be written). The reports of a local run without `clean` may include shard

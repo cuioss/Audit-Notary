@@ -949,17 +949,32 @@ list is complete, and are read again with the filter while the server cut the li
 risks of the register, the threat models of a service and the incidents of a year filter the rows they have read. The
 persons are read again for every change of the filter and narrowed at once meanwhile.
 
+|Tag catalogs that cannot be read
+|A list of documents (the lens *Documents*, the documents of the ISMS, the risks, the threat models of a service, the
+incidents of a year) keeps its rows while its tag catalogs cannot be read: the tags of a row stand as their references,
+no tag filter is offered, and one notice where the filter stands says so and offers *Try again*
+(`src/lib/components/TagsUnread.svelte` over `readTagCatalogs` of `src/lib/catalogs/tagCatalogs.svelte.ts`). The notice
+is announced politely; a retry that fails again is announced again; a retry that succeeds removes the notice and moves
+the focus to the filters of the list, or to its head where no catalog tags documents.
+
 |Search by tag
 |The command palette offers a field *Search by tag* under the text, from every tag catalog of the documents, retired
 tags included and marked. The chosen tag is sent as `tagAll` with the text or without it; the text never matches a tag,
 and a refused tag is shown at the field. While the tag catalogs cannot be read the field is not offered; the palette
-reads them again each time it is opened until one read has answered.
+reads them again each time it is opened until one read has answered, once per opening. A read that an earlier opening
+started and that fails while the palette is open again is made again for the opening on the screen.
 
 |Tags in a comparison
 |The changes of a release view and of the comparison of two versions (`src/lib/views/documents/DiffValue.svelte`) read
 a tag as the label of its entry -- the name, the icon and the colour, a retired tag with its mark, a tag the catalog does
 not list as its reference with the mark *not found* -- for a property of one tag, of a list of tags and for a tag in a row
 of a table; never as the reference.
+
+|Tags in a conflict
+|A tag field that two people changed (`src/lib/views/documents/ConflictPanel.svelte`) shows the tags of both versions as
+tag chips, a retired tag with its mark; the field is found by the schema of the form (`schemaAt` of
+`src/lib/forms/schema.ts`), so a text that only looks like a tag stays a text. While the tag catalogs cannot be read the
+chips show the references.
 
 |Requests
 |The rows of xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] for the
@@ -975,7 +990,10 @@ a tag listed twice);
 (`TagChips`, `TagFilter`); `src/lib/views/directory/TagsEditor.test.ts` (a tag a person's entry lists twice);
 `src/lib/views/documents/release.test.ts` and `src/lib/views/isms/compare.test.ts` (a tag in a comparison); the lens tests of the documents, the ISMS, the threat models and the incidents
 (`lens.test.ts`) and `src/lib/isms/lists.test.ts` (chips, the filter in the browser and against the server);
-`src/lib/shell/search.test.ts` (the search by tag); `web-e2e/tests/documents.spec.js` (tagging a test note, the filter
+`src/lib/shell/search.test.ts` (the search by tag, its repeated read of the catalogs);
+`src/lib/components/TagsUnread.test.ts` and the lens tests (the notice of a list whose tag catalogs cannot be read, its
+retry, the rows that stay); `src/lib/views/documents/pieces.test.ts` (a tag field in a conflict);
+`web-e2e/tests/documents.spec.js` (tagging a test note, the filter
 of the list, the search by tag, the refusals of a tag at the field) and `web-e2e/tests/isms.spec.js` (the chips and the
 filter of the ISMS documents and risks).
 |===

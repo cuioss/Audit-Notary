@@ -5,7 +5,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { announce } from '../shell/announcer.svelte';
+  import { announceOwned } from '../shell/announcer.svelte';
   import Icon from './Icon.svelte';
 
   /**
@@ -52,8 +52,12 @@
     info: 'state.dot',
   };
 
+  // A notice that goes, or whose text changes, takes back its own sentences that still wait for the pause of the
+  // announcer: they are not said on the page that took its place. A sentence another notice announced as well stays for
+  // that one, and a sentence that is written already stays, as it is being read.
   $effect(() => {
-    if (live) announce([title, body ?? ''], { assertive: tone === 'danger' });
+    if (!live) return;
+    return announceOwned([title, body ?? ''], { assertive: tone === 'danger' });
   });
 </script>
 

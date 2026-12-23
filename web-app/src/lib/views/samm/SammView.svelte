@@ -84,6 +84,11 @@
   let practiceEntry = $derived(
     model && params.practice ? findPractice(model, params.practice) : null,
   );
+  /**
+   * The practice of the address has no name to wait for: its scope or the model it is named from could not be read. The
+   * read of the assessment gives it no name, so its failure does not end the wait.
+   */
+  let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
   let latestScopesRead = 0;
@@ -172,6 +177,8 @@
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
+    // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
+    untrack(() => succeed('scope'));
     let current = true;
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
@@ -199,8 +206,15 @@
   $effect(() => {
     const version = summary?.modelVersion ?? scope?.modelVersion;
     const generation = $modelGeneration;
-    if (!version || (untrack(() => model?.version) === version && modelRead === generation)) return;
+    if (!version) {
+      // No model is asked for: a failure of an earlier read belongs to the address that was left.
+      untrack(() => succeed('model'));
+      return;
+    }
+    if (untrack(() => model?.version) === version && modelRead === generation) return;
     let current = true;
+    // The failure of a read belongs to the model asked: it does not stand for the one read now.
+    untrack(() => succeed('model'));
     loadModel(version)
       .then((loaded) => {
         if (!current) return;
@@ -216,15 +230,27 @@
     };
   });
 
+  /** The assessment whose read was last asked for; no state, nothing is drawn from it. */
+  let askedAssessment: string | undefined;
+
   // The assessment of the address; another one drops the last at once.
   $effect(() => {
     const id = summary?.document;
     if (!id) {
       assessment = null;
+      // No assessment is asked for: a failure of an earlier read belongs to the address that was left.
+      askedAssessment = undefined;
+      untrack(() => succeed('assessment'));
       return;
     }
     if (untrack(() => assessment?.id) === id) return;
     assessment = null;
+    // The failure of a read belongs to the assessment asked. The summary is read again with its scope, so the failure
+    // is dropped only for another assessment, not for the same one asked again.
+    if (askedAssessment !== id) {
+      askedAssessment = id;
+      untrack(() => succeed('assessment'));
+    }
     void reloadAssessment(id);
   });
 
@@ -287,7 +313,9 @@
       key: `scope:${params.scope}`,
       kind: 'scope',
       kindLabel: $t('kind.scope'),
-      title: scope?.title ?? loading,
+      // A scope whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+      title: scope?.title ?? (failures.scope ? params.scope : loading),
+      pending: !scope && !failures.scope,
       href: `/samm/${params.scope}`,
     });
     if (isNewAssessment) {
@@ -305,7 +333,9 @@
         key: `assessment:${params.assessment}`,
         kind: 'assessment',
         kindLabel: $t('kind.assessment'),
-        title: summary?.title ?? loading,
+        // The assessment is named from its scope: without the scope it is named by its id.
+        title: summary?.title ?? (failures.scope ? params.assessment : loading),
+        pending: !summary && !failures.scope,
         href: `/samm/${params.scope}/${params.assessment}`,
       });
     }
@@ -314,7 +344,9 @@
         key: `practice:${params.practice}`,
         kind: 'practice',
         kindLabel: $t('kind.practice'),
-        title: practiceEntry?.practice.name ?? loading,
+        // The practice is named from the model of its assessment: without one of them it is named by its id.
+        title: practiceEntry?.practice.name ?? (practiceUnreadable ? params.practice : loading),
+        pending: !practiceEntry && !practiceUnreadable,
         href: `/samm/${params.scope}/${params.assessment}/${params.practice}`,
       });
     }

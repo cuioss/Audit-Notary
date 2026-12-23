@@ -52,9 +52,11 @@ The modules, the full set of commands and the CI workflows are in
 
 The accessibility and theming sweeps are a target of their own (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`, or
 `npm run test:sweeps` in `web-e2e`), not part of the default end-to-end run and not part of any pull-request check. CI
-runs them after a merge on `main` (`.github/workflows/e2e-sweeps.yml`): it does not gate, but a finding turns the run
-red. The latest findings are handled by the project skill `/e2e-sweep-findings`, and a release is made only on a clean
-sweep result (the release runbook checks it).
+runs them and the default end-to-end target after a merge on `main` that changes the web code
+(`.github/workflows/e2e-sweeps.yml`), each in its own job: neither gates, a finding of the sweeps turns the run red, and
+a failure of the default target leaves it green. So each job's result file is read, never the colour of the run: the
+latest failures of both targets are handled by the project skill `/e2e-sweep-findings`, a release is made only when
+both results say `passed` (the release runbook checks it), and a `/land-spec` run reads both at its merge commit.
 
 Always build and test through Maven and JUnit; do not call `javac` directly and do not add ad-hoc debug or
 verification classes outside JUnit. The target is Java 25; CI builds on Java 25 and 27

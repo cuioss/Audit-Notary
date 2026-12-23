@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConflictField, DocumentTransition, Revision, RevisionAt } from '../../api/types';
+import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
 import { fieldLabels } from '../../choices/choices';
 import { messagesStore } from '../../i18n';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
@@ -13,7 +14,7 @@ import DocumentListColumn from './DocumentListColumn.svelte';
 import type { ReleaseChange, ReleaseGroup } from './ReleaseFlow.svelte';
 import RevisionPicker from './RevisionPicker.svelte';
 import TransitionBar from './TransitionBar.svelte';
-import { resetKit } from './testkit';
+import { resetKit, useProfile } from './testkit';
 
 /**
  * The parts of the documents lens on their own, with the category's own texts of the scenario mock behind the catalogue.
@@ -210,6 +211,130 @@ describe('ConflictPanel', () => {
       expect(field.tagName).toBe('H2');
     }
     expect(screen.getByRole('heading', { level: 2, name: 'Status' })).toBeInTheDocument();
+  });
+
+  describe('a tag field in conflict (AUN-WEB-12)', () => {
+    // The declared catalogs are read once per session: each test reads its own.
+    beforeEach(forgetDeclaredCatalogs);
+    afterEach(forgetDeclaredCatalogs);
+
+    /** A schema with a field of several tags, a field of one tag and a text. */
+    const schema = {
+      type: 'object',
+      properties: {
+        tags: {
+          type: 'array',
+          items: { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' },
+        },
+        company: { type: 'string', format: 'gdr-tag', 'x-catalog': 'company' },
+        title: { type: 'string' },
+      },
+    };
+
+    it('reads no catalog while no tag field is in conflict, and reads them once one is', async () => {
+      const kit = await useProfile('workshop', 'en');
+      const catalogReads = () =>
+        kit.requests.filter((request) => request.startsWith('GET /api/v1/catalogs'));
+      const props = {
+        category: 'test-note',
+        kind: 'note',
+        schema,
+        locked: false,
+        onresolve: vi.fn(),
+      };
+      const view = render(ConflictPanel, { ...props, conflicts: {} });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(catalogReads()).toEqual([]);
+      // A conflict of a text alone needs no catalog either.
+      await view.rerender({
+        ...props,
+        conflicts: { '/title': { pointer: '/title', own: 'One', other: 'Two', by } },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(catalogReads()).toEqual([]);
+      await view.rerender({
+        ...props,
+        conflicts: {
+          '/company': { pointer: '/company', own: 'company:gip', other: null, by },
+        },
+      });
+      expect(
+        await within(screen.getByTestId('conflict-own-/company')).findByText('GIP'),
+      ).toBeInTheDocument();
+      expect(catalogReads()).not.toEqual([]);
+    });
+
+    it('shows the tags of both sides by their names, a retired one marked, and no tag as its reference', async () => {
+      await useProfile('workshop', 'en');
+      render(ConflictPanel, {
+        conflicts: {
+          '/tags': {
+            pointer: '/tags',
+            own: ['topic:paper-archive', 'topic:retention'],
+            other: ['topic:key-management'],
+            by,
+          },
+          '/company': { pointer: '/company', own: 'company:gip', other: null, by },
+        },
+        category: 'test-note',
+        kind: 'note',
+        schema,
+        locked: false,
+        onresolve: vi.fn(),
+      });
+      const own = screen.getByTestId('conflict-own-/tags');
+      const other = screen.getByTestId('conflict-other-/tags');
+      // The names arrive with the tag catalogs; the chips stand in the order of the catalog, not of the value.
+      expect(await within(own).findByText('Retention')).toBeInTheDocument();
+      const chips = within(own).getAllByRole('listitem');
+      expect(chips).toHaveLength(2);
+      expect(chips[0]).toHaveTextContent(/^Retention/);
+      expect(chips[0]).not.toHaveTextContent('Retired');
+      expect(chips[1]).toHaveTextContent(/^Paper archive.*Retired$/);
+      expect(within(own).getByRole('list', { name: 'Your version' })).toBeInTheDocument();
+      expect(within(other).getByText('Key management')).toBeInTheDocument();
+      expect(within(other).queryByText('Retired')).toBeNull();
+      expect(within(other).getByRole('list', { name: 'Version of Jordan Weber' })).toBeInTheDocument();
+      expect(screen.getByTestId('conflict-/tags')).not.toHaveTextContent('topic:');
+      // A field of one tag reads the same way, and a side without a tag says so.
+      expect(await within(screen.getByTestId('conflict-own-/company')).findByText('GIP')).toBeInTheDocument();
+      expect(screen.getByTestId('conflict-other-/company')).toHaveTextContent('No value');
+      expect(screen.getByTestId('conflict-/company')).not.toHaveTextContent('company:');
+    });
+
+    it('reads a text that looks like a tag as the text it is', async () => {
+      await useProfile('workshop', 'en');
+      render(ConflictPanel, {
+        conflicts: { '/title': { pointer: '/title', own: 'topic:retention', other: 'Plan', by } },
+        category: 'test-note',
+        kind: 'note',
+        schema,
+        locked: false,
+        onresolve: vi.fn(),
+      });
+      expect(screen.getByTestId('conflict-own-/title')).toHaveTextContent('topic:retention');
+      expect(within(screen.getByTestId('conflict-/title')).queryByRole('list')).toBeNull();
+    });
+
+    it('shows a tag as its reference while the tag catalogs cannot be read', async () => {
+      await useProfile('workshop', 'en', {
+        'GET /api/v1/catalogs': new Response(JSON.stringify({ outcome: 'GIT_UNAVAILABLE' }), {
+          status: 503,
+        }),
+      });
+      render(ConflictPanel, {
+        conflicts: {
+          '/tags': { pointer: '/tags', own: ['topic:retention'], other: [], by },
+        },
+        category: 'test-note',
+        kind: 'note',
+        schema,
+        locked: false,
+        onresolve: vi.fn(),
+      });
+      expect(await screen.findByTestId('conflict-own-/tags')).toHaveTextContent('topic:retention');
+      expect(screen.getByTestId('conflict-other-/tags')).toHaveTextContent('No value');
+    });
   });
 
   it('tells two lists of the same size apart by the ids inside their rows', () => {

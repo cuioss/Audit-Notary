@@ -6,8 +6,9 @@ Claude Code specifics, in addition to the shared guidance above.
 
 - The release runbook is the project skill `/release` (`.claude/skills/release/SKILL.md`). Use it for every
   release; do not improvise the steps.
-- Use the project skill `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`) to check and fix the
-  findings of the latest accessibility and theming sweep run on `main`, also as a step of a release.
+- Use the project skill `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`) to check and fix what the
+  latest run of `e2e-sweeps.yml` on `main` found, in the accessibility and theming sweeps and in the default end-to-end
+  target, also as a step of a release.
 - `/land-spec <spec> effort=<level>` (`.claude/skills/land-spec/SKILL.md`) implements one staged orchestrator spec
   in a single session and lands it; started by the user only. A written multi-step plan for the web app, landed in
   several pull requests, is `/execute-plan` (`.claude/skills/execute-plan/SKILL.md`).

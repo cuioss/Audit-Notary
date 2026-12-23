@@ -7,10 +7,19 @@ import {
   within,
 } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import { modelAddress } from '../../threats/model';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
 
 /**
@@ -270,6 +279,26 @@ describe('a service', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
 
+    it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+      await useProfile('workshop', 'en');
+      const mend = failTagCatalogs();
+      render(ThreatModelsView, {
+        route: 'threat-models.service',
+        params: { service: 'payment-api' },
+        query: {},
+        onnavigate: vi.fn(),
+      });
+      await screen.findByTestId('model-list');
+      await walkTagsUnread(mend, {
+        rows: () => within(screen.getByTestId('model-list')).getAllByRole('link').length,
+        chip: {
+          testId: 'model-checkout-flow-tag-topic:supplier',
+          reference: 'topic:supplier',
+          name: 'Suppliers',
+        },
+      });
+    });
+
     /** @returns the models listed, in their order */
     const listed = (): string[] =>
       within(screen.getByTestId('model-list'))
@@ -329,6 +358,42 @@ describe('a service', () => {
 });
 
 describe('the sheet of a model', () => {
+  it('says the id of a threat model whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getThreatModel').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(ThreatModelsView, {
+      route: 'threat-models.service',
+      params: { service: 'payment-api' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('model-list');
+    await view.rerender({ route: 'threat-models.model', params: CHECKOUT });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Threat model checkout-flow opened']));
+    await view.rerender({ route: 'threat-models.model', params: { ...CHECKOUT, model: 'refund-flow' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Threat model refund-flow opened']));
+    clearAnnouncements();
+  });
+
+  it('says the failed read of each model the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getThreatModel').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(ThreatModelsView, {
+      route: 'threat-models.model',
+      params: CHECKOUT,
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { ...CHECKOUT, model: 'refund-flow' } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('shows the record: the head, the review, the diagram, the threats and the countermeasures', async () => {
     await openSheet();
     // The head and the rows are read from the elements themselves: a role query decides for every element of the sheet

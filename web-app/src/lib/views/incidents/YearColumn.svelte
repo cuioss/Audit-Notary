@@ -9,6 +9,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
+  import TagsUnread from '../../components/TagsUnread.svelte';
   import type { CatalogEntry, IncidentRow, IncidentYearList } from '../../api/types';
   import {
     emptyTagFilter,
@@ -141,6 +142,9 @@
         </div>
       </Disclosure>
     </div>
+  {/if}
+  {#if readCatalogs.failed}
+    <div class="column__filters"><TagsUnread reader={readCatalogs} /></div>
   {/if}
   {#if shown.length === 0 && tagFilterSet(tagFilter)}
     <p class="column__empty" data-testid="incident-none-match">

@@ -2,10 +2,18 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { idOf, riskAddress } from '../../isms/risks';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import type { RegisterRisk } from '../../api/types';
 import RiskListColumn from './RiskListColumn.svelte';
 import RisksView from './RisksView.svelte';
@@ -220,6 +228,21 @@ describe('the filters', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
 
+    it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+      await useProfile('workshop', 'en');
+      const mend = failTagCatalogs();
+      render(RisksView, { route: 'isms.risks', params: {}, query: {}, onnavigate: vi.fn() });
+      await screen.findByTestId('risk-list');
+      await walkTagsUnread(mend, {
+        rows: () => rows().length,
+        chip: {
+          testId: 'risk-r-004-tag-topic:key-management',
+          reference: 'topic:key-management',
+          name: 'Key management',
+        },
+      });
+    });
+
     /** Types into a field of the tag filter and chooses the tag of that name. */
     async function choose(field: 'all' | 'any' | 'none', typed: string, option: RegExp) {
       await fireEvent.input(await screen.findByTestId(`filter-tags-${field}`), {
@@ -422,6 +445,65 @@ describe('what the register may not show', () => {
     const before = reads();
     await fireEvent.click(screen.getByTestId('register-retry'));
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+});
+
+describe('a risk that is refused to the person who chose it', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  it('says the id of a risk whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(RisksView, {
+      route: 'isms.risks',
+      params: {},
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('risk-list');
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-004 opened']));
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-007' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-007 opened']));
+    clearAnnouncements();
+  });
+
+  it('says the failed read of each risk the person chooses, also when the one before failed the same way', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-004' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { entry: 'r-007' } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+  });
+
+  it('says the refusal, which no title will follow', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    const view = render(RisksView, {
+      route: 'isms.risks',
+      params: {},
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('risk-list');
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    expect(await screen.findByTestId('risks-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'You may not read the risk register',
+        'Reading it needs the right to read in the repository of the risk register. Ask the person who grants rights.',
+      ]),
+    );
   });
 });
 

@@ -75,8 +75,9 @@ in `web-e2e/README.adoc`. A spec is run alone with `cd web-e2e && npx playwright
 
 Run the sweep target locally after a change to the look or the interaction of a view, or to verify a fix of a sweep
 finding; a pull request does not run it. CI runs it after every merge on `main` that changes the web code
-(`e2e-sweeps.yml`, see _Continuous Integration_); its latest findings are checked and fixed with the project skill
-`/e2e-sweep-findings`, and a release is made only on a clean sweep result (xref:releasing.adoc[Releasing]). A unit test
+(`e2e-sweeps.yml`, see _Continuous Integration_) together with the default target; the latest failures of both are
+checked and fixed with the project skill `/e2e-sweep-findings`, and a release is made only when the results of both
+targets say `passed` (xref:releasing.adoc[Releasing]). A unit test
 of the web app has 15 s; the slowest took at most 2.26 s in five full local runs at a load average of 12.6 to 17.6 from
 other projects (2026-12-03, not from CI; no run at a load of 40 or more was made after the last change), and a test that
 comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
@@ -189,9 +190,10 @@ checkout leaves no report script and no artifact, and the last step then fails t
 for each job (`e2e-sweeps-sweeps` and `e2e-sweeps-default` on a push); the artifact is kept 30 days
 (https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-custom-artifact-retention-period[GitHub
 Docs: artifact retention]). The last step of a job fails it when `sweep-result.json` says `failed` or
-`infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_; the findings
-are handled by the project skill `/e2e-sweep-findings`, which reads the sweeps artifact, and the release runbook checks
-the latest result
+`infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The colour
+of the run shows the sweeps job only, so the project skills read both artifacts: `/e2e-sweep-findings` handles the
+failures of both targets, the release runbook releases only when both results say `passed`, and `/land-spec` reads the
+run at the merge commit of a pull request that changed the web code
 |===
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,

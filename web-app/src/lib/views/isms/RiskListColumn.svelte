@@ -13,6 +13,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import TagChips from '../../components/TagChips.svelte';
   import TagFilter from '../../components/TagFilter.svelte';
+  import TagsUnread from '../../components/TagsUnread.svelte';
   import { apiClient } from '../../api/client';
   import type { RegisterRisk } from '../../api/types';
   import {
@@ -292,6 +293,9 @@
         {/if}
       </div>
     </Disclosure>
+    {#if readCatalogs.failed}
+      <div class="column__failure"><TagsUnread reader={readCatalogs} /></div>
+    {/if}
 
     {#if shown.length === 0}
       <div data-testid="register-none-match">

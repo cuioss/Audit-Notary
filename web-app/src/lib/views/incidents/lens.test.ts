@@ -3,7 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
-import { chooseEarlierState, resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  chooseEarlierState,
+  failTagCatalogs,
+  resetKit,
+  useProfile,
+  walkTagsUnread,
+  type Kit,
+} from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
 
 /**
@@ -311,6 +318,26 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
 
+  it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
+    await useProfile('workshop', 'en');
+    const mend = failTagCatalogs();
+    render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await walkTagsUnread(mend, {
+      rows: () => within(screen.getByTestId('incident-list')).getAllByRole('link').length,
+      chip: {
+        testId: `incident-${STUFFING}-tag-topic:key-management`,
+        reference: 'topic:key-management',
+        name: 'Key management',
+      },
+    });
+  });
+
   /** @returns the ids of the incidents listed, in their order */
   const listed = (): string[] =>
     within(screen.getByTestId('incident-list'))
@@ -364,6 +391,42 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
 });
 
 describe('the address of an incident', () => {
+  it('says the id of an incident whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${CARD} opened`]));
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: STUFFING } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${STUFFING} opened`]));
+    clearAnnouncements();
+  });
+
+  it('says the failed read of each incident the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { year: '2026', incident: STUFFING } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('is the not-found view for an incident that does not exist', async () => {
     await open('workshop', 'incidents.incident', { year: '2026', incident: 'nope' });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
@@ -405,6 +468,32 @@ describe('the address of an incident', () => {
     });
     expect(await screen.findByTestId('incidents-forbidden')).toBeInTheDocument();
     expect(screen.queryByTestId('incident-sheet')).toBeNull();
+  });
+
+  it('says the refusal of an incident the person chose, which no title will follow', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en', {
+      [`GET /api/v1/incidents/2026/${CARD}`]: Response.json(
+        { outcome: 'FORBIDDEN' },
+        { status: 403 },
+      ),
+    });
+    const view = render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
+    expect(await screen.findByTestId('incidents-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'This year is not open to you',
+        'You have no right to read the incident reports of this year. Ask an administrator for access.',
+      ]),
+    );
+    clearAnnouncements();
   });
 
   it('leaves the not-found view when the address goes back to a state that exists', async () => {

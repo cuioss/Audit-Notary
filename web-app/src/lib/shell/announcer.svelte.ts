@@ -45,6 +45,15 @@ const scopes: AnnouncementRegions[] = [announcements];
 /** What is accepted and not yet written, per region: every part is kept until it is written. */
 const pending: Record<Region, string[]> = { polite: [], assertive: [] };
 
+/**
+ * Who waits for each part that is not yet written, per region: every call of {@link announce} is an owner of its own.
+ * A part two producers announced is kept until the last of them took it back.
+ */
+const owners: Record<Region, Map<string, Set<symbol>>> = {
+  polite: new Map(),
+  assertive: new Map(),
+};
+
 const timers: Record<Region, ReturnType<typeof setTimeout> | undefined> = {
   polite: undefined,
   assertive: undefined,
@@ -69,14 +78,43 @@ function write(region: Region): void {
   scope[region] = pending[region];
   written[region] = { scope, parts: pending[region], at: Date.now() };
   pending[region] = [];
+  owners[region].clear();
 }
 
-/** Accepts parts for a region, each text once, and starts the pause when none is running. */
-function queue(region: Region, parts: readonly string[]): void {
+/** Accepts parts of an owner for a region, each text once, and starts the pause when none is running. */
+function queue(region: Region, parts: readonly string[], owner: symbol): void {
   for (const part of parts) {
     if (!pending[region].includes(part)) pending[region].push(part);
+    const waiting = owners[region].get(part) ?? new Set();
+    waiting.add(owner);
+    owners[region].set(part, waiting);
   }
   timers[region] ??= setTimeout(() => write(region), ANNOUNCE_DELAY_MS);
+}
+
+/** Ends the pause of a region that holds nothing to write. */
+function restIfEmpty(region: Region): void {
+  if (pending[region].length > 0) return;
+  clearTimeout(timers[region]);
+  timers[region] = undefined;
+}
+
+/** Accepts an announcement and returns its owner, or nothing for an announcement of nothing. */
+function accept(text: Announcement, assertive: boolean): { owner: symbol; parts: string[] } | null {
+  const region: Region = assertive ? 'assertive' : 'polite';
+  const parts = [text].flat().filter((part) => part.trim() !== '');
+  current()[region] = [];
+  if (parts.length === 0) {
+    clearTimeout(timers[region]);
+    timers[region] = undefined;
+    pending[region] = [];
+    owners[region].clear();
+    written[region] = undefined;
+    return null;
+  }
+  const owner = Symbol('announcement');
+  queue(region, parts, owner);
+  return { owner, parts };
 }
 
 /**
@@ -90,22 +128,41 @@ function queue(region: Region, parts: readonly string[]): void {
  * @param options `assertive` for what interrupts, such as a refusal; polite otherwise
  */
 export function announce(text: Announcement, options: { assertive?: boolean } = {}): void {
-  const region: Region = options.assertive ? 'assertive' : 'polite';
-  const parts = [text].flat().filter((part) => part.trim() !== '');
-  current()[region] = [];
-  if (parts.length === 0) {
-    clearTimeout(timers[region]);
-    timers[region] = undefined;
-    pending[region] = [];
-    written[region] = undefined;
-    return;
-  }
-  queue(region, parts);
+  accept(text, options.assertive === true);
 }
 
 /**
- * Takes back a sentence that was accepted and is not yet written, such as the count of a list that is gone before the
- * pause ends. What other producers announced is kept; a sentence that is already written stays, as it is being read.
+ * Says an end state as {@link announce} does, for a producer that may leave the page before the pause ends, such as a
+ * notice: the act it returns takes back this producer's own parts that still wait. A part another producer announced
+ * as well stays for that one, and a part that is written already stays, as it is being read.
+ *
+ * @param text what is said, as for `announce`
+ * @param options `assertive` for what interrupts
+ * @returns the act that takes back what still waits of this announcement; taking it twice changes nothing
+ */
+export function announceOwned(
+  text: Announcement,
+  options: { assertive?: boolean } = {},
+): () => void {
+  const region: Region = options.assertive ? 'assertive' : 'polite';
+  const accepted = accept(text, options.assertive === true);
+  return () => {
+    if (!accepted) return;
+    for (const part of accepted.parts) {
+      const waiting = owners[region].get(part);
+      if (!waiting?.delete(accepted.owner) || waiting.size > 0) continue;
+      owners[region].delete(part);
+      const index = pending[region].indexOf(part);
+      if (index >= 0) pending[region].splice(index, 1);
+    }
+    restIfEmpty(region);
+  };
+}
+
+/**
+ * Takes back a sentence that was accepted and is not yet written, whoever announced it, such as the count of a list
+ * that is gone before the pause ends. Other sentences are kept; a sentence that is already written stays, as it is
+ * being read. A producer whose sentence another one may share takes back its own part with {@link announceOwned}.
  *
  * @param text the sentence that was announced
  * @param options `assertive` when it was announced as an interruption
@@ -115,10 +172,8 @@ export function retract(text: string, options: { assertive?: boolean } = {}): vo
   const index = pending[region].indexOf(text);
   if (index < 0) return;
   pending[region].splice(index, 1);
-  if (pending[region].length === 0) {
-    clearTimeout(timers[region]);
-    timers[region] = undefined;
-  }
+  owners[region].delete(text);
+  restIfEmpty(region);
 }
 
 /** @returns a pair of empty regions for a scope of its own, such as a modal dialog */
@@ -158,11 +213,21 @@ export function leaveAnnouncementScope(regions: AnnouncementRegions): void {
     // What the scope under it still says is old: emptied, so that the next text written there is read even when it
     // is the same.
     current()[region] = [];
-    if (last?.scope === regions && Date.now() - last.at < READ_WINDOW_MS) {
-      const later = pending[region];
-      pending[region] = [];
-      queue(region, [...last.parts, ...later]);
-    }
+    if (last?.scope === regions && Date.now() - last.at < READ_WINDOW_MS)
+      sayAgain(region, last.parts);
+  }
+}
+
+/**
+ * Says again what a scope held too briefly to be read: it is said first, and what still waits keeps its place after
+ * it, with its owners.
+ */
+function sayAgain(region: Region, parts: readonly string[]): void {
+  const later = pending[region];
+  pending[region] = [];
+  queue(region, parts, Symbol('said again'));
+  for (const part of later) {
+    if (!pending[region].includes(part)) pending[region].push(part);
   }
 }
 
@@ -172,6 +237,7 @@ export function clearAnnouncements(): void {
     clearTimeout(timers[region]);
     timers[region] = undefined;
     pending[region] = [];
+    owners[region].clear();
     written[region] = undefined;
     for (const scope of scopes) scope[region] = [];
   }

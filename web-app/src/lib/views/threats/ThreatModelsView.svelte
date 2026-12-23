@@ -206,6 +206,8 @@
       if (service?.service.id === id) return;
       service = null;
       missing = false;
+      // The failure of a read belongs to the service asked: it does not stay over the next one, whose own is said anew.
+      succeed('service');
       void reloadService();
     });
   });
@@ -230,6 +232,8 @@
       }
       // An earlier address of this view may have found nothing (a state that does not exist): the new one is read afresh.
       missing = false;
+      // The failure of a read belongs to the model asked: it does not stay over the next one, whose own is said anew.
+      succeed('model');
       void readModel();
     });
   });
@@ -284,7 +288,9 @@
         key: `service:${params.service}`,
         kind: 'entry',
         kindLabel: $t('threats.kind.service'),
-        title: service?.service.name ?? loading,
+        // A service whose read failed is named by its id, as a model is below.
+        title: service?.service.name ?? (failures.service ? params.service : loading),
+        pending: !service && !failures.service,
         href: serviceAddress(params.service),
       });
     }
@@ -301,7 +307,9 @@
         key: `model:${params.model}`,
         kind: 'threat-model',
         kindLabel: $t('threats.kind.model'),
-        title: model?.title ?? loading,
+        // A model whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: model?.title ?? (failures.model ? params.model : loading),
+        pending: !model && !failures.model,
         href: modelAddress(params.service, params.model),
       });
     }

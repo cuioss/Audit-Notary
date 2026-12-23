@@ -7,6 +7,7 @@ import type {
   LabelsAnswer,
   ValueDescriptor,
 } from '../api/types';
+import { loadMessages } from '../../test/catalogue-fixture';
 import { bodyOf } from '../test/scenarioFetch';
 import {
   catalogLabel,
@@ -61,14 +62,17 @@ describe('the values of an enum', () => {
     expect(enumValues(undefined, '/properties/rating')).toEqual([]);
     expect(enumValues(RISK_SCHEMA, '/properties/unknown')).toEqual([]);
     expect(enumValues(RISK_SCHEMA, '/properties/rating/enum/0')).toEqual([]);
-    expect(enumValues({ type: 'object', properties: { a: [] } } as JsonSchema, '/properties/a')).toEqual(
-      [],
-    );
+    expect(
+      enumValues({ type: 'object', properties: { a: [] } } as JsonSchema, '/properties/a'),
+    ).toEqual([]);
     expect(enumValues({ type: 'string' } as JsonSchema, '')).toEqual([]);
   });
 
   it('keeps only the text values of an enum', () => {
-    const schema = { type: 'object', properties: { a: { enum: ['x', 1, null, 'y'] } } } as JsonSchema;
+    const schema = {
+      type: 'object',
+      properties: { a: { enum: ['x', 1, null, 'y'] } },
+    } as JsonSchema;
     expect(enumValues(schema, '/properties/a')).toEqual(['x', 'y']);
     expect(enumValues({ enum: 'x' } as unknown as JsonSchema, '')).toEqual([]);
   });
@@ -97,6 +101,42 @@ describe('the served labels', () => {
   });
 });
 
+describe('the words the app keeps for a value the server serves no label for', () => {
+  /**
+   * @param element the element of a module's labels, `<document type>.<path of the field>`
+   * @param value a value of its enum
+   * @returns the catalogue key of the app's own word for it
+   */
+  const fallbackKey = (element: string, value: string): string => {
+    const [kind, ...at] = element.split('.');
+    return `category.isms.${kind}.field.${at.join('.')}.option.${value}`;
+  };
+
+  it.each(['en', 'de'] as const)(
+    'agree in %s with the labels the ISMS module serves, the severity of an audit finding among them',
+    (lang) => {
+      const words = loadMessages(lang);
+      const differing = Object.entries(ISMS_LABELS.labels).flatMap(([element, values]) =>
+        values
+          .filter((value) => words[fallbackKey(element, value.id)] !== value.name?.[lang])
+          .map((value) => fallbackKey(element, value.id)),
+      );
+      expect(differing).toEqual([]);
+      expect(Object.keys(ISMS_LABELS.labels)).toContain('audit-report.findings.severity');
+    },
+  );
+
+  it('calls the severities of an audit finding in German as the module does', () => {
+    const words = loadMessages('de');
+    const severity = (value: string) => words[fallbackKey('audit-report.findings.severity', value)];
+    expect([severity('major'), severity('minor'), severity('observation')]).toEqual([
+      'Hauptabweichung',
+      'Nebenabweichung',
+      'Beobachtung',
+    ]);
+  });
+});
+
 describe('the workflow states', () => {
   it('reads the states of a document type in the order of its workflow', () => {
     expect(statesOf(ISMS_STATES, 'risk').map((state) => state.id)).toEqual([
@@ -115,7 +155,9 @@ describe('the workflow states', () => {
     expect(statesOf(ISMS_STATES, 'unknown')).toEqual([]);
     expect(statesOf(null, 'risk')).toEqual([]);
     expect(statesOf(undefined, 'risk')).toEqual([]);
-    expect(statesOf({ category: 'x', kinds: [{ id: 'k', states: 'x' as never }] }, 'k')).toEqual([]);
+    expect(statesOf({ category: 'x', kinds: [{ id: 'k', states: 'x' as never }] }, 'k')).toEqual(
+      [],
+    );
   });
 
   it('offers the states with their served names, in both languages', () => {

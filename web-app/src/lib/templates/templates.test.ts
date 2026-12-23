@@ -186,6 +186,109 @@ describe('TriagePage', () => {
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
   });
 
+  describe('an object whose title is still read', () => {
+    const plain = createRawSnippet((current: () => Level) => ({
+      render: () => `<div><p>${current().title}</p></div>`,
+    }));
+    const unread = (key: string): Level => ({ ...level(key), title: 'Loading…', pending: true });
+    const pause = () => new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+
+    it('is announced once its title is there, with the title, and not a second time', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
+      // The same object in a chain that was built again (a list beside it was read) is not a new object.
+      clearAnnouncements();
+      await rerender({ levels: chain('a', 'c') });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('takes its announcement back when the person leaves it within the pause of the announcer', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      // The title arrives and is handed to the announcer; the person moves on before the pause ends.
+      await rerender({ levels: chain('a', 'c') });
+      await rerender({ levels: [level('a'), unread('d')] });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('takes its announcement back when the page goes within the pause of the announcer', async () => {
+      clearAnnouncements();
+      const view = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await view.rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await view.rerender({ levels: chain('a', 'c') });
+      view.unmount();
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('is not announced when the person left it before its title was read', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await rerender({ levels: [level('a'), unread('d')] });
+      await pause();
+      // Nothing was said of the object that was left; the one the person moved to is said once its title is there.
+      expect(announcements.polite).toEqual([]);
+      await rerender({ levels: chain('a', 'd') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title d']));
+    });
+
+    it('owes it no announcement any more when the person comes back and its heading takes the focus', async () => {
+      clearAnnouncements();
+      // An object draws its heading once its title is read; the column is drawn anew for each object.
+      const headed = createRawSnippet((current: () => Level) => ({
+        render: () =>
+          current().pending
+            ? `<div><p>${current().title}</p></div>`
+            : `<div><h1>${current().title}</h1></div>`,
+      }));
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: headed });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await rerender({ levels: chain('a', 'd') });
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title d' })),
+      );
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title c' })),
+      );
+      await pause();
+      // The heading says it: the announcement that waited for the first visit went with that visit.
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('is announced with its title when the title is there before the page is drawn again', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      void rerender({ levels: [level('a'), unread('c')] });
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title c']));
+    });
+
+    it('says nothing for an object of a visit by its address, read or not', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, {
+        ...props([level('a'), unread('c')]),
+        column: plain,
+      });
+      await rerender({ levels: chain('a', 'c') });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+  });
+
   it('draws nothing for an empty chain', () => {
     render(TriagePage, props([]));
     expect(screen.getByTestId('triage')).toHaveAttribute('data-columns', '0');
