@@ -208,6 +208,29 @@ describe('TriagePage', () => {
       expect(announcements.polite).toEqual([]);
     });
 
+    it('takes its announcement back when the person leaves it within the pause of the announcer', async () => {
+      clearAnnouncements();
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      // The title arrives and is handed to the announcer; the person moves on before the pause ends.
+      await rerender({ levels: chain('a', 'c') });
+      await rerender({ levels: [level('a'), unread('d')] });
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('takes its announcement back when the page goes within the pause of the announcer', async () => {
+      clearAnnouncements();
+      const view = render(TriagePage, { ...props(chain('a', 'b')), column: plain });
+      await view.rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await view.rerender({ levels: chain('a', 'c') });
+      view.unmount();
+      await pause();
+      expect(announcements.polite).toEqual([]);
+    });
+
     it('is not announced when the person left it before its title was read', async () => {
       clearAnnouncements();
       const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: plain });

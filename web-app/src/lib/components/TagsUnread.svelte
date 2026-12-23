@@ -72,6 +72,8 @@
     if (outcome === 'failed') {
       // The notice is said again only while it stands: a list can take it away while its reader lives on.
       if (act.isConnected) {
+        // A retry that failed within the same pause holds its sentences as well: its part goes before this one is kept.
+        takeBack?.();
         takeBack = announceOwned([$t('tags.unread.title'), $t('tags.unread.body')]);
       }
       return;

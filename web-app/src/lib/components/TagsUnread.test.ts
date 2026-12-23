@@ -183,6 +183,30 @@ describe('TagsUnread (AUN-WEB-12)', () => {
     expect(announcements.polite).toEqual([]);
   });
 
+  it('takes back the sentences of two failed retries within one pause when the notice goes', async () => {
+    await useProfile('workshop', 'en');
+    failTagCatalogs();
+    const view = render(TagsUnreadInList, LIST);
+    const again = await screen.findByTestId('tags-unread-retry');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(TEXTS));
+    clearAnnouncements();
+    // The pause of the announcer does not end by itself from here on: two retries fail within it.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      for (const retry of [1, 2]) {
+        await fireEvent.click(again);
+        await vi.waitFor(() => expect(again, `retry ${retry}`).not.toHaveAttribute('aria-disabled'), {
+          interval: 0,
+        });
+      }
+      await view.rerender({ ...LIST, noticed: false });
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS * 2);
+      expect(announcements.polite).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('says nothing of a retry that fails again after the list took the notice away', async () => {
     await useProfile('workshop', 'en');
     failTagCatalogs();

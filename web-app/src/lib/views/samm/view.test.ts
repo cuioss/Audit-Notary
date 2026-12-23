@@ -48,6 +48,31 @@ afterEach(() => {
 });
 
 describe('SammView', () => {
+  it('waits for the name of a practice while its model is read, whatever the read of the assessment did', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    const original = apiClient.getSammModel.bind(apiClient);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(apiClient, 'getSammModel').mockImplementation(async (version) => {
+      await gate;
+      return original(version);
+    });
+    vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(SammView, { params: { scope: 'payments' } });
+    await vi.waitFor(() => expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/payments' }]));
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
+    // The read of the assessment failed, which the notice says; the practice has no name yet and is not named by its id.
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(announcements.polite).toEqual([]);
+    release();
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Practice Strategy and Metrics opened']));
+    clearAnnouncements();
+  });
+
   it('says the id of a scope whose read failed, once, and the id of the next one', async () => {
     clearAnnouncements();
     await useProfile('workshop');

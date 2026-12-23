@@ -53,8 +53,10 @@ Take the newest run whose `status` is `completed`. Then:
   `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`. This dispatch is the one
   write this step makes; every other `gh` call here only reads.
 - **The run cannot give a verdict and no fix will change it**: a broken run (Step 2 and Step 3), a run with the
-  artifact of one target only, or a run whose failures were all load artefacts (Step 5). Dispatch a new run for both
-  targets with the command above, wait for it and read it from Step 2.
+  artifact of one target only, or a run whose failures were all load artefacts (Step 5). What the run holds is read
+  first: the failures of a target whose result is there are classified and handled from Step 3 on, so a replacement
+  that passes does not pass over them. Then dispatch a new run for both targets with the command above, wait for it
+  and read it from Step 2.
 - **The run's `headSha` is older than `origin/main`**: list what it does not cover,
   `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock`. Empty: the run covers the web code of
   `main`. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
@@ -69,7 +71,8 @@ gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-default --dir 
 Read `sweep-result.json` in each of the two directories and take the `status` of each target:
 
 - **Both `passed`**: nothing to fix. Report the run id, the commit and the counts of both targets, `counts.flaky`
-  included, and stop.
+  included, and stop. When the release runbook called this skill, the report ends with the verdict line of Step 7,
+  also for a run that replaced another one.
 - **`failed` in one or both**: continue with Step 3 for the failures of every target that failed.
 - **`infrastructure_error` in one or both**: the job of that target broke (checkout, Java, the library install, no
   Playwright report). It is not a finding: do not fix code for it. Report the failing step from

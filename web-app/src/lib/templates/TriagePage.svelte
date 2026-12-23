@@ -29,7 +29,7 @@
   import GapStrip from '../components/GapStrip.svelte';
   import Icon from '../components/Icon.svelte';
   import Link from '../components/Link.svelte';
-  import { announce as announceObject } from '../shell/announcer.svelte';
+  import { announceOwned } from '../shell/announcer.svelte';
   import { MEASURE_FALLBACK, pageInset, windowFor } from './columnWindow';
 
   /**
@@ -97,12 +97,25 @@
   let shownBefore = false;
   // The key of the object whose announcement waits for its title; empty when none waits.
   let owed = '';
+  // Takes back the announcement of the object while it still waits for the pause of the announcer; no state.
+  let takeBack: (() => void) | undefined;
+
+  /** Says the object, and keeps the way to take the sentence back when the person leaves it before it is said. */
+  function announceObject(text: string) {
+    takeBack?.();
+    takeBack = announceOwned(text);
+  }
+
+  // The page that goes takes the announcement of its object with it.
+  $effect(() => () => takeBack?.());
   $effect(() => {
     const key = objectKey;
     if (key === lastObject) return;
     lastObject = key;
-    // The announcement owed to the object that was left is dropped with it.
+    // The announcement owed to the object that was left is dropped with it, and one that still waits to be said too.
     owed = '';
+    takeBack?.();
+    takeBack = undefined;
     if (key === '') return;
     const first = !shownBefore;
     shownBefore = true;

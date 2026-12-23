@@ -84,10 +84,11 @@
   let practiceEntry = $derived(
     model && params.practice ? findPractice(model, params.practice) : null,
   );
-  /** The practice of the address has no name to wait for: its scope, its assessment or the model could not be read. */
-  let practiceUnreadable = $derived(
-    Boolean(failures.scope || failures.assessment || failures.model),
-  );
+  /**
+   * The practice of the address has no name to wait for: its scope or the model it is named from could not be read. The
+   * read of the assessment gives it no name, so its failure does not end the wait.
+   */
+  let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
   let latestScopesRead = 0;
@@ -205,8 +206,15 @@
   $effect(() => {
     const version = summary?.modelVersion ?? scope?.modelVersion;
     const generation = $modelGeneration;
-    if (!version || (untrack(() => model?.version) === version && modelRead === generation)) return;
+    if (!version) {
+      // No model is asked for: a failure of an earlier read belongs to the address that was left.
+      untrack(() => succeed('model'));
+      return;
+    }
+    if (untrack(() => model?.version) === version && modelRead === generation) return;
     let current = true;
+    // The failure of a read belongs to the model asked: it does not stand for the one read now.
+    untrack(() => succeed('model'));
     loadModel(version)
       .then((loaded) => {
         if (!current) return;
@@ -230,6 +238,9 @@
     const id = summary?.document;
     if (!id) {
       assessment = null;
+      // No assessment is asked for: a failure of an earlier read belongs to the address that was left.
+      askedAssessment = undefined;
+      untrack(() => succeed('assessment'));
       return;
     }
     if (untrack(() => assessment?.id) === id) return;
