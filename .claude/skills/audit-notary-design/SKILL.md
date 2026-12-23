@@ -207,7 +207,8 @@ it here)
   never falls back to the page. Use it, not an `await tick()` of your own.
 - One place for announcements: the announcer (`shell/announcer.svelte.ts`, `announce(text, { assertive })`), whose polite
   and assertive regions the root layout draws on every page (`LiveRegions`). It says end states only (kept, refused, the
-  count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it. What is accepted
+  count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it, and a notice that goes within the pause
+  takes back what still waits (`retract`). What is accepted
   waits 50 ms in a queue of its region, each text once, and a later `announce` does not cancel an earlier one; an empty
   one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
   inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open

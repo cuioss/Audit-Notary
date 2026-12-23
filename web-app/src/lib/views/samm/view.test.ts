@@ -11,6 +11,7 @@ vi.mock('$app/navigation', () => ({
 import { apiClient, type EventListener } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { clearModels } from '../../samm/store';
+import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, getAlert } from '../../test/notices';
@@ -47,6 +48,19 @@ afterEach(() => {
 });
 
 describe('SammView', () => {
+  it('says the failed read of each scope the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(SammView, { params: { scope: 'payments' } });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { scope: 'ledger' } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('shows the scopes and their overview at /samm', async () => {
     await useProfile('workshop');
     render(SammView, { params: {} });

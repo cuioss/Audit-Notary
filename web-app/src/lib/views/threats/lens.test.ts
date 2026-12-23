@@ -7,6 +7,8 @@ import {
   within,
 } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import { modelAddress } from '../../threats/model';
@@ -356,6 +358,24 @@ describe('a service', () => {
 });
 
 describe('the sheet of a model', () => {
+  it('says the failed read of each model the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getThreatModel').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(ThreatModelsView, {
+      route: 'threat-models.model',
+      params: CHECKOUT,
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { ...CHECKOUT, model: 'refund-flow' } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('shows the record: the head, the review, the diagram, the threats and the countermeasures', async () => {
     await openSheet();
     // The head and the rows are read from the elements themselves: a role query decides for every element of the sheet

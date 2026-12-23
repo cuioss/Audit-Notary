@@ -391,6 +391,24 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
 });
 
 describe('the address of an incident', () => {
+  it('says the failed read of each incident the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { year: '2026', incident: STUFFING } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('is the not-found view for an incident that does not exist', async () => {
     await open('workshop', 'incidents.incident', { year: '2026', incident: 'nope' });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();

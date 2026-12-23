@@ -377,6 +377,27 @@ describe('the document in the chain', () => {
     expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
 
+  it('says the failed read of each document the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-retry');
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    // The next document fails the same way: its failure is its own, and is said for it.
+    await view.rerender({ params: { ismsdocument: ACCESS } });
+    await screen.findByTestId('document-retry');
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('says the refusal of a document the person chose, which no title will follow', async () => {
     clearAnnouncements();
     await useProfile('workshop');

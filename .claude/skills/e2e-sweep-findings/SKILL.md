@@ -88,7 +88,8 @@ Read each entry of `failures[]` of both results (and its screenshot under `attac
 | Probable load artefact | a time-out of 5 s or more with no assertion detail, or the same test passed in the neighbouring run. CI runners are slower than a workstation, so it is re-run first (Step 5) and called a finding only if it fails again |
 
 An entry with no `project` (a shard without a report, an error outside a test) is a broken run, handled as
-`infrastructure_error`.
+`infrastructure_error`. No fix answers it: a new run for both targets replaces it (the dispatch of Step 1), read again
+from Step 2.
 
 ## Step 4 — Fix the cause
 

@@ -1440,6 +1440,25 @@ describe('EmptyState and Notice', () => {
     expect(announcements.assertive).toEqual([]);
   });
 
+  it('takes its sentences back when it goes before they are said, and leaves what another one announced', async () => {
+    clearAnnouncements();
+    const gone = render(Notice, { tone: 'danger', title: 'Refused', body: 'Why', live: true });
+    render(Notice, { tone: 'danger', title: 'Kept', live: true });
+    gone.unmount();
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.assertive).toEqual(['Kept']);
+    clearAnnouncements();
+  });
+
+  it('leaves a sentence that is written when it goes: it is being read', async () => {
+    clearAnnouncements();
+    const said = render(Notice, { tone: 'danger', title: 'Refused', live: true });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(['Refused']));
+    said.unmount();
+    expect(announcements.assertive).toEqual(['Refused']);
+    clearAnnouncements();
+  });
+
   it('says a live notice again when its text changes, and says nothing of a notice that is not live', async () => {
     clearAnnouncements();
     const { rerender } = render(Notice, { tone: 'danger', title: 'Refused', live: true });

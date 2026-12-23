@@ -249,9 +249,11 @@ worktree from one call to the next.
 2. When a merged pull request of the plan changed a file under `web-app`, `web-e2e` or `web-mock`, read what CI measured
    on `main`. The workflow `.github/workflows/e2e-sweeps.yml` runs the sweep target and the default end-to-end target
    at the merge commit, each in its own job, and no pull-request check runs either:
-   - Find the run: `gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main --commit <merge
-     commit> --json databaseId,status,conclusion,headSha`, and wait for it with `gh run watch <id> --repo
-     cuioss/Audit-Notary`. An empty answer right after the merge means that the run does not exist yet: ask again
+   - Find the run the merge started: `gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main
+     --event push --commit <merge commit> --json databaseId,status,conclusion,headSha,event`, and wait for it with
+     `gh run watch <id> --repo cuioss/Audit-Notary`. `--event push` leaves out a manual run at the same commit, which
+     may hold one target only; when such a run cancelled the run of the merge, the landing says so and names the
+     manual run as what it is. An empty answer right after the merge means that the run does not exist yet: ask again
      after a minute, and after five minutes without a run say so in the landing as a result that is missing, never as
      a clean one. A later merge that changes one of these paths as well, or a manual run on `main`, cancels a run that
      is still under way (the `concurrency` group of the workflow). The result of this merge is missing then, and the

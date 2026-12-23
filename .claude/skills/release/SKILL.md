@@ -109,9 +109,12 @@ the `status` at `passed`: it does not stop the release; name the count of each t
 - **A web change after the run:** dispatch and wait as above, then repeat this step.
 - **`failed` in either target:** STOP and call the project skill `/e2e-sweep-findings`, which checks and fixes the
   failures of both targets. Retry the release only after its verdict line is `sweeps: clean on <sha>`, from a run newer
-  than the fixes, made after the fix pull request was merged.
-- **`infrastructure_error` in either target** (or no `sweep-result.json`): it is neither a pass nor a finding. Report
-  it and stop.
+  than the fixes, made after the fix pull request was merged. A verdict `sweeps: BLOCKED` for a broken run is the
+  next case.
+- **`infrastructure_error` in either target** (or no `sweep-result.json`), **or a verdict line
+  `sweeps: BLOCKED` for a broken run** (a shard that wrote no report makes the `status` `failed`, with no finding to
+  fix): it is neither a pass nor a finding. Report it and stop. The next attempt of the release needs no fix pull
+  request: it dispatches a new run for both targets as above, waits for it and repeats this step with its results.
 
 No flag, option or sentence lets a release skip this step. A release that cannot get a `passed` result of both targets
 is not released. If `origin/main` moves before the cut, repeat this step for the new commit.

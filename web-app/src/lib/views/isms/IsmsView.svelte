@@ -217,6 +217,8 @@
       missing = false;
       if (id) {
         documentForbidden = false;
+        // The failure of a read belongs to the document asked: it does not stay over the next one, whose own is said anew.
+        succeed('document');
         void readDocument();
       } else {
         succeed('document');

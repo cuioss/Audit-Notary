@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import {
   ANNOUNCE_DELAY_MS,
   announcements,
@@ -929,6 +931,23 @@ describe('a switched-off category that still holds documents', () => {
 });
 
 describe('the document of an address', () => {
+  it('says the failed read of each document the person chooses, also when the one before failed the same way', async () => {
+    clearAnnouncements();
+    await useProfile();
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { category: 'test-note', document: N6 } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    clearAnnouncements();
+  });
+
   it('opens its sheet beside the list, names it in the breadcrumb and selects its row', async () => {
     await useProfile();
     render(DocumentsView, {

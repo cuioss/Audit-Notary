@@ -172,6 +172,8 @@
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
+    // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
+    untrack(() => succeed('scope'));
     let current = true;
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
@@ -216,6 +218,9 @@
     };
   });
 
+  /** The assessment whose read was last asked for; no state, nothing is drawn from it. */
+  let askedAssessment: string | undefined;
+
   // The assessment of the address; another one drops the last at once.
   $effect(() => {
     const id = summary?.document;
@@ -225,6 +230,12 @@
     }
     if (untrack(() => assessment?.id) === id) return;
     assessment = null;
+    // The failure of a read belongs to the assessment asked. The summary is read again with its scope, so the failure
+    // is dropped only for another assessment, not for the same one asked again.
+    if (askedAssessment !== id) {
+      askedAssessment = id;
+      untrack(() => succeed('assessment'));
+    }
     void reloadAssessment(id);
   });
 

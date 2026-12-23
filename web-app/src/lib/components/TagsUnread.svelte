@@ -2,7 +2,7 @@
   import type { ReadTagCatalogs } from '../catalogs/tagCatalogs.svelte';
   import { focusAfter } from '../focus';
   import { t } from '../i18n';
-  import { announce } from '../shell/announcer.svelte';
+  import { announce, retract } from '../shell/announcer.svelte';
   import Button from './Button.svelte';
   import Notice from './Notice.svelte';
 
@@ -25,6 +25,15 @@
   }
 
   let { reader, testId = 'tags-unread' }: Props = $props();
+
+  // The notice that goes takes its sentences with it: one that still waits for the pause of the announcer is not said
+  // on the page that took the place of the list. A sentence that is written already stays, as it is being read.
+  $effect(() => {
+    const parts = [$t('tags.unread.title'), $t('tags.unread.body')];
+    return () => {
+      for (const part of parts) retract(part);
+    };
+  });
 
   /**
    * @param act the act of the notice

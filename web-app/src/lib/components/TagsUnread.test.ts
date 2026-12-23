@@ -166,6 +166,23 @@ describe('TagsUnread (AUN-WEB-12)', () => {
     },
   );
 
+  it('takes back the sentences of a failed retry when the notice goes before they are said', async () => {
+    await useProfile('workshop', 'en');
+    failTagCatalogs();
+    const view = render(TagsUnreadInList, LIST);
+    const again = await screen.findByTestId('tags-unread-retry');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(TEXTS));
+    clearAnnouncements();
+    await fireEvent.click(again);
+    expect(again).toHaveAttribute('aria-disabled', 'true');
+    // The retry failed again and its sentences wait for the pause of the announcer: the notice is still there.
+    await vi.waitFor(() => expect(again).not.toHaveAttribute('aria-disabled'), { interval: 1 });
+    expect(announcements.polite).toEqual([]);
+    await view.rerender({ ...LIST, noticed: false });
+    await pause();
+    expect(announcements.polite).toEqual([]);
+  });
+
   it('says nothing of a retry that fails again after the list took the notice away', async () => {
     await useProfile('workshop', 'en');
     failTagCatalogs();

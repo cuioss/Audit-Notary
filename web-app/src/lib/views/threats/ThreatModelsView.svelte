@@ -206,6 +206,8 @@
       if (service?.service.id === id) return;
       service = null;
       missing = false;
+      // The failure of a read belongs to the service asked: it does not stay over the next one, whose own is said anew.
+      succeed('service');
       void reloadService();
     });
   });
@@ -230,6 +232,8 @@
       }
       // An earlier address of this view may have found nothing (a state that does not exist): the new one is read afresh.
       missing = false;
+      // The failure of a read belongs to the model asked: it does not stay over the next one, whose own is said anew.
+      succeed('model');
       void readModel();
     });
   });

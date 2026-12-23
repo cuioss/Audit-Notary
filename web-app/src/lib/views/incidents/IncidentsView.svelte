@@ -258,6 +258,8 @@
       incidentMissing = false;
       if (route === 'incidents.incident' && year && id) {
         incidentForbidden = false;
+        // The failure of a read belongs to the incident asked: it does not stay over the next one, whose own is said anew.
+        succeed('incident');
         void readIncident();
       } else {
         succeed('incident');

@@ -452,6 +452,22 @@ describe('a risk that is refused to the person who chose it', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
 
+  it('says the failed read of each risk the person chooses, also when the one before failed the same way', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-004' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    const said = [...announcements.assertive];
+    clearAnnouncements();
+    await view.rerender({ params: { entry: 'r-007' } });
+    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+  });
+
   it('says the refusal, which no title will follow', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
