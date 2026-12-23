@@ -3069,7 +3069,9 @@ test.describe('a threat model at 320 px', () => {
         return false;
       };
       const past = [...document.body.querySelectorAll('*')]
-        .filter((element) => element.getBoundingClientRect().right > edge + 0.5 && !clipped(element))
+        .filter(
+          (element) => element.getBoundingClientRect().right > edge + 0.5 && !clipped(element),
+        )
         .map((element) => {
           const name = element.getAttribute('data-testid') ?? element.className;
           return `${element.tagName.toLowerCase()}.${name} +${Math.round(element.getBoundingClientRect().right - edge)}`;
