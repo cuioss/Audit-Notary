@@ -2,10 +2,10 @@
   "id": "PLAN-41",
   "slug": "close-the-web-app",
   "workstream": "WS-05",
-  "status": "running",
+  "status": "shipped",
   "lane": "runbook",
   "plan_marshall_plan_id": "41-close-the-web-app",
-  "pr": "",
-  "landing": "",
+  "pr": "214,216,222,223,224",
+  "landing": "landings/PLAN-41.md",
   "seq": 26
 }
