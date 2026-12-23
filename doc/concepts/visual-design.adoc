@@ -677,6 +677,10 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 
+* the object an address names is the object of the visit from the first draw, also while its data is still read: a lens
+  builds the chain of its levels from the address, so an answer that arrives later adds no object, moves no focus and
+  announces nothing (the catalogs lens names the catalog and the entry of the address before the declared list is read).
+
 The page under an open modal dialog is inert and its regions are not read. The announcer therefore keeps a stack of scopes,
 the root layout's regions at the bottom (`createAnnouncementRegions`, `enterAnnouncementScope`, `leaveAnnouncementScope`):
 every modal `Dialog` draws a polite and an assertive region of its own inside the dialog (`LiveRegions`, test ids

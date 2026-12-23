@@ -6,6 +6,7 @@ import {
   expectKeyboardWalk,
   expectNoSeriousViolations,
   expectNoSidewaysScroll,
+  focusHolder,
   motionOnPage,
   settle,
   smallTargets,
@@ -14,14 +15,15 @@ import {
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
-import { OUTSIDE_VIEWS, SHELL_VIEWS } from './helpers/sweep-views.js';
+import { OUTSIDE_VIEWS, SHELL_VIEWS, controlOf } from './helpers/sweep-views.js';
 
 /**
  * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address of `canonical-addresses.json`, in the states of
  * `helpers/sweep-views.js`, goes through the same five passes, driven by one table:
  *
  * - axe (WCAG 2.1 A and AA) in the light and the dark theme, in English and in German,
- * - the keyboard: every control is reached by Tab, in the order of the document, with a visible focus ring,
+ * - the keyboard: a visit leaves the focus nowhere, and every control is reached by Tab, in the order of the document, with a
+ *   visible focus ring,
  * - reduced motion: nothing runs, nothing is declared with a duration, nothing scrolls smoothly,
  * - the phone, 390 px wide: nothing scrolls sideways, every control is a target of 44 px, and axe passes,
  * - the dialogs: they hold the focus, Escape closes them, and the focus goes back to what opened them.
@@ -154,8 +156,37 @@ test.describe('axe, in both themes and both languages', () => {
 test.describe('the keyboard', () => {
   for (const entry of ROWS) {
     test(`${entry.row[0]} at ${entry.row[3]} (${entry.row[2]})`, async ({ page, request }) => {
-      await openRow(page, request, entry);
-      await expectKeyboardWalk(page, `${entry.row[0]} (${entry.row[2]})`);
+      const name = `${entry.row[0]} (${entry.row[2]})`;
+      const reveal = entry.row[6];
+      // The page as a visit shows it, before the step of the row: nobody has acted, so nothing holds the focus and the Tab
+      // key starts at the top.
+      await openRow(page, request, { ...entry, row: entry.row.slice(0, 6) });
+      expect(
+        await focusHolder(page),
+        `${name}: the page took the focus on a visit, although nobody acted`,
+      ).toBe('');
+      const control = controlOf(reveal);
+      if (reveal) {
+        await reveal(page);
+        // After the step the focus is where the step says: in the control it uses, or still nowhere. Only then may the
+        // walk of a step with a control start at the top; a focus that went anywhere else is a finding.
+        const within = control
+          ? await control(page).evaluate((element) => element.contains(document.activeElement))
+          : null;
+        const holder = await focusHolder(page);
+        if (control) {
+          expect(
+            within,
+            `${name}: after the step the focus is not in the control the step uses, but at ${holder || 'nothing'}`,
+          ).toBe(true);
+        } else {
+          expect(
+            holder,
+            `${name}: the step moved the focus and does not say which control it uses`,
+          ).toBe('');
+        }
+      }
+      await expectKeyboardWalk(page, name, { fromTop: control !== undefined });
     });
   }
 });
@@ -237,6 +268,32 @@ test.describe('the keyboard walk', () => {
       expect(walk.end).toBe(end);
     });
   }
+
+  // The start of the walk: behind the control that holds the focus, so a step that moves the focus without saying so
+  // shows as controls that are not reached, and at the top for a row whose step says that it uses a control.
+  const THREE = '<button id="b0">0</button><button id="b1">1</button><button id="b2">2</button>';
+  // The controls the walk stopped at, each once: a browser that keeps the focus on the last control when the round is over
+  // stops there again and again, which is an end of the walk like any other (`stuck`).
+  const distinctStops = (walk) => [
+    ...new Set(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)),
+  ];
+  test('starts behind the control that holds the focus, and misses the ones before it', async ({
+    page,
+  }) => {
+    await page.setContent(THREE);
+    await page.locator('#b1').focus();
+    const walk = await walkWithTab(page);
+    expect(distinctStops(walk)).toEqual([2]);
+    expect(walk.missed).toHaveLength(2);
+  });
+
+  test('starts at the top when asked, wherever the focus stands', async ({ page }) => {
+    await page.setContent(THREE);
+    await page.locator('#b1').focus();
+    const walk = await walkWithTab(page, { fromTop: true });
+    expect(distinctStops(walk)).toEqual([0, 1, 2]);
+    expect(walk.missed).toEqual([]);
+  });
 });
 
 test.describe('the phone, 390 px', () => {

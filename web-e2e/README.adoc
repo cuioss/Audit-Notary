@@ -635,6 +635,16 @@ own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 A row of the table may end in a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
 reload of a pass): the configuration is listed twice, as it stands (the eight settings sections folded) and with every section open.
 
+The keyboard pass looks at a row twice. Before the step of the row it asserts that nothing holds the focus: a view that takes
+the focus by itself on a visit fails there, by the name of the element that holds it. A step either moves no focus or says which
+control of the page it uses (`usingControl` in `helpers/sweep-views.js`: it chooses a tag in a filter, opens a picker with a
+key). After a step that says nothing the pass asserts that the focus is still nowhere; after one that names a control it
+asserts that the focus stands in that control, and the walk of such a row starts at the top of the page (`walkWithTab` with
+`fromTop`), so the page is walked whole. A step that moves the focus without saying so, or to another place than it says,
+fails the pass. Two control tests of `a11y-sweep.spec.js` (_the keyboard walk_) assert the two starts of the walk. The walk
+blurs the control that holds the focus, which closes the list of a picker: the row with the open list of the catalog picker
+is walked with the list closed, and its open list is looked at by the axe pass.
+
 A new view gets its address in `navigation.spec.js`, its audit in `theme-readability.spec.js` and its row in `helpers/sweep-views.js`; the
 audit and the row run in the sweep target (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`), not in the default one. A new profile of
 `web-mock` gets the spec of the flow it exists for.

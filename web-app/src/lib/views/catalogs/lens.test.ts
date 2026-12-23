@@ -3,7 +3,11 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
-import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import {
+  ANNOUNCE_DELAY_MS,
+  announcements,
+  clearAnnouncements,
+} from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
@@ -125,6 +129,106 @@ describe('the catalogs', () => {
     expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
     expect(screen.getByTestId('catalog-service')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('catalog-team')).not.toHaveAttribute('aria-current');
+  });
+
+  describe('a visit by the address', () => {
+    beforeEach(clearAnnouncements);
+    afterEach(clearAnnouncements);
+
+    it('leaves the focus where it is when the address names a catalog: nobody acted, and Tab starts at the top', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { level: 1, name: 'Services' })).toBeInTheDocument();
+      // The catalog is known only once the declared list is read: it is the object of the address all the same, not a
+      // second object the person opened.
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('says nothing when the address names an entry, whose sheet is still read', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('shows the catalog of the address by its id, and "Loading…" in its column, until the declared list is read', async () => {
+      await useProfile('catalog-admin', 'en');
+      let answer: (list: Awaited<ReturnType<typeof apiClient.listCatalogs>>) => void = () => {};
+      const read = apiClient.listCatalogs.bind(apiClient);
+      vi.spyOn(apiClient, 'listCatalogs').mockImplementation(
+        () => new Promise((resolve) => (answer = resolve)),
+      );
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByText('Loading…')).toBeInTheDocument();
+      expect(get(breadcrumb)).toEqual([{ label: 'Service', href: '/catalogs/service' }]);
+      vi.mocked(apiClient.listCatalogs).mockRestore();
+      answer(await read());
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+      expect(get(breadcrumb)).toEqual([{ label: 'Services', href: '/catalogs/service' }]);
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('leaves the focus where it is when the address names a new entry', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, {
+        route: 'catalogs.new',
+        params: { catalog: 'service' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+    });
+
+    it('takes no focus and says nothing when the address names no catalog', async () => {
+      await useProfile('catalog-admin', 'en');
+      render(CatalogsView, { ...CATALOG('nothing'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+      await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
+      expect(document.activeElement).toBe(document.body);
+      expect(announcements.polite).toEqual([]);
+      expect(announcements.assertive).toEqual([]);
+    });
+
+    it('keeps the levels of the address while the declared catalogs cannot be read', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
+      render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(document.activeElement).toBe(document.body);
+      // The page does not stay at "Loading…" where the read failed: the notice says it and offers to read again.
+      expect(screen.queryByText('Loading…')).toBeNull();
+      expect(get(breadcrumb)).toEqual([{ label: 'Service', href: '/catalogs/service' }]);
+    });
+
+    it('names the entry of the address by its id while nothing of it can be read', async () => {
+      await useProfile('catalog-admin', 'en');
+      vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(screen.queryByText('Loading…')).toBeNull();
+      await waitFor(() =>
+        expect(get(breadcrumb)).toEqual([
+          { label: 'Service', href: '/catalogs/service' },
+          { label: 'payment-api', href: '/catalogs/service/payment-api' },
+        ]),
+      );
+    });
   });
 
   it('shows the not-found view for an address that names no catalog', async () => {
@@ -499,6 +603,26 @@ describe('the entries of a catalog', () => {
       await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(objectHeading()));
       expect(objectHeading()).not.toBeNull();
+    });
+
+    it('moves the focus to the link one level up when the retry ends while the sheet is still read', async () => {
+      await useProfile('catalog-admin', 'en');
+      // The entry cannot be read at first, and the schema its sheet needs is still under way when the retry ends: the
+      // sheet has no heading yet, and the focus must not fall to the page with the notice that goes. The test page has
+      // room for the object only, so the link one level up is what stands nearest to it.
+      vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      vi.spyOn(apiClient, 'getCatalogSchema').mockImplementation(() => new Promise(() => {}));
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      const again = await screen.findByTestId('catalogs-retry');
+      again.focus();
+      await fireEvent.click(again);
+      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      expect(objectHeading()).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('triage-up')));
     });
 
     it('leaves the focus where the person moved it before the retry ended', async () => {

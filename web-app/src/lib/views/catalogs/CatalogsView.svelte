@@ -77,6 +77,13 @@
   let failures = $state<Partial<Record<Load, string>>>({});
   let failure = $derived(Object.values(failures).find(Boolean) ?? null);
 
+  /**
+   * Whether a read failed that the sheet of an entry needs: the declared list, the schema or the entry. Such a sheet is
+   * not drawn then and names its entry by the id, so the page does not stay at "Loading…" beside the notice of the
+   * failure. The list of the entries is not among them: a sheet stands without it.
+   */
+  let sheetUnreadable = $derived(Boolean(failures.catalogs || failures.schema || failures.entry));
+
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
   }
@@ -90,6 +97,15 @@
 
   let catalog = $derived(
     params.catalog && isCatalog(params.catalog, $declaredCatalogs) ? params.catalog : null,
+  );
+  /**
+   * The catalog the address names, for the chain of the levels: also while the declared list is not read yet or could
+   * not be read, when nobody knows whether it is declared. The object of the address stands in the chain from the first
+   * draw, so the list that arrives adds no object: the template takes a new object for the person's act and moves the
+   * focus to its heading (doc/concepts/visual-design.adoc, Focus and Announcements).
+   */
+  let addressed = $derived(
+    catalog ?? ($declaredCatalogs.state !== 'read' && params.catalog ? params.catalog : null),
   );
   /** The declared catalogs in their declared order; none while the list is not read. */
   let declared = $derived($declaredCatalogs.state === 'read' ? $declaredCatalogs.catalogs : []);
@@ -284,11 +300,29 @@
   }
 
   /**
+   * What stands nearest to the object while the object has no heading: a sheet that is still read is a line of text. It
+   * is the head of the column beside it (the last heading the columns show) or, where the page has room for the object
+   * only, the link one level up above it.
+   *
+   * @returns that heading, focusable by script, or the link; `undefined` when the page shows neither
+   */
+  function nearestToObject(): HTMLElement | undefined {
+    const view = globalThis.document.querySelector<HTMLElement>('[data-testid="catalogs-view"]');
+    const heading = [...(view?.querySelectorAll<HTMLElement>(':is(h1, h2)') ?? [])].at(-1);
+    if (heading) {
+      heading.tabIndex = -1;
+      return heading;
+    }
+    return view?.querySelector<HTMLElement>('[data-testid="triage-up"]') ?? undefined;
+  }
+
+  /**
    * Every load that failed is asked again; one that succeeded is left as it is. When the reads end, the result is
    * said and the focus follows the act (doc/concepts/visual-design.adoc, Focus): a retry that fails with the same
    * refusal is announced here, because the notice's text does not change and so the notice says nothing; a changed
    * refusal is said by the notice itself. A retry that succeeded removes the notice and its act: the focus goes to the
-   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile.
+   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile. A sheet that another
+   * read still holds back has no heading yet: the focus then goes to what stands nearest to it, not to the page.
    */
   async function retry() {
     const attempt = ++latestRetry;
@@ -309,7 +343,7 @@
     const active = globalThis.document.activeElement;
     const onAct =
       !active || active === globalThis.document.body || (box?.contains(active) ?? false);
-    if (onAct) void focusAfter(objectHeading);
+    if (onAct) void focusAfter(objectHeading, nearestToObject);
   }
 
   /** A save, a creation or a retirement on the sheet: the list and the entry follow at once. */
@@ -330,31 +364,38 @@
         href: '/catalogs',
       },
     ];
-    if (catalog) {
+    if (addressed) {
       chain.push({
-        key: `catalog:${catalog}`,
+        key: `catalog:${addressed}`,
         kind: 'catalog',
         kindLabel: $t('lens.catalogs'),
-        title: catalogTitle(current ?? catalog, $currentLocale),
-        href: `/catalogs/${catalog}`,
+        // Before the list is read, and when it cannot be read, the id in words stands for the name: the link up of a
+        // narrow page and the crumb name the level, they do not say "Loading…".
+        title: catalogTitle(current ?? addressed, $currentLocale),
+        href: `/catalogs/${addressed}`,
       });
     }
-    if (catalog && route === 'catalogs.new') {
+    if (addressed && route === 'catalogs.new') {
       chain.push({
         key: 'new',
         kind: 'entry',
         kindLabel: $t('catalogs.entry.kind'),
         title: $t('catalogs.new'),
-        href: `/catalogs/${catalog}/new`,
+        href: `/catalogs/${addressed}/new`,
       });
     }
-    if (catalog && route === 'catalogs.entry' && params.id) {
+    if (addressed && route === 'catalogs.entry' && params.id) {
       chain.push({
         key: `entry:${params.id}`,
         kind: 'entry',
         kindLabel: $t('catalogs.entry.kind'),
-        title: entry ? entryName(entry.name, $currentLocale, entry.id) : loading,
-        href: `/catalogs/${catalog}/${params.id}`,
+        // Not read yet: no name to show. A read that failed leaves the id, so the crumb does not stay at "Loading…".
+        title: entry
+          ? entryName(entry.name, $currentLocale, entry.id)
+          : sheetUnreadable
+            ? params.id
+            : loading,
+        href: `/catalogs/${addressed}/${params.id}`,
       });
     }
     return chain;
@@ -408,7 +449,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !sheetUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('entry:')}
@@ -424,7 +465,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !sheetUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if catalog && current}
@@ -435,6 +476,9 @@
           canAdminister={administer}
           {object}
         />
+      {:else if $declaredCatalogs.state === 'unread'}
+        <!-- The catalog of the address before the declared list says whether it is one. -->
+        <p class="muted">{$t('common.loading')}</p>
       {/if}
     {/snippet}
   </TriagePage>
