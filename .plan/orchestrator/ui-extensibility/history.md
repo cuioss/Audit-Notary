@@ -3933,3 +3933,47 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 > ↪ Archived to history.md § "PLAN-06's branch over the 100-file limit (settled Watch, relocated 2026-12-21 from epic.md § Watches)" — settled 2026-12-21: PLAN-06 shipped as three stacked pull requests of 99, 39 and 22 files (#187 to #189).
 
 <!-- end-condense-generation: 4 -->
+
+## Open Defects and Watches closed with PLAN-41 (relocated 2026-12-23 from epic.md)
+
+Positive account: #214 `724264a0`, #216 `e93d4dea`, #222 `bd69ca05`, #223 `532f9a28`, #224 `36e274fa`; landings/PLAN-41.md. The entries stand as they were written.
+
+From Open Defects:
+
+- **A missing `categories` entry is refused, and the app and one page still say it is off** (PLAN-17): `rest-api.adoc:5971`, the lede and help text in both languages, the comments of `CategoryOverview.svelte`, its test, and the mock's applied value (`meeting-minutes` and `supplier-assessment` missing). (history.md:3752-3754)
+  - [decided: handle-open 2026-12-22, operator "1" — a missing entry is refused; Decisions, item 5]
+  - [keep: open_item — PLAN-40 corrected `rest-api.adoc` (landings/PLAN-40.md) and missed `web-mock/README.adoc:2506` ("`enabled` is whether the configuration lists it"), which PLAN-41's prepared patch does not touch either; carried by PLAN-41 deliverable 5; closes when PLAN-41 ships and the README line is gone]
+- **PLAN-06's served labels do not reach the generated forms and the row state words** (`SchemaField.svelte:126`, `forms/texts.ts:60-68`, `DocumentListColumn.svelte:194`). INV-01 F1/F2 (not staged) move the state helpers and the stage panels and change no served label: no conflict with PLAN-41 deliverable 1. (history.md:3756-3758)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 1]
+  - [keep: open_item — carried by PLAN-41 deliverable 1; closes when PLAN-41 ships]
+- **What is left of the duplication of PLAN-07 and PLAN-08**: the name `TagFilter` for two shapes (`api/types.ts:2108`, `directory/directory.ts:36`), `personTagCatalogs` and `filterTagOptions` used by their tests only, two families of refusal texts, the persons' own predicate in the mock, "Kennzeichnung" for persons and "einen Tag" in `messages_de.properties:488`. PLAN-08's part 3 already made one `TagFilter.svelte`, one `TagChips.svelte` and one `tagDescriptor`. (landings/PLAN-08.md, L3-9; history.md:3774-3776)
+  - [decided: handle-open 2026-12-21, operator "1" — unified by PLAN-41 deliverable 4]
+  - [keep: open_item — carried by PLAN-41 deliverable 4; closes when PLAN-41 ships]
+- **The release diff and the ISMS version comparison print a tag as its raw reference** (PLAN-08, major): `DiffValue.svelte:161-182` knows a scalar, a table and a section, and `tag` is none of them (`forms/schema.ts:34`), so an approver reads `topic:key-management`. With it two minors of the same code: one failed read of the tag catalogs removes *Search by tag* until the app is loaded again (`CommandPalette.svelte:99-107`), and a tag listed twice in a row breaks the list (`TagChips.svelte:36`). (landings/PLAN-08.md, L3-1 to L3-3)
+  - [keep: open_item — carried by PLAN-41 deliverable 4, handed to its session by the operator on 2026-12-22; closes when PLAN-41 ships]
+- **Eight Sonar findings came to `main` with PLAN-08**: 7 with #202 (3 blocker `java:S1845` in the mock's `TagFilter.java`, 2 critical in `MockEngine.java:671,673`, 1 critical in `forms/schema.ts:296`, 1 major in `api/client.ts:369`) and 1 major with #207 (`IncidentsTest.java:584`). The spec asked for `0` or the operator's selection of each key; none is recorded. (landings/PLAN-08.md)
+  - [keep: open_item — fixed in PLAN-41 (operator, 2026-12-22); closes when the eight keys are closed on `main`]
+
+From Watches:
+
+- **The callers of the Combobox's multiple mode announce and de-duplicate themselves**: the chip list is keyed by value, so a duplicate throws `each_key_duplicate`. (history.md:3837-3845)
+  - [decided: handle-open 2026-12-21, operator "1" — a guard and a test in `TagsEditor` and `TagField`, PLAN-41 deliverable 4]
+  - [keep: open_item — carried by PLAN-41 deliverable 4; closes when PLAN-41 ships]
+- **The sweeps on `main` are red**: every completed run from `c3741ff0` to `98f40152` failed (7 keyboard walks at `98f40152`; new with PLAN-08: `categories.category filtered by a tag`); a release stays blocked until a clean sweep. (history.md:3846-3859)
+  - [decided: handle-open 2026-12-21 — PLAN-41's sweeps deliverable, last]
+  - [keep: open_item — carried by PLAN-41 deliverable 6; closes when the sweep on `main` is green]
+- **The report preview breaks a word at 320 and 390 px** (PLAN-09, `RenderedHtml.svelte:131-135`: the header "Reference", a short capital word). (history.md:3862-3874)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 2]
+  - [keep: open_item — carried by PLAN-41 deliverable 2; closes when PLAN-41 ships]
+- **UA-110, the focus ring of the first list column is clipped** (`TriagePage.svelte:209-215`; from `quality-improvements`). (history.md:3876-3881)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 2]
+  - [keep: open_item — carried by PLAN-41 deliverable 2; closes when PLAN-41 ships]
+- **"Add row" reads the same on every schema table** (owner point 170): an add act per table that names the thing it adds; the owner confirms the wording at PLAN-41's outline. (history.md:3882-3889)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 2]
+  - [keep: open_item — carried by PLAN-41 deliverable 2; closes when PLAN-41 ships]
+- **The zone sentence repeats on every non-`date` field** (`DateTimeField.svelte:72`; from the critique of `quality-improvements`); once per form is the owner's design choice at PLAN-41's outline. The checks the critique did not see are listed in the range. (history.md:3890-3895)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 2]
+  - [keep: open_item — carried by PLAN-41 deliverable 2; closes when PLAN-41 ships]
+- **Three comments in shell scripts state unsourced behavior** (`start-menu.sh:74-76`, `dev-server.sh:30-33`, `:104-107`). The refusal of a foreign PID stays as the design. (history.md:3902-3907)
+  - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 3]
+  - [keep: open_item — carried by PLAN-41 deliverable 3; closes when PLAN-41 ships]
