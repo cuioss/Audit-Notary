@@ -141,6 +141,22 @@ describe('a cell of a rendered table keeps a short word whole (the report previe
   });
 });
 
+describe('the room between the columns of a table in a narrow record', () => {
+  const FILE = 'forms/RenderedHtml.svelte';
+
+  it('is half the room of a wider record, in the floor of a cell as well, so five short headers stand whole', () => {
+    // The width of a word differs between browsers: measured in Chromium on Linux, the five headers of a table of notices
+    // need 267 px of a record of 262 px with the wider gap, and 258 px in Chromium on macOS (mobile.spec.js asserts the
+    // table in the browser). The narrower gap is what leaves them room in both.
+    const wide = declarationsOf(FILE, '.asciidoc__rendered :global(th), .asciidoc__rendered :global(td)');
+    expect(wide?.['padding-inline']).toBe('0 var(--space-2)');
+    expect(wide?.['min-inline-size']).toBe('calc(7ch + var(--space-2))');
+    const [cells] = rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null);
+    expect(cells.declarations['padding-inline-end']).toBe('var(--space-1)');
+    expect(cells.declarations['min-inline-size']).toBe('calc(4ch + var(--space-1))');
+  });
+});
+
 /** @returns the nodes as a compact string for comparison */
 function show(nodes: SafeNode[]): string {
   return nodes

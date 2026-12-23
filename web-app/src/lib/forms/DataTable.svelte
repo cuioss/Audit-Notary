@@ -211,8 +211,10 @@
   {#if !readonly}
     <div class="table__add">
       <!-- The act sits at the start of the line under the list, and so does the reason it cannot be taken. -->
+      <!-- The words of the act name what it adds and can be longer than a narrow record: they take a second line. -->
       <Button
         variant="secondary"
+        wrap
         disabledReason={addDisabledReason}
         reasonAlign="start"
         onclick={() => onadd?.()}>{addLabel ?? $t('form.table.add')}</Button

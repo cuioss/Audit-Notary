@@ -118,7 +118,7 @@
    * smaller than the running text, and a word too long for its column is hyphenated where the language allows and broken
    * where it must (the `overflow-wrap` of the rendering), so five columns fit a phone. A cell keeps at least seven
    * characters of width and a small gap after it, so a short word is not broken letter by letter; in a record narrower than
-   * 20 rem it keeps five (the last rule). No scrolling box is drawn: it would need a focus of its own to be reached by
+   * 20 rem it keeps four and half the gap (the rule of the narrow record below). No scrolling box is drawn: it would need a focus of its own to be reached by
    * keyboard, which the rendering's elements cannot carry.
    */
   .asciidoc__rendered :global(table) {
@@ -164,7 +164,7 @@
     white-space: normal;
   }
 
-  /* The last column needs no room after it. */
+  /* The last column needs no room after it, in a narrow record either: this rule outweighs the one of the record below. */
   .asciidoc__rendered :global(th:last-child),
   .asciidoc__rendered :global(td:last-child) {
     padding-inline-end: 0;
@@ -174,16 +174,22 @@
    * In a record narrower than 20 rem (320 px) the floor above is more than five columns can share, and the table has no
    * scrolling box to take the rest, so it would stand past the edge of the record. Measured at a cell of 14 px, seven
    * characters and the gap are 60 px, so five columns need 299 px; a phone of 320 px leaves the record 262 px, one of 360
-   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is four characters and the gap, and the cells are set in
-   * the smallest step for running text (`--text-xs`). Measured there, the five short headers of a table of notices
-   * ("Notice", "Sent", "Recipient", "Channel", "Reference") then need about 259 px of the 262 px and stand whole; with a floor
-   * of five characters the column of "Sent" alone took 40 px and the table needed 264 px. The record is asked, not the
-   * window (the `sheet` container, `Sheet.svelte`); outside a sheet the rule does not apply and the floor above holds.
+   * px 302 px and one of 390 px 332 px. Below 20 rem the floor is four characters and the gap, the gap between two columns
+   * is half as wide, and the cells are set in the smallest step for running text (`--text-xs`). The five short headers of a
+   * table of notices ("Notice", "Sent", "Recipient", "Channel", "Reference") must stand whole in the 262 px. How wide they
+   * are differs between browsers: measured, they are 225 px in Chromium on macOS and 235 px in Chromium on Linux, where
+   * every word had a width in whole pixels. With the gap of the wider record (four of 8 px) the table needed 267 px on
+   * Linux and gave its words up, and 258 px on macOS; with four gaps of 4 px it needs 251 px and 242 px, so the words
+   * keep room on either
+   * (doc/development/screenshot-critique.adoc, _The Narrow Record in a Linux Browser, Captured_). The record is asked,
+   * not the window (the `sheet` container, `Sheet.svelte`); outside a sheet the rule does not apply and the floor above
+   * holds.
    */
   @container sheet (max-width: 20rem) {
     .asciidoc__rendered :global(th),
     .asciidoc__rendered :global(td) {
-      min-inline-size: calc(4ch + var(--space-2));
+      min-inline-size: calc(4ch + var(--space-1));
+      padding-inline-end: var(--space-1);
       font-size: var(--text-xs);
       line-height: var(--line-height-xs);
     }

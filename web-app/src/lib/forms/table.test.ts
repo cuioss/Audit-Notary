@@ -111,6 +111,14 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(screen.queryByRole('button', { name: 'Add row' })).toBeNull();
   });
 
+  it('lets a long add text take a second line, so the act never stands past a narrow record', async () => {
+    // "Gruppe betroffener Personen hinzufügen" is wider than the record of a phone of 320 px (mobile.spec.js).
+    const note = await open('test-note', { ...CLEAN_NOTE });
+    const add = within(table('/actions')).getByRole('button', { name: 'Add action' });
+    expect(add).toHaveClass('btn--wrap');
+    note.unmount();
+  });
+
   it('names the add act in German the same two ways', async () => {
     const note = await open('test-note', { ...CLEAN_NOTE });
     useMessages('de');
