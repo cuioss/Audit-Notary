@@ -48,6 +48,19 @@ afterEach(() => {
 });
 
 describe('SammView', () => {
+  it('says the id of a scope whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(SammView, { params: {} });
+    await screen.findByTestId('scope-list');
+    await view.rerender({ params: { scope: 'payments' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Scope payments opened']));
+    await view.rerender({ params: { scope: 'ledger' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Scope ledger opened']));
+    clearAnnouncements();
+  });
+
   it('says the failed read of each scope the person chooses, also when the one before failed the same way', async () => {
     clearAnnouncements();
     await useProfile('workshop');

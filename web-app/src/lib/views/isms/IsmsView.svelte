@@ -264,8 +264,9 @@
         key: `document:${documentId}`,
         kind: 'document',
         kindLabel: $t('kind.document'),
-        title: doc?.title ?? loading,
-        pending: !doc,
+        // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: doc?.title ?? (failures.document ? documentId : loading),
+        pending: !doc && !failures.document,
         href: documentAddress(documentId),
       });
     }

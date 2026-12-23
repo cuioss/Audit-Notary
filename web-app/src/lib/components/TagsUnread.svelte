@@ -2,7 +2,7 @@
   import type { ReadTagCatalogs } from '../catalogs/tagCatalogs.svelte';
   import { focusAfter } from '../focus';
   import { t } from '../i18n';
-  import { announce, retract } from '../shell/announcer.svelte';
+  import { announceOwned } from '../shell/announcer.svelte';
   import Button from './Button.svelte';
   import Notice from './Notice.svelte';
 
@@ -26,14 +26,12 @@
 
   let { reader, testId = 'tags-unread' }: Props = $props();
 
-  // The notice that goes takes its sentences with it: one that still waits for the pause of the announcer is not said
-  // on the page that took the place of the list. A sentence that is written already stays, as it is being read.
-  $effect(() => {
-    const parts = [$t('tags.unread.title'), $t('tags.unread.body')];
-    return () => {
-      for (const part of parts) retract(part);
-    };
-  });
+  /** Takes back what a failed retry announced and is not yet said; no state, nothing is drawn from it. */
+  let takeBack: (() => void) | undefined;
+
+  // The notice that goes takes the sentences of its retry with it: one that still waits for the pause of the announcer
+  // is not said on the page that took the place of the list. A sentence that is written already stays.
+  $effect(() => () => takeBack?.());
 
   /**
    * @param act the act of the notice
@@ -73,7 +71,9 @@
     const outcome = await reader.retry();
     if (outcome === 'failed') {
       // The notice is said again only while it stands: a list can take it away while its reader lives on.
-      if (act.isConnected) announce([$t('tags.unread.title'), $t('tags.unread.body')]);
+      if (act.isConnected) {
+        takeBack = announceOwned([$t('tags.unread.title'), $t('tags.unread.body')]);
+      }
       return;
     }
     // The list is gone meanwhile: nothing is said of it and no focus is moved on the page that took its place.

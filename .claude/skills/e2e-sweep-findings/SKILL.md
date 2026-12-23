@@ -52,6 +52,9 @@ Take the newest run whose `status` is `completed`. Then:
 - **There is no run**: dispatch one for both targets, then wait for it:
   `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`. This dispatch is the one
   write this step makes; every other `gh` call here only reads.
+- **The run cannot give a verdict and no fix will change it**: a broken run (Step 2 and Step 3), a run with the
+  artifact of one target only, or a run whose failures were all load artefacts (Step 5). Dispatch a new run for both
+  targets with the command above, wait for it and read it from Step 2.
 - **The run's `headSha` is older than `origin/main`**: list what it does not cover,
   `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock`. Empty: the run covers the web code of
   `main`. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
@@ -116,6 +119,8 @@ from Step 2.
   ```
 
 - Re-run the probable load artefacts of Step 3 the same way; one that passes is reported as a load artefact, not fixed.
+  The local pass is no result of the run: the `status` of its target stays `failed`. When every failure of the run was
+  a load artefact, a new run for both targets (Step 1) gives the verdict, and `sweeps: clean` is said only of that run.
 - When the fixes were broad, run the sharded target they belong to once:
 
   ```bash

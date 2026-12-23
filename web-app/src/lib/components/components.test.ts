@@ -1450,6 +1450,16 @@ describe('EmptyState and Notice', () => {
     clearAnnouncements();
   });
 
+  it('leaves the sentence another notice shares with it: only its own part of the queue goes', async () => {
+    clearAnnouncements();
+    const gone = render(Notice, { tone: 'danger', title: 'Refused', live: true });
+    render(Notice, { tone: 'danger', title: 'Refused', live: true });
+    gone.unmount();
+    await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS * 2));
+    expect(announcements.assertive).toEqual(['Refused']);
+    clearAnnouncements();
+  });
+
   it('leaves a sentence that is written when it goes: it is being read', async () => {
     clearAnnouncements();
     const said = render(Notice, { tone: 'danger', title: 'Refused', live: true });

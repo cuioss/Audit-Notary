@@ -391,6 +391,24 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
 });
 
 describe('the address of an incident', () => {
+  it('says the id of an incident whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${CARD} opened`]));
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: STUFFING } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${STUFFING} opened`]));
+    clearAnnouncements();
+  });
+
   it('says the failed read of each incident the person chooses, also when the one before failed the same way', async () => {
     clearAnnouncements();
     await useProfile('workshop', 'en');

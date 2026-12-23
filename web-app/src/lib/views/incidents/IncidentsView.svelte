@@ -336,8 +336,9 @@
         key: `incident:${incidentId}`,
         kind: 'incident',
         kindLabel: $t('incidents.kind.incident'),
-        title: incident?.title ?? loading,
-        pending: !incident,
+        // An incident whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: incident?.title ?? (failures.incident ? incidentId : loading),
+        pending: !incident && !failures.incident,
         href: incidentAddress(yearId, incidentId),
       });
     }

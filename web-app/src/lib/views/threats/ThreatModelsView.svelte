@@ -288,8 +288,9 @@
         key: `service:${params.service}`,
         kind: 'entry',
         kindLabel: $t('threats.kind.service'),
-        title: service?.service.name ?? loading,
-        pending: !service,
+        // A service whose read failed is named by its id, as a model is below.
+        title: service?.service.name ?? (failures.service ? params.service : loading),
+        pending: !service && !failures.service,
         href: serviceAddress(params.service),
       });
     }
@@ -306,8 +307,9 @@
         key: `model:${params.model}`,
         kind: 'threat-model',
         kindLabel: $t('threats.kind.model'),
-        title: model?.title ?? loading,
-        pending: !model,
+        // A model whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: model?.title ?? (failures.model ? params.model : loading),
+        pending: !model && !failures.model,
         href: modelAddress(params.service, params.model),
       });
     }

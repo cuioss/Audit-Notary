@@ -308,8 +308,9 @@
         key: `risk:${riskId}`,
         kind: 'document',
         kindLabel: $t('isms.risk.kind'),
-        title: doc?.title ?? loading,
-        pending: !doc,
+        // A risk whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: doc?.title ?? (failures.document ? riskId : loading),
+        pending: !doc && !failures.document,
         href: riskAddress(riskId),
       });
     }

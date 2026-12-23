@@ -208,7 +208,8 @@ it here)
 - One place for announcements: the announcer (`shell/announcer.svelte.ts`, `announce(text, { assertive })`), whose polite
   and assertive regions the root layout draws on every page (`LiveRegions`). It says end states only (kept, refused, the
   count a filter leaves), never a state in between; a live `Notice` and `SaveState` speak through it, and a notice that goes within the pause
-  takes back what still waits (`retract`). What is accepted
+  takes back its own part of what still waits (`announceOwned` returns the act; never `retract` by text, which would take
+  the same sentence of another notice). What is accepted
   waits 50 ms in a queue of its region, each text once, and a later `announce` does not cancel an earlier one; an empty
   one only empties the region. No view draws a live region or a `role="status"` of its own: the page under a modal is
   inert, so every modal `Dialog` draws regions of its own and is the current announcement scope while it is open
@@ -216,7 +217,8 @@ it here)
   the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it);
   the command palette keeps its search region besides. An object whose heading takes the focus for the person's own act
   is not announced besides. A level of a `TriagePage` whose title is a placeholder while it is read is marked `pending`:
-  the object is then announced once, with its title, never as *Loading…*.
+  the object is then announced once, with its title, never as *Loading…*. A read that failed ends the wait: the level
+  takes the id as its title and is no longer `pending`, so the object is announced by its id.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).

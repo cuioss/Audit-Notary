@@ -931,6 +931,23 @@ describe('a switched-off category that still holds documents', () => {
 });
 
 describe('the document of an address', () => {
+  it('says the id of a document whose read failed, once, and the id of the next one, also while the failure of the schema keeps the notice', async () => {
+    clearAnnouncements();
+    await useProfile();
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(DocumentsView, {
+      ...CATEGORY,
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N2 } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N2} opened`]));
+    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N6 } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N6} opened`]));
+    clearAnnouncements();
+  });
+
   it('says the failed read of each document the person chooses, also when the one before failed the same way', async () => {
     clearAnnouncements();
     await useProfile();

@@ -417,8 +417,13 @@
         key: `category:${params.category}`,
         kind: 'category',
         kindLabel: $t('kind.category'),
-        title: category ? categoryName($messagesStore, category.id) : loading,
-        pending: !category,
+        // A category that could not be read is named by its id, as a document is below.
+        title: category
+          ? categoryName($messagesStore, category.id)
+          : failures.categories
+            ? params.category
+            : loading,
+        pending: !category && !failures.categories,
         href: `/categories/${params.category}`,
       });
     }
@@ -436,8 +441,9 @@
         key: `document:${params.document}`,
         kind: 'document',
         kindLabel: $t('kind.document'),
-        title: doc?.title ?? loading,
-        pending: !doc,
+        // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+        title: doc?.title ?? (failures.document ? params.document : loading),
+        pending: !doc && !failures.document,
         href: `/categories/${params.category}/${params.document}`,
       });
     }

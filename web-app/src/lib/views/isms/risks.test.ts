@@ -452,6 +452,24 @@ describe('a risk that is refused to the person who chose it', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
 
+  it('says the id of a risk whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(RisksView, {
+      route: 'isms.risks',
+      params: {},
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('risk-list');
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-004 opened']));
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-007' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-007 opened']));
+    clearAnnouncements();
+  });
+
   it('says the failed read of each risk the person chooses, also when the one before failed the same way', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));

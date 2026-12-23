@@ -68,7 +68,11 @@ What the runner does:
 * Before it starts a shard, the runner creates the output base of every shard and removes the `results.json` of an
   earlier run from it. A shard that ends before it writes its report, or is never started, is then a shard without a
   report in the sweep result (see _The sweeps in CI_), which cannot say `passed` on the reports of the other shards
-  alone.
+  alone. One checkout therefore holds one run at a time: a second run started in it removes the `results.json` of the
+  first, and its traces and screenshots as well, because Playwright cleans the output directory at the start
+  (https://playwright.dev/docs/api/class-testconfig#test-config-output-dir[`testConfig.outputDir`]: "This directory is
+  cleaned at the start"). A run beside another one takes a checkout of its own, a linked worktree, which also gives it
+  ports of its own (see _Ports_).
 
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global

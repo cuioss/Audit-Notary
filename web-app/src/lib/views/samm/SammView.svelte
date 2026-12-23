@@ -84,6 +84,10 @@
   let practiceEntry = $derived(
     model && params.practice ? findPractice(model, params.practice) : null,
   );
+  /** The practice of the address has no name to wait for: its scope, its assessment or the model could not be read. */
+  let practiceUnreadable = $derived(
+    Boolean(failures.scope || failures.assessment || failures.model),
+  );
 
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
   let latestScopesRead = 0;
@@ -298,8 +302,9 @@
       key: `scope:${params.scope}`,
       kind: 'scope',
       kindLabel: $t('kind.scope'),
-      title: scope?.title ?? loading,
-      pending: !scope,
+      // A scope whose read failed is named by its id: the page says that it was chosen, never "Loading…".
+      title: scope?.title ?? (failures.scope ? params.scope : loading),
+      pending: !scope && !failures.scope,
       href: `/samm/${params.scope}`,
     });
     if (isNewAssessment) {
@@ -317,8 +322,9 @@
         key: `assessment:${params.assessment}`,
         kind: 'assessment',
         kindLabel: $t('kind.assessment'),
-        title: summary?.title ?? loading,
-        pending: !summary,
+        // The assessment is named from its scope: without the scope it is named by its id.
+        title: summary?.title ?? (failures.scope ? params.assessment : loading),
+        pending: !summary && !failures.scope,
         href: `/samm/${params.scope}/${params.assessment}`,
       });
     }
@@ -327,8 +333,9 @@
         key: `practice:${params.practice}`,
         kind: 'practice',
         kindLabel: $t('kind.practice'),
-        title: practiceEntry?.practice.name ?? loading,
-        pending: !practiceEntry,
+        // The practice is named from the model of its assessment: without one of them it is named by its id.
+        title: practiceEntry?.practice.name ?? (practiceUnreadable ? params.practice : loading),
+        pending: !practiceEntry && !practiceUnreadable,
         href: `/samm/${params.scope}/${params.assessment}/${params.practice}`,
       });
     }

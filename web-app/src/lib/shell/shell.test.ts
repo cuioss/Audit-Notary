@@ -16,6 +16,7 @@ import AppShell from './AppShell.svelte';
 import {
   ANNOUNCE_DELAY_MS,
   announce,
+  announceOwned,
   announcements,
   clearAnnouncements,
   createAnnouncementRegions,
@@ -563,6 +564,40 @@ describe('the announcer', () => {
       expect(announcements.polite).toEqual([]);
       vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
       expect(announcements.polite).toEqual(['Saved for everyone at 09:52']);
+    } finally {
+      clearAnnouncements();
+      vi.useRealTimers();
+    }
+  });
+
+  it('takes back the own part of an owned announcement, and leaves a sentence another one shares', () => {
+    vi.useFakeTimers();
+    try {
+      clearAnnouncements();
+      // Two producers say the same sentence: it waits once, and it stays until both took it back.
+      const first = announceOwned(['Refused', 'Only the first']);
+      const second = announceOwned('Refused');
+      announce('Saved for you at 09:51');
+      first();
+      first();
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Refused', 'Saved for you at 09:51']);
+      // A sentence that is already written is being read: the owner that goes now takes nothing back.
+      second();
+      expect(announcements.polite).toEqual(['Refused', 'Saved for you at 09:51']);
+      // An owner of an earlier pause holds nothing of a later one: the same words of another producer stay.
+      announce('Refused');
+      second();
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.polite).toEqual(['Refused']);
+      // The last owner that goes takes the sentence, and the pause ends with nothing to write.
+      const alone = announceOwned('Nobody matches.', { assertive: true });
+      alone();
+      vi.advanceTimersByTime(ANNOUNCE_DELAY_MS);
+      expect(announcements.assertive).toEqual([]);
+      // An announcement of nothing has no owner: its act changes nothing.
+      announceOwned('')();
+      expect(announcements.polite).toEqual([]);
     } finally {
       clearAnnouncements();
       vi.useRealTimers();

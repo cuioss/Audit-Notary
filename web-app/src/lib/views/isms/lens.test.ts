@@ -398,6 +398,24 @@ describe('the document in the chain', () => {
     clearAnnouncements();
   });
 
+  it('says the id of a document whose read failed, once, and the id of the next one', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    const view = render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${POLICY} opened`]));
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: ACCESS }, query: {} });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${ACCESS} opened`]));
+    clearAnnouncements();
+  });
+
   it('says the refusal of a document the person chose, which no title will follow', async () => {
     clearAnnouncements();
     await useProfile('workshop');
