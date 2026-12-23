@@ -4,7 +4,7 @@
   import TagChips from '../../components/TagChips.svelte';
   import type { ConflictField, JsonSchema } from '../../api/types';
   import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
-  import { heldValues } from '../../catalogs/tags';
+  import { DOCUMENTS, heldValues } from '../../catalogs/tags';
   import type { FieldLabels } from '../../choices/choices';
   import { fieldLabel } from '../../documents/categories';
   import { plainValue } from '../../documents/display';
@@ -46,7 +46,10 @@
   let { conflicts, category, kind, schema, labels, locked, onresolve, ondecided, describe }: Props =
     $props();
 
-  const tagCatalogs = readTagCatalogs();
+  /** The tag catalogs, read only once a tag field is in conflict: most sheets never show one. */
+  const tagCatalogs = readTagCatalogs(DOCUMENTS, () =>
+    Object.keys(conflicts).some((pointer) => holdsTags(pointer)),
+  );
 
   /** @returns whether the schema declares the field of a pointer as a tag field: one tag, or a list of them */
   function holdsTags(pointer: string): boolean {

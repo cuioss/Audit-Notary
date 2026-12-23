@@ -79,10 +79,14 @@
 
   /**
    * Whether a read failed that the sheet of an entry needs: the declared list, the schema or the entry. Such a sheet is
-   * not drawn then and names its entry by the id, so the page does not stay at "Loading…" beside the notice of the
-   * failure. The list of the entries is not among them: a sheet stands without it.
+   * not drawn then. The list of the entries is not among them: a sheet stands without it.
    */
   let sheetUnreadable = $derived(Boolean(failures.catalogs || failures.schema || failures.entry));
+  /**
+   * The name of the entry of the address cannot be had: its own read failed, or the declared catalogs did, without
+   * which no entry is read. A failed schema leaves the entry's read under way, so its name still arrives.
+   */
+  let entryUnreadable = $derived(Boolean(failures.catalogs || failures.entry));
 
   function fail(load: Load, error: unknown) {
     failures = { ...failures, [load]: errorMessageKey(error) };
@@ -265,12 +269,10 @@
       latestRead += 1;
       entry = null;
       missingEntry = false;
-    });
-    if (route !== 'catalogs.entry' || !id || !current) {
       // The failure of a read belongs to the entry asked: it does not stay over the list or the new entry.
-      untrack(() => succeed('entry'));
-      return;
-    }
+      succeed('entry');
+    });
+    if (route !== 'catalogs.entry' || !id || !current) return;
     untrack(() => void readEntry(current, id));
   });
 
@@ -392,11 +394,11 @@
         // Not read yet: no name to show. A read that failed leaves the id, so the crumb does not stay at "Loading…".
         title: entry
           ? entryName(entry.name, $currentLocale, entry.id)
-          : sheetUnreadable
+          : entryUnreadable
             ? params.id
             : loading,
         // The page announces the entry by its name, or by its id after a read that failed, never as "Loading…".
-        pending: !entry && !sheetUnreadable,
+        pending: !entry && !entryUnreadable,
         href: `/catalogs/${addressed}/${params.id}`,
       });
     }

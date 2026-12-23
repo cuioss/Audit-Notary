@@ -137,6 +137,35 @@ describe('TagsUnread (AUN-WEB-12)', () => {
     );
   });
 
+  it.each(['fails again', 'is answered'])(
+    'says nothing of a retry that %s after the list is gone',
+    async (outcome) => {
+      await useProfile('workshop', 'en');
+      const mend = failTagCatalogs();
+      const view = render(TagsUnreadInList, LIST);
+      const again = await screen.findByTestId('tags-unread-retry');
+      await vi.waitFor(() => expect(announcements.polite).toEqual(TEXTS));
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const read = apiClient.listCatalogs.bind(apiClient);
+      vi.spyOn(apiClient, 'listCatalogs').mockImplementationOnce(async () => {
+        await gate;
+        return read();
+      });
+      if (outcome === 'is answered') mend();
+      await fireEvent.click(again);
+      // The person moves on while the read is under way: the list and its notice go.
+      view.unmount();
+      clearAnnouncements();
+      release();
+      await pause();
+      expect(announcements.polite).toEqual([]);
+      expect(announcements.assertive).toEqual([]);
+    },
+  );
+
   it('leaves the focus where the person moved it before the retry ended', async () => {
     await useProfile('workshop', 'en');
     const mend = failTagCatalogs();

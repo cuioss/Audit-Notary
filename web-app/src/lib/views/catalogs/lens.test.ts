@@ -315,6 +315,41 @@ describe('the catalogs', () => {
       heard.stop();
       expect(heard.said).toEqual(['Entry payment-api opened']);
     });
+
+    it('says the name of an entry chosen after the read of another one failed, not its id', async () => {
+      await useProfile('catalog-admin', 'en');
+      const original = apiClient.getCatalogEntry.bind(apiClient);
+      let release: () => void = () => undefined;
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      // The read of the first entry fails; the read of the second one waits and is then answered.
+      vi.spyOn(apiClient, 'getCatalogEntry').mockImplementation(async (catalog, id) => {
+        if (id === 'payment-api') throw new TypeError('Failed to fetch');
+        await gate;
+        return original(catalog, id);
+      });
+      const view = render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
+      expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
+      await view.rerender(ENTRY);
+      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      await pause();
+      clearAnnouncements();
+      const heard = listen();
+      await view.rerender({
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'customer-portal' },
+      });
+      await pause();
+      // The failure belonged to the entry that was left: the new one is still read, and nothing is said of it yet.
+      expect(heard.said).toEqual([]);
+      expect(screen.queryByTestId('catalogs-retry')).toBeNull();
+      release();
+      expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
+      await pause();
+      heard.stop();
+      expect(heard.said).toEqual(['Entry Customer Portal opened']);
+    });
   });
 });
 

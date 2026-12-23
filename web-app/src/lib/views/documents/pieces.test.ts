@@ -231,6 +231,39 @@ describe('ConflictPanel', () => {
       },
     };
 
+    it('reads no catalog while no tag field is in conflict, and reads them once one is', async () => {
+      const kit = await useProfile('workshop', 'en');
+      const catalogReads = () =>
+        kit.requests.filter((request) => request.startsWith('GET /api/v1/catalogs'));
+      const props = {
+        category: 'test-note',
+        kind: 'note',
+        schema,
+        locked: false,
+        onresolve: vi.fn(),
+      };
+      const view = render(ConflictPanel, { ...props, conflicts: {} });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(catalogReads()).toEqual([]);
+      // A conflict of a text alone needs no catalog either.
+      await view.rerender({
+        ...props,
+        conflicts: { '/title': { pointer: '/title', own: 'One', other: 'Two', by } },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(catalogReads()).toEqual([]);
+      await view.rerender({
+        ...props,
+        conflicts: {
+          '/company': { pointer: '/company', own: 'company:gip', other: null, by },
+        },
+      });
+      expect(
+        await within(screen.getByTestId('conflict-own-/company')).findByText('GIP'),
+      ).toBeInTheDocument();
+      expect(catalogReads()).not.toEqual([]);
+    });
+
     it('shows the tags of both sides by their names, a retired one marked, and no tag as its reference', async () => {
       await useProfile('workshop', 'en');
       render(ConflictPanel, {

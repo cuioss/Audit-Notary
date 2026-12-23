@@ -61,12 +61,13 @@
   async function retry(act: HTMLElement) {
     // Read before the retry: the notice and its act are gone once it succeeded.
     const list = listOf(act);
-    const read = await reader.retry();
-    if (reader.failed) {
+    const outcome = await reader.retry();
+    if (outcome === 'failed') {
       announce([$t('tags.unread.title'), $t('tags.unread.body')]);
       return;
     }
-    if (!read) return;
+    // The list is gone meanwhile: nothing is said of it and no focus is moved on the page that took its place.
+    if (outcome === 'gone') return;
     // The act is gone with the notice: the focus it held fell to the page, which counts as still on the act.
     const active = globalThis.document.activeElement;
     const onAct = !active || active === globalThis.document.body || active === act;

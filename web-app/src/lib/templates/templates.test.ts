@@ -215,9 +215,35 @@ describe('TriagePage', () => {
       await pause();
       await rerender({ levels: [level('a'), unread('d')] });
       await pause();
-      // The title of the object that was left arrives late, as the answer of a read that nobody waits for.
+      // Nothing was said of the object that was left; the one the person moved to is said once its title is there.
+      expect(announcements.polite).toEqual([]);
       await rerender({ levels: chain('a', 'd') });
       await vi.waitFor(() => expect(announcements.polite).toEqual(['Now showing Title d']));
+    });
+
+    it('owes it no announcement any more when the person comes back and its heading takes the focus', async () => {
+      clearAnnouncements();
+      // An object draws its heading once its title is read; the column is drawn anew for each object.
+      const headed = createRawSnippet((current: () => Level) => ({
+        render: () =>
+          current().pending
+            ? `<div><p>${current().title}</p></div>`
+            : `<div><h1>${current().title}</h1></div>`,
+      }));
+      const { rerender } = render(TriagePage, { ...props(chain('a', 'b')), column: headed });
+      await rerender({ levels: [level('a'), unread('c')] });
+      await pause();
+      await rerender({ levels: chain('a', 'd') });
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title d' })),
+      );
+      await rerender({ levels: chain('a', 'c') });
+      await vi.waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Title c' })),
+      );
+      await pause();
+      // The heading says it: the announcement that waited for the first visit went with that visit.
+      expect(announcements.polite).toEqual([]);
     });
 
     it('is announced with its title when the title is there before the page is drawn again', async () => {

@@ -137,6 +137,11 @@ export function failTagCatalogs(): () => void {
   };
 }
 
+/** The test id of the notice of a list whose tag catalogs cannot be read; its act carries `-retry`. */
+const TAGS_UNREAD_ID = 'tags-unread';
+/** The test id of the tag filter of a list. */
+const TAG_FILTER_ID = 'filter-tags';
+
 /** The two sentences of the notice of a list whose tag catalogs cannot be read, as they are announced. */
 const TAGS_UNREAD = [
   'The tags cannot be read now',
@@ -158,11 +163,11 @@ export async function walkTagsUnread(
   mend: () => void,
   list: { rows: () => number; chip: { testId: string; reference: string; name: string } },
 ): Promise<void> {
-  const notice = await screen.findByTestId('tags-unread');
+  const notice = await screen.findByTestId(TAGS_UNREAD_ID);
   expect(notice).toHaveTextContent(TAGS_UNREAD[0]);
   expect(notice).toHaveTextContent(TAGS_UNREAD[1]);
-  expect(screen.getAllByTestId('tags-unread')).toHaveLength(1);
-  expect(screen.queryByTestId('filter-tags')).toBeNull();
+  expect(screen.getAllByTestId(TAGS_UNREAD_ID)).toHaveLength(1);
+  expect(screen.queryByTestId(TAG_FILTER_ID)).toBeNull();
   const rows = list.rows();
   expect(rows).toBeGreaterThan(0);
   expect(screen.getByTestId(list.chip.testId)).toHaveTextContent(list.chip.reference);
@@ -170,27 +175,27 @@ export async function walkTagsUnread(
 
   // A retry that fails again changes nothing on the screen: it is said again, and the act keeps the focus.
   clearAnnouncements();
-  const again = screen.getByTestId('tags-unread-retry');
+  const again = screen.getByTestId(`${TAGS_UNREAD_ID}-retry`);
   again.focus();
   await fireEvent.click(again);
   await vi.waitFor(() => expect(announcements.polite).toEqual(TAGS_UNREAD));
-  expect(screen.getByTestId('tags-unread-retry')).toBe(again);
+  expect(screen.getByTestId(`${TAGS_UNREAD_ID}-retry`)).toBe(again);
   expect(document.activeElement).toBe(again);
   expect(list.rows()).toBe(rows);
 
   // A retry that succeeds: the notice goes, the tags have their names, the rows stay, the filter is offered.
   mend();
   await fireEvent.click(again);
-  await vi.waitFor(() => expect(screen.queryByTestId('tags-unread')).toBeNull());
+  await vi.waitFor(() => expect(screen.queryByTestId(TAGS_UNREAD_ID)).toBeNull());
   await vi.waitFor(() =>
     expect(screen.getByTestId(list.chip.testId)).toHaveTextContent(list.chip.name),
   );
   expect(screen.getByTestId(list.chip.testId)).not.toHaveTextContent(list.chip.reference);
   expect(list.rows()).toBe(rows);
-  expect(await screen.findByTestId('filter-tags')).toBeInTheDocument();
+  expect(await screen.findByTestId(TAG_FILTER_ID)).toBeInTheDocument();
   await vi.waitFor(() => expect(document.activeElement?.tagName).toBe('SUMMARY'));
   expect((document.activeElement as HTMLElement).closest('details')).toContainElement(
-    screen.getByTestId('filter-tags'),
+    screen.getByTestId(TAG_FILTER_ID),
   );
 }
 
