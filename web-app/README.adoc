@@ -90,7 +90,8 @@ filter (`TagFilterState`), one way a held tag becomes a chip of a field (`heldCh
 field, the tags editor of a person, the tag filter and `orderTags` pass the held tags through: the chips are keyed by
 the tag, and Svelte refuses a keyed `each` block with a key that occurs twice (`each_key_duplicate`,
 https://svelte.dev/e/each_key_duplicate). The list columns read the catalogs
-through `readTagCatalogs` (`catalogs/tagCatalogs.svelte.ts`). `catalogs/tags.ts` holds no list of tag catalogs of its own
+through `readTagCatalogs` (`catalogs/tagCatalogs.svelte.ts`), which also says that the read failed and reads again on
+request; a column shows that with `TagsUnread` (`components/TagsUnread.svelte`) and keeps its rows. `catalogs/tags.ts` holds no list of tag catalogs of its own
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by

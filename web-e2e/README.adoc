@@ -190,10 +190,11 @@ https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-
 Docs: custom artifact retention period]), with
 `sweep-result.json` at its root next to the Playwright output. The job's last step reads `sweep-result.json` and fails
 the job when its `status` is `failed` or `infrastructure_error`, or when the file is missing; `infrastructure_error` means
-the run itself broke and is no finding. The artifact name and the file name are a contract: the project skills
-`/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the findings of the latest
-run on `main`, and `/release`, which checks the latest result before a release, read them; both read the artifact
-`e2e-sweeps-sweeps` and nothing of the default target.
+the run itself broke and is no finding. The artifact name and the file name are a contract, which three project skills
+read: `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the failures of the
+latest run on `main`, `/release`, which checks the latest result before a release, and `/land-spec`, which reads the run
+at the merge commit of a pull request that changed `web-app`, `web-e2e` or `web-mock`. Each of them reads both
+artifacts, `e2e-sweeps-sweeps` and `e2e-sweeps-default`: a result counts as clean only when both say `passed`.
 
 The flake rate of the default target is read from the job `e2e (default)` of a push run: `counts.flaky` of the
 `sweep-result.json` in its artifact `e2e-sweeps-default` (tests that passed on their retry), beside `counts.failed`.

@@ -47,8 +47,9 @@ worktree from one call to the next.
   consuming verb removes the file. An update of the body starts from the body `ci pr view` returns right before you
   prepare it, not from a copy you kept: a reviewer may have appended a section of its own (CodeRabbit's summary), which
   an older copy deletes.
-- The one read `ci` cannot do is a workflow run that is not a pull-request check (the Release run): read it with
-  `gh run list` and `gh run view`, read-only.
+- The one read `ci` cannot do is a workflow run that is not a pull-request check (the Release run, the run of
+  `e2e-sweeps.yml` after the merge): read it with `gh run list`, `gh run view`, `gh run watch` and
+  `gh run download`, which change nothing at the provider.
 - Builds: only as under _Builds_, never `./mvnw`. Never `install`: a compile check uses `compile`, so `~/.m2` receives
   no SNAPSHOT of this branch.
 - Sonar: `plan-marshall:workflow-integration-sonar:sonar read_open_issues` for the open findings and
@@ -183,6 +184,13 @@ worktree from one call to the next.
    - `plan-marshall:workflow-integration-sonar:sonar read_open_issues --project <key> --pr <N> --ce-wait-timeout
      <seconds>` answers `0` open (issues and hotspots). Fix every finding; you never dismiss one. `undecidable` or a
      failed read is `unknown`, never `0`, and blocks the merge.
+   - One exception, for a pull request of documents only. The count is not owed when both hold: CI itself skipped the
+     check `build / sonar-build` (`ci checks status --pr-number <N>` lists it as `SKIPPED`), and every changed file of
+     the pull request ends in `.adoc` or `.md` (`git diff --name-only origin/main...HEAD`). No analysis exists then, so
+     the merge may go on, and the landing says `sonar_open_new_issues=skipped, documentation only`. One condition alone
+     is no exception: with a file of another kind in the diff, or with a check that ran, was cancelled or is missing,
+     the count is owed, and a failed or `undecidable` read stays `unknown` and blocks the merge. Every other gate and
+     the required review stay as they are.
    - **The Sonar quality gate can fail with 0 open findings**: new code must meet its conditions, coverage above all
      (`sonar_rest gate-status`; the check `build / sonar-build` fails with it). The ratings are conditions too: one
      open finding of the type bug fails `new_reliability_rating`, also at a coverage of 100 %. Meet a failing
@@ -226,7 +234,24 @@ worktree from one call to the next.
 1. Do what the spec asks for after a merge. Then, from the main checkout: `git worktree remove <worktree>` (never with
    force), `git-workflow prune-local-and-remote-ref --project-dir . --head <branch>` for every branch of the plan,
    `git-workflow switch-and-pull --project-dir . --base main`. Never `git branch -D`.
-2. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
+2. When a merged pull request of the plan changed a file under `web-app`, `web-e2e` or `web-mock`, read what CI measured
+   on `main`. The workflow `.github/workflows/e2e-sweeps.yml` runs the sweep target and the default end-to-end target
+   at the merge commit, each in its own job, and no pull-request check runs either:
+   - Find the run: `gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main --commit <merge
+     commit> --json databaseId,status,conclusion,headSha`, and wait for it with `gh run watch <id> --repo
+     cuioss/Audit-Notary`. A later merge cancels a run that is still under way (the `concurrency` group of the
+     workflow): read the run of the later commit then, which holds this merge, and say so in the landing.
+   - Read both results, never the colour of the run, which a failed default target leaves green:
+     `gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir .plan/temp/sweep-<id>/sweeps`, the
+     same for `e2e-sweeps-default`, then `status` and `counts` of the `sweep-result.json` in each
+     (`.claude/skills/e2e-sweep-findings/SKILL.md` has the fields).
+   - Name both results in the Findings of the landing: the run id, its commit, and for each target the `status` and
+     the counts, `counts.flaky` included.
+   - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
+     then read the run at that merge commit as well. A failure with another cause, a broken run
+     (`infrastructure_error`, a missing artifact) included, is named in the landing with its evidence: the test, its
+     error, and what shows that the change did not cause it. No test, row or assertion is removed or weakened for it.
+3. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
    starts with this block, then short sections: Deliverables (with every pull request of the plan), Hypotheses,
    Findings, Decisions taken without asking (the commits no reviewer saw among them), Questions asked, Residue (what
    this runbook missed or got wrong, and what you left for a follow-up).
@@ -249,11 +274,11 @@ steps=setup:done,implement:done,build-gate:done,self-review:<clear|budget-exhaus
 unresolved_review_threads=<from review-gate>
 review_body_findings_total=<your own count>
 review_body_findings_handled=<your own count>
-sonar_open_new_issues=<measured count|unknown>
+sonar_open_new_issues=<measured count|unknown|skipped, documentation only (the exception of gate 5)>
 ```
 
-3. Validate it: `plan-marshall:plan-orchestrator:orchestrator inbox landing-check --slug <slug> --message <name>`.
+4. Validate it: `plan-marshall:plan-orchestrator:orchestrator inbox landing-check --slug <slug> --message <name>`.
    The check counts `unknown` as missing: only `total_tokens` may be reported (the user reads the usage before and
    after the run). A `surface_delta` of `unmeasured` in its answer is no missing key.
-4. Last, tell the user what the run taught that would improve this runbook or `AGENTS.md`: each point with what it cost.
+5. Last, tell the user what the run taught that would improve this runbook or `AGENTS.md`: each point with what it cost.
    Apply it only when the user asks, on a `chore/` branch.

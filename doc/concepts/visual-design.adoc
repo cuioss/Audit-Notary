@@ -674,6 +674,10 @@ refusal, the count of what a search found or that it found nothing. A state in b
   count of the list the filter has already left;
 
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
+* an object the person chose whose title is still read, and whose heading is not drawn yet, is announced once, when its
+  title is there, never by the words of the loading state (`pending` of a level of `TriagePage`). Where a failed read
+  leaves a name in place of the title, as the id of a catalog entry, that name is announced; an object the person left
+  before its title was read is not announced.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 

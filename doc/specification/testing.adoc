@@ -78,8 +78,12 @@ shows whether the workflow is passing or failing on the default branch
 badge]). The run of the default target collects its flake rate (`counts.flaky` of its result), from which a merge-queue
 or nightly lane can be decided. Each job leaves the result file `sweep-result.json` (schema 1: status, commit, counts
 and the failing tests) in the artifact `e2e-sweeps-<target>`; its contract and how to read a run are in
-`web-e2e/README.adoc`, _The sweeps in CI_. The project skill `/e2e-sweep-findings` checks and fixes the findings of the
-latest sweep run, and the release runbook releases only on a clean sweep result; neither reads the default target.
+`web-e2e/README.adoc`, _The sweeps in CI_. Three project skills read both results, `e2e-sweeps-sweeps` and
+`e2e-sweeps-default`, because the colour of the run shows the sweep target only: `/e2e-sweep-findings` checks and fixes
+the failures of both targets of the latest run, the release runbook releases only when both say `passed`, and
+`/land-spec` reads the run at the merge commit of a pull request that changed the web code and names both results in
+its landing. A test that failed and passed on its retry is counted in `counts.flaky`, leaves the status at `passed` and
+stops none of the three.
 
 == Rules for Tests and Guards
 

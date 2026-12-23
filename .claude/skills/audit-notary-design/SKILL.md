@@ -82,7 +82,8 @@ Decided against a lens; do not raise these again:
    list is `TagFilter` (*all of*, *any of*, *none of*), one pair for the persons and every list of documents, tested in
    `components.test.ts`; what they share (the filter's shape, the tags a filter offers, a held tag as a chip, the guard
    against a tag listed twice) is `catalogs/tags.ts`, and a list reads the tag catalogs through `readTagCatalogs`
-   (`catalogs/tagCatalogs.svelte.ts`), never by a copy in a lens; a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
+   (`catalogs/tagCatalogs.svelte.ts`), never by a copy in a lens, and says a failed read with `TagsUnread`
+   (`components/TagsUnread.svelte`: one notice where the tag filter stands, with *Try again*; the rows stay); a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
    a list of its own. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
    `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
    without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
@@ -213,7 +214,8 @@ it here)
   (`enterAnnouncementScope` / `leaveAnnouncementScope`), and `announce` says there what is said meanwhile (the scope is
   the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it);
   the command palette keeps its search region besides. An object whose heading takes the focus for the person's own act
-  is not announced besides.
+  is not announced besides. A level of a `TriagePage` whose title is a placeholder while it is read is marked `pending`:
+  the object is then announced once, with its title, never as *Loading…*.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).

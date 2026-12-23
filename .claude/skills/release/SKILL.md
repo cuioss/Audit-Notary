@@ -67,9 +67,11 @@ its first release, which is a Path B dispatch.
 
 ### Step 0 — Check the sweeps (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
 
-The accessibility and theming sweeps run in `.github/workflows/e2e-sweeps.yml` after every merge on `main` that touches
-the web code. Their result is the artifact `e2e-sweeps-sweeps` with `sweep-result.json`; the contract is written in that
-workflow and in `.claude/skills/e2e-sweep-findings/SKILL.md`. Read the result, not the colour of the run.
+The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml` after
+every merge on `main` that touches the web code, each in its own job. Each leaves `sweep-result.json` in an artifact of
+its own, `e2e-sweeps-sweeps` and `e2e-sweeps-default`; the contract is written in
+`.claude/skills/e2e-sweep-findings/SKILL.md`. Read both results, not the colour of the run: a failed default target
+leaves the run green.
 
 ```bash
 git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
@@ -87,24 +89,32 @@ git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
   || { echo "STOP: the sweep run is not on the history of the release commit" >&2; exit 1; }
 CHANGED=$(git diff --name-only "$RUN_SHA..$RELEASE_SHA" -- web-app web-e2e web-mock)
 test -z "$CHANGED" || { echo "STOP: web code changed after the sweep run:" >&2; echo "$CHANGED" >&2; exit 1; }
-gh run download "$RUN_ID" --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir ".plan/temp/sweep-$RUN_ID"
-python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["status"])' ".plan/temp/sweep-$RUN_ID/sweep-result.json"
+for TARGET in sweeps default; do
+  gh run download "$RUN_ID" --repo cuioss/Audit-Notary --name "e2e-sweeps-$TARGET" --dir ".plan/temp/sweep-$RUN_ID/$TARGET" \
+    || { echo "STOP: no artifact e2e-sweeps-$TARGET in run $RUN_ID" >&2; exit 1; }
+  python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); print(sys.argv[2], r["status"], "flaky:", r["counts"]["flaky"])' \
+    ".plan/temp/sweep-$RUN_ID/$TARGET/sweep-result.json" "$TARGET" \
+    || { echo "STOP: no readable sweep-result.json of the target $TARGET" >&2; exit 1; }
+done
 ```
 
 The release may go on only when all three hold: the run exists, `git diff --name-only <run sha>..<release sha> -- web-app
 web-e2e web-mock` is empty (the run's commit is the release commit or an ancestor with no web change after it), and the
-`status` is `passed`. Otherwise:
+`status` of both targets is `passed`. A test that failed and passed on its retry is counted in `counts.flaky` and leaves
+the `status` at `passed`: it does not stop the release; name the count of each target in the report. Otherwise:
 
-- **No run:** dispatch one with `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=sweeps`,
-  wait for it and repeat this step. Never skip it.
+- **No run, or a run with one of the two artifacts only** (a manual run for one target): dispatch one for both targets
+  with `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`, wait for it and repeat
+  this step. Never skip it.
 - **A web change after the run:** dispatch and wait as above, then repeat this step.
-- **`failed`:** STOP and call the project skill `/e2e-sweep-findings`, which checks and fixes the findings. Retry the
-  release only after its verdict line is `sweeps: clean on <sha>`, from a run newer than the fixes, made after the fix
-  pull request was merged.
-- **`infrastructure_error`** (or no `sweep-result.json`): it is neither a pass nor a finding. Report it and stop.
+- **`failed` in either target:** STOP and call the project skill `/e2e-sweep-findings`, which checks and fixes the
+  failures of both targets. Retry the release only after its verdict line is `sweeps: clean on <sha>`, from a run newer
+  than the fixes, made after the fix pull request was merged.
+- **`infrastructure_error` in either target** (or no `sweep-result.json`): it is neither a pass nor a finding. Report
+  it and stop.
 
-No flag, option or sentence lets a release skip this step. A release that cannot get a clean sweep result is not
-released. If `origin/main` moves before the cut, repeat this step for the new commit.
+No flag, option or sentence lets a release skip this step. A release that cannot get a `passed` result of both targets
+is not released. If `origin/main` moves before the cut, repeat this step for the new commit.
 
 ### Step 1 — Determine the version, choose the path, prepare (do NOT merge)
 
@@ -370,7 +380,8 @@ Report the following:
 
 - **`release.current-version` changes only in a dedicated release PR.** Merging any change to it is a
   Maven Central release.
-- **No release without a clean sweep result (Step 0).** Findings are fixed first, through `/e2e-sweep-findings`.
+- **No release without a clean result of both targets, the sweeps and the default end-to-end target (Step 0).**
+  Failures are fixed first, through `/e2e-sweep-findings`.
 - **Two paths only.** The merge path is guarded centrally and never re-implemented locally; the
   dispatch path runs from `main` only and refuses nothing.
 - **All pre-cut assertions (Steps 2–4) run before the merge or dispatch.** Re-assert 3(i), (iii) and
