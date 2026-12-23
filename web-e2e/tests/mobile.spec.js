@@ -2969,6 +2969,41 @@ for (const width of [320, 390]) {
 }
 
 /**
+ * The add act of a table names what it adds (`DataTable.svelte`), and in German those words can be wider than the record
+ * of the narrowest phone: "Gruppe betroffener Personen hinzufügen" in the incident `card-data`. The act then takes a
+ * second line and stays inside the record.
+ */
+test.describe('the add act of a table at 320 px', () => {
+  test.use({ viewport: { width: 320, height: 844 } });
+
+  test('takes a second line where its words are wider than the record, and stays inside it', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    await page.addInitScript(() => window.localStorage.setItem('audit_notary_locale', 'de'));
+    await loginToIncident(page, CARD_DATA);
+    const add = page.getByRole('button', { name: 'Gruppe betroffener Personen hinzufügen' });
+    await add.scrollIntoViewIfNeeded();
+    const drawn = await add.evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      // The line under the table that holds the act, as wide as the record lets the table be.
+      const line = button.closest('.table__add').getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(button);
+      return {
+        overhang: Math.max(box.right - line.right, line.left - box.left, 0),
+        lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size,
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(drawn.overhang).toBeLessThanOrEqual(0.5);
+    expect(drawn.lines).toBeGreaterThan(1);
+    expect(drawn.sideways).toBeLessThanOrEqual(0);
+  });
+});
+
+/**
  * The phone trigger is a narrow window or a coarse pointer (tokens.css): a tablet held at 1024 px keeps the rail, yet
  * its targets are 44 px, and the top bar keeps its height around them.
  */

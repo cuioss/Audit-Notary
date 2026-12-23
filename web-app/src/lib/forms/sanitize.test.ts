@@ -128,7 +128,7 @@ describe('a cell of a rendered table keeps a short word whole (the report previe
 
   it('sets the cells of a narrow record in the smallest step for running text, never below it', () => {
     const narrow = rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null);
-    expect(narrow).toHaveLength(1);
+    expect(narrow).toHaveLength(2);
     expect(narrow[0].within).toContain('sheet');
     expect(narrow[0].within).toContain('20rem');
     expect(narrow[0].declarations['font-size']).toBe('var(--text-xs)');
@@ -138,6 +138,26 @@ describe('a cell of a rendered table keeps a short word whole (the report previe
       const size = rule.declarations['font-size'];
       if (size !== undefined) expect(size).toMatch(/^var\(--text-[a-z0-9]+\)$/);
     }
+  });
+});
+
+describe('the room between the columns of a table in a narrow record', () => {
+  const FILE = 'forms/RenderedHtml.svelte';
+
+  it('is half the room of a wider record, in the floor of a cell as well, so five short headers stand whole', () => {
+    // The width of a word differs between browsers: measured in Chromium on Linux, the five headers of a table of notices
+    // need 267 px of a record of 262 px with the wider gap, and 259 px in Chromium on macOS (mobile.spec.js asserts the
+    // table in the browser). The narrower gap is what leaves them room in both.
+    const wide = declarationsOf(FILE, '.asciidoc__rendered :global(th), .asciidoc__rendered :global(td)');
+    expect(wide?.['padding-inline']).toBe('0 var(--space-2)');
+    expect(wide?.['min-inline-size']).toBe('calc(7ch + var(--space-2))');
+    const [cells, last] = rulesOf(styleOf(FILE)).filter((rule) => rule.within !== null);
+    expect(cells.declarations['padding-inline-end']).toBe('var(--space-1)');
+    expect(cells.declarations['min-inline-size']).toBe('calc(4ch + var(--space-1))');
+    // The last column keeps no room after it: the rule of the narrow record stands later than the one outside it.
+    expect(last.selector).toContain(':last-child');
+    expect(last.within).toBe(cells.within);
+    expect(last.declarations).toEqual({ 'padding-inline-end': '0' });
   });
 });
 
