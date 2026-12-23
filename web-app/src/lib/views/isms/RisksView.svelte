@@ -365,12 +365,14 @@
       </Notice>
     </div>
   {/if}
-  {#snippet blocked()}
+  <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
+  {#snippet blocked(spoken: boolean)}
     <div class="risks__forbidden" data-testid="risks-forbidden">
       <Notice
         tone="info"
         title={$t('isms.register.forbidden.title')}
         body={$t('isms.register.forbidden.body')}
+        live={spoken}
       />
     </div>
   {/snippet}
@@ -465,7 +467,7 @@
           {/key}
         {/if}
       {:else if documentForbidden}
-        {@render blocked()}
+        {@render blocked(true)}
       {:else if doc && schema && docKey === sheetKey}
         <!-- The risk read for another address is never drawn under this one: its sheet would take the choices meant for the
              sheet of the answer (the revision a picker was asked for). -->

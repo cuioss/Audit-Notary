@@ -166,6 +166,31 @@ describe('TagsUnread (AUN-WEB-12)', () => {
     },
   );
 
+  it('says nothing of a retry that fails again after the list took the notice away', async () => {
+    await useProfile('workshop', 'en');
+    failTagCatalogs();
+    const view = render(TagsUnreadInList, LIST);
+    const again = await screen.findByTestId('tags-unread-retry');
+    await vi.waitFor(() => expect(announcements.polite).toEqual(TEXTS));
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const read = apiClient.listCatalogs.bind(apiClient);
+    vi.spyOn(apiClient, 'listCatalogs').mockImplementationOnce(async () => {
+      await gate;
+      return read();
+    });
+    await fireEvent.click(again);
+    // The list stays and keeps its reader, but shows the notice no longer (a type without documents was chosen).
+    await view.rerender({ ...LIST, noticed: false });
+    expect(screen.queryByTestId('tags-unread')).toBeNull();
+    clearAnnouncements();
+    release();
+    await pause();
+    expect(announcements.polite).toEqual([]);
+  });
+
   it('leaves the focus where the person moved it before the retry ended', async () => {
     await useProfile('workshop', 'en');
     const mend = failTagCatalogs();

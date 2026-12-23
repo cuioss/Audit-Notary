@@ -434,6 +434,32 @@ describe('the address of an incident', () => {
     expect(screen.queryByTestId('incident-sheet')).toBeNull();
   });
 
+  it('says the refusal of an incident the person chose, which no title will follow', async () => {
+    clearAnnouncements();
+    await useProfile('workshop', 'en', {
+      [`GET /api/v1/incidents/2026/${CARD}`]: Response.json(
+        { outcome: 'FORBIDDEN' },
+        { status: 403 },
+      ),
+    });
+    const view = render(IncidentsView, {
+      route: 'incidents.year',
+      params: { year: '2026' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('incident-list');
+    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
+    expect(await screen.findByTestId('incidents-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'This year is not open to you',
+        'You have no right to read the incident reports of this year. Ask an administrator for access.',
+      ]),
+    );
+    clearAnnouncements();
+  });
+
   it('leaves the not-found view when the address goes back to a state that exists', async () => {
     await useProfile('workshop', 'en');
     const params = { year: '2026', incident: OUTAGE };

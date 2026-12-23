@@ -65,6 +65,11 @@ What the runner does:
 * Shard 1 starts alone; the others follow once its global setup has written its ready marker
   (`target/shard-1/.ready`), so the build of the mock and the first preparation of the dev server run once.
 
+* Before it starts a shard, the runner creates the output base of every shard and removes the `results.json` of an
+  earlier run from it. A shard that ends before it writes its report, or is never started, is then a shard without a
+  report in the sweep result (see _The sweeps in CI_), which cannot say `passed` on the reports of the other shards
+  alone.
+
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
   teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).

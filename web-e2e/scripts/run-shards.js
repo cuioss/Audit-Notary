@@ -32,6 +32,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const STOP_MOCK = path.resolve(ROOT, '..', 'web-mock', 'stop.sh');
 
+/** The report the json reporter writes into the output base of a shard (playwright.config.js, sweep-report.js). */
+const REPORT_NAME = 'results.json';
+
 /** How long the other shards wait for the ready marker of shard 1. */
 const READY_TIMEOUT_MS = 10 * 60 * 1000;
 const READY_POLL_MS = 500;
@@ -251,6 +254,13 @@ async function runSharded(total, args) {
   const startedAt = Date.now();
   const base = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
   const shards = Array.from({ length: total }, (_, i) => new Shard(i + 1, total, base));
+  // The output base of every shard exists before one starts, without the report of an earlier run: sweep-report.js
+  // expects a report from every shard directory, so a shard that dies before it writes, or is never started, counts as
+  // a shard without a report and the result cannot say `passed` on the reports of the others alone.
+  for (const shard of shards) {
+    fs.mkdirSync(shard.outputDir, { recursive: true });
+    fs.rmSync(path.join(shard.outputDir, REPORT_NAME), { force: true });
+  }
   let stopping = false;
   const stopOthers = (origin) => {
     if (stopping) return;

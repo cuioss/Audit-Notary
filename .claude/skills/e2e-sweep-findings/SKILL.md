@@ -115,9 +115,14 @@ An entry with no `project` (a shard without a report, an error outside a test) i
   ```
 
 - Re-run the probable load artefacts of Step 3 the same way; one that passes is reported as a load artefact, not fixed.
-- When the fixes were broad, run the sharded target they belong to once, the sweep target with `-Pe2e-sweeps` and the
-  default target with `-Pe2e`:
-  `./mvnw verify -Pe2e-sweeps -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>`.
+- When the fixes were broad, run the sharded target they belong to once:
+
+  ```bash
+  # the sweep target
+  ./mvnw verify -Pe2e-sweeps -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>
+  # the default target
+  ./mvnw verify -Pe2e -pl web-e2e -am -Daudit-notary.e2e.webPort=<port> -Daudit-notary.e2e.mockPort=<port>
+  ```
 - Local timings on a shared machine are not trusted: record the load of the machine with any timing you report.
 - GitHub dispatches only workflows that exist on the default branch, so a fix branch cannot run the workflow before the
   merge. The final proof is the next run on `main` after the fix is merged.

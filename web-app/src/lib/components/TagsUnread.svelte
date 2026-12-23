@@ -63,7 +63,8 @@
     const list = listOf(act);
     const outcome = await reader.retry();
     if (outcome === 'failed') {
-      announce([$t('tags.unread.title'), $t('tags.unread.body')]);
+      // The notice is said again only while it stands: a list can take it away while its reader lives on.
+      if (act.isConnected) announce([$t('tags.unread.title'), $t('tags.unread.body')]);
       return;
     }
     // The list is gone meanwhile: nothing is said of it and no focus is moved on the page that took its place.

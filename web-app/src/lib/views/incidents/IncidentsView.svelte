@@ -373,12 +373,14 @@
       </Notice>
     </div>
   {/if}
-  {#snippet blocked()}
+  <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
+  {#snippet blocked(spoken: boolean)}
     <div class="incidents__forbidden" data-testid="incidents-forbidden">
       <Notice
         tone="info"
         title={$t('incidents.forbidden.title')}
         body={$t('incidents.forbidden.body')}
+        live={spoken}
       />
     </div>
   {/snippet}
@@ -396,7 +398,7 @@
         <YearsColumn {years} selected={yearId ?? null} />
       {:else if level.key.startsWith('year:')}
         {#if yearForbidden}
-          {@render blocked()}
+          {@render blocked(false)}
         {:else}
           <YearColumn {list} year={yearId ?? ''} selected={incidentId ?? null} {canCreate} />
         {/if}
@@ -415,7 +417,7 @@
           />
         {/key}
       {:else if incidentForbidden}
-        {@render blocked()}
+        {@render blocked(true)}
       {:else if incident && schema && incidentKey === sheetKey}
         <!-- The incident read for another address is never drawn under this one: its sheet would take the choices meant
              for the sheet of the answer (the revision a picker was asked for). -->

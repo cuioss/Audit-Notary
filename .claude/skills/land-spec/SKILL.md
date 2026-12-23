@@ -253,9 +253,11 @@ worktree from one call to the next.
      commit> --json databaseId,status,conclusion,headSha`, and wait for it with `gh run watch <id> --repo
      cuioss/Audit-Notary`. An empty answer right after the merge means that the run does not exist yet: ask again
      after a minute, and after five minutes without a run say so in the landing as a result that is missing, never as
-     a clean one. A later merge that changes one of these paths as well cancels a run that is still under way (the
-     `concurrency` group of the workflow): read the run of the later commit then, which holds this merge, and say so
-     in the landing.
+     a clean one. A later merge that changes one of these paths as well, or a manual run on `main`, cancels a run that
+     is still under way (the `concurrency` group of the workflow). The result of this merge is missing then, and the
+     landing says so. Read the run of the later commit, when it ran both targets, and name it as what it is: the
+     result of that commit, which holds this merge and the later changes. Two `passed` there say that the later state
+     passed, not that this merge did; a failure there is one whose cause is to find as below.
    - Read both results, never the colour of the run, which a failed default target leaves green:
      `gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir .plan/temp/sweep-<id>/sweeps`, the
      same for `e2e-sweeps-default`, then `status` and `counts` of the `sweep-result.json` in each

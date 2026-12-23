@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { idOf, riskAddress } from '../../isms/risks';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
@@ -444,6 +445,31 @@ describe('what the register may not show', () => {
     const before = reads();
     await fireEvent.click(screen.getByTestId('register-retry'));
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(before));
+  });
+});
+
+describe('a risk that is refused to the person who chose it', () => {
+  beforeEach(clearAnnouncements);
+  afterEach(clearAnnouncements);
+
+  it('says the refusal, which no title will follow', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    const view = render(RisksView, {
+      route: 'isms.risks',
+      params: {},
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('risk-list');
+    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    expect(await screen.findByTestId('risks-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'You may not read the risk register',
+        'Reading it needs the right to read in the repository of the risk register. Ask the person who grants rights.',
+      ]),
+    );
   });
 });
 

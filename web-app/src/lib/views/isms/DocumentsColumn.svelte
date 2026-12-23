@@ -94,6 +94,14 @@
   let shown = $derived(ofKind.filter((entry) => tagsMatch(entry.tags, tagFilter)));
   let tagged = $derived(tagFilterSet(tagFilter));
   let refused = $derived(Object.keys(tagErrors).length > 0);
+  /**
+   * Whether a tag filter has something to work on: rows of the type, a filter that is set or refused, or a page that is
+   * cut at its limit, beyond which the server may hold documents of the type. The filter is offered then, and so is the
+   * notice that the tag catalogs cannot be read.
+   */
+  let filterable = $derived(
+    documents !== null && (ofKind.length > 0 || tagged || refused || truncated),
+  );
 
   const announcer = filterAnnouncer(
     () =>
@@ -148,7 +156,7 @@
     {/if}
   </div>
 
-  {#if documents !== null && tagCatalogs && tagCatalogs.length > 0 && (ofKind.length > 0 || tagged || refused || truncated)}
+  {#if filterable && tagCatalogs && tagCatalogs.length > 0}
     <Disclosure open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
@@ -162,7 +170,7 @@
       </div>
     </Disclosure>
   {/if}
-  {#if readCatalogs.failed && documents !== null && ofKind.length > 0}
+  {#if readCatalogs.failed && filterable}
     <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
   {/if}
 

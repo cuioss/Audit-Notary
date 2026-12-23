@@ -13,9 +13,11 @@
     filters: string;
     /** The text of the row of the list. */
     row: string;
+    /** Whether the list draws the notice: a list can take it away while its reader lives on. */
+    noticed?: boolean;
   }
 
-  let { title, filters, row }: Props = $props();
+  let { title, filters, row, noticed = true }: Props = $props();
 
   const reader = readTagCatalogs();
 </script>
@@ -25,6 +27,6 @@
   {#if reader.current && reader.current.length > 0}
     <details data-testid="filters"><summary>{filters}</summary></details>
   {/if}
-  <div><TagsUnread {reader} /></div>
+  {#if noticed}<div><TagsUnread {reader} /></div>{/if}
   <a href="/row" data-testid="row">{row}</a>
 </section>

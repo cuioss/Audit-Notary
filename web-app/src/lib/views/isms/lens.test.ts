@@ -377,6 +377,28 @@ describe('the document in the chain', () => {
     expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
 
+  it('says the refusal of a document the person chose, which no title will follow', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    const view = render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'policy' },
+      onnavigate: vi.fn(),
+    });
+    await screen.findByTestId('document-list');
+    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    expect(await screen.findByTestId('isms-forbidden')).toBeInTheDocument();
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual([
+        'You may not read the ISMS documents',
+        'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
+      ]),
+    );
+    clearAnnouncements();
+  });
+
   describe('a choice of an earlier state', () => {
     beforeEach(clearAnnouncements);
     afterEach(clearAnnouncements);
@@ -418,6 +440,25 @@ describe('the document in the chain', () => {
 describe('the tags of the documents (AUN-WEB-12)', () => {
   beforeEach(clearAnnouncements);
   afterEach(clearAnnouncements);
+
+  it('offers to read the tag catalogs again where the page holds none of the type but the server holds more', async () => {
+    const page = await policiesOnlyPage();
+    await useProfile('workshop', 'en', page);
+    const mend = failTagCatalogs();
+    render(IsmsView, {
+      route: 'isms.documents',
+      params: {},
+      query: { kind: 'audit-report' },
+      onnavigate: vi.fn(),
+    });
+    // No row of the type is on the page, yet a tag filter would find the documents beyond it: the notice stands.
+    expect(await screen.findByTestId('documents-incomplete')).toBeInTheDocument();
+    const again = await screen.findByTestId('tags-unread-retry');
+    mend();
+    await fireEvent.click(again);
+    expect(await screen.findByTestId('filter-tags')).toBeInTheDocument();
+    expect(screen.queryByTestId('tags-unread')).toBeNull();
+  });
 
   it('keeps its rows while the tag catalogs cannot be read, says so once, and reads them again on request', async () => {
     await useProfile('workshop', 'en');
