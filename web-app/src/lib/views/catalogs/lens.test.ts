@@ -605,6 +605,26 @@ describe('the entries of a catalog', () => {
       expect(objectHeading()).not.toBeNull();
     });
 
+    it('moves the focus to the link one level up when the retry ends while the sheet is still read', async () => {
+      await useProfile('catalog-admin', 'en');
+      // The entry cannot be read at first, and the schema its sheet needs is still under way when the retry ends: the
+      // sheet has no heading yet, and the focus must not fall to the page with the notice that goes. The test page has
+      // room for the object only, so the link one level up is what stands nearest to it.
+      vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      vi.spyOn(apiClient, 'getCatalogSchema').mockImplementation(() => new Promise(() => {}));
+      render(CatalogsView, {
+        route: 'catalogs.entry',
+        params: { catalog: 'service', id: 'payment-api' },
+        onnavigate: vi.fn(),
+      });
+      const again = await screen.findByTestId('catalogs-retry');
+      again.focus();
+      await fireEvent.click(again);
+      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      expect(objectHeading()).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('triage-up')));
+    });
+
     it('leaves the focus where the person moved it before the retry ended', async () => {
       await useProfile('catalog-admin', 'en');
       const original = apiClient.getCatalog.bind(apiClient);

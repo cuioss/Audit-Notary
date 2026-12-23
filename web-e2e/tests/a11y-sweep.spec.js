@@ -15,7 +15,7 @@ import {
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
-import { OUTSIDE_VIEWS, SHELL_VIEWS, usesControl } from './helpers/sweep-views.js';
+import { OUTSIDE_VIEWS, SHELL_VIEWS, controlOf } from './helpers/sweep-views.js';
 
 /**
  * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address of `canonical-addresses.json`, in the states of
@@ -165,10 +165,25 @@ test.describe('the keyboard', () => {
         await focusHolder(page),
         `${name}: the page took the focus on a visit, although nobody acted`,
       ).toBe('');
-      await reveal?.(page);
-      // A step that uses a control of the page leaves the focus in it: the walk of such a row starts at the top. Every
-      // other row is walked from where the page left the focus.
-      await expectKeyboardWalk(page, name, { fromTop: usesControl(reveal) });
+      const control = controlOf(reveal);
+      if (reveal) {
+        await reveal(page);
+        // After the step the focus is where the step says: in the control it uses, or still nowhere. Only then may the
+        // walk of a step with a control start at the top; a focus that went anywhere else is a finding.
+        const within = control
+          ? await control(page).evaluate((element) => element.contains(document.activeElement))
+          : null;
+        const holder = await focusHolder(page);
+        if (control) {
+          expect(
+            within,
+            `${name}: after the step the focus is not in the control the step uses, but at ${holder || 'nothing'}`,
+          ).toBe(true);
+        } else {
+          expect(holder, `${name}: the step moved the focus and does not say which control it uses`).toBe('');
+        }
+      }
+      await expectKeyboardWalk(page, name, { fromTop: control !== undefined });
     });
   }
 });
@@ -254,13 +269,18 @@ test.describe('the keyboard walk', () => {
   // The start of the walk: behind the control that holds the focus, so a step that moves the focus without saying so
   // shows as controls that are not reached, and at the top for a row whose step says that it uses a control.
   const THREE = '<button id="b0">0</button><button id="b1">1</button><button id="b2">2</button>';
+  // The controls the walk stopped at, each once: a browser that keeps the focus on the last control when the round is over
+  // stops there again and again, which is an end of the walk like any other (`stuck`).
+  const distinctStops = (walk) => [
+    ...new Set(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)),
+  ];
   test('starts behind the control that holds the focus, and misses the ones before it', async ({
     page,
   }) => {
     await page.setContent(THREE);
     await page.locator('#b1').focus();
     const walk = await walkWithTab(page);
-    expect(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)).toEqual([2]);
+    expect(distinctStops(walk)).toEqual([2]);
     expect(walk.missed).toHaveLength(2);
   });
 
@@ -268,7 +288,7 @@ test.describe('the keyboard walk', () => {
     await page.setContent(THREE);
     await page.locator('#b1').focus();
     const walk = await walkWithTab(page, { fromTop: true });
-    expect(walk.stops.filter((stop) => !stop.body).map((stop) => stop.index)).toEqual([0, 1, 2]);
+    expect(distinctStops(walk)).toEqual([0, 1, 2]);
     expect(walk.missed).toEqual([]);
   });
 });

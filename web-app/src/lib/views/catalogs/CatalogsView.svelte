@@ -300,11 +300,29 @@
   }
 
   /**
+   * What stands nearest to the object while the object has no heading: a sheet that is still read is a line of text. It
+   * is the head of the column beside it (the last heading the columns show) or, where the page has room for the object
+   * only, the link one level up above it.
+   *
+   * @returns that heading, focusable by script, or the link; `undefined` when the page shows neither
+   */
+  function nearestToObject(): HTMLElement | undefined {
+    const view = globalThis.document.querySelector<HTMLElement>('[data-testid="catalogs-view"]');
+    const heading = [...(view?.querySelectorAll<HTMLElement>(':is(h1, h2)') ?? [])].at(-1);
+    if (heading) {
+      heading.tabIndex = -1;
+      return heading;
+    }
+    return view?.querySelector<HTMLElement>('[data-testid="triage-up"]') ?? undefined;
+  }
+
+  /**
    * Every load that failed is asked again; one that succeeded is left as it is. When the reads end, the result is
    * said and the focus follows the act (doc/concepts/visual-design.adoc, Focus): a retry that fails with the same
    * refusal is announced here, because the notice's text does not change and so the notice says nothing; a changed
    * refusal is said by the notice itself. A retry that succeeded removes the notice and its act: the focus goes to the
-   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile.
+   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile. A sheet that another
+   * read still holds back has no heading yet: the focus then goes to what stands nearest to it, not to the page.
    */
   async function retry() {
     const attempt = ++latestRetry;
@@ -325,7 +343,7 @@
     const active = globalThis.document.activeElement;
     const onAct =
       !active || active === globalThis.document.body || (box?.contains(active) ?? false);
-    if (onAct) void focusAfter(objectHeading);
+    if (onAct) void focusAfter(objectHeading, nearestToObject);
   }
 
   /** A save, a creation or a retirement on the sheet: the list and the entry follow at once. */

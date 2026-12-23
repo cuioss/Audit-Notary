@@ -18,44 +18,51 @@
  *   list open). A row that folds is listed twice, as it stands and with everything revealed, so that the passes look at the
  *   folded page and at the page with every part shown.
  *
- * The keyboard pass looks at the focus before the step (a visit leaves it nowhere) and walks the page after it, from where
- * the focus then stands. A step therefore moves no focus (`openAllSections` opens the sections with an event that moves
- * none), or it says that it uses a control of the page: `usingControl(step)`. The walk of such a row starts at the top; a
- * step that moves the focus without saying so fails the pass, because the walk begins behind the control it used.
+ * The keyboard pass looks at the focus before the step (a visit leaves it nowhere) and again after it. A step moves no
+ * focus (`openAllSections` opens the sections with an event that moves none), or it says which control of the page it
+ * uses: `usingControl(step, control)`. After a step that says nothing the pass asserts that the focus is still nowhere;
+ * after one that names a control it asserts that the focus stands in that control, and only then starts the walk at the
+ * top. A step that moves the focus without saying so, or to another place than it says, fails the pass.
  */
 import { expect } from '@playwright/test';
 import { openCatalogPicker } from './catalogs.js';
 import { openAllSections } from './configuration.js';
-import { chooseTag } from './directory.js';
+import { chooseTag, tagField } from './directory.js';
 import { field } from './documents.js';
 
-/** The steps that use a control of the page and leave the focus in it. */
-const CONTROL_STEPS = new WeakSet();
+/** The steps that use a control of the page and leave the focus in it, each with the control it names. */
+const CONTROL_STEPS = new WeakMap();
 
 /**
  * Marks a step that uses a control of the page (it types into a filter, opens a picker with a key) and leaves the focus
  * there.
  *
  * @param step the step of a row
+ * @param control `(page) => Locator`: the control the step uses, or the field that holds it; the keyboard pass asserts
+ * that the focus stands in it after the step
  * @returns the same step
  */
-function usingControl(step) {
-  CONTROL_STEPS.add(step);
+function usingControl(step, control) {
+  CONTROL_STEPS.set(step, control);
   return step;
 }
 
 /**
  * @param step the step of a row, or none
- * @returns whether the step says that it uses a control of the page, so that the keyboard walk starts at the top
+ * @returns the control the step says it uses, as `(page) => Locator`, so that the keyboard walk starts at the top;
+ * `undefined` for a step that says nothing, which therefore moves no focus
  */
-export function usesControl(step) {
-  return step !== undefined && CONTROL_STEPS.has(step);
+export function controlOf(step) {
+  return step === undefined ? undefined : CONTROL_STEPS.get(step);
 }
 
 /** Narrows the persons table to the persons of company:gip; the tag is named alike in both languages. */
-const filterByGip = usingControl(async (page) => {
-  await chooseTag(page, 'persons-filter-all', 'GIP');
-});
+const filterByGip = usingControl(
+  async (page) => {
+    await chooseTag(page, 'persons-filter-all', 'GIP');
+  },
+  (page) => tagField(page, 'persons-filter-all'),
+);
 
 /**
  * Opens the filters of the list of the test notes, which stand folded where the list has no room for them (the phone), and
@@ -70,15 +77,21 @@ async function openNoteFilters(page) {
 }
 
 /** Narrows the list of the test notes to the notes of company:gip; the tag is named alike in both languages. */
-const filterNotesByGip = usingControl(async (page) => {
-  await openNoteFilters(page);
-  await chooseTag(page, 'filter-tags-all', 'GIP');
-});
+const filterNotesByGip = usingControl(
+  async (page) => {
+    await openNoteFilters(page);
+    await chooseTag(page, 'filter-tags-all', 'GIP');
+  },
+  (page) => tagField(page, 'filter-tags-all'),
+);
 
 /** Opens the list of the catalog picker of the owner team, with its options and their descriptors. */
-const openOwnerTeamPicker = usingControl(async (page) => {
-  await openCatalogPicker(field(page, '/owner/team'));
-});
+const openOwnerTeamPicker = usingControl(
+  async (page) => {
+    await openCatalogPicker(field(page, '/owner/team'));
+  },
+  (page) => field(page, '/owner/team'),
+);
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
 /** N1: released and tagged, with topic:key-management and company:gip. */
