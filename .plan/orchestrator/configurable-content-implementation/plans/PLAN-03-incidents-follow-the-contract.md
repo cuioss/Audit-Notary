@@ -24,7 +24,7 @@ brings both to the register; it changes no rule.
 2. **The web app reads the repository, it does not build it.** `repositoryOf(year)` (`web-app/src/lib/incidents/model.ts:39`) goes. A read, a save and the
    revisions of an incident use the `repository` of its row or its read; *New incident* follows the repository of the entry in force today and
    the right `edit` on it, in the year of today and the year before (point 51 of the register). An event is matched by the repositories the lists
-   name, not by the prefix `isms-incidents-` (`IncidentsView.svelte:214`).
+   name, not by the prefix `isms-incidents-` (`IncidentsView.svelte:249`).
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 3. **The years column.** A year with a `null` `repository` is shown with its address and without navigation to a repository; an unlimited
@@ -68,17 +68,25 @@ None is open. The run decides what this spec leaves open and names it in the lan
 ## Claim Labels
 
 - OBSERVED: none of the 80 incidents in the twelve `incidents-year-*.json` carries `repository`, read at `fe938f4f`; `IncidentRow` has no such member (`types.ts:1677-1696`).
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 of 12 incidents-year-*.json name repository; IncidentRow (types.ts:1676-1695) has no such member
-- OBSERVED: `repositoryOf` is used in `IncidentsView.svelte:110,118,196` and `NewIncidentSheet.svelte:102`.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: IncidentsView.svelte:110,118,196 and NewIncidentSheet.svelte:102 at 4fe2140e; PLAN-01 (#239) edits IncidentsView.svelte, so the lines move
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 of the 80 rows in the 12 incidents-year-*.json have repository, the file names it once for the year; IncidentRow at types.ts:1677-1696 has no such member
+- OBSERVED: `repositoryOf` is used in `IncidentsView.svelte:142,150,231` and `NewIncidentSheet.svelte:102`.
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep at 176e9c59: IncidentsView.svelte:142,150,231, NewIncidentSheet.svelte:102; the prefix check at IncidentsView.svelte:249
 - HYPOTHESIS: the read of one incident carries `repository` already — confirm at the generic document read and at `incident-*.json`.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: all 58 files incident-*.json of the mock name repository
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: all 58 files incident-*.json of the mock name repository
 
 ## Expected Surface
 
 - OBSERVED: `web-mock/src/main/resources/scenarios/`
 - OBSERVED: `web-mock/src/main/java/de/cuioss/notary/audit/mock/`
-- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentFixtures.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentsTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentStatesTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/IncidentReportLanguagesTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/StatesTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/ProfilesTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/DocumentLifecycleTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/ConfigurationAdminTest.java`
+- OBSERVED: `web-mock/src/test/java/de/cuioss/notary/audit/mock/runtime/`
 - OBSERVED: `web-mock/README.adoc`
 - OBSERVED: `web-app/src/lib/api/types.ts`
 - OBSERVED: `web-app/src/lib/incidents/`
@@ -86,10 +94,13 @@ None is open. The run decides what this spec leaves open and names it in the lan
 - OBSERVED: `web-app/src/main/resources/`
 - OBSERVED: `web-e2e/tests/incidents.spec.js`
 - OBSERVED: `web-e2e/tests/helpers/incidents.js`
+- OBSERVED: `doc/development/screenshot-critique.adoc`
 
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-01
+- Overlaps with: PLAN-04 in `ConfigurationAdminTest` alone: PLAN-04 changes its test of `content-language`; this plan touches the test of the expired
+  repositories only, and only when a new state needs it. The two may run at the same time.
 - Overlaps with: PLAN-06 (the address of an incident) and PLAN-10 (the repositories of the mock), which follow it.
 - Adjacent to: the saves of the administration views with `baseStatus`, `HEAD_NOT_APPLIED` and `OVERTAKEN`: PLAN-07 to PLAN-09.
 
