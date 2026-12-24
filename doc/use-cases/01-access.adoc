@@ -26,8 +26,7 @@ Audit Notary supplies what is its own through the layer's hooks: the canonical r
 to rights, and the first login with the directory entry (<<change-session>>). The layer is planned in Token Sheriff's
 epic `client-framework-aspects` and not yet released; the use cases assume it is implemented
 (xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004]). The
-identifiers CLIENT-31 to CLIENT-36, SESSION-1 to SESSION-10 and BFF-1 to BFF-9 are the planned ones, which Token
-Sheriff's ADR-0032 may still rename
+identifiers CLIENT-34 to CLIENT-39, SESSION-1 to SESSION-10 and BFF-1 to BFF-9 are Token Sheriff's, named by its ADR-0033
 (xref:../concepts/authentication-and-identity.adoc#_token_sheriffs_session_layer[Authentication and Identity, Token
 Sheriff's Session Layer]). The use cases describe the behaviour, whichever code carries it.
 
@@ -105,7 +104,7 @@ xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9] (the shell's requests an
 xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] (canonical addresses).
 Changes:: <<change-auth-2>>, <<change-session>>, <<change-provider-end>>.
 Design:: xref:../concepts/web-app.adoc#_authentication[Web App, Authentication]; Token Sheriff's session layer,
-planned: BFF-1 to BFF-3, BFF-5 to BFF-7, SESSION-1, SESSION-2, SESSION-4 and CLIENT-31; the session request
+planned: BFF-1 to BFF-3, BFF-5 to BFF-7, SESSION-1, SESSION-2, SESSION-4 and CLIENT-37; the session request
 through SESSION-10 and BFF-9, with Audit Notary's `SessionViewContributor` (BFF-6).
 Built: `/login` (`LoginView`: the form of the local users; with the identity provider it starts the login) and
 `/login-problem` (`LoginProblemView`); the `ApiClient` leaves for the login on `UNAUTHENTICATED` and keeps the checked
@@ -153,7 +152,7 @@ ends too when the browser reaches the provider's end of session; otherwise it st
 Requirements:: xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1] (RP-initiated logout, revocation).
 Changes:: <<change-logout>>, <<change-events>>.
 Design:: xref:../concepts/web-app.adoc#_authentication[Web App, Authentication]; Token Sheriff's session layer,
-planned: SESSION-6, SESSION-7 and CLIENT-33.
+planned: SESSION-6, SESSION-7 and CLIENT-39.
 Built: the sign-out act of the top bar, a button of its own beside the link to the own profile, then `/signed-out` (`SignedOutView`; the mascot stands there
 only). Mock: every profile answers the logout; `workshop#session-ended` is the end of a session without the person.
 
@@ -400,7 +399,7 @@ without refresh tokens it also bounds every session.
 Requirements:: xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1] (idle time, lifetime); the end by the
 provider: none yet.
 Changes:: <<change-provider-end>>, <<change-session>>, <<change-events>>.
-Design:: Token Sheriff's session layer, planned: SESSION-2, SESSION-5 to SESSION-7, CLIENT-32 and CLIENT-35; the
+Design:: Token Sheriff's session layer, planned: SESSION-2, SESSION-5 to SESSION-7, CLIENT-38 and CLIENT-35; the
 logout token is validated by VALIDATION-13.4 and VALIDATION-13.5, released in Token Sheriff 0.9.10.
 Built: the shell reads the session again when the event stream of a session that had connected ends, leaves for the
 login on `UNAUTHENTICATED`, and reloads the tab when another login in the same browser replaced the session. Mock:
@@ -488,10 +487,10 @@ Audit Notary's choices. It adds: a bounded share of the pending logins per sourc
 user, the oldest ending first; a login ends the session the browser still holds, which the login start records in the
 login transaction because the cross-site callback does not carry the `Strict` session cookie; only a request that is let
 through renews the idle time; the shell's session request (AUN-WEB-9) is answered by the layer's session view, which a
-poll never renews, with Audit Notary's members added by its contributor. Token Sheriff's ADR-0032 decides the defaults:
-the lifetime of a pending login (5 or 10 minutes; 10 today), whether the session cookie defaults to `SameSite=Lax` or
-`Strict`, and the CSRF model; Audit Notary keeps `Strict` and the mandatory anti-CSRF token
-(xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]) and needs them as configuration where the defaults differ.
+poll never renews, with Audit Notary's members added by its contributor. Token Sheriff's ADR-0033 sets the defaults:
+a pending login lives 5 minutes, the session cookie is `SameSite=Lax`, and the anti-CSRF token is optional. Audit Notary
+keeps its 10 minutes, `Strict` and the mandatory anti-CSRF token
+(xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]) by configuration.
 ADR-0004 records the direction; the layer is a new dependency and still needs the owner's approval when it is added.
 
 [[change-provider-end]]AUN-AUTH-1, a session the provider ends:: Gap: nothing ends a session before its idle time or
@@ -503,8 +502,8 @@ token and keeps it when the provider cannot be reached; a refresh whose tokens c
 
 [[change-logout]]AUN-AUTH-1, the order of the logout:: Gap: "held tokens revoked first" leaves open whether the session
 here ends before the revocation or after it, and what a logout without a session does. Fix: the session here ends first,
-then the held tokens are revoked (the refresh token in any case; the access token too, which Audit Notary asks for and
-Token Sheriff's ADR-0032 decides for its logout step), then the browser goes to the provider's end of session; a failed
+then the held tokens are revoked (the refresh token in any case; the access token too, as Token Sheriff's
+ADR-0033 decides for its logout step), then the browser goes to the provider's end of session; a failed
 revocation never stops the logout; a logout without a session clears the cookie and lands on the start page.
 
 [[change-step-up]]AUN-AUTH-4, the return of the step-up:: Gap:

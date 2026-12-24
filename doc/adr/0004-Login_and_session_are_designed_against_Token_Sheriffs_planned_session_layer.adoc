@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: Every further change to login, session, logout, CSRF, the session view, step-up or the local MCP gateway's login assumes that Token Sheriff's epic client-framework-aspects is implemented: the engine seams CLIENT-31 to CLIENT-36, the module token-sheriff-session (SESSION-1 to SESSION-10) and the Quarkus extension token-sheriff-bff-quarkus (BFF-1 to BFF-9). Audit Notary's own session and login code gains no new capability; what cannot wait stays minimal, is marked as to be replaced, and is shaped like the planned API.
+// summary: Every further change to login, session, logout, CSRF, the session view, step-up or the local MCP gateway's login assumes that Token Sheriff's epic client-framework-aspects is implemented: the engine seams CLIENT-34 to CLIENT-39, the module token-sheriff-session (SESSION-1 to SESSION-10) and the Quarkus extension token-sheriff-bff-quarkus (BFF-1 to BFF-9). Audit Notary's own session and login code gains no new capability; what cannot wait stays minimal, is marked as to be replaced, and is shaped like the planned API.
 // tags: authentication, session, bff, token-sheriff
 // affects: audit-notary, web-app
 // supersedes:
@@ -25,11 +25,11 @@ its own login, pending logins, session store, cookies, request gate and session 
 That code lacks refresh, back-channel logout, session bounds and the end of the session a browser presents at a new
 login, and it renews a session on refused requests too.
 
-Token Sheriff plans the missing layer in its epic `client-framework-aspects` (state of 2026-11-23: Token Sheriff 0.9.10
-released, `main` at 0.9.11-SNAPSHOT), all additive and opt-in:
+Token Sheriff builds the missing layer in its epic `client-framework-aspects` (read on 2026-12-24: Token Sheriff 0.9.10 is
+released and does not contain it, `main` at 0.9.11-SNAPSHOT does), all additive and opt-in:
 
-* *Engine seams* in `token-sheriff-client`: a bounded pending-authorization store (CLIENT-31), a published
-  refresh-disposition table (CLIENT-32), a logout step (CLIENT-33), the step-up result bound to the session's `iss` and
+* *Engine seams* in `token-sheriff-client`: a bounded pending-authorization store (CLIENT-37), a published
+  refresh-disposition table (CLIENT-38), a logout step (CLIENT-39), the step-up result bound to the session's `iss` and
   `sub` (CLIENT-34), a back-channel logout handler that selects the sessions to end (CLIENT-35), and the `resource`
   parameter of RFC 8707 on every request (CLIENT-36).
 * *`token-sheriff-session`*, pure Java: the session record and its bounded store (SESSION-1 to SESSION-3), the end of
@@ -41,9 +41,8 @@ released, `main` at 0.9.11-SNAPSHOT), all additive and opt-in:
   flow defaults, CSRF, `SecurityIdentity`, the hooks `ReturnAddressPolicy`, `SessionAugmentor`, `StepUpRequirement`
   and `SessionViewContributor`, limits, configuration and the session-info endpoint (BFF-1 to BFF-9).
 
-Token Sheriff's ADR-0032 (PLAN-01 of that epic, not yet written) decides the open questions, among them whether the
-extension is built at all or the Quarkus OIDC extension in web-app mode is used instead. The identifiers above are the
-planned ones and may still be renamed there.
+Token Sheriff's ADR-0033 decides that both modules are built and that the Quarkus OIDC extension in web-app mode does not
+take their place. It also settles the names, the requirement prefixes and the defaults.
 
 == Decision
 
@@ -84,13 +83,11 @@ Sheriff's Session Layer].
 
 === Risks
 
-* ADR-0032 may reject the extension (Token Sheriff's PLAN-08 to PLAN-10), or both modules in favour of the Quarkus OIDC extension in
-  web-app mode. The engine seams stand either way, the session module unless it is rejected too; the endpoints,
-  cookies and CSRF, and without the session module the session, would then come from the Quarkus OIDC extension or
-  stay the application's, and this decision is revisited.
-* ADR-0032 may choose defaults that differ from Audit Notary's (the pending-login lifetime, `SameSite=Strict` for the
-  session cookie, a mandatory anti-CSRF token, the revocation of the access token at logout); Audit Notary then needs
-  them as configuration.
+* Token Sheriff's defaults differ from Audit Notary's choices: a pending login lives 5 minutes, the session cookie is
+  `SameSite=Lax`, and the anti-CSRF token is optional. Audit Notary sets its own values
+  (`sheriff.bff.pending-login.lifetime`, `sheriff.bff.session-cookie.same-site`, `sheriff.bff.csrf.token.enabled`); a
+  setting that is forgotten falls back to the default without an error.
+* The layer is not released. Until the release that contains it, its API can still change.
 
 == Alternatives Considered
 
@@ -99,7 +96,7 @@ Sheriff's Session Layer].
 *Rejected because* it duplicates what Token Sheriff plans for all its server-session clients, and every gap closed here
 would have to be closed again in API Sheriff and the next client.
 
-=== Wait for ADR-0032 before deciding
+=== Wait for Token Sheriff's ADR-0033 before deciding
 
 *Rejected because* the use cases and the specification have to be written now; designing against the planned API keeps
 the cost of a later change to the names or the defaults small.
@@ -113,4 +110,6 @@ the cost of a later change to the names or the defaults small.
 * xref:../concepts/authentication-and-identity.adoc#_token_sheriffs_session_layer[Authentication and Identity, Token
   Sheriff's Session Layer]
 * xref:../use-cases/01-access.adoc[Use Cases: Access]
+* https://github.com/cuioss/TokenSheriff/blob/main/doc/adr/0033-Session_and_BFF_layers_above_the_confidential-client_engine.adoc[Token
+  Sheriff ADR-0033]: session and BFF layers above the confidential-client engine
 * https://github.com/cuioss/TokenSheriff[Token Sheriff on GitHub]
