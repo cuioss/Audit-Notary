@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-42",
+  "slug": "web-app-leftovers",
+  "workstream": "WS-05",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-42-web-app-leftovers",
+  "pr": "#230",
+  "landing": "landings/PLAN-42.md",
+  "seq": 27
+}

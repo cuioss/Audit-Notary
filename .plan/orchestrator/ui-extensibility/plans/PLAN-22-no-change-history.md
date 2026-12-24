@@ -40,7 +40,10 @@ are settled below.
    with the most are `configurable-content.adoc`, `choices-and-catalogs.adoc` and `authentication-and-identity.adoc`. The
    section _Tag and Version_ of `choices-and-catalogs.adoc` (`:454-467` at `36e274fa`) still says "Where the interface says
    "tag" for a Git version today" and "The texts change with the implementation of the tags": PLAN-08 has made that change,
-   so the section states the rule alone and lists no text to change.
+   so the section states the rule alone and lists no text to change. `visual-design.adoc:681-682` (at `9b8f34a0`) says that an object
+   whose read failed is named by its id in every lens; in the ISMS, risk and incident lenses an object the person may not read
+   keeps the loading text in its crumb and is said by the notice of the refusal (`IsmsView.svelte:268-269`,
+   `RisksView.svelte:312-313`, `IncidentsView.svelte:340-341`), so the sentence states this exception.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 3. **The specifications state the current requirements only.** The same for the pages of `doc/specification/`, with
@@ -98,7 +101,9 @@ are settled below.
   `AGENTS.md` states at the time of the pull request.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. CI skips the Sonar job for a pull request that changes `.adoc` and `.md` files alone; `/land-spec`, gate 5, says that
-  the count is then not owed and what the landing states (PLAN-42 adds this exception, and this plan runs after it). A failed
+  the count is then not owed and what the landing states (on `main` since #230). The file list of
+  that check is read in the worktree of this plan with `git -C <worktree> diff --no-renames --name-only origin/main...HEAD`; an empty list does
+  not meet the condition. A failed
   read is `unknown`, never `0`, and blocks the merge.
 
 ## Owner's Choices
@@ -135,8 +140,8 @@ Settled by the owner on 2026-12-22; the run does not ask again.
 
 - OBSERVED: `doc/` holds 60 AsciiDoc files and the repository 7 module `README.adoc` files besides the root `README.md` —
   read at `cf0f4575`. Re-grounded 2026-12-21 at `b2c73c84` (cleanup): `doc/` holds 60 and the repository 5 module
-  `README.adoc` files (`audit-notary`, `integration-tests`, `web-app`, `web-e2e`, `web-mock`). The same at `36e274fa`.
-  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 36e274fa doc/ holds 60 AsciiDoc files and 5 module README.adoc files (audit-notary, integration-tests, web-app, web-e2e, web-mock), not 7; counts corrected in place and the five files declared in the surface
+  `README.adoc` files (`audit-notary`, `integration-tests`, `web-app`, `web-e2e`, `web-mock`). The same at `36e274fa` and at `9b8f34a0`.
+  - verdict: contradicted | checked_at: 9b8f34a08b3074bac725e0bb5b80774b72861d46 | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 9b8f34a0 doc/ holds 60 AsciiDoc files and 5 module README.adoc files, not 7; the counts are corrected in place and the five files are declared in the surface
 - OBSERVED: `git grep -E 'PLAN-[0-9]+'` finds 64 lines in 15 of them (`rest-api.adoc` 16, `configurable-content.adoc` 13,
   ADR-0007 10, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); a decision letter `(decision|decided) ([a-z])`
   36 lines in 8 (`configurable-content.adoc` 12, ADR-0008 12, `choices-and-catalogs.adoc` 4, ADR-0009 4) — read at `cf0f4575`.
@@ -145,16 +150,16 @@ Settled by the owner on 2026-12-22; the run does not ask again.
   `configurable-content.adoc` 5, `authentication-and-identity.adoc` 5, ADR-0008 5, ADR-0004 4); the decision-letter
   count was not re-measured, the run counts it again before the first edit. At `07261135` (cleanup, after PLAN-07): 57 lines in 14 files.
   At `36e274fa` (cleanup, after PLAN-41): 63 lines in 14 files (`rest-api.adoc` 25, ADR-0007 10); the decision-letter
-  pattern `(decision|decided) \([a-z]\)` finds 43 lines in 8 files (`configurable-content.adoc` 14, ADR-0008 12).
-  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 36e274fa git grep over *.adoc and *README.md finds 63 plan-id lines in 14 files and 43 decision-letter lines in 8 files, not 64 in 15 and 36 in 8; added in place
+  pattern `(decision|decided) \([a-z]\)` finds 43 lines in 8 files (`configurable-content.adoc` 14, ADR-0008 12). Both the same at `9b8f34a0`.
+  - verdict: contradicted | checked_at: 9b8f34a08b3074bac725e0bb5b80774b72861d46 | by: ui-extensibility/cleanup | rescoped: yes | evidence: At 9b8f34a0 git grep over *.adoc and *README.md finds 63 plan-id lines in 14 files and 43 decision-letter lines in 8 files, not 64 in 15 and 36 in 8; added in place
 - OBSERVED: a date of the form `YYYY-MM-DD` appears on 471 lines in 38 files; most are not history (sample data, citations,
   the status line of an ADR), so the count is the population to judge, not the work — read at `cf0f4575`. Re-grounded
   2026-12-21 at `b2c73c84` (cleanup): 482 lines in 39 files of `*.adoc` and `README.md`. At `07261135` (cleanup, after PLAN-07): 488 lines in 39 files.
-  At `36e274fa` (cleanup, after PLAN-41): 493 lines in 40 files.
-  - verdict: contradicted | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date stands on 493 lines in 40 files of *.adoc and *README.md at 36e274fa, not 471 in 38; the count is the population to judge, not the work
+  At `36e274fa` (cleanup, after PLAN-41): 493 lines in 40 files; the same at `9b8f34a0`.
+  - verdict: contradicted | checked_at: 9b8f34a08b3074bac725e0bb5b80774b72861d46 | by: ui-extensibility/cleanup | rescoped: yes | evidence: A YYYY-MM-DD date stands on 493 lines in 40 files at 9b8f34a0, not 471 in 38; the count is the population to judge, not the work
 - HYPOTHESIS: the other plans of the epic add more of the same to the pages they write (PLAN-16, PLAN-19, PLAN-06, PLAN-07,
   PLAN-08, PLAN-17, PLAN-21); the sweep is therefore sequenced after all of them and counts again before its first edit.
-  - verdict: corroborated | checked_at: 36e274fa65af7a2deb047d495855905f085683ef | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Every other plan has landed; the plan-id lines rose from 57 at 07261135 to 63 at 36e274fa, 25 of them in rest-api.adoc; the run counts again before its first edit
+  - verdict: corroborated | checked_at: 9b8f34a08b3074bac725e0bb5b80774b72861d46 | by: ui-extensibility/cleanup | rescoped: n/a | evidence: Every other plan has landed; the plan-id lines rose from 57 at 07261135 to 63 at 9b8f34a0; the run counts again before its first edit
 
 ## Expected Surface
 
