@@ -559,13 +559,15 @@ test.describe('the trend of every scope', () => {
       'Overall score',
       'Model version',
     ]);
-    expect(await rowsOf(page, 'trend-table')).toEqual([
-      ['Payments 2025 Q4', 'Payments', 'Dec 8, 2025', '0.96', 'v2.2.0'],
-      ['Payments 2026 Q2', 'Payments', 'Jun 16, 2026', '1.36', 'v2.2.0'],
-      ['No released assessment yet', 'Identity Platform', 'None', 'None', 'None'],
-      ['Web shop 2026 Q3', 'Web shop', 'Sep 22, 2026', '1.23', 'v2.2.0'],
-      ['Organisation 2026 H1', 'Organisation', 'May 4, 2026', '1.21', 'v2.2.0'],
-    ]);
+    await expect
+      .poll(() => rowsOf(page, 'trend-table'))
+      .toEqual([
+        ['Payments 2025 Q4', 'Payments', 'Dec 8, 2025', '0.96', 'v2.2.0'],
+        ['Payments 2026 Q2', 'Payments', 'Jun 16, 2026', '1.36', 'v2.2.0'],
+        ['No released assessment yet', 'Identity Platform', 'None', 'None', 'None'],
+        ['Web shop 2026 Q3', 'Web shop', 'Sep 22, 2026', '1.23', 'v2.2.0'],
+        ['Organisation 2026 H1', 'Organisation', 'May 4, 2026', '1.21', 'v2.2.0'],
+      ]);
     // Each row head is the assessment, which opens it.
     await table.getByRole('link', { name: 'Payments 2026 Q2' }).click();
     await expect(page).toHaveURL('/samm/payments/2026-q2');
@@ -612,12 +614,9 @@ test.describe('the trend of every scope', () => {
     );
     // Both versions stay on one scale, in the one chart.
     await expect(page.getByTestId('trend-chart').locator('[data-series]')).toHaveCount(3);
-    expect((await rowsOf(page, 'trend-table')).map((row) => row[4])).toEqual([
-      'v2.2.0',
-      'None',
-      'v2.1.0',
-      'v2.2.0',
-    ]);
+    await expect
+      .poll(async () => (await rowsOf(page, 'trend-table')).map((row) => row[4]))
+      .toEqual(['v2.2.0', 'None', 'v2.1.0', 'v2.2.0']);
   });
 
   test('draws five scopes and leaves the sixth to the table, which says so', async ({
@@ -698,13 +697,9 @@ test.describe('the trend of every scope', () => {
     const chart = page.getByTestId('trend-chart');
     await expect(chart.getByRole('list', { name: 'Bereiche' })).toBeVisible();
     await expect(chart.locator('[data-series="payments"] .chart__value')).toHaveText('1,36');
-    expect(await rowsOf(page, 'trend-table')).toContainEqual([
-      'Payments 2026 Q2',
-      'Payments',
-      '16.06.2026',
-      '1,36',
-      'v2.2.0',
-    ]);
+    await expect
+      .poll(() => rowsOf(page, 'trend-table'))
+      .toContainEqual(['Payments 2026 Q2', 'Payments', '16.06.2026', '1,36', 'v2.2.0']);
     await expect(page.getByTestId('trend-table').getByRole('columnheader')).toHaveText([
       'Assessment',
       'Bereich',
@@ -760,10 +755,12 @@ test.describe('the trend of one scope', () => {
       'Overall score',
       ...FUNCTIONS.map((fn) => fn.name),
     ]);
-    expect(await rowsOf(page, 'trend-functions-table')).toEqual([
-      ['Payments 2025 Q4', 'Dec 8, 2025', '0.96', '0.96', '1', '1.25', '0.83', '0.75'],
-      ['Payments 2026 Q2', 'Jun 16, 2026', '1.36', '1.42', '1.67', '1.54', '0.96', '1.21'],
-    ]);
+    await expect
+      .poll(() => rowsOf(page, 'trend-functions-table'))
+      .toEqual([
+        ['Payments 2025 Q4', 'Dec 8, 2025', '0.96', '0.96', '1', '1.25', '0.83', '0.75'],
+        ['Payments 2026 Q2', 'Jun 16, 2026', '1.36', '1.42', '1.67', '1.54', '0.96', '1.21'],
+      ]);
   });
 
   test('leads on to every scope, to the comparison of this scope and to the scope in SAMM', async ({
@@ -939,14 +936,16 @@ test.describe('the comparison of two assessments', () => {
       'Later',
       'Change',
     ]);
-    expect(await rowsOf(page, 'compare-table')).toEqual([
-      ['Overall score', '0.96', '1.36', '+0.4'],
-      ['Governance', '0.96', '1.42', '+0.46'],
-      ['Design', '1', '1.67', '+0.67'],
-      ['Implementation', '1.25', '1.54', '+0.29'],
-      ['Verification', '0.83', '0.96', '+0.13'],
-      ['Operations', '0.75', '1.21', '+0.46'],
-    ]);
+    await expect
+      .poll(() => rowsOf(page, 'compare-table'))
+      .toEqual([
+        ['Overall score', '0.96', '1.36', '+0.4'],
+        ['Governance', '0.96', '1.42', '+0.46'],
+        ['Design', '1', '1.67', '+0.67'],
+        ['Implementation', '1.25', '1.54', '+0.29'],
+        ['Verification', '0.83', '0.96', '+0.13'],
+        ['Operations', '0.75', '1.21', '+0.46'],
+      ]);
   });
 
   test('draws the ring and the dot in different forms, the colour of the function and no colour for the overall score', async ({
@@ -1110,9 +1109,9 @@ test.describe('the threat evaluation', () => {
       'Untreated',
       'Transferred',
     ]);
-    expect(await rowIds(page, 'threat-evaluation-table', 'threat-row-')).toEqual(
-      MODELS.map((model) => `${model.service}-${model.model}`),
-    );
+    await expect
+      .poll(() => rowIds(page, 'threat-evaluation-table', 'threat-row-'))
+      .toEqual(MODELS.map((model) => `${model.service}-${model.model}`));
     for (const model of MODELS) {
       const row = page.getByTestId(`threat-row-${model.service}-${model.model}`);
       await expect(row.locator('th a')).toHaveText(model.name);
@@ -1180,9 +1179,9 @@ test.describe('the threat evaluation', () => {
       ).toEqual(services);
     }
     await choose(page, 'threat-evaluation-sort', 'Review due first');
-    expect(await rowIds(page, 'threat-evaluation-table', 'threat-row-')).toEqual(
-      MODELS.map((model) => `${model.service}-${model.model}`),
-    );
+    await expect
+      .poll(() => rowIds(page, 'threat-evaluation-table', 'threat-row-'))
+      .toEqual(MODELS.map((model) => `${model.service}-${model.model}`));
   });
 
   test('lists the services without a model under the table', async ({ page, request }) => {
@@ -1192,9 +1191,9 @@ test.describe('the threat evaluation', () => {
     await expect(without.getByRole('heading', { level: 2 })).toHaveText(
       'Services without a threat model',
     );
-    expect(await rowsOf(page, 'threat-evaluation-without-table')).toEqual(
-      WITHOUT_MODEL.map((entry) => [entry.name, entry.owner, 'Normal', entry.state]),
-    );
+    await expect
+      .poll(() => rowsOf(page, 'threat-evaluation-without-table'))
+      .toEqual(WITHOUT_MODEL.map((entry) => [entry.name, entry.owner, 'Normal', entry.state]));
     await page.getByTestId('threat-without-report-scheduler').getByRole('link').click();
     await expect(page).toHaveURL('/threat-models/report-scheduler');
   });
@@ -1229,9 +1228,9 @@ test.describe('the threat evaluation', () => {
       'No service has a threat model yet.',
     );
     await expect(page.getByTestId('threat-evaluation-table')).toHaveCount(0);
-    expect(await rowIds(page, 'threat-evaluation-without-table', 'threat-without-')).toEqual(
-      WITHOUT_ALL,
-    );
+    await expect
+      .poll(() => rowIds(page, 'threat-evaluation-without-table', 'threat-without-'))
+      .toEqual(WITHOUT_ALL);
   });
 
   test('the empty installation has no service and says where to add them', async ({
@@ -1285,9 +1284,9 @@ test.describe('the risk register', () => {
     );
     await expect(page.getByTestId('risk-count')).toHaveText('7 released risks');
     await expect(page.getByTestId('risk-now')).toHaveCount(0);
-    expect(await rowIds(page, 'risk-table', 'risk-row-')).toEqual(
-      RISKS_NOW.map((risk) => risk.entry),
-    );
+    await expect
+      .poll(() => rowIds(page, 'risk-table', 'risk-row-'))
+      .toEqual(RISKS_NOW.map((risk) => risk.entry));
     for (const risk of RISKS_NOW) {
       const row = page.getByTestId(`risk-row-${risk.entry}`);
       await expect(row).toContainText(risk.id);
@@ -1328,9 +1327,9 @@ test.describe('the risk register', () => {
     );
     await expect(page.getByTestId('risk-result')).toContainText(expected.commit);
     await expect(page.getByTestId('risk-count')).toHaveText('3 released risks');
-    expect(await rowIds(page, 'risk-table', 'risk-row-')).toEqual(
-      expected.risks.map(([entry]) => entry),
-    );
+    await expect
+      .poll(() => rowIds(page, 'risk-table', 'risk-row-'))
+      .toEqual(expected.risks.map(([entry]) => entry));
     for (const [entry, rating, version] of expected.risks) {
       await expect(page.getByTestId(`risk-row-${entry}`)).toContainText(rating);
       await expect(page.getByTestId(`risk-link-${entry}`)).toHaveAttribute(
@@ -1379,9 +1378,9 @@ test.describe('the risk register', () => {
     await expect(page.getByTestId('risk-tag')).toHaveValue(TAGS[0].tag);
     // A tag names its commit: there is no "last commit before" to explain.
     await expect(page.getByTestId('risk-earlier-commit')).toHaveCount(0);
-    expect(await rowIds(page, 'risk-table', 'risk-row-')).toEqual(
-      RISKS_AS_OF[TAGS[0].tag].risks.map(([entry]) => entry),
-    );
+    await expect
+      .poll(() => rowIds(page, 'risk-table', 'risk-row-'))
+      .toEqual(RISKS_AS_OF[TAGS[0].tag].risks.map(([entry]) => entry));
     await page.getByTestId('risk-now').click();
     await expect(page).toHaveURL(RISKS_ADDRESS);
     await expect(page.getByTestId('risk-count')).toHaveText('7 released risks');

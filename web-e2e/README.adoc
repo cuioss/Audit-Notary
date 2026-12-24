@@ -66,7 +66,8 @@ What the runner does:
   (`target/shard-1/.ready`), so the build of the mock and the first preparation of the dev server run once.
 
 * Before it starts a shard, the runner creates the output base of every shard and removes the `results.json` of an
-  earlier run from it. A shard that ends before it writes its report, or is never started, is then a shard without a
+  earlier run from it, and it removes the shard directories an earlier run with more shards left behind
+  (`scripts/shard-output.js`), so the sweep result holds the reports of this run only. A shard that ends before it writes its report, or is never started, is then a shard without a
   report in the sweep result (see _The sweeps in CI_), which cannot say `passed` on the reports of the other shards
   alone. One checkout therefore holds one run at a time: a second run started in it removes the `results.json` of the
   first, and its traces and screenshots as well, because Playwright cleans the output directory at the start
@@ -256,6 +257,9 @@ waits for, and after the suite it stops the mock with `web-mock/stop.sh -p <port
 
 |`scripts/run-shards.js`
 |The shard runner of `npm run test:e2e` and `npm run test:sweeps` (see _Running_)
+
+|`scripts/shard-output.js`
+|The output directories of a sharded run: what `run-shards.js` clears and creates before it starts (see _Running_)
 
 |`scripts/sweep-report.js`
 |`npm run sweep-report`: merges the JSON reports of a run into `target/sweep-result.json` (see _The sweeps in CI_)

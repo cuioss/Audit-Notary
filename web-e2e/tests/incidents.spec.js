@@ -272,7 +272,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page);
-    expect(await rowIds(page, 'year-list', 'year-')).toEqual(['2026', '2025']);
+    await expect.poll(() => rowIds(page, 'year-list', 'year-')).toEqual(['2026', '2025']);
     const current = page.getByTestId('year-2026');
     await expect(current).toContainText('Current year');
     await expect(current).toContainText('One incident with a missed deadline');
@@ -297,9 +297,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2026.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2026.map((incident) => incident.id));
     for (const incident of YEAR_2026) {
       const row = page.getByTestId(`incident-${incident.id}`);
       await expect(row).toContainText(incident.title);
@@ -334,9 +334,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2025));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2025.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2025.map((incident) => incident.id));
     await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toContainText('Released as v1');
     await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toContainText(
       'One deadline missed',
@@ -380,9 +380,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'read-only');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2026.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2026.map((incident) => incident.id));
     await expect(page.getByTestId('new-incident-link')).toHaveCount(0);
     await expect(page.getByTestId('year-2025')).toBeVisible();
   });
@@ -443,7 +443,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await expect(page.getByTestId('year-missing')).toContainText(
       'The repository of 2026 is not set up',
     );
-    expect(await rowIds(page, 'year-list', 'year-')).toEqual(['2025']);
+    await expect.poll(() => rowIds(page, 'year-list', 'year-')).toEqual(['2025']);
     await page.getByTestId('year-2025').click();
     await expect(page.getByTestId('incident-list')).toBeVisible();
     // The year of the address that has no repository is not found.
@@ -1538,7 +1538,7 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     await submit.click();
     await expect(page.getByTestId('document-state')).toHaveText('In review');
     expect(sentTo(await acts(request), submitPath(CREDENTIAL_STUFFING), 'POST')).toHaveLength(1);
-    // The release is a page of its own, reached by the step the sheet offers; part B of the lens builds that page.
+    // The release is a page of its own, reached by the step the sheet offers.
     const release = page.getByTestId('transition-incident.release');
     await expect(release).toHaveText('Release');
     await expect(release).toHaveAttribute(
@@ -2078,10 +2078,9 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toHaveCount(0);
     await gotoState(request, 'incident-created');
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toBeVisible();
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual([
-      CREATED.id,
-      ...YEAR_2026.map((incident) => incident.id),
-    ]);
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual([CREATED.id, ...YEAR_2026.map((incident) => incident.id)]);
     await expect(page.getByTestId('year-2026')).toContainText('8 incidents, 7 not released');
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toContainText(CREATED.title);
   });

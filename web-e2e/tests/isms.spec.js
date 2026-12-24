@@ -69,10 +69,9 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
     await loginToIsms(page, ISMS_ADDRESS);
     await expect(page.getByTestId('view-title')).toHaveText('ISMS');
     await expect(page.getByTestId('type-list')).toBeVisible();
-    expect(await rowIds(page.getByTestId('type-list'), 'type-')).toEqual([
-      'all',
-      ...KINDS.map((kind) => kind.id),
-    ]);
+    await expect
+      .poll(() => rowIds(page.getByTestId('type-list'), 'type-'))
+      .toEqual(['all', ...KINDS.map((kind) => kind.id)]);
     await expect(page.getByTestId('type-all')).toContainText('All documents');
     await expect(page.getByTestId('type-all')).toContainText('8 documents');
     await expect(page.getByTestId('type-policy')).toContainText('Policy');

@@ -3056,7 +3056,9 @@ test.describe('a threat model at 320 px', () => {
 
   /**
    * What the page is wider than its window by, with the parts that reach past the right edge of the window and are
-   * not cut or scrolled by a container of their own: they are what a failure names.
+   * not cut or scrolled by a container of their own: they are what a failure names. `cut` names the cells of a table that
+   * a container of their own does cut or scroll out of sight: the rows of a table stand as blocks at this width, so a
+   * cell, or a part of it, that ends outside its container or outside itself hides words nobody is told of.
    */
   function sideways(page) {
     return page.evaluate(() => {
@@ -3076,7 +3078,35 @@ test.describe('a threat model at 320 px', () => {
           const name = element.getAttribute('data-testid') ?? element.className;
           return `${element.tagName.toLowerCase()}.${name} +${Math.round(element.getBoundingClientRect().right - edge)}`;
         });
-      return { scrollWidth: scrolling.scrollWidth, clientWidth: edge, past: past.slice(-8) };
+      /** The nearest box around an element that cuts or scrolls what is wider; not a box that hides words from sight. */
+      const container = (element) => {
+        for (let box = element.parentElement; box && box !== scrolling; box = box.parentElement) {
+          if (getComputedStyle(box).overflowX !== 'visible')
+            return box.clientWidth > 1 ? box : null;
+        }
+        return null;
+      };
+      const outside = (element) => {
+        const box = element.getBoundingClientRect();
+        const around = container(element)?.getBoundingClientRect();
+        if (!around || box.width === 0) return false;
+        return box.right > around.right + 0.5 || box.left < around.left - 0.5;
+      };
+      const cut = [...document.body.querySelectorAll('th, td')]
+        .filter((cell) => cell.getBoundingClientRect().width > 1)
+        .filter(
+          (cell) =>
+            (getComputedStyle(cell).overflowX !== 'visible' &&
+              cell.scrollWidth > cell.clientWidth + 1) ||
+            [cell, ...cell.querySelectorAll('*')].some(outside),
+        )
+        .map((cell) => `${cell.tagName.toLowerCase()} "${cell.textContent.trim().slice(0, 40)}"`);
+      return {
+        scrollWidth: scrolling.scrollWidth,
+        clientWidth: edge,
+        past: past.slice(-8),
+        cut: cut.slice(0, 8),
+      };
     });
   }
 
@@ -3093,6 +3123,7 @@ test.describe('a threat model at 320 px', () => {
         await page.evaluate(() => document.fonts.ready);
         const closed = await sideways(page);
         expect(closed.past, 'no part reaches past the window').toEqual([]);
+        expect(closed.cut, 'no cell is clipped by a container of its own').toEqual([]);
         expect(closed.scrollWidth).toBe(closed.clientWidth);
         // Every folded part of the page opened: the groups of the record of a release, a folded section of the sheet.
         await page.evaluate(() => {
@@ -3100,6 +3131,7 @@ test.describe('a threat model at 320 px', () => {
         });
         const open = await sideways(page);
         expect(open.past, 'no part reaches past the window with every group open').toEqual([]);
+        expect(open.cut, 'no cell is clipped with every group open').toEqual([]);
         expect(open.scrollWidth).toBe(open.clientWidth);
       });
     }

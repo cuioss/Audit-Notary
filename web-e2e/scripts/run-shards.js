@@ -10,7 +10,8 @@
  *   runs as one process with the ports and the output directory of an unsharded run.
  * - AUDIT_NOTARY_E2E_MAX_FAILURES: read by playwright.config.js, the failure limit of each shard. When one shard stops
  *   at its limit, the others are interrupted, so a red run ends early.
- * - PLAYWRIGHT_OUTPUT_DIR: the output base, `target` by default.
+ * - PLAYWRIGHT_OUTPUT_DIR: the output base, `target` by default. The run removes the reports of an earlier run from it,
+ *   with the shard directories it does not use itself (shard-output.js).
  * - AUDIT_NOTARY_E2E_JSON: `1` leaves the reporters to playwright.config.js, which then adds the json reporter
  *   (results.json per shard, read by scripts/sweep-report.js) next to `list` and `html`; otherwise every process
  *   runs with `--reporter=list`, which replaces the reporters of the configuration.
@@ -27,13 +28,12 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { SHARD_CEILING, checkShardCount, portsFor } from '../tests/helpers/ports.js';
+import { prepareOutput, shardDirectory } from './shard-output.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
+const OUTPUT_BASE = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
 const STOP_MOCK = path.resolve(ROOT, '..', 'web-mock', 'stop.sh');
-
-/** The report the json reporter writes into the output base of a shard (playwright.config.js, sweep-report.js). */
-const REPORT_NAME = 'results.json';
 
 /** How long the other shards wait for the ready marker of shard 1. */
 const READY_TIMEOUT_MS = 10 * 60 * 1000;
@@ -125,7 +125,7 @@ class Shard {
     this.index = index;
     this.total = total;
     this.prefix = `[${index}/${total}]`;
-    this.outputDir = path.join(base, `shard-${index}`);
+    this.outputDir = shardDirectory(base, index);
     this.readyMarker = path.join(this.outputDir, '.ready');
     this.counts = {};
     this.stoppedAtLimit = false;
@@ -252,15 +252,7 @@ async function waitUntilReady(shard) {
  */
 async function runSharded(total, args) {
   const startedAt = Date.now();
-  const base = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
-  const shards = Array.from({ length: total }, (_, i) => new Shard(i + 1, total, base));
-  // The output base of every shard exists before one starts, without the report of an earlier run: sweep-report.js
-  // expects a report from every shard directory, so a shard that dies before it writes, or is never started, counts as
-  // a shard without a report and the result cannot say `passed` on the reports of the others alone.
-  for (const shard of shards) {
-    fs.mkdirSync(shard.outputDir, { recursive: true });
-    fs.rmSync(path.join(shard.outputDir, REPORT_NAME), { force: true });
-  }
+  const shards = Array.from({ length: total }, (_, i) => new Shard(i + 1, total, OUTPUT_BASE));
   let stopping = false;
   const stopOthers = (origin) => {
     if (stopping) return;
@@ -304,6 +296,7 @@ async function runSharded(total, args) {
 
 const total = shardCount();
 const args = process.argv.slice(2);
+prepareOutput(OUTPUT_BASE, total);
 if (total === 1) {
   runSingle(args);
 } else {
