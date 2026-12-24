@@ -81,6 +81,11 @@ configuration cannot make itself administrator of it.
 
 === The Configuration Repository
 
+NOTE: The configuration area is not built yet. It is tracked in
+xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], whose section _Context_ states
+the layout the application is built on; the parts that are missing are listed in the note at the head of
+xref:../specification/configuration.adoc[Configuration].
+
 * The configuration is the *configuration area*: a path in a repository on the Git server, which the operator creates
   like every other. The start settings name the remote and the path, and the placement map lists the area
   (xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008, The
@@ -143,9 +148,11 @@ configuration cannot make itself administrator of it.
 * The deployment is small: a few environment variables and the mounted secrets. The same configuration repository
   can be validated in CI before anyone uses it.
 * No durable state outside Git; the document categories have their history.
-* A commit to the configuration that is not signed with a key of `signing.allowed-signers` is never applied. The
-  allowed signers hold the application's commit-signing keys and the keys of the configuration administrators, so a
-  push by anyone else takes no effect.
+* A commit to the configuration that is not signed with a key of `signing.allowed-signers` is never applied by itself.
+  The allowed signers hold the application's commit-signing keys and the keys of the configuration administrators. The
+  changes of an unsigned commit can come in under the next valid signature, whose signer answers for them
+  (xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+  Two Writers]).
 
 === Negative
 

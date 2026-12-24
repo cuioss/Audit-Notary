@@ -809,8 +809,8 @@ off.
 |A document sheet
 |Cmd/Ctrl+S
 |"Save for everyone" is the act of every session of work. The key saves only when the sheet holds changes; without changes
-it moves the focus to the save act, which says why it is not available. It never runs a status act. The binding is set,
-not weighed: the web app takes the browser's save key over on purpose (_The Rules_).
+it moves the focus to the save act, which says why it is not available. It never runs a status act. Why the web app takes the
+browser's save key over is stated in _The Rules_.
 
 |Save in a dialog
 |A dialog with a save act
@@ -881,8 +881,8 @@ it.
   with `[` or `]`. They were read at the keyboard shortcuts of Chrome
   (link:https://support.google.com/chrome/answer/157179[Chrome keyboard shortcuts], Windows, Linux and Mac) and of macOS
   (link:https://support.apple.com/en-us/102650[Mac keyboard shortcuts]). Cmd/Ctrl+K and Cmd/Ctrl+S are browser shortcuts
-  too (search from anywhere, save the page, the same Chrome page); the web app takes these two over on purpose, the first
-  for the command palette, the second for the save act (_The Assessment_).
+  too (search from anywhere, save the page, the same Chrome page). The web app takes these two over: the first for the
+  command palette, the second for the save act, because the owner requires that the save key saves the sheet.
 
 * A key is matched by `KeyboardEvent.key` first, the character the key produces under the current layout, so a binding
   follows the letter printed on the key on every Latin layout. Only when a modifier is held and `key` is not a Latin letter

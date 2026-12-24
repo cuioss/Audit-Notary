@@ -18,6 +18,8 @@ Proposed
 
 == Context
 
+The owner's review of this record is open: the decision below is a proposal.
+
 The rail of the web app is a constant of its code. `LENSES` in `web-app/src/lib/routes.ts` lists the lenses,
 `web-app/src/lib/shell/nav.ts` derives every entry's label, icon and test id from the lens id, and every document
 category without a lens of its own is gathered under one generic entry, *Documents*. The four modules, SAMM, threat

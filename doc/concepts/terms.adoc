@@ -273,7 +273,8 @@ existing pages are not changed for it, because most of them describe the library
 quoted output. A _tag_ is an entry of a tag catalog (<<_the_terms>>)
 |===
 
-A page under `doc/` uses none of the retired words.
+A page under `doc/` uses none of the retired words, with the one exception its row states: _kind_ stays where it is the
+library's term or the file name `kinds.yaml`.
 
 == Clashes Checked
 

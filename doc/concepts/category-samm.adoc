@@ -32,10 +32,10 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/storage
 == Repository Layout
 
 The layout follows the library's document layout `<collection>/<ulid>/document.yaml` with the split files a schema
-declares. SAMM has two kinds of document, the scope and the assessment:
+declares. SAMM has two kinds of document, the scope and the assessment. The pinned SAMM model versions are no file of this
+repository: they are the setting `models` of SAMM's module file, `modules/samm.yaml`, in the configuration area.
 
 ----
-samm.yaml                              # pinned SAMM model version(s): repository configuration
 scopes/<ulid>/
     document.yaml                      # kind scope; subject: team:<id>, service:<id> or organisation
     targets.yaml                       # declared split: target maturity, roadmap

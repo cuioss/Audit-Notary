@@ -494,12 +494,11 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
 
 . The two heavy unit test files have neither a higher limit nor a split (164): their queries look inside the holder of the field
   and the place of the act, because a label query over the whole configuration form and a role query over a table of 200 rows
-  cost 22.5 and 19.2 s in the slowest tests, against 3.1 and 7.5 s; the limit of a test is 15 s
-  (`doc/development/README.adoc`, _The slowest Vitest files_). The accessibility sweep is not part of the default end-to-end
+  are the work the slow tests did; the limit of a test is 15 s. The measurements are in
+  xref:../development/README.adoc[Development], _The slowest Vitest files_. The accessibility sweep is not part of the default end-to-end
   run: it runs in the sweep target of its own (`-Pe2e-sweeps`), on demand and in the workflow E2E Sweeps after a merge on `main`
-  that changes the web code, where the shards of the target took 28 min 46 s of wall time at two shards on CI (push run
-  `48094361024`; the span of the job was 30 min 29 s:
-  `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). Its phone
+  that changes the web code; its durations are in xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end
+  suite_]. Its phone
   pass runs at 390 px with touch emulation in the sweep project, not in the phone project (165).
 
 . The password is named where the person types it: the field label *Password* of the local login and of the identity dialog and the

@@ -24,8 +24,20 @@ where the configuration lies is
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]. The decision recorded
 here is xref:../adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009].
 
-Built of this page, in the mock only: the module files as data, the key `rail` in the configuration the mock serves, and
-the display descriptors of the `enum` values of a module (`GET /api/v1/labels/{element}`), which the web app reads.
+Built of this page, in the mock and in the web app:
+
+* the module files as data of the mock, and from them the display descriptors of the `enum` values of a module
+  (`GET /api/v1/labels/{element}`), which the web app reads;
+* the read-only module catalog in the Catalogs lens: it names the module whose configuration view tailors it and offers no
+  act that changes it.
+
+Built in the mock only:
+
+* the key `rail` in the schema of the configuration (the member `schema` of `GET /api/v1/admin/configuration`); the value of no
+  scenario holds the key, so no groups and no order are served;
+* the query `element` of the history and the difference of the configuration, for SAMM and for one document category
+  (`GET /api/v1/admin/configuration/history` and `GET /api/v1/admin/configuration/diff`).
+
 Nothing else is built yet: the web app holds its lenses as constants, no request serves the rail, and the server reads
 none of these files (<<_implementation_order>>).
 
@@ -108,7 +120,7 @@ module's own configuration view (<<_the_view_of_a_content_element>>), or in the 
 |In use: asked, computed and shown.
 
 |`shown`
-|Kept and shown, but nothing new is asked: the existing documents or results stay readable and count as before, and no
+|Kept and shown, but nothing new is asked: the existing documents or results stay readable and keep counting, and no
 new document or entry of the part is created.
 
 |`off`

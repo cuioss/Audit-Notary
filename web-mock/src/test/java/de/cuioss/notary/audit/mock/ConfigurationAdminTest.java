@@ -766,7 +766,7 @@ class ConfigurationAdminTest {
             assertAll(
                     () -> assertTrue(rules.contains("`administer-categories` and not `administer-configuration`"), "the rule names the caller"),
                     () -> assertTrue(rules.contains("`403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`"), "the answer is named"),
-                    () -> assertTrue(rules.contains("who saves as before"), "a configuration administrator is not refused"));
+                    () -> assertTrue(rules.contains("whose save this rule does not refuse"), "a configuration administrator is not refused"));
         }
     }
 

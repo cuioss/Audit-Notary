@@ -97,7 +97,7 @@ author and committer identity, and that choice is what keeps the repository free
 
 None of this is built yet: the application and the mock still use six repositories by confidentiality and retention
 (`isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models`, `directory`) and a
-`configuration` repository of its own (ADR-0006), with rights per repository.
+`configuration` repository of its own, with rights per repository.
 
 Drafts of every repository, confidential ones included, are never pushed: they stay in the application's local
 repositories on the persistent volume, which the operator backs up
