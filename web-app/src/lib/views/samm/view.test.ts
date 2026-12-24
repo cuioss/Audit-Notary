@@ -211,6 +211,24 @@ describe('SammView', () => {
     expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
 
+  it('reads the scope again when an address that led nowhere is opened once more', async () => {
+    await useProfile('workshop');
+    const original = apiClient.getSammScope.bind(apiClient);
+    const view = render(SammView, { params: { scope: 'payments', assessment: 'later' } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await view.rerender({ params: { scope: 'payments' } });
+    await screen.findByTestId('scope-sheet');
+    // The assessment is created meanwhile, and the scope shown does not know it.
+    vi.spyOn(apiClient, 'getSammScope').mockImplementation(async (id) => {
+      const scope = await original(id);
+      const [first] = scope.assessments;
+      return { ...scope, assessments: [{ ...first, id: 'later', title: 'Later' }] };
+    });
+    await view.rerender({ params: { scope: 'payments', assessment: 'later' } });
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Later'));
+  });
+
   it('shows the scopes and their overview at /samm', async () => {
     await useProfile('workshop');
     render(SammView, { params: {} });

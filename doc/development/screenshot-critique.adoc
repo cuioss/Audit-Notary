@@ -664,6 +664,12 @@ exist, captured in the profile `workshop`. The refusal is an answer `403 FORBIDD
 |===
 |Item |Value
 
+|Date of the run
+|2026-12-24
+
+|State
+|The branch of the change, `chore/01-leftovers-of-ui-extensibility`, before its merge; the merge squashes its commits
+
 |Population
 |A document of the ISMS, the risk `R-004` and the incident `card-data`, each refused; `/samm/payments/1999-q1`
 

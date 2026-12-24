@@ -446,7 +446,8 @@ in <<_form_kit_requests>>. The administration page `/directory/persons` reads th
 `tagNone`) narrows the list further, together with `q` and `team`. The query string of the request, the typed name in
 `q` and the tags alike, is never logged, by the application or by a reverse proxy in front of it
 (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]). The mock serves the
-member and the filter; the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
+member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons whatever the query; the
+server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
 filter (pointer `/tagAll/0`), never an empty list
@@ -6340,9 +6341,9 @@ document types that exist, so that the form offers only those (the file below sh
 `categories` carries no `exclude-kinds`: its document types are parts switched in its file `modules/<id>.yaml`
 (xref:configuration.adoc#_module_files[Configuration, Module Files]), and the schema refuses the member on the ids of the
 modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
-does not switch it off. `directory.persons.repository` is an alias like any other and is refused by no rule of its own; the
-key goes with the placement map of
-xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], which is not built yet. The
+does not switch it off. `directory.persons.repository` is no key of the configuration of
+xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1], where the `persons` entry of `placement` names the repository: only the
+schema the mock serves has it, until `placement` is built, and a server refuses it as an unknown key. The
 bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
@@ -7698,7 +7699,9 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   a row of the register fixes:
   ** *The persons page* reads `GET /api/v1/directory/persons` for every user with a right and asks again with `q` once the
   typing has paused for 300 ms; it narrows the received list by the typed text at once, before the answer to `q` is there,
-  because a complete answer may be narrowed by the client; the mock filters by `q` as the row of the request says. The search is state of the page; the address admits no query.
+  because a complete answer may be narrowed by the client; the mock
+  filters by `q` as the row of the request says, except in `catalog-admin`, whose fixed answer holds the same persons
+  whatever the query. The search is state of the page; the address admits no query.
   ** *The entry of persons* is one form of rows, each a name and one to five memberships (team and role, retired entries
   offered only where a row holds them). A row nothing was typed into is not sent, a name that is in the table already is
   a note and no refusal, and a refusal at `/persons/<n>/…` is placed at the row the person `<n>` was sent from. The erasure

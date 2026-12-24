@@ -490,6 +490,29 @@ describe('a risk that is refused to the person who chose it', () => {
     await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
   });
 
+  it('moves the focus from the retry of a failed read to the refusal that answers it', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-004' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('document-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    const refusal = await screen.findByTestId('risks-forbidden');
+    // The failure of the read before is gone with its button, and the focus stands on what took its place.
+    await vi.waitFor(() => {
+      expect(document.body).not.toHaveFocus();
+      expect(document.activeElement).toContainElement(refusal);
+    });
+    expect(screen.queryByTestId('document-retry')).toBeNull();
+  });
+
   it('names a refused risk by its id, in the crumb and when it is announced', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));

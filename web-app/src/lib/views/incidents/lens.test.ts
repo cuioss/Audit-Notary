@@ -475,6 +475,35 @@ describe('the address of an incident', () => {
     expect(screen.queryByTestId('incident-sheet')).toBeNull();
   });
 
+  it.each([
+    ['an incident', 'getIncident', 'incident-retry', 'incidents.incident', CARD],
+    ['a year', 'getIncidentYear', 'year-retry', 'incidents.year', undefined],
+  ] as const)(
+    'moves the focus from the retry of a failed read of %s to the refusal that answers it',
+    async (_case, request, button, route, incident) => {
+      await useProfile('workshop', 'en');
+      vi.spyOn(apiClient, request)
+        .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+        .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+      render(IncidentsView, {
+        route,
+        params: incident ? { year: '2026', incident } : { year: '2026' },
+        query: {},
+        onnavigate: vi.fn(),
+      });
+      const retry = await screen.findByTestId(button);
+      retry.focus();
+      await fireEvent.click(retry);
+      const refusal = await screen.findByTestId('incidents-forbidden');
+      // The failure of the read before is gone with its button, and the focus stands on what took its place.
+      await vi.waitFor(() => {
+        expect(document.body).not.toHaveFocus();
+        expect(document.activeElement).toContainElement(refusal);
+      });
+      expect(screen.queryByTestId(button)).toBeNull();
+    },
+  );
+
   it('names a refused incident by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
     await useProfile('workshop', 'en', {

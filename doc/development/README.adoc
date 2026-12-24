@@ -547,8 +547,8 @@ So a test finds a field by its label inside the holder of its property (`[data-p
 end-to-end tests do. The assertions and the components are the same with either query.
 
 The two ways of querying compared: three full Vitest runs each (`run test:ci` with the JSON reporter, through the build
-server, 132 files and 2962 tests each), medians. The limit of a test in these runs is 20 s, not today's 15 s. With the queries over the whole view (commit `94f6354`) every run was
-red.
+server, 132 files and 2962 tests each), medians. The limit of a test was 20 s in the runs over the whole view and 15 s,
+as today, in the runs inside the holder. With the queries over the whole view (commit `94f6354`) every run was red.
 
 [cols="3,2,2,3"]
 |===

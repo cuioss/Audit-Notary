@@ -38,6 +38,7 @@
     riskReleaseAddress,
     tryNewRiskAddress,
   } from '../../isms/risks';
+  import { focusAfter } from '../../focus';
   import { currentLocale, t } from '../../i18n';
   import { linkTarget } from '../../reports/reports';
   import { session } from '../../stores/app';
@@ -126,6 +127,20 @@
     failures = rest;
   }
 
+  /** The notice of the failure above the page, and the refusal in the place of the object. */
+  let failureEl: HTMLElement | undefined = $state();
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /**
+   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
+   * that goes with that failure has the focus, the focus moves to the refusal; a person who went elsewhere keeps theirs.
+   */
+  function refuse(load: Load) {
+    const onRetry = failureEl?.contains(document.activeElement) ?? false;
+    succeed(load);
+    if (onRetry) void focusAfter(() => refusalEl);
+  }
+
   let rights = $derived(actionsOn($session, REGISTER_REPOSITORY));
   let canCreate = $derived(rights.includes('edit'));
   let canReadRegister = $derived(rights.includes('read'));
@@ -159,8 +174,7 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
-        // The failure of the read before a retry does not stand beside the refusal.
-        succeed('document');
+        refuse('document');
       } else {
         fail('document', error);
       }
@@ -353,7 +367,7 @@
   <NotFoundView />
 {:else}
   {#if failure}
-    <div class="risks__failure">
+    <div class="risks__failure" bind:this={failureEl}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
           {#if failures.schema}
@@ -475,7 +489,9 @@
           {/key}
         {/if}
       {:else if documentForbidden}
-        {@render blocked(true)}
+        <div tabindex="-1" bind:this={refusalEl}>
+          {@render blocked(true)}
+        </div>
       {:else if doc && schema && docKey === sheetKey}
         <!-- The risk read for another address is never drawn under this one: its sheet would take the choices meant for the
              sheet of the answer (the revision a picker was asked for). -->

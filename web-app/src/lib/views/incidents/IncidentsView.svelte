@@ -24,6 +24,7 @@
     repositoryOf,
     yearAddress,
   } from '../../incidents/model';
+  import { focusAfter } from '../../focus';
   import { t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -106,6 +107,21 @@
     failures = rest;
   }
 
+  /** The notice of the failure above the page, and the refusal in the place of the object. */
+  let failureEl: HTMLElement | undefined = $state();
+  let refusalEl: HTMLElement | undefined = $state();
+  let yearRefusalEl: HTMLElement | undefined = $state();
+
+  /**
+   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
+   * that goes with that failure has the focus, the focus moves to the refusal; a person who went elsewhere keeps theirs.
+   */
+  function refuse(load: Load) {
+    const onRetry = failureEl?.contains(document.activeElement) ?? false;
+    succeed(load);
+    if (onRetry) void focusAfter([() => refusalEl, () => yearRefusalEl]);
+  }
+
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === INCIDENT_KIND)?.schema ?? null);
   let canCreate = $derived(
     yearId !== undefined &&
@@ -157,8 +173,10 @@
     } catch (error) {
       if (read !== latestYear) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') yearMissing = true;
-      else if (isApiError(error) && error.outcome === 'FORBIDDEN') yearForbidden = true;
-      else fail('year', error);
+      else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
+        yearForbidden = true;
+        refuse('year');
+      } else fail('year', error);
     }
   }
 
@@ -184,8 +202,7 @@
         incidentMissing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         incidentForbidden = true;
-        // The failure of the read before a retry does not stand beside the refusal.
-        succeed('incident');
+        refuse('incident');
       } else {
         fail('incident', error);
       }
@@ -371,7 +388,7 @@
 {:else}
   {#if failure && failed}
     {@const load = failed}
-    <div class="incidents__failure">
+    <div class="incidents__failure" bind:this={failureEl}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
           <Button onclick={() => retry(load)} data-testid="{load}-retry">
@@ -406,7 +423,9 @@
         <YearsColumn {years} selected={yearId ?? null} />
       {:else if level.key.startsWith('year:')}
         {#if yearForbidden}
-          {@render blocked(false)}
+          <div tabindex="-1" bind:this={yearRefusalEl}>
+            {@render blocked(false)}
+          </div>
         {:else}
           <YearColumn {list} year={yearId ?? ''} selected={incidentId ?? null} {canCreate} />
         {/if}
@@ -425,7 +444,9 @@
           />
         {/key}
       {:else if incidentForbidden}
-        {@render blocked(true)}
+        <div tabindex="-1" bind:this={refusalEl}>
+          {@render blocked(true)}
+        </div>
       {:else if incident && schema && incidentKey === sheetKey}
         <!-- The incident read for another address is never drawn under this one: its sheet would take the choices meant
              for the sheet of the answer (the revision a picker was asked for). -->

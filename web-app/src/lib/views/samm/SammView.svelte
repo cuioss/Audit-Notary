@@ -92,11 +92,14 @@
    */
   let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
+  let assessmentAddress = $derived(`${params.scope ?? ''}/${params.assessment ?? ''}`);
+  /** The visit of the address: another object for every change of it, so the same address opened again is another visit. */
+  let visit = $derived({ address: assessmentAddress });
   /**
-   * The assessment of the address at the time the read of the scope shown began. Only such a read can say that the scope
-   * does not have the assessment: an earlier one does not know an assessment created meanwhile, here or by someone else.
+   * The visit in which the read of the scope shown began. Only a read of this visit can say that the scope does not have
+   * the assessment: an earlier one does not know an assessment created meanwhile, here or by someone else.
    */
-  let scopeReadFor = $state<string | undefined>(undefined);
+  let scopeReadIn = $state.raw<{ address: string } | null>(null);
   /** The scope of the address was read and does not list the assessment of the address, as far as it is known. */
   let unlisted = $derived(
     scope !== null && scope.id === params.scope && Boolean(params.assessment) && !summary,
@@ -106,7 +109,7 @@
    * practice. Neither has a name to wait for.
    */
   let missing = $derived.by(() => {
-    if (unlisted) return scopeReadFor === params.assessment && !failures.scope;
+    if (unlisted) return scopeReadIn === visit && !failures.scope;
     if (!summary || !params.practice || scope?.id !== params.scope) return false;
     return model?.version === summary.modelVersion && !practiceEntry;
   });
@@ -137,12 +140,12 @@
     const id = params.scope;
     if (!id) return;
     const read = ++latestScopeRead;
-    const readFor = params.assessment;
+    const readIn = visit;
     try {
       const loaded = await apiClient.getSammScope(id);
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
-        scopeReadFor = readFor;
+        scopeReadIn = readIn;
         succeed('scope');
       }
     } catch (error) {
@@ -206,13 +209,13 @@
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
     const read = ++latestScopeRead;
-    const readFor = untrack(() => params.assessment);
+    const readIn = untrack(() => visit);
     apiClient
       .getSammScope(id)
       .then((loaded) => {
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
-        scopeReadFor = readFor;
+        scopeReadIn = readIn;
         succeed('scope');
       })
       .catch((error) => {
@@ -226,8 +229,8 @@
   // An assessment the scope shown does not list may be newer than the scope: the scope is read once more for its address
   // before the address is said to lead nowhere.
   $effect(() => {
-    const id = params.assessment;
-    if (unlisted && untrack(() => scopeReadFor) !== id) void untrack(() => reloadScope());
+    const current = visit;
+    if (unlisted && untrack(() => scopeReadIn) !== current) void untrack(() => reloadScope());
   });
 
   /** The generation of the models the shown model was read in: a newer one means it is read again. */
