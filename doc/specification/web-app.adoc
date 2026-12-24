@@ -86,9 +86,9 @@ Tokens, fonts and checks:
   address must restore the same view.
 * One generic parser must read every address, in the web app and in the check of a login's `return`.
 
-The address form is the owner's decision (z) of 2026-12-09 and ADR-0008's
-(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
-One Form for Links and Addresses]): for example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
+The address form is that of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
+One Form for Links and Addresses]: for example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
 `/supplier-assessment/assessment/<ulid>`. The first segment of an address is the id of a content element, `catalogs`,
 `persons` or the segment of a fixed lens; the reserved first segments are those of
 xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configurable Content, The Document Category's
@@ -110,17 +110,17 @@ revisions are read-only, with no save, no workflow act and no release, and the r
 === Addresses Built Today
 
 The web app and `canonical-addresses.json` hold the addresses below, one grammar per lens, with the incident reports
-under `/incidents`. They take the form above with the routing plan of
+under `/incidents`. They take the form above with item 2, _The shell and the routing_, of
 xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]; the links
-stored in documents change later, with the topology epic.
+stored in documents take it later, with the placement map of ADR-0008.
 
 Canonical addresses: `/` (Due), `/samm/<scope>/<assessment>/<practice>`, `/threat-models/<service>/<model>`,
 `/incidents/<year>/<incident>`, `/isms/risks/<entry>`, `/isms/documents/<id>`, `/catalogs/<catalog>/<id>`,
 `/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. `src/lib/routes.ts`
 holds `parseAddress` and `formatAddress`; route files are stubs rendering `AppRouter`.
 
-Provisionally (decided with the document lifecycle, xref:rest-api.adoc#_the_generic_documents_lens[REST API Register,
-The Generic Documents Lens]): a ninth lens, *Documents*, shows the categories without a lens of their own at
+Provisionally (xref:rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens]): a ninth
+lens, *Documents*, shows the categories without a lens of their own at
 `/categories`, `/categories/<category>`, `/categories/<category>/new`, `/categories/<category>/<document>` and
 `/categories/<category>/<document>/release`; and an address may admit a few named query parameters that belong to its
 canonical form (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]): `at` on a
@@ -128,44 +128,44 @@ document address reads the document as it was at a release or a commit. `parseAd
 under the rules of that section; every other query parameter is ignored in an address and refused in a login's
 `return`.
 
-Provisionally (decided with the directory and the catalogs, xref:rest-api.adoc#_directory_addresses[REST API Register,
-Directory and Catalog Requests]): the lens *Catalogs* gains `/catalogs/<catalog>/new` and the administration pages
+Provisionally (xref:rest-api.adoc#_directory_addresses[REST API Register, Directory and Catalog Requests]): the lens
+*Catalogs* has `/catalogs/<catalog>/new` and the administration pages
 `/directory/import` (the Backstage import) and `/directory/persons` (prefilled persons and erasure), and the own
 directory entry is `/settings/profile`. The administration pages belong to the lens *Catalogs* although their path starts
 with `/directory`, which never meets `/catalogs/<catalog>`.
 
-Provisionally (decided with the SAMM completion, xref:rest-api.adoc#_samm_addresses[REST API Register, SAMM Requests]): the
-lens *SAMM* gains `/samm/new` (a new scope) and `/samm/<scope>/new` (a new assessment); the segment `new` is reserved as a
+Provisionally (xref:rest-api.adoc#_samm_addresses[REST API Register, SAMM Requests]): the
+lens *SAMM* has `/samm/new` (a new scope) and `/samm/<scope>/new` (a new assessment); the segment `new` is reserved as a
 scope and as an assessment.
 
-Provisionally (decided with the Reports lens, xref:rest-api.adoc#_reports_addresses[REST API Register, Reports Requests]): the
-lens *Reports* gains `/reports/samm-trend`, `/reports/samm-compare`, `/reports/threat-evaluation` and
+Provisionally (xref:rest-api.adoc#_reports_addresses[REST API Register, Reports Requests]): the
+lens *Reports* has `/reports/samm-trend`, `/reports/samm-compare`, `/reports/threat-evaluation` and
 `/reports/risk-register`, with the allowed queries `scope`, `from`, `to` and `as-of`; `/reports/<report>` stays for every
 other name and is the not-found view. The address of a risk (`/isms/risks/<entry>`) admits `at`.
 
-Provisionally (decided with the threat models, xref:rest-api.adoc#_threat_model_addresses[REST API Register, Threat Model
-Requests]): the lens *Threat models* gains `/threat-models/<service>/new` (the recipe wizard, with the allowed query `recipe`);
+Provisionally (xref:rest-api.adoc#_threat_model_addresses[REST API Register, Threat Model
+Requests]): the lens *Threat models* has `/threat-models/<service>/new` (the recipe wizard, with the allowed query `recipe`);
 the segment `new` is reserved as a model, and the address of a model admits `at`.
 
-Provisionally (decided with the incident reports, xref:rest-api.adoc#_incident_addresses[REST API Register, Incident Report
-Requests]): the lens *Incidents* gains `/incidents/<year>/new` (a new incident); the segment `new` is reserved as an incident,
+Provisionally (xref:rest-api.adoc#_incident_addresses[REST API Register, Incident Report
+Requests]): the lens *Incidents* has `/incidents/<year>/new` (a new incident); the segment `new` is reserved as an incident,
 the id of an incident is a ULID (case sensitive), and the address of an incident admits `at` and `stage` (the tab).
 
-Provisionally (decided with the ISMS, xref:rest-api.adoc#_isms_addresses[REST API Register, ISMS Requests]): the lens *ISMS*
-gains `/isms/risks/new` (a new risk, with the allowed query `origin`), `/isms/documents/new` (`kind`),
+Provisionally (xref:rest-api.adoc#_isms_addresses[REST API Register, ISMS Requests]): the lens *ISMS*
+has `/isms/risks/new` (a new risk, with the allowed query `origin`), `/isms/documents/new` (`kind`),
 `/isms/documents/<id>/compare` (`from`, `to`) and `/isms/risks/<entry>/compare` (`from`, `to`, the comparison of two releases of a
 risk); the segment `new` is reserved as an entry and as a document, the id of a document is a ULID (case sensitive). The allowed queries are those of the route: the document list (`/isms/documents`) and the new document
 (`/isms/documents/new`) admit `kind`, the sheet of a document (`/isms/documents/<id>`) admits `at`, and the compare page
 (`/isms/documents/<id>/compare` and `/isms/risks/<entry>/compare`) admits `from` and `to`; any other query on a route is refused.
 
-Provisionally (decided with the categories and the operations, xref:rest-api.adoc#_category_addresses[REST API Register,
-Category and Configuration Requests]): the lens *Documents* gains `/categories/<category>/edit` (the definition and the editor
+Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
+Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor
 of a category, with the allowed query `file`) and `/categories/<category>/activate` (the review of an activation), and the lens
-*Settings* gains `/settings/configuration` (the configuration editor, with the allowed query `at`, a commit of the history);
+*Settings* has `/settings/configuration` (the configuration editor, with the allowed query `at`, a commit of the history);
 `edit` and `activate` are reserved as a document id. The list of the definitions and the creation of a category are acts of the
 lens *Documents*, not addresses.
 
-Provisionally (decided with the administration views, <<AUN-WEB-13>>): the lens *Settings* gains `/settings/content` (the
+Provisionally (<<AUN-WEB-13>>): the lens *Settings* has `/settings/content` (the
 overview of the content elements) and `/settings/content/<element>` (the configuration view of one content element, `<element>`
 its id); `content` is reserved as a section of the settings.
 
@@ -343,7 +343,7 @@ The generated form reads the name of an `enum` value from its descriptor in `GET
 key of its field (xref:rest-api.adoc[REST API]), and so do the places that print the same value without a form: the read-only
 form, the two sides of a conflict, a changed value of the release view and of the comparison of two releases. A value
 the server serves no label for shows the text of its message key, and without a key the value itself
-(<<_labels_and_texts>>); the form of a custom category, which is no element of that request, always reads its messages.
+(<<_labels_and_texts>>); the form of a document category, which is no element of that request, always reads its messages.
 
 A list of catalogs (the Catalogs lens) comes from the server (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]), never from a
 constant. A colour is drawn as a swatch beside the name and never alone; a colour or an icon outside the closed sets
@@ -436,8 +436,8 @@ pickers, the table, the preview and the errors (`form.error.<code>`, below).
 [#_validation]
 === Validation
 
-The browser checks the value against the schema without a validator library (PROVISIONAL: the earlier text named
-Ajv; no dependency is added for it, and the checks below are the ones the components need). It checks `type`, `enum`,
+The browser checks the value against the schema without a validator library (PROVISIONAL: no dependency is added for
+it, and the checks below are the ones the components need). It checks `type`, `enum`,
 `const`, `minLength`, `maxLength`, `pattern`, `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`,
 `minItems`, `maxItems`, `uniqueItems` and `format`, and lists the mandatory fields from `required`. It does not check
 what it never offers: `additionalProperties`, `patternProperties`, `oneOf`, `anyOf`, `not`, `if`, `dependentRequired`
@@ -769,7 +769,7 @@ The login callback (xref:authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]) answers a p
   link:https://www.w3.org/TR/WCAG21/#content-on-hover-or-focus[Content on Hover or Focus]).
 
 * Inside a modal dialog, Escape must belong to the dialog: one Escape closes the dialog, or asks to discard its changes,
-  and dismisses a tooltip shown inside it in the same press (the owner's decision of 2026-12-14, after the
+  and dismisses a tooltip shown inside it in the same press (following the
   link:https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/[WAI-ARIA Authoring Practices Guide, Dialog (Modal) Pattern],
   "Keyboard Interaction": "Escape: Closes the dialog."). There the tooltip is not dismissed without moving the focus,
   which the dialog's close returns to what opened it.
@@ -812,7 +812,7 @@ and `GapStrip` (xref:../concepts/visual-design.adoc#_open_questions[Visual Desig
 
 |Maturity seal
 |The tooltip of a practice is its accessible description and states the scores of both streams, the practice score, the
-target with its due date where set and the change since the earlier assessment where compared; the table beside the seal
+target with its due date where set and the change from the earlier assessment where compared; the table beside the seal
 reads the same figures from the same function (`practiceFigures`, `src/lib/samm/figures.ts`).
 |===
 
@@ -896,11 +896,15 @@ axe audit of the help.
 * The tag field must hold at most one tag when the catalog's `cardinality` is `one`; a held retired tag must be shown
   with the mark *retired* and kept unless the user removes it, and it must never be offered anew in the tag field.
 
-* The persons, the document lists and the search must offer a tag filter of three lists -- *all of*, *any of* and
+* The persons and the document lists must offer a tag filter of three lists -- *all of*, *any of* and
   *none of* -- combined with "and", over the tags of the catalogs that apply to what the list holds. Each list can hold
   several tags, whatever the `cardinality` of the catalog: that limit applies only to the tags a property holds. The
   lists also offer retired tags, so that the persons and documents that still hold one can be found
-  (xref:../use-cases/02-documents.adoc[Use Cases: Documents]).
+  (xref:../use-cases/02-documents.adoc#UC-DOC-11[UC-DOC-11]).
+
+* The search must offer one tag, from every tag catalog of the documents, retired tags included: the result carries
+  that tag, and with a tag the search needs no text (the row _Search by tag_ below;
+  xref:../use-cases/02-documents.adoc#UC-DOC-11[UC-DOC-11]).
 
 * The tags a person holds must never appear in an address of the web app, because the server logs addresses
   (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]).
@@ -1030,9 +1034,9 @@ filter of the ISMS documents and risks).
   differences of its own files and of the entries of its switches in `audit-notary.yaml`, and nothing else of that file.
   A view must show only the content elements the user holds the right for, and grants no right of its own.
 
-* `/settings/configuration` must no longer hold the switches of the content elements or the rail; it keeps the
-  installation's own settings and the history of the whole configuration, and links the overview where the switches
-  stood.
+* `/settings/configuration` must not hold the switches of the content elements or the rail; it holds the
+  installation's own settings and the history of the whole configuration, and links the overview, which holds the
+  switches.
 
 The design, the wireframes and the reasons are in
 xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views].

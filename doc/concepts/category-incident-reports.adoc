@@ -121,7 +121,7 @@ listed in Annex I or II of the directive that are at least medium-sized enterpri
 (Art. 2(1)), and to some types regardless of size (Art. 2(2)).
 
 Germany transposes this in https://www.gesetze-im-internet.de/bsig_2025/__32.html[§ 32 BSIG] (BSI-Gesetz of
-2 December 2025, BGBl. 2025 I Nr. 301, in force since 6 December 2025) with the same 24-hour, 72-hour and one-month
+2 December 2025, BGBl. 2025 I Nr. 301, in force from 6 December 2025) with the same 24-hour, 72-hour and one-month
 deadlines, reported to the joint reporting office of BSI and BBK. One difference: after a progress report, § 32(2)
 sets no period for the final report, which is due once the handling is completed; for Germany the month after
 resolution is an internal target. The German thresholds in https://www.gesetze-im-internet.de/bsig_2025/__28.html[§ 28
@@ -176,10 +176,9 @@ authority asks for (GDPR Art. 33(3)(a), link:https://eur-lex.europa.eu/eli/reg/2
 A notification to an authority is binding text: it states what the organisation reports under an obligation it is held
 to. A binding text is shown in the installation's content language, whatever the language of the person who reads it
 (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_languages[ADR-0007,
-Two Languages]). The generated report therefore follows the content language (the owner's decision of 2026-12-09,
-decisions (l) and (t) of the epic `ui-extensibility`): the template writes its headings, fixed labels and generated
-sentences in it. What a user wrote, the title, the narrative fragments, the entries of the timeline and the notes, stays
-as written; the application translates no text of a user.
+Two Languages]). The generated report therefore follows the content language: the template writes its headings, fixed
+labels and generated sentences in it. What a user wrote, the title, the narrative fragments, the entries of the timeline
+and the notes, stays as written; the application translates no text of a user.
 
 The content language may change after a report was generated, and the committed `report.adoc` has to stay equal to a
 fresh generation. The language is therefore recorded with the incident when its report is generated for the first
@@ -248,7 +247,7 @@ them to the ISMS, the threat models and the notification duties. The gap is the 
 . Deferred: proposing further affected services along `dependsOn` of the service catalog.
 . Deferred: evaluations across incidents (median times to detection and resolution, recurring root causes).
 
-Decided provisionally with the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
+Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
 . The stages are parts of the document (the layout of <<_asciidoc_is_the_output_not_the_truth>>), and the deadline rules read
@@ -267,20 +266,20 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   recorded in the release commit, so that the report stays reproducible when the catalog changes; the
   report is generated from the saved state as a preview and committed with the release.
 
-Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally with the incident reports]. The
+Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the incident reports]. The
 vocabularies of the points 20 to 22 are decided: the severity and the kind of a response action are the module catalogs
-`incident-severity` and `response-action`, tailored by the installation, as the owner answered on 2026-12-14
-(xref:choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the Owner]). For the owner: whether the
+`incident-severity` and `response-action`, tailored by the installation
+(xref:choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices, Catalogs and Tags, The Schemas of the Modules and Categories]). For the owner: whether the
 specification follows the layout of the stages as parts, which moves AUN-IR-1 to AUN-IR-3 (1); a kind bound to a repository per year (4);
 `STAGES_OPEN` in place of `MANDATORY_FIELDS_MISSING` for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10);
 a right of its own for completing a stage (11); a deadline sent late as `MISSED` (15); the clock stopping at the release and a release
-refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a corrected report as the next
+refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a report with a correction as the next
 version of the same incident (18); the protection needs recorded at the release or the catalog revision pinned (19); switching `gdpr-art33` off for an assessment that finds a risk unlikely,
 which Art. 33(1) says (21); an awareness outside the year of the incident (24); the year before today for a new incident (51); the render
 limit of a generated report, whose language is decided (25, <<_the_language_of_the_report>>); and the two statements of the sources section that were not checked against EUR-Lex
 (GDPR Art. 33, NIS2 Art. 23(4)), which the owner should verify before the rules are called `SPECIFIED`.
 
-Decided provisionally with the lens *Incidents* (the web app, part A: years, year, sheet, stages, clock, notices, report),
+Decided provisionally for the screens of the lens *Incidents* (years, year, sheet, stages, clock, notices, report),
 recorded in xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], points 32 to 45; the
 owner may change each one:
 
@@ -294,11 +293,11 @@ owner may change each one:
 . The notices are a table over the form of the part `notifications`; the report is read on demand, by section, in the language it
   was generated in (<<_the_language_of_the_report>>).
 
-Register: points 32 to 45 (part A). For the owner: whether the server sends the title of the incident and the id of the rule as members
+Register: points 32 to 45. For the owner: whether the server sends the title of the incident and the id of the rule as members
 of the Due item (44); a first save of a part without a blob that sends no `blob` (34); the page calling an `OPEN` deadline *Missed* before
 the server does (39); the inner mandatory fields of an optional section marked only once it is started (40).
 
-Decided provisionally with the lens *Incidents*, part B (the release and the form of a new incident), recorded in
+Decided provisionally for the release of an incident and the form of a new incident, recorded in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], points 46 to 51; the owner may change each one:
 
 . The release lists the deadlines that are still a duty before the person confirms and does not refuse for them; after the release
@@ -309,7 +308,7 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   latter for example for an awareness of the last day of the year, which is learned of and reported in the first days of the next
   one (51); the first save needs no time of awareness, and the create can ask for step-up like every request that can ask.
 
-Register: points 46 to 51 (part B). For the owner: a release refused while a deadline is open (46); the stopped clock told after the
+Register: points 46 to 51. For the owner: a release refused while a deadline is open (46); the stopped clock told after the
 release when no deadline was still a duty (46); whether a create may ask for step-up at all (48): under a multi-factor step-up the
 redirect loses the title and the time typed so far, because an incident that does not exist has no draft (31); decided provisionally to
 leave it, and the same question is asked for a new risk (ISMS, 89).

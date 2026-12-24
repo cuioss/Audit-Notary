@@ -94,7 +94,8 @@ right side is not clipped. Affected: `incidents.year`, `incidents.incident`, `is
 `categories.document`, `catalogs.catalog`, `catalogs.entry`, `samm.scope`. `threat-models.service` is fine. At 390 px
 there is no list column.
 
-|2. The screens changed by PLAN-12
+|2. The screens changed by the swaps to `Link touchTarget`, `GridTable`, `Dumbbell` and `CheckboxGroup`, and the form
+of `NewDocumentSheet`
 |Seen
 |Every changed screen was captured, with no overflow and no page error. The only defects are those of points 1 and 9
 and the time-zone hint below. The swaps of `Link touchTarget`, `GridTable`, `Dumbbell` and `CheckboxGroup` were seen in
@@ -185,15 +186,16 @@ _Record a notice_ says it six times.
 
 == The Pickers and the Person Tags
 
-This record holds no capture of the five parts below. The run it records (_What Was Looked At_) captured the rows of
-`web-e2e/tests/helpers/sweep-views.js` at its commit, and none of them showed these parts: no row opened the list of a
-picker, and the rows `settings.profile` and `catalogs.persons` showed no tag. Each row states what is not seen, what a
-capture has to show and the check that settles it. A capture is taken by a run of the screenshot-critique loop of the
+This record holds no capture of three of the five parts below: the open list of a catalog picker, a held retired entry
+and the open person picker. The run of _What Was Looked At_ captured the rows of `web-e2e/tests/helpers/sweep-views.js`
+at its commit, and no row opened the list of a picker. The profile and the persons table with their tags are captured
+in <<one-tag-piece>>. Each row states what is seen or not seen; a row that is not seen states what a capture has to show
+and the check that settles it. A capture is taken by a run of the screenshot-critique loop of the
 project skill `/audit-notary-design`; this page records one only when such a run has taken it.
 
 [cols="1,1,4"]
 |===
-|Point |Answer |What is not seen
+|Point |Answer |What is seen, or not seen
 
 |The open list of a catalog picker
 |Not seen
@@ -212,16 +214,16 @@ its icon and its colour, and the mark _retired_ below the field, at the same wid
 capture of that field in the same run.
 
 |The profile
-|Not seen
+|Seen, fine
 |The own entry at `/settings/profile` (`web-app/src/lib/views/directory/ProfileView.svelte`) with the tags of the
-person: one field per tag catalog that applies to persons, the held tags as chips. To settle: a capture run over the
-sweep row `settings.profile with its tags`.
+person is captured in <<one-tag-piece>> (the row _The tags of the own entry in German_), at 1440, 1024 and 390 px,
+light and dark, English and German.
 
 |The persons table
-|Not seen
-|The table at `/directory/persons` (`web-app/src/lib/views/directory/PersonsView.svelte`): the tags of a person as chips
-in its row, and the tag filter above the table, empty and with a tag chosen. To settle: a capture run over the sweep
-rows `catalogs.persons with tags and the filter` and `catalogs.persons filtered by a tag`.
+|Seen, fine
+|The table at `/directory/persons` (`web-app/src/lib/views/directory/PersonsView.svelte`) is captured in
+<<one-tag-piece>>, alone and with one tag held in the filter (the rows _The tag chips of a persons table and of a
+document list_ and _The words of the tag filter_), at the same widths, themes and languages.
 
 |The person picker
 |Not seen
@@ -386,7 +388,7 @@ released ISMS document says its version (_Released as v3_), which is no word of 
 |Seen, fine
 |The rating and the treatment of a risk, the classification of an incident, the kind of a component of a threat model
 and the lifecycle of a service read in the language of the interface, in the select of a form and as text in a form
-that is read. The status of a note, a value of a custom category, reads from the category's messages as before.
+that is read. The status of a note, a value of a document category, reads from the category's messages as before.
 |===
 
 For the values of the captured views the mock serves the words the catalogue of the web app holds, so no capture

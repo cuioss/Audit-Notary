@@ -40,13 +40,13 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 The administrator decides how many repositories the installation has, and the configuration page states the
 consequence of each choice:
 
-* *One repository for everything.* The validation accepts it. There is then no rotation, since a rotation would
+* *One repository for everything.* The validation accepts it. There is then no rotation, because a rotation would
   replace the signed history of the documents
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]): an
   erasure removes the entry from the current state at once, and its earlier versions stay in the history for as long as
   the repository exists (<<AUN-DP-3>>). The configuration page and the erasure dialog say so.
 * *More repositories.* A content element or a document type placed in a repository of its own draws a confidentiality
-  or retention boundary at the level of Git, since the Git server grants read access per repository, never per path
+  or retention boundary at the level of Git, because the Git server grants read access per repository, never per path
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
 
@@ -64,8 +64,8 @@ kind names its repository in the `kinds.yaml` of its category, and the mock and 
 
 * A save containing a reference to a document or a catalog entry must be rejected when the target does not exist.
 * A save containing a catalog reference must be rejected when the target is no entry of the catalog the field names
-  (`x-catalog`). The application checks this until the library's requirement of 2026-12-08 is implemented; from then on
-  the library checks it and the application relies on the library's verdict.
+  (`x-catalog`). The application checks this until the library implements the check, which Audit Notary has asked of
+  the libraries; from then on the library checks it and the application relies on the library's verdict.
 * A reference must name the content element, never the repository: `<element>/<type>/<id>`, nested by further
   `/<type>/<id>` pairs only where one thing lives inside another, the first segment resolved through the placement map
   (xref:configuration.adoc#_placement[Configuration, Placement]). A move or a rollover of an element keeps every
@@ -155,15 +155,15 @@ year its name carries) and the end of every placement that named it. A placement
 of the entry that replaces it (a rollover), and, for an entry that a move changes to name another repository or path, on
 the day the application applied a configuration that holds the changed entry, which it records for every such
 application: a reapplication after a rollback of the application is another one, and the latest of these days counts,
-since documents may have been written to the old place in between
-(xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]); not the day of the commit, since a configuration that was pushed takes
+because documents may have been written to the old place in between
+(xref:configuration.adoc#AUN-CONF-4[AUN-CONF-4]); not the day of the commit, as a configuration that was pushed takes
 effect only after it is fetched, verified and validated, and until then the old entry still receives new documents.
 Several elements may have lain in one repository, and a repository may have seen both a rollover and a move: every end
 counts and the latest gives `start`. The basis the list reports is the one that gave that date (`YEAR_END`, `CREATION`, `ROLLOVER` or `MOVE`). An
-expired repository is listed only when no placement entry names it any longer, whether the entry is in force or takes
+expired repository is listed only when no placement entry names it, whether the entry is in force or takes
 effect from a later date, and this holds for every repository, one an element rolled over from and one that never
 rolled over alike: while the configuration area, the organisation catalogs, `persons` or an element is still placed in
-it, or a later entry places one there, it is not listed, since a confirmed deletion would remove them too, or would
+it, or a later entry places one there, it is not listed, because a confirmed deletion would remove them too, or would
 leave the later entry without its repository. A repository that is still placed when its retention ends is therefore
 listed from the day the last entry that names it is gone, by a move or a rollover, and not before. A
 confirmed deletion is a commit that appends the alias and the date to `repository-deletions.yaml` under the path of
@@ -175,7 +175,7 @@ and the confirmation cannot remove a repository that holds an element. The delet
 validation and application of a configuration that a configuration administrator pushed run one at a time, under one lock
 of the application (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]), so that neither can commit or apply a placement
 that names the repository after the deletion has checked. After the deletion the alias stays in
-`repositories` and the repository is no longer served, so configuration validation refuses every placement entry that
+`repositories` and the repository is not served, so configuration validation refuses every placement entry that
 names it, in force or from a later date (xref:configuration.adoc#_validation[Configuration, Validation]); otherwise a
 later entry could place an element in a repository that is gone.
 
@@ -184,7 +184,7 @@ are written to the entry in force on the day of their creation, and the earlier 
 readable and keep their references (<<AUN-DP-2>>). The application's index records the repository that holds each
 document. The `catalogs` entry has no `from` date, so that the record of deleted repositories has one place and one
 commit at a time (_The placement history_, below). The rollover does not repeat by itself: the operator creates each new repository and a configuration
-administrator adds the entry. The entry that the new one replaces is no longer in force and does not count as naming
+administrator adds the entry. The entry that the new one replaces is not in force and does not count as naming
 its repository (<<AUN-DP-4>>); it is called superseded once the `from` date of the entry that replaced it has been
 reached, and it stays in the map, because the day before that `from` date is the end of its placement.
 
@@ -217,7 +217,7 @@ with the same date, that the record in `directory` holds; the carry-over of the 
 open point of ADR-0008. The operator's duties (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties])
 name the deletion of the remote repository and require backup expiry to match the period.
 
-Provisionally (decided with the operations, xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an
+Provisionally (xref:rest-api.adoc#_expired_repositories[REST API Register, Expired Repositories]): an
 expired repository is an item of the kind `expired` in the lens *Due*, its deletion is the confirmed request `POST
 /api/v1/repositories/<alias>/deletion`, which asks for the step-up when it is enabled and refuses a repository whose retention has
 not ended or that a placement entry still names; the entry stays in the configuration, marked deleted, until a
@@ -270,6 +270,15 @@ that no list of addresses has to be kept:
   one passed in the HTTP request, of which the query string is a part, and the path is its path part
   (https://vertx.io/docs/vertx-core/java/#_request_uri[Vert.x Core, Request URI] and
   https://vertx.io/docs/vertx-core/java/#_request_path[Request path]).
+
+* An unhandled exception is answered by the application itself, which logs the path of the request only. Left to
+  Quarkus, it is logged with the query string: the error handler of Quarkus logs a request that failed with an exception
+  as `HTTP Request to %s failed, error id: %s`, at `ERROR`, and a failure it takes for a closed connection at `DEBUG`,
+  both with the URI of the request
+  (https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/QuarkusErrorHandler.java#L174-L179[`QuarkusErrorHandler`,
+  lines 174 to 179, in Quarkus 4.0.2.1, the version the build resolves]), of which the query string is a part (Vert.x
+  Core, Request URI, above). Not built yet: the application has no handler of its own for an unhandled exception, so
+  such a failure of a request with a query string is logged with it.
 
 * A reverse proxy in front of the application logs the path without the query string as well; how that is set is the
   matter of the proxy's own documentation.

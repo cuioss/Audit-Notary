@@ -1,7 +1,5 @@
 = Image Provenance and Licensing
 :author: cuioss
-:revdate: 2026-11-23
-:revnumber: 1.2
 :doctype: article
 
 == Scope

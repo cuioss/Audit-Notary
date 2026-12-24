@@ -14,15 +14,7 @@
 
 == Status
 
-Proposed (2026-12-14, for the owner's review; the owner's decisions (a) of 2026-12-08 and (h), (i) and (j) of
-2026-12-09 are applied).
-
-This record applies
-xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007], the line
-between code and structure, and
-xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], the placement map, the rights
-per content element and the address form, and adds no rule to either. The design it decides is the concept
-xref:../concepts/configurable-content.adoc[Configurable Content]. Nothing of it is built yet.
+Proposed
 
 == Context
 
@@ -32,19 +24,21 @@ category without a lens of its own is gathered under one generic entry, *Documen
 models, incident reports and the ISMS, have lenses of their own; a category an organisation writes has no
 entry, no label and no icon in the rail.
 
-The owner asked on 2026-12-08 for the opposite: "all content related elements must be configured in a uniform way
+The owner's requirement is the opposite: "all content related elements must be configured in a uniform way
 including icon, label, mouseover. So aspects of the body like 'Fällig', 'Kataloge', 'Berichte' and config are fixed,
 but the content elements are completely configurable using config files, that eventually sit / live in the repo as
-well". The first answer, decision (b) of the same day, configured all four modules as entries like any other, told apart only by the view each binds.
-
-On 2026-12-09 the owner refined it: "I think we need to separate simple (customized) from complex / complete module like
+well". It tells two kinds apart: "I think we need to separate simple (customized) from complex / complete module like
 incident reporting. [...] Complex / complete modules are usually more enabled and configured in some aspects." The four
-modules carry code in fact (their views, evaluations, reports, extension points and requests), while the specification
-required every category, the modules' category definitions included, to be configuration. ADR-0007 has since drawn the
-line both kinds stand on, and
+modules carry code (their views, evaluations, reports, extension points and requests).
+xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007] draws
+the line both kinds stand on, and
 xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1] states the two kinds as
 xref:../concepts/terms.adoc[Terms] names them: a *module* may carry code, a *document category* is defined entirely as
-structure. What remains open is how the two kinds reach the rail and the configuration area.
+structure. This record decides how the two kinds reach the rail and the configuration area. It applies ADR-0007 and
+xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] (the placement map, the
+rights per content element and the address form) and adds no rule to either. The design it decides is the concept
+xref:../concepts/configurable-content.adoc[Configurable Content], whose section _Implementation Order_ names the steps
+that build it.
 
 == Decision
 
@@ -65,7 +59,7 @@ structure. What remains open is how the two kinds reach the rail and the configu
   them.
 * *A document category's display attributes live on its definition; the order lives in `audit-notary.yaml`.* The
   display descriptor of a document category is declared in its `category.yaml`, and that of each document type on its
-  entry of `kinds.yaml` (decision (a)). A module writes its descriptor as the default into its file when it is switched
+  entry of `kinds.yaml`. A module writes its descriptor as the default into its file when it is switched
   on. `audit-notary.yaml` holds only the rail's groups, each with its name, and the content elements in each, in order
   (xref:../concepts/configurable-content.adoc#_order_and_groups[Configurable Content, Order and Groups]).
 
@@ -87,11 +81,11 @@ Tags, The Display Descriptor]; this record defines no second one. Rights per con
 === Negative
 
 * The rail, the bottom bar, the command palette, the routing and the return check of a login must read the configuration
-  instead of a constant: new code in the web app, the mock and the server, built by the plans of
+  instead of a constant: new code in the web app, the mock and the server, built in the steps of
   xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
 * The configuration area grows by one file per module and a display block per document category and document type.
-* A category's names move from its `messages_*.properties` into its descriptor, and a definition that still carries the
-  old keys is refused until they are moved.
+* A category's names are in its descriptor, not in its `messages_*.properties`; a definition that carries the name
+  keys there is refused until they are moved.
 
 === Risks
 
@@ -103,20 +97,20 @@ Tags, The Display Descriptor]; this record defines no second one. Rights per con
 
 === Every content element configured alike, told apart only by its view
 
-The four modules as configured entries like any other, distinguished only by the view each binds (decision
-(b) of 2026-12-08). *Rejected because* the owner replaced it on 2026-12-09 (decision (h)): complete modules "are usually
-more enabled and configured in some aspects", so an installation switches them on and sets them, it does not define them.
+The four modules as configured entries like any other, distinguished only by the view each binds. *Rejected because*
+complete modules "are usually more enabled and configured in some aspects" (the owner's requirement), so an installation
+switches them on and sets them, it does not define them.
 
 === One navigation file with every attribute
 
-One file listing every rail entry with its label, icon, tooltip, group and order. *Rejected because* the owner decided on
-2026-12-08 (decision (a)) that a document category's display attributes live in its own definition files and
-`audit-notary.yaml` lists only the order and the groups.
+One file listing every rail entry with its label, icon, tooltip, group and order. *Rejected because* a document
+category would then not be complete in its own files: its display attributes live in its definition, so that a copy or
+a new category carries them, and `audit-notary.yaml` lists only the order and the groups.
 
 === The four modules' lenses fixed in code
 
 The lenses of SAMM, threat models, incident reports and the ISMS kept as constants of the web app, without
-configuration. *Rejected because* the owner asked on 2026-12-08 that "all content related elements must be configured in
+configuration. *Rejected because* the owner's requirement is that "all content related elements must be configured in
 a uniform way including icon, label, mouseover", with only the parts of the shell fixed.
 
 [#_references]
@@ -127,5 +121,3 @@ a uniform way including icon, label, mouseover", with only the parts of the shel
   xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
 * xref:../specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]
 * xref:../concepts/terms.adoc[Terms], xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags]
-* Epic `ui-extensibility`: `.plan/orchestrator/ui-extensibility/epic.md` in this repository, decisions (a), (b), (h),
-  (i) and (j)

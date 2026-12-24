@@ -143,8 +143,8 @@ Every further dependency is a decision of the owner.
 == Configuration
 
 The configuration has two levels, and the line between them is what the start cannot do without
-(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
-amended by xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]).
+(xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006] and
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]).
 
 The *service level* is set as environment variables or system properties of the container, beside the Quarkus runtime
 settings of `application.properties` (ports, management interface, TLS, logging), which follow API Sheriff:
@@ -181,7 +181,7 @@ pushes a commit signed with a key of their own, only under the configuration are
 whose tree outside that path differs from the last valid commit's, by its own change or one inherited from a skipped
 commit, freezes the repository until the tree outside that path is restored
 (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
-amended by ADR-0008; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The placement map, the
+and ADR-0008; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The placement map, the
 configuration area at a path, the frozen repository and the rule on a deleted alias, with its offline warning and its
 application on save, are not built yet. Either way the history of the configuration is a Git
 history like that of every document. After every fetch the application verifies the signatures
@@ -227,15 +227,15 @@ asks for it. The compare-and-swap of the library still keeps concurrent saves of
 == Native Image
 
 The native image follows API Sheriff: Mandrel builder on the JDK 25 line, distroless runtime image, a health probe
-built into the binary. JGit in a native image was the open risk of this architecture: its reflection, resource and
+built into the binary. JGit in a native image is the open risk of this architecture: its reflection, resource and
 service-loader use has to be registered, and the transport is restricted to HTTPS, which avoids the SSH stack.
 
-The bootstrap settled the first half. Clone and fetch of `file:` remotes run in the native image, with no JVM fallback,
+The first half is verified. Clone and fetch of `file:` remotes run in the native image, with no JVM fallback,
 once JGit is initialised at run time (it holds random generators in static fields) and its message bundle and enums
 are registered for reflection; Token Sheriff's flow package needs the same run-time initialisation. The registrations
 and their reasons are listed in the README of the `audit-notary` module. HTTPS transport, in-core writing and notes
-follow with the Git round trip, whose integration test (AUN-NFR-5) runs a fetch, a save, a release and a push against
-a local Git server.
+are not verified yet: they come with the Git round trip, whose integration test (AUN-NFR-5) runs a fetch, a save, a
+release and a push against a local Git server.
 
 == Testing
 
@@ -250,7 +250,7 @@ specified in xref:../specification/testing.adoc[Testing].
 . Verify that the rest of JGit (HTTPS transport, in-core writing, notes) runs in the native image without the JVM
   fallback; clone and fetch are verified.
 
-Decided provisionally with the configuration editor and the category editor (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4,
+Decided provisionally for the configuration editor and the category editor (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4,
 UC-OPS-6), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102 to 125); the owner may
 change each one:
@@ -268,7 +268,7 @@ change each one:
 . A repository whose retention has ended is a Due item of the kind `expired` for the catalog administrators; its deletion asks the
   step-up, writes the record and stops serving it, and the entry stays in the configuration, marked deleted, until it is removed.
 
-Register: points 102 to 126 of xref:../specification/rest-api.adoc#_decided_categories[Decided provisionally with the categories and the operations]. For the owner: whether
+Register: points 102 to 126 of xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions]. For the owner: whether
 a configuration administrator may do every request of a category administrator, as AUN-CONF-5 says, and whether the two rights are
 listed under the alias `configuration` in the session or in a member of their own (104); whether the `rights` of the file are a list of
 rows instead of a map and the schema of the configuration form is bundled instead of generated at every read (114); whether the draft of a
@@ -279,7 +279,7 @@ step-up of the default configuration, and the acknowledgement of what a save on 
 deletion of a repository asking the step-up and the Due item for a configuration administrator (122, 123); whether the formats of
 `category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106).
 
-Decided provisionally with the configuration and operations UI (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
+Decided provisionally for the configuration and operations UI (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 161); the owner may change
 each one:
 
@@ -296,7 +296,7 @@ an amount and a unit (148); the history opening with a change chosen (155) and a
 (148); an overtaken edit carried over by section or decided per field (151); saving an empty form on a rejected head (150); an expired
 repository as an entry with an act or a page of its own (157); one dialog for the identity asked again after the question (158); a
 shorter form for the first save (147). The application serves none of these requests yet; the register's notice of what the application
-serves today says so (point 171 of the completion).
+serves says so (point 171).
 
 == Related
 

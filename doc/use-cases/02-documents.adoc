@@ -289,7 +289,7 @@ Mock: `workshop` (`note-submitted`, `note-rejected`, `note-submit-step-up`, `not
 
 Status:: `DRAFT`
 Actor:: an approver with `approve`, in the web app.
-Goal:: see exactly what changed since the last release and freeze the document as evidence, in my name.
+Goal:: see exactly what changed after the last release and freeze the document as evidence, in my name.
 Trigger:: the document waits in the approver's *Due* lens, or the approver opens its release.
 Preconditions:: the document is in review; the approver has `approve` on its repository.
 Flow::
@@ -319,7 +319,7 @@ Flow::
        │                       application as the version
        │                       <collection>/<id>/v<n>, signed with the
        │                       approver in the trailers
-       ├── saved since the diff ─► release.diff, CHANGED_SINCE_REVIEW;
+       ├── saved after the diff ─► release.diff, CHANGED_SINCE_REVIEW;
        │                           the approver reviews the new diff
        ├── push refused ──────► done, REJECTED
        ├── Git unreachable ───► done, GIT_UNAVAILABLE
@@ -494,8 +494,8 @@ the four refusals of a tag field).
 
 Status:: `DRAFT`
 Actor:: a user with `read`, in the web app; an AI agent for the user.
-Goal:: narrow a list of documents, or the search, to the documents that carry certain tags.
-Trigger:: the user filters a document list or the search by tags.
+Goal:: narrow a list of documents to the documents that carry certain tags, or the search to those that carry one tag.
+Trigger:: the user filters a document list by tags, or searches by a tag.
 Preconditions:: the user may read the repositories listed; a tag catalog applies to documents.
 Flow::
 +
@@ -513,7 +513,10 @@ Flow::
   done                         the documents that match
 ----
 Variations::
-* *The search*: with a tag filter, the search needs no text.
+* *The search*: the command palette takes one tag (*Search by tag*), which every result carries; with a tag, the search
+  needs no text. The request of the search takes all three lists (_Design_ below); the web app sends the one tag as
+  `tagAll`.
+
 * *A retired tag* is accepted in a filter, so documents that still hold it can be found.
 * *Git server unreachable*: the lists are filtered from the last fetched state, as in xref:#UC-DOC-1[UC-DOC-1].
 Outcome:: the user sees only the documents that carry the tags asked for, among those they may read.
@@ -543,7 +546,7 @@ Each change is the fix of a gap these use cases need; it is written into the spe
 [[change-reviewed-revision]]Operation Outcomes, the reviewed revision:: Gap: the release does not say which revision
 it merges, so a save after the diff could be released unseen. Fix: the release request carries the commit the diff was
 made from; the release merges exactly that commit, and answers `CHANGED_SINCE_REVIEW` when the working branch has
-moved since (xref:../specification/architecture-and-modules.adoc#operation-outcomes[Operation Outcomes], release row;
+moved on (xref:../specification/architecture-and-modules.adoc#operation-outcomes[Operation Outcomes], release row;
 xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6]).
 [[change-back-to-editing]]Workflows, back to editing:: Gap: no transition leads from review back to the first state.
 Fix: a workflow that does not allow saves in review declares the transition back to its first state; the delivered

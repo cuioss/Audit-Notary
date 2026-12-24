@@ -52,7 +52,7 @@ full accessible name, and the table beside it states the same figures.
 
 The seal explains itself (_Tooltips_). A practice under the pointer or the keyboard focus shows all its figures in a tooltip:
 its name and business function, the scores of stream A and stream B, the practice score, the target and the date it is due
-where one is set, and the change since the earlier assessment where one is compared. The same sentence is the practice's
+where one is set, and the change against the earlier assessment where one is compared. The same sentence is the practice's
 accessible description, while its accessible name stays the abbreviation drawn beside it followed by its name, score and
 target (WCAG 2.1 success criterion 2.5.3, link:https://www.w3.org/TR/WCAG21/#label-in-name[Label in Name]). The hub explains
 the overall score and the scale from 0 to 3, a swatch of the legend which lobes its colour marks. The figures of a practice
@@ -238,7 +238,7 @@ require one.
 == What Stays from pm-web-app
 
 The shell (rail, top bar with the one breadcrumb, bottom bar on the phone, command palette; the top bar shows no
-connection state, by the owner's decision — the event stream reconnects by itself instead), the templates, the closed
+connection state — the event stream reconnects by itself instead), the templates, the closed
 vocabulary of components with no raw control in a view, the tag grammar (a box means "needs you", a dot means "for
 information"), one primary act per screen, a disabled control that stays focusable and says why, the column window,
 the focus moved to a new object (its heading, which says it, so nothing is announced besides; _Focus and Announcements_), light,
@@ -359,7 +359,7 @@ act: it stands in the margin, asks first and says that what refers to the entry 
 retired. A retired entry and any entry for a person without the right read in the same layout, typeset; that the entry can
 only be read is said once, in the status of the sheet, and no notice repeats it. The status and the reason of a disabled
 *Save* are never the same sentence: the status says where the entry stands ("Everything is saved."), the reason says why
-the act is out of reach ("Nothing changed since the last save."; for a new entry "Fill in the form first.", because
+the act is out of reach (the text `catalogs.save.nothing`; for a new entry "Fill in the form first.", because
 nothing was saved before).
 
 *The label of a catalog and of an entry* is one component, `CatalogLabel`, drawn from the display descriptor
@@ -387,7 +387,7 @@ its mark and stays until it is removed. A held tag the catalog does not list kee
 document; in the fields of a person and in a filter it stands by its id, and the server's refusal says what is wrong. The tag
 filter (`TagFilter`, one component for the persons and the documents) is three such fields that each hold several tags,
 combined with "and": *Tagged with all of*, *Tagged with any of* and *Tagged with none of*, the same words over the persons
-table and over a list of documents. It offers the retired tags as well, marked, since a filter may
+table and over a list of documents. It offers the retired tags as well, marked, because a filter may
 name one. A tag the server does not know is a refusal at its field, never an empty table.
 
 *A read-only catalog* (one the category fixes, or one a module's configuration tailors) is read in the lens like an entry
@@ -408,7 +408,7 @@ and the level, and every link of a stacked row is a target of 44 px (its padding
 
 == The SAMM Completion
 
-Four things are added to the SAMM lens (UC-SAMM-1 to UC-SAMM-5); each reads in the register's words and adds no component
+Four things complete the SAMM lens (UC-SAMM-1 to UC-SAMM-5); each reads in the register's words and adds no component
 to the closed vocabulary beyond the three named here.
 
 *A new scope and a new assessment* are sheets in the object column at `/samm/new` and `/samm/{scope}/new`, built like
@@ -446,12 +446,12 @@ draws a second one. The dashboard says each register in figures set in the serif
 need the person in the colour of their state and always with the term in words, then the report's link. A report holds no
 act that writes; its controls only choose what is read (a scope, two assessments, an order, a day or a version).
 
-*Two charts are added to the closed vocabulary.* `SeriesChart` draws several lines on one fixed scale from 0 to 3: the
+*The closed vocabulary holds two charts for the reports.* `SeriesChart` draws several lines on one fixed scale from 0 to 3: the
 scopes of the trend (the series 1 to 5 in the order of the scope list) or the five business functions of one scope (the
 series 1 to 5 in model order). A series is a slot of the validated series colours and, beside the colour, a marker of its
 own shape (circle, square, diamond, triangle, cross), so that no line depends on a colour alone. The end of every line
 carries its value as a direct label; labels that would touch are moved apart (down, and up again where the last would leave the figure), and a label that
-no longer stands at the end of its line is tied to it by a leader in the line's colour that runs sideways as well as down, so that two leaders never read as one stroke. A chart of four or five lines is taller (300 instead of 220 px), so
+stands away from the end of its line is tied to it by a leader in the line's colour that runs sideways as well as down, so that two leaders never read as one stroke. A chart of four or five lines is taller (300 instead of 220 px), so
 that its labels move less. Under forced colours the lines lose their colours: each slot then keeps a dash of its own beside its marker. A legend names every series, and the page
 repeats every figure as a table under the chart. A sixth scope has no line: the table has it, and a line says so.
 `Dumbbell` shows the same measure at two moments: a ring at the earlier score, a filled dot at the later one, a bar between
@@ -476,7 +476,7 @@ document has them. The review is the one act of the sheet that is the person's o
 today and says why it is spent when it already is; the date of the last release and the date the next review is due stand
 as terms above it, an overdue or soon due review as a box with its words, one in date a dot.
 
-*Two editors are added to the closed vocabulary*, both over the form kit's `DataTable` with a dialog over a copy of the row,
+*The closed vocabulary holds two editors for the model*, both over the form kit's `DataTable` with a dialog over a copy of the row,
 so that giving up changes nothing and removing asks first. `ThreatTable` changes the status of a threat in its row (a select
 with a hidden label that names the threat) and the rest in the dialog; a threat that is open, treated by no countermeasure and
 not transferred carries the box *Untreated*, the only box of the row besides the status dot; a threat that was transferred
@@ -489,7 +489,7 @@ panel entry per list, told by the ids and names of its entries.
 *The recipe wizard* (`/threat-models/{service}/new`) is a sheet in the last column of the lens, like the sheets of a new scope and
 a new assessment, and not a page of its own: the person keeps the service beside them. Without a recipe the sheet offers the
 recipes, each with what it covers, the number of its steps and, for one the person has started, where they stopped (a dot, the
-state is information) and the act *Continue*; with one it reads the steps of the recipe. The new piece of the closed vocabulary
+state is information) and the act *Continue*; with one it reads the steps of the recipe. The wizard's piece of the closed vocabulary
 is `Stepper`: the steps as a numbered list, the current one marked by `aria-current="step"` and an ink underline, the steps
 already reached by a check and as acts that go back to them (they are named "<step> (done)" for a screen reader), the steps not
 yet reached as plain text, so that the way forward is the sheet's own act and never a jump. On a phone only the count ("Step 2 of
@@ -519,10 +519,10 @@ open one. *New incident* is a link in the primary look at the top of the column,
 
 *The sheet of an incident* stands in the order of the work: the head, the steps of the workflow (*Submit for review*, disabled
 with the stages still open as its reason), the deadline clock, the stages, the report, and in the margin the save state, the
-release, the earlier states and the signed history. The title is a form of its own at the top of the triage tab, since the title is
+release, the earlier states and the signed history. The title is a form of its own at the top of the triage tab, because the title is
 no stage.
 
-*Two components are added to the closed vocabulary.*
+*The closed vocabulary holds two components for the staged document.*
 
 * `StageTabs`: the stages of a staged document as a tab list (the ARIA pattern: one tab in the tab order, the arrow keys, `Home` and
   `End` move the focus, `Enter` or `Space` chooses). Each tab carries the name of the stage in the serif, the status in words
@@ -571,8 +571,8 @@ of the unsaved. A person without the right, or a year that is not the current on
 The documents of the ISMS (the policies, the scope of the ISMS, the audit reports, the management reviews;
 xref:../use-cases/07-isms.adoc#UC-ISMS-1[UC-ISMS-1]) are the generic documents lens on the addresses of the lens *ISMS*
 (`IsmsView`, xref:../specification/rest-api.adoc#_decided_isms[REST API Register, points 77 to 84]): three columns,
-the types, the documents of a type, the document. They add no component but one that is shared, and they are built from what
-the other lenses built. The sheet, the new document and the release are `DocumentSheet`, `NewDocumentSheet` and
+the types, the documents of a type, the document. They have no component of their own but one that is shared, and they are built
+from the components of the other lenses. The sheet, the new document and the release are `DocumentSheet`, `NewDocumentSheet` and
 `DocumentReleaseView` over `ReleaseFlow`, which take the addresses, the facts and a block of the margin from the lens.
 
 *The first column* is the types: the serif name of the type, how many documents it holds and a dot with the word *in review* when some
@@ -589,7 +589,7 @@ pickers over the releases and the act *Show the changes* stand at the top, then 
 chosen, or the two sides (version, date, who released it, a link to read it) and the record of the changes. The act is a link in the
 primary look that says what is missing while it cannot be taken.
 
-*One component is shared, not new.* `DiffRecord` is the record of changes that the release page already drew: one folding section per
+*One component is shared.* `DiffRecord` is the record of changes of the release page: one folding section per
 property of the document, each change with the words of its field, the earlier value struck out and the later value marked as added;
 the release page and the comparison draw it the same way, and what a value is drawn as (`DiffValue`) is handed in.
 
@@ -680,7 +680,9 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * an object the person chose whose title is still read, and whose heading is not drawn yet, is announced once, when its
   title is there, never by the words of the loading state (`pending` of a level of `TriagePage`). An object whose read
   failed is named by its id, in every lens, and announced by it, so a choice always has a spoken result beside the notice
-  of the failure; an object the person left before its title was read is not announced.
+  of the failure. The exception is an object the person may not read in the ISMS, risk and incident lenses: its crumb
+  keeps the loading text, and the notice of the refusal is what is said, because no title of the object follows. An
+  object the person left before its title was read is not announced.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 
@@ -728,9 +730,8 @@ A dismissed tooltip shows again once pointer and focus have left and come back. 
 the dialog pattern has it
 (link:https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/[ARIA Authoring Practices Guide, Dialog (Modal) Pattern],
 "Keyboard Interaction"): one press closes the dialog, or asks to discard its changes, and the tooltip leaves with it, so a
-person on the close act of a dialog is never asked for a second Escape for a tooltip that only repeats the act's name (the
-owner's decision of 2026-12-14). There the tooltip is not dismissed without moving the focus, which the dialog's close
-returns to what opened it.
+person on the close act of a dialog is never asked for a second Escape for a tooltip that only repeats the act's name.
+There the tooltip is not dismissed without moving the focus, which the dialog's close returns to what opened it.
 
 A figure that stands inside a row link, such as the `ScoreMeter`, cannot take the focus itself: a focusable element inside a
 link is not allowed, and the figure is already visible text with its basis as the accessible name. The tooltip of such a
@@ -743,9 +744,9 @@ every tooltip. A click that focuses the link does not open it, as no focus ring 
 `aria-describedby` (link:https://www.w3.org/TR/wai-aria-1.2/#aria-describedby[WAI-ARIA 1.2, `aria-describedby`]): its text
 describes the trigger and is never its accessible name, which stays the trigger's own label. A text that only repeats that
 name (an icon-only button, a collapsed rail entry, the label of a meter) would be read twice; such a tooltip is shown to the
-eye only: the trigger gets no reference and the tooltip is hidden from assistive technology (`repeatsName`, the owner's
-decision of 2026-12-11). Nothing is hovered on a touch screen, so a tooltip is never the only way to its information: the
-figures of a chart stand in the table under it, those of the seal in the table beside it.
+eye only: the trigger gets no reference and the tooltip is hidden from assistive technology (`repeatsName`). Nothing is
+hovered on a touch screen, so a tooltip is never the only way to its information: the figures of a chart stand in the
+table under it, those of the seal in the table beside it.
 
 The component is `Tooltip` of the closed vocabulary. It wraps its trigger, or, for a trigger inside an SVG drawing where no
 HTML element can stand, explains an element it does not hold while its caller says when it shows (the lobes and the hub of
@@ -755,7 +756,7 @@ the seal). Its texts are catalogue keys in both languages (xref:../specification
 (xref:configurable-content.adoc[Configurable Content]): the label, the tooltip and the icon of a module or a document
 category come from its display descriptor in the configuration, not from the catalogue. The label is the descriptor's
 name, the tooltip its description, shown through the kit `Tooltip` together with the go-to keys and, while the rail is
-collapsed, the name; with the description it describes the link and no longer only repeats its name. The icon is a name
+collapsed, the name; with the description it describes the link, which is more than a repeat of its name. The icon is a name
 of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the validation of the configuration, and the
 rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
 colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
@@ -770,9 +771,9 @@ and an act that has one shows it: the act carries `aria-keyshortcuts` and a tool
 
 === The Assessment
 
-Every lens and every act a person repeats in daily work was weighed: how often it is taken, how much harm a key pressed by
-mistake does, and whether the act is already one key away in the tab order. The table is the record of the verdicts; a new
-act is weighed against it and gets a row (the project skill `audit-notary-design`). Cmd stands for the Command key on macOS,
+Every lens and every act a person repeats in daily work is weighed: how often it is taken, how much harm a key pressed by
+mistake does, and whether the act is already one key away in the tab order. The table holds the verdicts; an act that
+has no row is weighed against it and gets one (the project skill `audit-notary-design`). Cmd stands for the Command key on macOS,
 Ctrl for the Control key elsewhere.
 
 [cols="2,2,2,4"]
@@ -781,7 +782,7 @@ Ctrl for the Control key elsewhere.
 
 |Open search
 |Everywhere in the shell
-|Cmd/Ctrl+K (exists)
+|Cmd/Ctrl+K
 |The command palette is the fastest way to any object and any lens; taken many times a day. A modified key, so it also works
 while the focus is in a text field.
 
@@ -808,23 +809,23 @@ off.
 |A document sheet
 |Cmd/Ctrl+S
 |"Save for everyone" is the act of every session of work. The key saves only when the sheet holds changes; without changes
-it moves the focus to the save act, which says why it is not available. It never runs a status act. The owner's decision,
-recorded, not weighed.
+it moves the focus to the save act, which says why it is not available. It never runs a status act. The binding is set,
+not weighed: the web app takes the browser's save key over on purpose (_The Rules_).
 
 |Save in a dialog
 |A dialog with a save act
-|Cmd/Ctrl+S (exists)
-|Unchanged: the key runs the save act of the dialog on top, or moves the focus to it while it is not available.
+|Cmd/Ctrl+S
+|The key runs the save act of the dialog on top, or moves the focus to it while it is not available (_The Forms_).
 
 |Answer a question
 |The practice sheet
-|1 to 4 (exists)
+|1 to 4
 |Answering is the act of a SAMM workshop (_Workshop Speed_). Active only while the focus is in the practice sheet, outside
 a text field.
 
 |Next or previous question
 |The practice sheet
-|J, K (exists)
+|J, K
 |As the answer keys, and with the same focus rule.
 
 |Next or previous practice
@@ -834,7 +835,7 @@ a text field.
 
 |Choose a stage
 |The stage tabs
-|Arrow keys, Home, End (exists)
+|Arrow keys, Home, End
 |The keys of the tab pattern
 (link:https://www.w3.org/WAI/ARIA/apg/patterns/tabs/[ARIA Authoring Practices Guide, Tabs Pattern]), active only while the
 focus is in the tab list.
@@ -856,8 +857,8 @@ focus is in the tab list.
 
 |Close or go back
 |A dialog; a sheet
-|Escape in a dialog (exists); none on a sheet
-|A dialog closes on Escape as it always did. A sheet is a page with its own address, and the browser's Back returns from
+|Escape in a dialog; none on a sheet
+|A dialog closes on Escape. A sheet is a page with its own address, and the browser's Back returns from
 it.
 |===
 
@@ -881,7 +882,7 @@ it.
   (link:https://support.google.com/chrome/answer/157179[Chrome keyboard shortcuts], Windows, Linux and Mac) and of macOS
   (link:https://support.apple.com/en-us/102650[Mac keyboard shortcuts]). Cmd/Ctrl+K and Cmd/Ctrl+S are browser shortcuts
   too (search from anywhere, save the page, the same Chrome page); the web app takes these two over on purpose, the first
-  since the command palette exists, the second by the owner's decision.
+  for the command palette, the second for the save act (_The Assessment_).
 
 * A key is matched by `KeyboardEvent.key` first, the character the key produces under the current layout, so a binding
   follows the letter printed on the key on every Latin layout. Only when a modifier is held and `key` is not a Latin letter
@@ -978,41 +979,40 @@ served as WebP with the PNG as the fallback.
 == Open Questions
 
 . Whether `pm-web-app` takes the sheet, the seal or the column depth cue over into a shared component package.
-. The poses of the mascot: the notary still holds the tape measure of its first role
+. The poses of the mascot: the notary holds the tape measure of the quality controller
   (xref:brand.adoc#_the_mascot[Name and Brand, The Mascot]).
 
 . The gaps chart of the Reports lens is not built: the gaps stay in the scope sheet.
 . Whether the trend across scopes of different model versions should be drawn on one scale at all (decided provisionally:
-  yes, with a notice naming the versions; rest-api.adoc, Decided Provisionally with the Reports lens).
+  yes, with a notice naming the versions; rest-api.adoc, Decided Provisionally for the Reports lens).
 
 . The kit sets a component's look through its props and custom properties, never by reaching into its classes with
-  `:global`. Three reach-ins are left in the kit, a known follow-up: `SchemaField` sets the acts column, the buttons and the
+  `:global`. The kit holds three reach-ins, an open point: `SchemaField` sets the acts column, the buttons and the
   cells of a wide form's table through `DataTable`'s classes (`.table__actions`, `.table__buttons`, `.table__grid`);
   `NavRail` sets the serif of `Wordmark` (`.wordmark__name`) and the rail colours and the mirrored icon of its foot's
   `IconButton` (`.icon-btn`); `GridTable` keeps a button in a stacked cell at its own width (`td .btn`). Each wants a prop or a custom
-  property of the component it reaches into. The reach-ins of the views follow with their own work.
+  property of the component it reaches into. The reach-ins of the views are an open point of their own.
 
 . Two features of the kit are not _Baseline widely available_, which the design skill asks for while the web app declares no
   browser-support target: `hidden="until-found"` with `beforematch` in the heading variant of `Disclosure`, and
   `forced-color-adjust: preserve-parent-color` for `Icon` under forced colours (MDN's browser-compat-data, as cited in _The
-  Forms_ and _Accessibility_). By the owner's decision both stay as progressive enhancements with a fallback (a section that
-  stays folded until its button opens it; an icon in `CanvasText`), to be ratified once the owner declares a browser-support
-  target.
+  Forms_ and _Accessibility_). Both are progressive enhancements with a fallback (a section that stays folded until its
+  button opens it; an icon in `CanvasText`); the owner ratifies them when declaring a browser-support target.
 
-. The screenshot critique of section 6 of the design skill was not run for the shared kit, because it needs a running app;
-  it is still owed. It has to judge among others that the result rows of `CommandPalette` and the titles of `ColumnHead`
-  measure 44 px on the phone, not 52 px.
+. The screenshot critique of section 6 of the design skill is owed for the shared kit; it needs a running app. It has to
+  judge among others that the result rows of `CommandPalette` and the titles of `ColumnHead` measure 44 px on the phone,
+  not 52 px.
 
-. A page that fills the margin column to its edge could still overflow it: its identifier part takes about 205 px of the
+. A page that fills the margin column to its edge can overflow it: its identifier part takes about 205 px of the
   column's 208 px, so a little more does not fit.
 
-. Two native `title` attributes are left, a known follow-up: the name behind the initials of an `Avatar` with `labelled`, and
+. The kit holds two native `title` attributes, an open point: the name behind the initials of an `Avatar` with `labelled`, and
   the hidden levels of the `GapStrip`, whose tests assert the `title`; each should move to the kit `Tooltip` like the name of
   an `IconButton` (_Tooltips_). The views of the lenses Documents, Threat models, Incidents, ISMS, Catalogs and Settings, and
-  the scope and practice sheets of SAMM, are still to be surveyed for information they hide; the first survey covered the
-  kit, the shell, the SAMM assessment, the Due list and the Reports charts.
+  the scope and practice sheets of SAMM, are to be surveyed for information they hide; the kit, the shell, the SAMM
+  assessment, the Due list and the Reports charts are surveyed.
 
-Decided provisionally with the completion of the web app (points 162 to 172 of
+Decided provisionally (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
 
 . The eight settings sections of the configuration page fold with the heading variant of `Disclosure` and start folded; the three

@@ -14,7 +14,7 @@ unless one already answers there, and the tests switch profiles through its cont
 The suite has two targets. The default target holds every test outside the two sweeps (the Playwright projects
 `desktop` and `phone`); the sweep target holds the two sweeps over every view, `a11y-sweep.spec.js` and
 `theme-readability.spec.js` (the project `sweeps`). The sweep target is meant for CI and is run locally on demand. The
-number of tests in each target, with the date and the command of the listing it was read from, is stated once, in
+number of tests in each target, with the commit and the command of the listing it was read from, is stated once, in
 xref:../doc/development/README.adoc#e2e-test-counts[the development guide, _End-to-end suite_].
 
 [source,bash]
@@ -141,7 +141,7 @@ The workflow `.github/workflows/e2e-sweeps.yml` (E2E Sweeps) runs after every pu
 changes `web-app/`, `web-e2e/`, `web-mock/` or the workflow itself, with one job per target: `e2e (sweeps)` runs the
 sweep target and `e2e (default)` runs the default target (every test outside the two sweeps). Both run with
 `-Daudit-notary.e2e.maxFailures=0` on a push, so that the result lists every failing test. A manual start
-(`workflow_dispatch`, with the target `default`, `sweeps` or both and an optional shard count) is unchanged: it follows
+(`workflow_dispatch`, with the target `default`, `sweeps` or both and an optional shard count) follows
 its target input, and its default target keeps the failure limit of `scripts/run-shards.js`. The workflow runs on no
 pull request, in no merge queue and on no schedule, and it is no required check: it does not gate. A finding of the
 sweeps job turns the run red, and with it the latest status of `main` and the badge in the root `README.md`, until the
@@ -223,19 +223,19 @@ Two rules for the waits of a helper, and two for a plan that changes specs. They
 enforces them.
 
 * Only the first wait of a sign-in helper, the wait for the shell or for the view after a full load, takes
-`FULL_LOAD_TIMEOUT` (`tests/helpers/login.js`, 15 s). With the 5 s default it failed under four parallel shards, because
+`FULL_LOAD_TIMEOUT` (`tests/helpers/login.js`, 15 s). With the 5 s default it fails under four parallel shards, because
 a full load has the dev server answer every module again; a navigation inside the app loads no modules and keeps the
 default.
 
 * The worst-case sum of the waits of a helper stays below the test timeout (`timeout` of `playwright.config.js`, 30 s). A
-helper with two long waits (`loginToRelease` once took 15 s and 15 s) could exceed the timeout before the test itself
-starts.
+helper with two long waits of 15 s each can exceed the timeout before the test itself starts, so `loginToRelease` of
+`tests/helpers/incidents.js` takes the long wait for the view and the default for the record.
 
 * An outline that changes e2e specs declares the spec subset it runs, the changed specs and their helpers, and leaves the
 full run to CI. The full run takes about 70 minutes locally and fits no plan's build timeout. On CI no pull-request or
 merge-queue check runs the default target: it runs, without gating, after every merge on `main` that changes the web code
 and when the workflow E2E Sweeps is started by hand with the target `default` or `both` (_The sweeps in CI_); the
-reference is the default-target run of 2026-12-06 (run 47640014364, 19 min 10 s).
+reference is the default-target run 47640014364 (19 min 10 s).
 
 * The Playwright browser build that the installed Playwright version needs (`npx playwright install chromium`, which the
 profiles `e2e` and `e2e-sweeps` run) is checked before the plan executes, not at its gate. A missing build otherwise
@@ -270,7 +270,7 @@ Playwright does not collect them: `ports.test.js` covers the derivation of the p
 
 |`tests/helpers/mock.js`
 |The control routes: `useScenario` (profile, optionally `name#state`; it checks that the answer of the mock names the
-profile and the state), `expectScenario` (the same check later, for the audit rows: a mock that is no longer in the
+profile and the state), `expectScenario` (the same check later, for the audit rows: a mock that has left the
 profile is named, not drawn), `gotoState`, `broadcast` (an event on the stream)
 
 |`tests/helpers/login.js`
@@ -529,7 +529,7 @@ policy and the one of the scope, the changes field by field with the value befor
 same version refused at the pickers and at the address with no request, two equal versions through a patched read, a version
 that does not exist, the validation answer of a pair the mock does not route, a document with one release, the breadcrumb);
 a new document (the form of a type, the first save that lands on the new document, the choice of the type, a type that is none
-of the four, a person who may only read, the Git server down); the review and release (the diff since the last release, the
+of the four, a person who may only read, the Git server down); the review and release (the diff against the last release, the
 act that reads only "Release" or "Freigeben", the fresh login before the release, the release without it, the Git server
 down, no approve right, a draft, an unknown document); the conflict and the refusals of a save; and German
 
@@ -542,7 +542,7 @@ a register that may not be read, a cut-off list, the Git server down); the sheet
 risk in review with the way to its release, the way to compare the last two releases, an earlier state, an address that does not
 exist, no right to read); the save and the transitions (a save by another person decided per field, the refusal of the server,
 the Git server down, the submit of a draft without a treatment, the walk from a draft to a submitted risk, the origin that is
-read only); the review and release (the diff since the last release, the fresh login, a change saved since the review, a risk
+read only); the review and release (the diff against the last release, the fresh login, a change saved after the review, a risk
 released meanwhile, a threat model that does not name the risk yet, the Git server down, no approve right, a draft); the
 comparison of the three pairs of the risk that has them, the pickers, the same version refused with no request, a pair the
 mock does not route, a risk with one release; a new risk (no number before the first save, the number the create answers, a
@@ -564,9 +564,9 @@ the address, the draft kept after a second of rest as the whole set of files and
 their files with the review that waits for them and *Show in the file*, the form the fields make and its sample that is never
 saved, the output asked for, kept first and following the sample, the template with an error, the output that is unavailable,
 absent, too large or failed, the question before a page with typed text is left, a keep the server refuses, the version
-another administrator activates meanwhile, the delivered category that is only read and copied); the review of an activation
+another administrator activates meanwhile, the category definition of a module, which is only read and copied); the review of an activation
 (the diff in the words of the files, the report of the documents that would fail apart from the released ones, nothing to
-activate, a delivered category, a review that cannot be read); the activation (the question about the documents that would
+activate, a module's category definition, a review that cannot be read); the activation (the question about the documents that would
 fail, the acknowledgement carried by the second request and kept across the fresh login, the password in a dialog, the category
 that stays off) and each refusal (another activation first, a draft that changed, a draft that is invalid with the links to its
 files, the Git server down, a refusal without words); and German
@@ -591,7 +591,7 @@ rejected); the way to the editor (the settings, the notice of the start page for
 repositories on the start page (the facts, the days overdue, no link), the question before a deletion (what leaves the application and
 what stays with the operator, closing it does nothing), the deletion (the notice, the list read again, the confirmation of the
 identity and the question asked again on the return with the note that nothing is deleted yet, the password) and each refusal (Git
-server down, retention not ended, not served any more, no right); and German
+server down, retention not ended, a repository that is not served, no right); and German
 
 |`theme-readability.spec.js`
 |Runs in the sweep target (`-Pe2e-sweeps`, project `sweeps`). The axe-core audit of every view in both themes, and of the states of the documents lens, the release, the palette, the
@@ -611,7 +611,7 @@ of its states, the sheet as it is, as it was, overdue, in conflict and refused, 
 refusals of an origin, the note of a transfer the model does not name, the review and release with each of its refusals, the
 comparison, the gaps of a scope comparison, the gaps of a scope and the transfer on a threat model) and the definitions of the categories (the list and its
 refusals, the new category and the copy with their refusals, the editor clean, kept, not yet kept and refused, with the problems of
-a check, the form, the output and a version activated meanwhile, a delivered category, the review of an activation with its
+a check, the form, the output and a version activated meanwhile, a module's category definition, the review of an activation with its
 question, the password, the seal of the done activation and each refusal) and the configuration (the editor clean, with the changes of a commit,
 a changed form and the dialogs of a row and of the actions of a right, each head that is not in force, the violations of a save, a save
 overtaken, saved, refused and asked for the password, the person without the right, the empty installation and its notice) and the expired
@@ -644,7 +644,7 @@ one, the sheet with the way to its release and to the comparison, the form of a 
 origin, the release and the comparison, the gaps of a scope (*Create risk* and the link of a risk as targets inside the
 stacked table) and the transfer on the threats of a model; in the definitions of the categories the list and the dialog of a new category with their
 targets, the editor (the files as targets, the text of a file inside the screen and scrolling in itself, the acts, the form, the
-output and the problems with their target), a delivered category with its copy, and the review of an activation (the changes and
+output and the problems with their target), a module's category definition with its copy, and the review of an activation (the changes and
 the report inside the screen, the acts, the question, the done page and the refusals); the configuration editor (the lists and
 the acts of their rows as targets, the dialog of a row and the dialog of the actions inside the dialog of a right, the notices
 of a head, the violations and an overtaken save, the changes of a commit, the sentence of a person without the right), the empty
@@ -704,33 +704,34 @@ ports set (`-Daudit-notary.e2e.webPort` and `-Daudit-notary.e2e.mockPort`, range
 
 Every test sets the state it reads. `useScenario` switches the profile and the state and clears the recorded acts (the
 sessions are kept), and the mock stores nothing else, so a test can inherit only what the test before it in the same
-shard left: the profile, the state and the acts. A survey of all 26 spec files (965 test call sites, a call site inside a
-loop counted once) checked that every test calls `useScenario` before its first request to the mock or the app, in its
-body or in a `beforeEach` that applies to it; every call site a parser did not mark was read by hand. One test depended
-on the test before it: _the catalogue answers both languages and refuses another_ of `i18n.spec.js` signed in without
-`useScenario`; it now calls `useScenario(request, 'workshop')` first, and no other spec changed. The failures of the
-sharded CI runs (see `doc/development/README.adoc`, _End-to-end suite_) were each read against this rule and are not a
-dependence on another test.
+shard left: the profile, the state and the acts. Every test calls `useScenario` before its first request to the mock or
+the app, in its body or in a `beforeEach` that applies to it: a test that signs in without it, as _the catalogue answers
+both languages and refuses another_ of `i18n.spec.js` would without its `useScenario(request, 'workshop')`, depends on
+the test before it. The rule was checked over 26 spec files (965 test call sites, a call site inside a loop counted
+once); every call site a parser did not mark was read by hand. The failures of the sharded CI runs (see
+`doc/development/README.adoc`, _End-to-end suite_) were each read against this rule and are not a dependence on another
+test.
 
-Three tests named as failing under load were run five times each alone (`--repeat-each=5`, one worker, no retries, on
-2026-12-01 on a machine that was not idle). Two failed alone, once in five each, so they were races and not load:
+A test that fails under load is run alone to tell a race from load: five times (`--repeat-each=5`, one worker, no
+retries, on a machine that was not idle). Two tests guard against a race that fails them alone once in five:
 
-* `samm.spec.js`, "a save by another assessor refreshes the practice and says who saved", waited only for the event stream,
-  which opens before the practice is read. A read that answered after the switch to `saved-by-other` was the first version
-  the sheet saw, and a first version is no save by someone else, so no notice was shown. The test now also waits for the save
-  state of the read practice before the switch.
+* `samm.spec.js`, "a save by another assessor refreshes the practice and says who saved", waits for the event stream and
+  for the save state of the read practice before it switches to `saved-by-other`. The event stream opens before the
+  practice is read; a read that answers after the switch gives the sheet the other person's save as its opening state,
+  and the state a sheet opens with is no save by someone else, so no notice is shown. Waiting for the event stream
+  alone is that race.
 
-* `incidents.spec.js`, "with the password of a local user: the question comes before anything is sent …", counted the
-  preview render `POST /api/v1/render/asciidoc` in its checks that nothing was sent. The page sends that render at no fixed
-  moment after it is drawn, and it writes nothing; the test now leaves it out.
+* `incidents.spec.js`, "with the password of a local user: the question comes before anything is sent …", leaves the
+  preview render `POST /api/v1/render/asciidoc` out of its checks that nothing was sent. The page sends that render at
+  no fixed moment after it is drawn, and it writes nothing; a check that counts it is that race.
 
-After the fixes each passed five runs of five alone (the one of `samm.spec.js` twice). The step-up test of
-`documents.spec.js` ("a local user is asked for the password before a step that declares step-up") passed five of five alone
-and is unchanged; its CI failure counted the preview render in the same way, and is recorded as load timing.
+With the wait and without the render each passes five runs of five alone (the one of `samm.spec.js` twice). The step-up
+test of `documents.spec.js` ("a local user is asked for the password before a step that declares step-up") passes five
+of five alone; a failure of it on CI counted the preview render in the same way, and is load timing.
 
-The five runs in a shard of the default target were not made. Two sharded runs of the default target were made on the
-developer machine on 2026-12-01 (4 shards, the default of `run-shards.js` there, ports 7520 and 5273, load average about 40
-from other projects), and neither gave a complete result:
+There are no five runs of these tests in a shard of the default target. Two sharded runs of the default target on the
+developer machine (4 shards, the default of `run-shards.js` there, ports 7520 and 5273, load average about 40
+from other projects) gave no complete result:
 
 * With the failure limit of 10, shard 1 stopped at its limit after 5 min 36 s (10 failed, 16 passed, 226 not run); the
   failures were early tests of `access`, `catalogs`, `samm-completion`, `isms-risks` and `directory` that took 7 to 18 s and
@@ -738,13 +739,13 @@ from other projects), and neither gave a complete result:
 
 * With the limit lifted (`-Daudit-notary.e2e.maxFailures=0`) the run reached the limit of 2,937 s of the build and was
   stopped without a summary of the shards, with about 300 failed tests across all specs. The three tests above failed in it
-  (`samm.spec.js` 9.8 s, `documents.spec.js` 14.2 s, `incidents.spec.js` 8.1 s, against 1.2 to 4.1 s alone): load, since
+  (`samm.spec.js` 9.8 s, `documents.spec.js` 14.2 s, `incidents.spec.js` 8.1 s, against 1.2 to 4.1 s alone): load, because
   they pass alone.
 
 The check of the shard default `min(4, max(1, floor(logical CPUs / 2)))` against these runs: with 4 shards at a load average
 of about 40 the default target did not end within 2,937 s and about 300 tests missed their 5 s expectations; whether 2
-shards would hold was not measured. The default stays as it is; on CI, with 4 CPUs, it gives the 2 shards measured fastest
-there.
+shards hold at that load is not measured. On CI, with 4 CPUs, the default gives the 2 shards measured fastest there
+(`doc/development/README.adoc`, _Measured on CI_).
 
 The mock stores nothing, and a state it has no profile for is not invented in the page. Where a flow needs one, the test
 says so in a comment, by one of two ways:
@@ -764,11 +765,11 @@ says so in a comment, by one of two ways:
 
 == Cold start
 
-Vite transforms a module when it is first requested, and the first page of a run asks for about 700 of them. The first
-test of a run (`access.spec.js`, a deep link without a session that must reach `/login` within the default timeout of
-5 s) used to pay for that: measured on a quiet machine with a fresh dev server, the redirect took 2.0 to 3.5 s on
-`main` and on the branch alike (0.35 to 0.45 s once the pages were loaded before), and the whole test 5.6 to 6.3 s
-against 1.1 s. On a busy machine the cold redirect passes 5 s and the test fails; it is the same on `main`.
+Vite transforms a module when it is first requested, and the first page of a run asks for about 700 of them. Without a
+warm-up the first test of a run (`access.spec.js`, a deep link without a session that must reach `/login` within the
+default timeout of 5 s) pays for that: measured on a quiet machine with a fresh dev server, the redirect takes 2.0 to
+3.5 s cold against 0.35 to 0.45 s once the pages were loaded before, and the whole test 5.6 to 6.3 s against 1.1 s. On a
+busy machine the cold redirect passes 5 s and the test fails.
 `global-setup.js` therefore loads `/login` and the shell once, in a browser, before the first test and waits for the
 pages themselves (`login-view` or `view-title`, up to 120 s), never for a duration. A failed warm-up is a warning; the
 tests then say what is wrong.

@@ -166,15 +166,15 @@ margin says, in domain words and whatever the method, that the user confirms the
 
 . Which `pm-web-app` components move into a shared component package instead of being copied.
 . Which revision of the document a release request carries, so the release is bound to exactly the state the approver
-  reviewed and refused with `CHANGED_SINCE_REVIEW` when the working branch has moved since
+  reviewed and refused with `CHANGED_SINCE_REVIEW` when the working branch has moved after the review
   (xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] names the outcome, not yet the request field).
 
 . Whether the route inventory in `web-app/README.adoc` stays a hand-written table or is kept in step with
   `canonical-addresses.json` (a check in `router-coverage.test.ts` that fails when an address of the registry is not named in
-  the README, or a table that is generated); until then the table is corrected by hand. The same question holds for the profile
+  the README, or a table that is generated); until then the table is kept in step by hand. The same question holds for the profile
   index of `web-mock/README.adoc` against the files of `scenarios/`.
 
-Decided provisionally with the access use cases (UC-ACC-1, -2, -3, -6, -7), recorded with their reasons in
+Decided provisionally for the access use cases (UC-ACC-1, -2, -3, -6, -7), recorded with their reasons in
 xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions] (points 1 to 17); the owner may change each one:
 
 . Three pages outside the shell: `/login` (local users; with the identity provider it starts the login), `/signed-out`
@@ -193,7 +193,7 @@ xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Ques
 For the owner (access, points 4 to 6): whether `/signed-out` replaces the start page, whether `/login` should exist for `oidc`, and
 whether the session needs an explicit identity member instead of the token.
 
-Decided provisionally with the form kit (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], recorded with the
+Decided provisionally for the form kit (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], recorded with the
 bodies in xref:../specification/rest-api.adoc#_decided_forms[REST API Register, Open Questions], points 1 to 13); the owner may change
 each one:
 
@@ -213,11 +213,11 @@ each one:
 . A person who has not logged in yet is offered and shown as *not yet bound*, an erased one as *former*, and a retired
   catalog entry as *retired*; the person list and a reference lookup are requests of their own.
 
-. The pickers are built, decided provisionally (UI, `web-app/src/lib/forms/`): a person is chosen in a combobox by
-  part of the name, by the initials or by a team first (the owner's finding of 2026-12-08,
-  xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], The Pickers); a list the server cut off at 100 is narrowed by
-  the server with `?q=` and `team`; a catalog entry is still chosen from a list control, decided provisionally until the
-  catalog pickers are reworked (PLAN-05); the mark *not yet bound* is worded "Not yet
+. The pickers, decided provisionally (`web-app/src/lib/forms/`): a person is chosen in a combobox by
+  part of the name, by the initials or by a team first
+  (xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4], The Pickers); a list the server cut off at 100 is narrowed by
+  the server with `?q=` and `team`; a catalog entry is chosen in a combobox by part of its name
+  (`CatalogPicker`); the mark *not yet bound* is worded "Not yet
   bound" ("Noch nicht verknüpft"); a row is removed only after a confirmation; the first four scalar properties are the
   columns, and the minimum of a list hides the removal instead of disabling it with a reason on every row; the hints of
   a field, the one of a free text included, stay in the reading.
@@ -230,14 +230,14 @@ each one:
 For the owner (form kit): whether the server renders the preview with a sanitiser that needs a dependency, whether the browser's
 `format` advice should stop a save, and whether the category schema should carry the field labels instead of the catalogue.
 
-Decided provisionally with the document lifecycle (UC-DOC-1, -2, -3, -4, -6, -7, -8, -9), recorded with the bodies in
+Decided provisionally for the document lifecycle (UC-DOC-1, -2, -3, -4, -6, -7, -8, -9), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions] (points 1 to 28); the owner may change each
 one:
 
 . A generic lens, *Documents*, shows the categories that have no lens of their own (document categories and the test
   category `test-note`); it is the ninth entry of the rail and appears only when such a category is switched on. Its
   addresses are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the
-  definition and the editor of a category take `…/edit` later.
+  definition and the editor of a category take `…/edit`.
 
 . An address may admit a few query parameters as part of its canonical form: `?at=<revision>` on a document reads it as
   it was at a release or a commit, read-only.
@@ -255,13 +255,13 @@ one:
 . The search of the top bar finds documents of every category by title and id, from the index, whatever the state of
   the Git server.
 
-For the owner (lifecycle): whether the rail may gain a ninth lens (1); whether a refused draft is right (10); whether the release
+For the owner (lifecycle): whether the rail may carry a ninth lens (1); whether a refused draft is right (10); whether the release
 request should carry the reviewed revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry
 shows the date of a request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in
 a release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
 `DOCUMENT_RELEASED` (27).
 
-Decided provisionally with the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
+Decided provisionally for the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
 bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions] (points 1 to 25); the owner may change each one:
 
 . The lens *Catalogs* shows catalog › entry as a `TriagePage`, its entries as generated forms in a sheet; the right
@@ -275,7 +275,7 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
 . The first-login form shows binding candidates, and the user binds to one or creates a new entry.
 . A catalog entry that someone else saved is read again when its event arrives, as a document is.
 
-. The pages of the directory are built as decided in
+. The pages of the directory follow
   xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]: the persons are a table with
   a search, the entry of several persons at once and the erasure behind a confirmation; the import is a wizard of three
   steps that checks before it writes; the first login offers the candidates by name, team and role; the page of the own
@@ -286,7 +286,7 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
   lens hand it their words, seal and values. The generic release shows the diff grouped by property, the values as the
   form reads them, and no seal before the release (`ReleaseSeal` after it). A released document skips the diff, and the
   Due entry of a release request names who asked and the comment but not the date; both decided provisionally. The diff reads
-  a value as the form reads it (the name of a person, the text of an option); only where the schema no longer describes the field
+  a value as the form reads it (the name of a person, the text of an option); only where the schema does not describe the field
   (or a row holds a nested table or section) a one-line reading prints the value as it is held, a pseudonym or an option code
   included; it stays so (lifecycle point 25).
 
@@ -299,7 +299,7 @@ catalogs in `x-catalog` (7); a retired service in the effective needs (8); the r
 the erasure with step-up; `/directory/*` as the home of the administration (1); the status `409` of `BINDING_CANDIDATES`; a user without
 the right changing their own entry; confirming an entry with unsaved changes.
 
-Decided provisionally with the SAMM completion (UC-SAMM-1 to UC-SAMM-5), recorded with the bodies in
+Decided provisionally for the SAMM lens (UC-SAMM-1 to UC-SAMM-5), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions] (points 1 to 30); the owner may change each one:
 
 . A new scope is the page `/samm/new` and a new assessment the page `/samm/<scope>/new`; the targets are edited in the
@@ -319,7 +319,7 @@ comment (10, 11); the status of `MODEL_VERSIONS_DIFFER` (14); mixing model versi
 draft for the roadmap, without which a step-up on the save of the targets cannot complete (21, 27); a refreshed list interrupting an open
 dialog (28).
 
-Decided provisionally with the Reports lens (UC-SAMM-5, UC-TM-4, UC-ISMS-3), recorded with the bodies in
+Decided provisionally for the Reports lens (UC-SAMM-5, UC-TM-4, UC-ISMS-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions] (points 1 to 15); the owner may change each one:
 
 . The lens *Reports* is a `DashboardPage` at `/reports` that links to four reports: the SAMM trend of every scope
@@ -337,7 +337,7 @@ For the owner (reports): reports as requests of the domain (2); scopes of differ
 scopes (5); the definition of an untreated threat and the thresholds of "due soon" (3, 7, 8); the draft entries in the register as of a
 date (9); Git tags for a reporting date created by the web app (10, 11); an export (14); the series colour of a scope (15).
 
-Decided provisionally with the threat models (UC-TM-1, UC-TM-2, UC-TM-4), recorded with the bodies in
+Decided provisionally for the threat models (UC-TM-1, UC-TM-2, UC-TM-4), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions] (points 1 to 34); the owner may change each one:
 
 . The lens *Threat models* has the evaluation of every service as its first column, the models of a service as its second and
@@ -357,7 +357,7 @@ countermeasures (22); the start of a review in every state (24); recipe texts pe
 exist (13); the recipe wizard as a sheet and not a `WizardPage` (27), the owner prefilled by the server (31), a confirmation before the
 create (32).
 
-Decided provisionally with the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
+Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions] (points 1 to 50); the owner may change each one:
 
 . The lens *Incidents* has the years as its first column, the incidents of the year with their stage statuses and deadlines
@@ -379,7 +379,7 @@ release (15, 16); a release refused while a deadline is open (46); switching
 `gdpr-art33` off for an unlikely risk (21); the statements of the register's sources section that were not checked against EUR-Lex;
 a create that asks for step-up loses what was typed across the redirect (48, as 89 of the ISMS).
 
-Decided provisionally with the ISMS (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
+Decided provisionally for the ISMS (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions] (points 51 to 101); the owner may change each one:
 
 . The lens *ISMS* has two areas in its first column: the document types with their documents, and the risk register; the
@@ -402,7 +402,7 @@ than one origin (65); the transfer stored in the threat model or derived (68, 76
 review (71); `team:organisation` as the policy for everyone (82); the sheet remembering the list it was opened from (83); the
 register column at 1440 px (101); English texts naming the right in words (100); the create of a risk under step-up, as 48.
 
-Decided provisionally with the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6),
+Decided provisionally for the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6),
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102
 to 126); the owner may change each one:
 
@@ -430,7 +430,7 @@ confirmed, while saved documents would fail (112); the history of the configurat
 under step-up (116, 120); the deletion of a repository under step-up (122, 123); the formats and the template syntax of a category
 (106).
 
-Decided provisionally with the category UI (the definitions, the editor and the review of an activation; UC-KND-2 to UC-KND-4),
+Decided provisionally for the category UI (the definitions, the editor and the review of an activation; UC-KND-2 to UC-KND-4),
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 127
 to 146); the owner may change each one:
 
@@ -454,7 +454,7 @@ would be a new dependency (129); the check when the editor opens (130); the revi
 object in words (141); the form open in the editor (142); the commit in the result of an activation; one German verb for a personal draft
 (146).
 
-Decided provisionally with the configuration and operations UI (the configuration editor, the first save of an empty installation and
+Decided provisionally for the configuration and operations UI (the configuration editor, the first save of an empty installation and
 the expired repository; UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 161); the owner may change
 each one:
@@ -473,7 +473,7 @@ each one:
 
 . The row editor shows an array of scalars inside a row as a table of one column (point 126, built).
 
-Decided provisionally in the review of that UI (points 140 to 146, same register): a page that cannot be read says so in words of a
+Decided provisionally for the same UI (points 140 to 146, same register): a page that cannot be read says so in words of a
 page; the diff of an activation is in the words of the draft (the place of a text or a field, lists as words), and an object stays
 compact data; the form of a document type is folded in the editor; *Review and activate* keeps first and goes on only without an
 error; another file of the editor is no departure; the mock answers the reads of the form preview; the German of a draft. Open for
@@ -486,19 +486,19 @@ carrying an overtaken edit by section or deciding per field (151); saving an emp
 as an entry with an act or a page of its own (157); one dialog for the second identity question (158); a shorter form for the first save
 (147).
 
-Decided provisionally with the completion and hardening of the web app (points 162 to 172 of
+Decided provisionally for the web app as a whole (points 162 to 172 of
 xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open Questions]); the owner may change each one:
 
 . Every canonical address has a view; an address without one is the not-found view, and a test renders every address (162). The
-  catalogue is checked for orphans and for German wording, and the German was proofread as a whole (163).
+  catalogue is checked for orphans and for German wording (163).
 
-. The two heavy unit test files got neither a higher limit nor a split (164, completed): they spent their time on a label query
-  over the whole configuration form and a role query over a table of 200 rows, and now look inside the holder of the field and the
-  place of the act, so their slowest tests fell from 22.5 and 19.2 s to 3.1 and 7.5 s and the limit of a test came down from 20 s to
-  15 s (`doc/development/README.adoc`, _The slowest Vitest files_). The accessibility sweep is not part of the default end-to-end
+. The two heavy unit test files have neither a higher limit nor a split (164): their queries look inside the holder of the field
+  and the place of the act, because a label query over the whole configuration form and a role query over a table of 200 rows
+  cost 22.5 and 19.2 s in the slowest tests, against 3.1 and 7.5 s; the limit of a test is 15 s
+  (`doc/development/README.adoc`, _The slowest Vitest files_). The accessibility sweep is not part of the default end-to-end
   run: it runs in the sweep target of its own (`-Pe2e-sweeps`), on demand and in the workflow E2E Sweeps after a merge on `main`
   that changes the web code, where the shards of the target took 28 min 46 s of wall time at two shards on CI (push run
-  `48094361024`, read on 2026-12-08; the span of the job was 30 min 29 s, and the earlier push runs took longer:
+  `48094361024`; the span of the job was 30 min 29 s:
   `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). Its phone
   pass runs at 390 px with touch emulation in the sweep project, not in the phone project (165).
 

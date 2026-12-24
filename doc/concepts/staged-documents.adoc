@@ -19,8 +19,8 @@ is configuration of a document type; the application knows only the building blo
 
 == Why No Process Is Built In
 
-The recognised incident models differ and change. NIST SP 800-61 Revision 3 (April 2025) supersedes Revision 2 and no
-longer has its own life cycle; it arranges incident response along the six functions of the Cybersecurity Framework 2.0
+The recognised incident models differ and change. NIST SP 800-61 Revision 3 (April 2025) supersedes Revision 2 and has
+no life cycle of its own; it arranges incident response along the six functions of the Cybersecurity Framework 2.0
 (https://csrc.nist.gov/pubs/sp/800/61/r3/final[NIST SP 800-61 Rev. 3]). ISO/IEC 27035-1:2023 describes the principles
 and the process of information security incident management with its key activities
 (https://www.iso.org/standard/78973.html[ISO/IEC 27035-1:2023]). Organisations add steps of their own, such as an
@@ -184,8 +184,8 @@ The rules:
 . *A completed stage is read-only until it is reopened.* Reopening removes `completion` in a save; the earlier
   completion stays in the history as evidence that the stage was changed after its sign-off. Reopening a stage reopens
   no other stage; a completed stage whose predecessor was reopened is marked in the form.
-. *Data of a stage that no longer applies stay.* When a change of the triage makes a stage not applicable, its part is
-  kept, not checked and shown as not applicable; documents are never rewritten by a rule
+. *Data of a stage that has become not applicable stay.* When a change of the triage makes a stage not applicable, its
+  part is kept, not checked and shown as not applicable; documents are never rewritten by a rule
   (xref:../use-cases/09-categories.adoc#documents-survive[Categories, Principles]).
 . *The document's workflow builds on the stages.* The transition out of the first state (submitting for review) and
   every release require every applicable stage to be completed. The mandatory fields of a stage that is not applicable
@@ -210,8 +210,8 @@ An agent fills in stages through `write_draft` like any part of a document
 (xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6]) and reads their status with the document. Completing a
 stage is a sign-off and stays a person's act, as the release does
 (xref:../use-cases/02-documents.adoc#UC-DOC-8[UC-DOC-8]). The MCP server offers no complete or reopen operation, and
-`write_draft` and `save` refuse a change of `completion` like every other save (<<_stage_status>>). AUN-MCP-6 states
-this when the specification is aligned with this concept.
+`write_draft` and `save` refuse a change of `completion` like every other save (<<_stage_status>>). AUN-MCP-6 does
+not state this yet.
 
 == In the Web App
 
@@ -271,12 +271,12 @@ Because stages are generic, need the workflow and change what a release checks, 
   xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6]) without rules; a stage structures the document with
   rules. Decide whether a recipe's steps may point at stages.
 
-Decided provisionally with the incident reports (UC-IR-1 to UC-IR-3), recorded with the bodies in
+Decided provisionally for the incident reports (UC-IR-1 to UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
 . Completing and reopening are two requests on the document, `POST …/stages/{stage}/complete` and `…/reopen`, each a save of
   the part (the commit is the evidence); only the stage that declares `step-up: true` asks for it when completed, a reopening
-  never does. A completion may carry the blob id the form loaded and is then refused if the part changed since.
+  never does. A completion may carry the blob id the form loaded and is then refused if the part changed after that load.
 . A refused completion names the missing mandatory fields and the predecessors that are not completed (`STAGE_NOT_COMPLETABLE`);
   a refused submission or release names every applicable stage that is not completed with its missing fields (`STAGES_OPEN`).
   A write into a completed stage is refused (`STAGE_LOCKED`), a change of `completion` by a save is refused (`READ_ONLY`).
@@ -288,7 +288,7 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   a marker for a stage signed off before an earlier one was reopened); the tab is the query `stage`, and the first stage that is open
   and not waiting is shown when the address names none. A stage that does not apply stays a tab so that its kept data can be read.
 
-Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally with the incident reports], and 32 to 50 for the web app. For
+Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], and 32 to 50 for the web app. For
 the owner: whether the specification follows the layout of the stages as parts (1); `STAGES_OPEN` in place of `MANDATORY_FIELDS_MISSING`
 for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10); a right of its own for completing a stage (11,
 the open question 3).

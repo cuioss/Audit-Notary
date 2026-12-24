@@ -15,8 +15,8 @@ and which takes effect when it has been fetched, verified and validated (<<AUN-C
 complete structure, with no hidden default, and places every content element, the catalogs and the person entries by
 its placement map (<<_placement>>). Decisions:
 xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006],
-xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007],
-xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], which amends both;
+xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
+and xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008];
 reasoning: xref:../concepts/application-architecture.adoc#_configuration[Application Architecture, Configuration].
 
 [NOTE]
@@ -208,8 +208,8 @@ added there with its check.
 
 Validated against `schema/audit-notary.schema.json` (bundled). The schema is also published with each release as a
 file of its own, so that a CI job and an editor can use it before a change is pushed
-(<<_configuration_contracts>>). No schema file exists yet: the plan of the configuration format builds them
-(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1).
+(<<_configuration_contracts>>). No schema file exists yet: the schema files are part of item 1 of
+xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
 Top-level keys:
 
 [cols="1,1,3"]
@@ -258,9 +258,9 @@ the pinned model versions: where a pinned SAMM model has no variant in the conte
 original (xref:category-samm.adoc#_language_variants[Category SAMM, Language Variants]), and a missing variant never
 refuses the configuration. The proposed default is `en`, the language of the official model. Like every other key it is
 written complete, with no hidden default (ADR-0007): the migration step that ADR-0007 decides writes it into a
-configuration that lacks it (<<_migration>>), and the configuration-format plan
-(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1)
-builds that migration. A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
+configuration that lacks it (<<_migration>>); that migration is part of item 1 of
+xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
+A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
 configuration (<<_frozen_repository>>)
 
 |`categories`
@@ -529,9 +529,9 @@ function or security practice of a pinned SAMM model version, that the module fi
 or the setting `tailoring` (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>;
 xref:../concepts/configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable Content, Removing an
 Entry and Migrating the File]); a part that is `off` while a part of the same module that relies on it is `used` or
-`shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` still carries the
-key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor that
-replaces it, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
+`shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` carries the
+key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor, which
+holds the name, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
 Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
 translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
 Rule]); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
@@ -543,9 +543,8 @@ it is not offered, and a part that creates entries of that other part is not off
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
 The rule on `content-language` is not built yet: the validation of a configuration reads no `content-language`. The
-configuration-format plan builds it, with the migration that writes the key
-(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1,
-_The configuration format_).
+rule and the migration that writes the key are part of item 1, _The configuration format_, of
+xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
@@ -582,7 +581,7 @@ confirmed deletion (<<AUN-CONF-5>>).
 * The application must refresh every repository, the one holding the configuration area included, by a periodic fetch,
   at one interval for all repositories (`fetch.interval`, default `PT5M`), and after its own saves.
 * A repository added to `repositories` must be cloned and served once the configuration is applied, without a
-  restart; a repository removed from it is no longer served, and its local copy stays until the operator deletes it
+  restart; a repository removed from it is not served, and its local copy stays until the operator deletes it
   (xref:../use-cases/10-operations.adoc#UC-OPS-4[UC-OPS-4]).
 
 [cols="1,1,3"]
@@ -784,7 +783,7 @@ numbers (major, minor, patch); a `-SNAPSHOT` version sorts before its release.
 [#_migration]
 === Migration per Release Step
 
-Each release ships a migration step for every release step since the first release: a declarative description of the
+Each release ships a migration step for every release step from the first release on: a declarative description of the
 keys the step adds, with their defaults, and of the keys it renames or moves. Beside the steps it ships the defaults
 each of those releases wrote. A `-SNAPSHOT` build, whose defaults no release ships, records the defaults it wrote in
 the key `snapshot-defaults` of the configuration it writes (<<_audit_notary_yaml>>). A configuration written by any
@@ -825,7 +824,7 @@ earlier release is therefore migrated to the running release, the steps applying
   administrator declares it (<<_second_writer>>). When an administrator commits on such an intermediate head and
   records the running version, the migration finds no step to apply from it, and the steps in between are not applied.
   The validation against the running release's own rules still refuses what a skipped step would have renamed or
-  removed: a key the release no longer knows is refused as unknown, and a missing required scalar setting is named
+  removed: a key the release does not know is refused as unknown, and a missing required scalar setting is named
   (<<_validation>>). What a skipped step would only have added, and a default it would have changed, stay as the
   commit has them; the configuration administrator adds them in the editor or in the file.
 * When the running version is the `X-SNAPSHOT` that precedes release X, the step that leads to X is applied like the
@@ -842,7 +841,7 @@ earlier release is therefore migrated to the running release, the steps applying
 * For a value an `X-SNAPSHOT` configuration was written with, the base of the three-way merge is the default the
   SNAPSHOT recorded, not the one X wrote: a value still equal to that recorded default takes the new one, and a value an
   administrator changed is kept and named in the commit message. The step that leads to X removes
-  `snapshot-defaults` from the configuration it writes: after it, the recorded defaults are no longer needed as a base.
+  `snapshot-defaults` from the configuration it writes: after it, the recorded defaults are not needed as a base.
 * A step is read and compared as the one commit it is, and is not reverted: each step sets `application-version`, so a
   revert of an earlier step conflicts with the later ones, and a revert of the latest step restores a version that the
   migration selects again. A correction is a further commit on top.
@@ -901,14 +900,14 @@ library reports the offending commit is its answer to R6; if it differs, this se
   entries of the lists and the parts that a module offers and its configuration marks off. Every other list of
   `audit-notary.yaml` has no off marker, whatever its entries are, rows or plain values, and also when it is a list
   inside an entry; `repositories` and the entries of `rights` are examples of such lists, not the complete set. The
-  entries of `placement` cannot be removed, except a superseded entry that no existing repository needs any longer:
+  entries of `placement` cannot be removed, except a superseded entry that no existing repository needs:
   every content element, the configuration area, the catalogs and `persons` have one in force, and validation refuses
   the removal of a superseded one as the placement history of
   xref:data-protection.adoc#AUN-DP-4[AUN-DP-4] states (<<_validation>>). Which
   lists the file has is stated by its shape
   (xref:rest-api.adoc#_configuration_shape[REST API Register, The Configuration, the Shape of the Form]). Removing an
   entry of such a list removes it: the next write does not list it again, and a repository removed from `repositories`
-  is no longer served (<<AUN-CONF-2>>). This rule does not govern the entries of `rail`: an entry left out of a group
+  is not served (<<AUN-CONF-2>>). This rule does not govern the entries of `rail`: an entry left out of a group
   falls to its default place and the next write lists it again (<<_the_rail>>). A scalar setting cannot be removed, and an unknown key is refused
   (<<_validation>>).
 * A change takes effect with the administrator's own save; it needs no second approval.
@@ -931,8 +930,9 @@ library reports the offending commit is its answer to R6; if it differs, this se
   pushed configuration cannot apply a placement that names a repository the deletion has removed.
 * The right `administer-configuration` must permit every change and be held only by the members of
   `audit-notary.configuration.administrators`. Changes under `categories/` are also permitted to the action
-  `administer-categories` on the element `configuration`, which AUN-AUTH-2 gains with the categories use cases
-  (xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2]); it permits nothing outside
+  `administer-categories` on the element `configuration`, which is provisional
+  (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]; xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND,
+  AUN-AUTH-2]); it permits nothing outside
   `categories/`, with one narrow exception: the activation of a document category, or of a document type new to an
   enabled one, writes exactly three entries of `audit-notary.yaml` in its own commit, with fixed values only: the
   `categories` entry of the new category with `off: true`, its `placement` entry with the default path, and the
@@ -955,7 +955,7 @@ library reports the offending commit is its answer to R6; if it differs, this se
 
 The editor is part of the web app (xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6]).
 
-Provisionally (decided with the configuration editor, xref:rest-api.adoc#_configuration_shape[REST API Register, The
+Provisionally (xref:rest-api.adoc#_configuration_shape[REST API Register, The
 Configuration, the Shape of the Form]): the editor reads and saves the file as a JSON value in which `rights` is a list of rows
 `{group, element, actions}`, one per group and element, which the server converts to and from the map of the file; the save
 carries the head of `main` the editor read, an overtaken head is refused with the new head, the whole value is validated before
@@ -977,8 +977,8 @@ commit signed with it whose tree outside the path differs from that of the last 
 the last valid commit until the tree outside the path is restored (<<_frozen_repository>>). The test is on the
 tree, not on the diff of the commit: an out-of-path change that an unsigned or invalid commit below it brought in
 reaches the signed commit as part of its tree and freezes the repository there. A skip would let the out-of-path change
-become part of the tree the application reads as documents, which is why ADR-0008 replaces the skip of ADR-0007 for this
-case.
+become part of the tree the application reads as documents, which is why this case freezes the repository and is not
+skipped (ADR-0008).
 
 An unsigned or an invalid commit is skipped (<<AUN-CONF-4>>): its changes inside the path are part of the tree of the
 next valid commit, and take effect with it, exactly as if they had been made there. A signature covers the whole tree of
@@ -1004,5 +1004,5 @@ and `fetch`; until the Vault adapter is built, `file:` is the only reference for
 configuration area, no placement map, no rights per content element, no run-time application of a changed
 configuration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
 `directory`, and the signing keys, apply once their modules are built. The placement of
-xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built by the plans
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built in the order
 its section _Implementation Order_ names.

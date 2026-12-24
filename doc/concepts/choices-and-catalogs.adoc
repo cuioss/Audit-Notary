@@ -8,14 +8,12 @@
 xref:../README.adoc[Audit Notary documentation] » Concepts
 
 Many fields of Audit Notary offer a choice: the status of a threat, the channel a notification went out on, the team
-that owns a service. Today the web app takes the values of several of them from constants in its own code
-(`web-app/src/lib/api/types.ts`), so an organisation that names its notification channels differently has to wait for
-a release, and a few fields still take free text where a choice is meant, so the same authority ends up in three
-reports under three names. This page states where the values of every choice come from, the rule that decides it, and
-the catalogs, their display and the tags that follow from it.
+that owns a service. A choice whose values are constants of the web app's own code makes an organisation that names its
+notification channels differently wait for a release, and a field that takes free text where a choice is meant lets the
+same authority end up in three reports under three names. This page states where the values of every choice come from,
+the rule that decides it, and the catalogs, their display and the tags that follow from it.
 
-The page applies the owner's rule of 2026-12-08: "It must be not plain text in the application but either a state or a
-catalog." The libraries' side of catalogs and tags is
+The libraries' side of catalogs and tags is
 https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc[Directory and
 Catalogs] (library concept); where a thing is defined (code, structure, content) is
 xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007],
@@ -36,10 +34,9 @@ does not connect to.
 
 == When an Enum, When a Catalog
 
-The owner drew the line on 2026-12-08: "If it is a fixed set that is usually the same it can stay an enum, especially
-for numbers and such."
+The line between the two is who changes the set:
 
-* *Fixed and the same in every installation* -- a scale, a level, a number, a set a method or a law fixes -- stays an
+* *Fixed and the same in every installation* -- a scale, a level, a number, a set a method or a law fixes -- is an
   `enum` of the schema. Its ids are code; its labels per language are structure in the configuration (ADR-0007), and
   for a module they are the default the module writes when it is switched on.
 * *Tailored or extended by an organisation* -- its notification channels, its root-cause categories, its teams -- is a
@@ -49,85 +46,65 @@ The inventory below applies the criterion to every choice and gives the reason p
 
 == The Inventory
 
-One row per choice the web app offers at the plan's base (`e29d08c`), re-derived from the code and the mock: the
-constants of `web-app/src/lib/api/types.ts`; the choice components of `web-app/src` (every use of `Select`,
-`ChoiceGroup`, `CheckboxGroup`, `SegmentedControl`, `Combobox`, `CatalogPicker` and `PersonPicker`); every string
-`enum` of the mock's schemas under `web-mock/src/main/resources/scenarios/data/`. Each use is either a row below or
-named under <<_what_is_not_a_choice>>.
+One row per choice the web app offers, derived from the code and the mock: the constants of
+`web-app/src/lib/api/types.ts`; the choice components of `web-app/src` (every use of `Select`, `ChoiceGroup`,
+`CheckboxGroup`, `SegmentedControl`, `Combobox`, `CatalogPicker` and `PersonPicker`); every string `enum` of the mock's
+schemas under `web-mock/src/main/resources/scenarios/data/`. Each use is either a row below or named under
+<<_what_is_not_a_choice>>.
 
 A module row says whether the set is *fixed by the module* (its ids are code; an `enum` or a read-only module catalog)
 or *tailored by the installation* (a module catalog the installation edits, one of the module's settings). The other
 rows belong to no module.
 
-Every row the request of this concept listed still exists at the base; none was dropped. The rows for the risk rating
-and treatment, the finding severity, the recipient of a notification, the data classes of a service, the kind of an
-external party and the configuration's value sets were added by the search.
+=== Choices of the Views
 
-=== Constants of the Web App
-
-[cols="3,3,3,5,2"]
+[cols="3,4,5,2"]
 |===
-|Choice |Source today |Target |Reason |Module
+|Choice |Source of the values |Reason |Module
 
 |The state of a document, as a filter of the document lists and of the risk register
-|The constant `WORKFLOW_STATES` (`draft`, `in-review`, `released`)
 |The states of the listed document type, served by the server
 |A state is the type's own; a type with another workflow has other states
 |--
 
 |The catalogs of the Catalogs lens
-|The declared catalogs of `GET /api/v1/catalogs` (`PROVISIONAL`), answered by the mock and read by the web app, which
-holds no list of its own
-|Unchanged: the declared catalogs, served by the server (<<_declared_and_delivered_catalogs>>)
+|The declared catalogs, served by the server through `GET /api/v1/catalogs` (`PROVISIONAL`, answered by the mock); the
+web app holds no list of its own (<<_declared_and_delivered_catalogs>>)
 |The organisation declares its catalogs, and a category may deliver some
 |--
 
 |The status of a threat
-|The constant `THREAT_TREATMENTS` (`open`, `mitigated`, `accepted`); the schema's `enum` of `attributes.status`
-|The schema's `enum`
+|The schema's `enum` of `attributes.status`: `open`, `mitigated`, `accepted`
 |The module's logic turns on it: an open threat without a countermeasure is untreated
 |Threat models: fixed by the module
 
 |The STRIDE category of a threat
-|The constant `STRIDE_CATEGORIES`; the schema's `enum` of `categories`
-|The schema's `enum`
+|The schema's `enum` of `categories`
 |The method fixes the six categories; nobody tailors them
 |Threat models: fixed by the module
 
 |The status of a countermeasure
-|The constant `MITIGATION_STATUSES` (`planned`, `implemented`); the schema's `enum` of `attributes.status`
-|The schema's `enum`
+|The schema's `enum` of `attributes.status`: `planned`, `implemented`
 |The module's logic turns on it: an implemented countermeasure treats its threat
 |Threat models: fixed by the module
 
 |The rating of a risk, also as a filter of the register
-|The constant `RISK_RATINGS` (`low` to `critical`); the schema's `enum` of `rating`
-|The schema's `enum`
+|The schema's `enum` of `rating`: `low` to `critical`
 |A scale; the risk report counts the risks per rating
 |ISMS: fixed by the module
 
 |The treatment of a risk, also as a filter of the register
-|The constant `RISK_TREATMENTS` (`mitigate`, `accept`, `transfer`, `avoid`); the schema's `enum` of `treatment`
-|The schema's `enum`
+|The schema's `enum` of `treatment`: `mitigate`, `accept`, `transfer`, `avoid`
 |The four ways to treat a risk are the same in every installation
 |ISMS: fixed by the module
 
 |The level of a protection need
-|The constant `PROTECTION_LEVELS` (`normal`, `high`, `very-high`); the service schema's `enum`
-|The service schema's `enum`
+|The service schema's `enum`: `normal`, `high`, `very-high`
 |A level of BSI-Standard 200-2; the review interval of a threat model and the classification of an incident turn on it
 (xref:service-catalog.adoc[Service Catalog])
 |--
-|===
-
-=== Choices of the Views
-
-[cols="3,3,3,5,2"]
-|===
-|Choice |Source today |Target |Reason |Module
 
 |What a SAMM scope is about
-|Literal choices of the new-scope sheet: `team`, `service`, `organisation`
 |The scope schema's subject field: a reference into `team` or `service` (`x-catalog` naming both), or the value
 `organisation`, which is a literal and no reference: the reference check of
 xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] applies to the two reference forms only, and
@@ -136,153 +113,134 @@ xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] rules the litera
 |SAMM: fixed by the module
 
 |The target of a practice
-|Steps of 0.5 from 0 to 3, computed by the targets editor
-|Unchanged: the steps of the scale of the pinned model
+|The steps of the scale of the pinned model: steps of 0.5 from 0 to 3, computed by the targets editor
 |A number of the scale the SAMM method fixes
 |SAMM: fixed by the module
 |===
 
 === The Schemas of the Modules and Categories
 
-[cols="3,3,3,5,2"]
+[cols="3,4,5,2"]
 |===
-|Choice |Source today |Target |Reason |Module
+|Choice |Source of the values |Reason |Module
 
 |The classification of an incident, `triage.categories`
-|`enum`: `security-incident`, `personal-data-breach`
-|The schema's `enum`
+|The schema's `enum`: `security-incident`, `personal-data-breach`
 |The privacy assessment counts only for a personal data breach
 (xref:category-incident-reports.adoc[Incident Response Reports])
 |Incident reports: fixed by the module
 
 |The severity of an incident, `triage.severity`
-|`enum`: `low`, `medium`, `high`, `critical`
-|The module catalog `incident-severity`, its entries delivered with these four ids
-|The owner's answer of 2026-12-14 (<<_questions_for_the_owner>>, 1): the severity scale is part of the organisation's
-incident process, as the register's open question states, so the owner decided against the criterion's default for a
-scale
+|The module catalog `incident-severity`, its entries delivered with the four ids `low`, `medium`, `high`, `critical`
+|The severity scale is part of the organisation's incident process, so it is a module catalog and not the `enum` the
+criterion gives a scale by default
 |Incident reports: tailored by the installation
 
 |The risk to the persons affected, `privacy-assessment.risk`
-|`enum`: `unlikely`, `risk`, `high-risk`
-|The schema's `enum`
+|The schema's `enum`: `unlikely`, `risk`, `high-risk`
 |The levels of GDPR Art. 33(1) and Art. 34(1)
 (link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679]); the law fixes them
 |Incident reports: fixed by the module
 
 |The kind of a response action, `response.actions[].kind`
-|`enum`: `containment`, `recovery`, `other`
-|The module catalog `response-action`, its entries delivered with these three ids
-|The owner's answer of 2026-12-14 (<<_questions_for_the_owner>>, 2); the register lists it among the provisional
-vocabularies, and neither the logic nor a method fixes it
+|The module catalog `response-action`, its entries delivered with the three ids `containment`, `recovery`, `other`
+|Neither the logic nor a method fixes it
 |Incident reports: tailored by the installation
 
 |The channel of a notification, the `channel` of every notice in `notifications`
-|`enum`: `reporting-portal`, `email`, `phone`, `post`, `other`
-|The module catalog `notification-channel`, its entries delivered with these five ids
-|The owner's example of a tailored set (2026-12-08)
+|The module catalog `notification-channel`, its entries delivered with the five ids `reporting-portal`, `email`,
+`phone`, `post`, `other`
+|An organisation tailors its notification channels (<<_when_an_enum_when_a_catalog>>)
 |Incident reports: tailored by the installation
 
 |The recipient of a notification
-|Free text, "the recipient as a short text"
 |A reference into the catalog of external parties (`external:`)
-|The authorities and bodies an organisation notifies are parties it knows; a choice, so no free text. This answers
-point 20 of the register's open questions (xref:../specification/rest-api.adoc#_decided_incidents[Decided
-provisionally with the incident reports])
+|The authorities and bodies an organisation notifies are parties it knows; a choice, so no free text (point 20 of
+xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the incident reports])
 |Incident reports: tailored by the installation (an organisation catalog)
 
 |The category of a root cause, `review.root-causes[].category`
-|`enum`: `configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
-|The module catalog `root-cause-category`, its entries delivered with these six ids
-|The owner's example of a tailored set (2026-12-08)
+|The module catalog `root-cause-category`, its entries delivered with the six ids `configuration`, `software-defect`,
+`process`, `access-control`, `third-party`, `other`
+|An organisation tailors its root-cause categories (<<_when_an_enum_when_a_catalog>>)
 |Incident reports: tailored by the installation
 
 |The severity of an audit finding, `findings[].severity`
-|`enum`: `major`, `minor`, `observation`
-|The schema's `enum`
+|The schema's `enum`: `major`, `minor`, `observation`
 |A scale, the same in every installation
 |ISMS: fixed by the module
 
 |The type of a component of a threat model, `components[].type`
-|`enum`: `external-entity`, `process`, `data-store`
-|The schema's `enum`
+|The schema's `enum`: `external-entity`, `process`, `data-store`
 |The element kinds of the model's data-flow diagram, the same in every installation
 |Threat models: fixed by the module
 
 |The status of a note of the mock's document category `test-note`, `status`
-|`enum`: `open`, `agreed`, `dropped`
-|The category's own `enum`
+|The category's own `enum`: `open`, `agreed`, `dropped`
 |A document category declares its value sets in its own files (<<_modules_and_document_categories>>)
 |-- (a document category)
 |===
 
 === The Catalogs' Own Fields
 
-[cols="3,3,3,5,2"]
+[cols="3,4,5,2"]
 |===
-|Choice |Source today |Target |Reason |Module
+|Choice |Source of the values |Reason |Module
 
 |The lifecycle of a service, `lifecycle`
-|`enum`: `planned`, `active`, `deprecated`
+|The service schema's `enum`: `planned`, `active`, `deprecated`
 (xref:../specification/directory.adoc#AUN-DIR-5[AUN-DIR-5])
-|The service schema's `enum`
 |The application's own set: the Backstage import maps foreign values onto it (`directory.backstage.lifecycle` of the
 configuration)
 |--
 
 |The protection needs of a service, `protection-needs`
-|`enum` per dimension: `normal`, `high`, `very-high`
-|The service schema's `enum`
+|The service schema's `enum` per dimension: `normal`, `high`, `very-high`
 |See the level of a protection need above
 |--
 
 |The data classes of a service, `data-classes`
-|References into the catalog `data-class` (`data-class:<id>`, format `gdr-link` with `x-catalog`), in the mock and
-the web app
-|Unchanged: references into an organisation catalog `data-class`
+|References into the organisation catalog `data-class` (`data-class:<id>`, format `gdr-link` with `x-catalog`), in
+the mock and the web app
 |An organisation names its own data classes; a choice, so no free text
 |--
 
 |The kind of an external party, `kind`
-|`enum`: `supplier`, `provider`, `other`
-|A reference into an organisation catalog of its own, `external-party-type`
-|The owner's answer of 2026-12-14 (<<_questions_for_the_owner>>, 3); neither the logic nor a method fixes the set, and
-`other` suggests that organisations extend it
+|A reference into an organisation catalog of its own, `external-party-type`, delivered with the entries `supplier`,
+`provider` and `other`
+|Neither the logic nor a method fixes the set, and `other` suggests that organisations extend it
 |--
 |===
 
 === The Configuration
 
-[cols="3,3,3,5,2"]
+[cols="3,4,5,2"]
 |===
-|Choice |Source today |Target |Reason |Module
+|Choice |Source of the values |Reason |Module
 
 |The confidentiality class of a repository
-|`enum`: `public-internal`, `restricted`, `strongly-restricted`
+|The configuration schema's `enum`: `public-internal`, `restricted`, `strongly-restricted`
 (xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2])
-|The configuration schema's `enum`
 |A level, the same in every installation
 |--
 
 |The action of a right
-|`enum`: `read`, `edit`, `approve`, `administer-catalogs`, `administer-categories`
-|The configuration schema's `enum`
+|The configuration schema's `enum`: `read`, `edit`, `approve`, `administer-catalogs`, `administer-categories`
 |The application's checks turn on each action
 |--
 
 |The anchor provider and the person directory provider
-|`enum`: `signed`, `rfc3161`, `none`; `git`
-|The configuration schema's `enum`
+|The configuration schema's `enum`: `signed`, `rfc3161`, `none`; `git`
 |The implementations the release carries
 |--
 |===
 
 === Choices Already Served
 
-These choices already take their values from a catalog, the directory or the server, and stay as they are:
+These choices take their values from a catalog, the directory or a list the server serves:
 
-* *A catalog reference field* (`x-catalog`, `CatalogPicker`): the entries of the named catalogs. With this concept the
-  picker shows each entry by its display descriptor and in the catalog's declared order.
+* *A catalog reference field* (`x-catalog`, `CatalogPicker`): the entries of the named catalogs. The picker shows each
+  entry by its display descriptor and in the catalog's declared order.
 * *A person field* (`x-person`, `PersonPicker`): the person directory, which is no catalog.
 * *The team and the role of a membership* (the first-login form, the memberships of the own entry): the catalogs `team`
   and `role`.
@@ -319,18 +277,16 @@ These choices already take their values from a catalog, the directory or the ser
 [#_modules_and_document_categories]
 == Modules and Document Categories
 
-The owner's decision (h) of 2026-12-09 splits the value sets by who owns them; the terms are those of
-xref:terms.adoc[Terms].
+The value sets are split by who owns them; the terms are those of xref:terms.adoc[Terms].
 
 * *In a module* (SAMM, threat models, incident reports, ISMS) the values the module's logic turns on -- an untreated
   threat, a risk's rating, an answer's score -- are the module's own: an `enum` or a read-only module catalog. Their ids
   are code, fixed by the release; their labels are structure and live in the configuration, with no hidden default.
-  A release that changes a label merges it three ways (the owner's decision (p) of 2026-12-09; ADR-0007, _No Hidden
-  Default_).
+  A release that changes a label merges it three ways (ADR-0007, _No Hidden Default_).
 * *A set a module offers for an installation to tailor* -- the incident severities, the kinds of a response action, the
   notification channels and the root-cause categories of the incident-report module -- is a module catalog the installation edits, and it counts as one of the module's settings. It is edited only in the
   module's configuration view and saved as a configuration change; the Catalogs lens lists it read-only with "tailored
-  in ‹module›'s configuration" and a link there (the owner's decision (ac) of 2026-12-09).
+  in ‹module›'s configuration" and a link there.
 * *A document category* declares its `enum`s and its catalog references in its own files (`categories/<id>/`). It
   reads a module's catalog and cannot change it.
 
@@ -341,17 +297,16 @@ The list of catalogs comes from the server; the web app holds no list of its own
 and teams, the catalogs the application declares to the library (`directory.catalogs[n]` of `git-directory`), and the
 catalogs the category definitions deliver.
 
-* *A category definition may deliver catalogs* beside its document types, for the sets the criterion makes catalogs
-  (the owner, 2026-12-08). A delivered catalog the category fixes is read-only in the Catalogs lens; one it lets the
-  installation tailor is a module catalog edited in the module's configuration view (<<_modules_and_document_categories>>).
+* *A category definition may deliver catalogs* beside its document types, for the sets the criterion makes catalogs.
+  A delivered catalog the category fixes is read-only in the Catalogs lens; one it lets the installation tailor is a
+  module catalog edited in the module's configuration view (<<_modules_and_document_categories>>).
 * *A catalog carries* its display descriptor, whether it is read-only, and its `tag` block when it is a tag catalog
   (<<_tags>>).
 * *A reference names the catalog and the entry*, `catalogs/<catalog>/<id>` as the target form and `<catalog>:<id>` as
   the stored form until it is built (<<_where_the_catalogs_live>>).
 
-The owner's later answer of 2026-12-08 narrows the delivered catalogs: a set the method fixes and nobody tailors may stay
-an `enum` with translated labels, and the inventory decides per row. By it, the threat-model module delivers no catalog:
-each of its choices stays an `enum`.
+A set the method fixes and nobody tailors is no delivered catalog: it is an `enum` with translated labels, and the
+inventory decides per row. The threat-model module therefore delivers no catalog: each of its choices is an `enum`.
 
 *What this means for the stored threat model.* The model file `model.yaml` is Open Threat Model (OTM), as
 xref:category-threat-models.adoc[Threat Models] states. OTM gives a threat's `categories` as an array of strings, a
@@ -377,7 +332,7 @@ A catalog and each of its entries are shown by a display descriptor, and so is e
 * *`color`*, a name from the closed set below.
 * *The declared order* of the entries, or of the values of an `enum` (the order of its schema list).
 
-An entry that is retired is not offered and is shown when held, with the mark *retired*, as today.
+An entry that is retired is not offered and is shown when held, with the mark *retired*.
 
 The descriptor of an `enum` value and of a module catalog is structure in the configuration. Of the descriptor of an
 organisation catalog, the icon and the colour are structure in its declaration, and the name and the description stay
@@ -387,8 +342,8 @@ entry, and its entries are content (ADR-0007).
 === The Colours
 
 A colour stays readable in both themes because it maps onto a colour token of
-xref:visual-design.adoc#_tokens[Visual Design, Tokens], decided by the owner on 2026-12-08. The closed set is the
-neutral grey and the five slots of the categorical chart palette, which were chosen for telling categories apart:
+xref:visual-design.adoc#_tokens[Visual Design, Tokens]. The closed set is the neutral grey and the five slots of the
+categorical chart palette, which serve to tell categories apart:
 
 [cols="1,2,1,4"]
 |===
@@ -419,8 +374,8 @@ declared `order` of the entries
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]),
 and every entry `color` and `icon`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]).
-Both are design of the libraries, implemented by their PLAN-19; the localised names and the declared order answer the
-requirement Audit Notary sent to `libraries-iteration-2` on 2026-12-08. The parts of this page that use them --
+Both are design of the libraries, implemented by the libraries' PLAN-19 of `libraries-iteration-2`; the localised names
+and the declared order answer a requirement of Audit Notary to that iteration. The parts of this page that use them --
 localised names, declared order, colour and icon of an entry -- _depend on that implementation_; until it lands, an
 entry shows its plain name in id order, with no colour and no icon. The library chooses no language: the application
 shows the user's language and falls back to the plain text.
@@ -453,23 +408,16 @@ what the list holds.
 
 === Tag and Version
 
-"Tag" in the interface means these tags and nothing else. Where the interface says "tag" for a Git version today, it
-says *version* instead, following the libraries' naming rule
+"Tag" in the interface means these tags and nothing else. A Git version is a *version* in every text of the interface,
+following the libraries' naming rule
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-6[GDR-GEN-6]:
-above `git-core`, "tag" names only a tag of a tag catalog, and neither "release" nor "tag" names a version):
-
-* the as-of field of the risk register (`reports.risk.asof` and the texts beside it: "Day or tag", "Tags of the
-  register");
-* the release line of the sheet's margin (`sheet.tag`, "Release tag");
-* the rule for `Chip` in the design skill (`.claude/skills/audit-notary-design/SKILL.md`), which names "tags" among
-  what is compared or copied.
-
-The texts change with the implementation of the tags, not on this page.
+above `git-core`, "tag" names only a tag of a tag catalog, and neither "release" nor "tag" names a version). The as-of
+field of the risk register is labelled _Day or version_, and the margin of a sheet names the _Release version_.
 
 [#_where_the_catalogs_live]
 == Where the Catalogs Live
 
-The owner's decisions (o) and (y) of 2026-12-09 and
+The places are those of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]:
 
 * *Personal data goes with `persons`*: the person entries with their memberships and the tags set on a person.
@@ -483,26 +431,11 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 * *A module catalog* goes with its module's configuration; it is structure, part of the module's complete
   configuration.
 
-*The form of a reference* (the owner's decision (z) of 2026-12-09): the target form is `catalogs/<catalog>/<id>`, for
+*The form of a reference*: the target form is `catalogs/<catalog>/<id>`, for
 example `catalogs/team/platform` (xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). The stored form stays
 `<catalog>:<id>` (`team:platform`) until the libraries build logical references; _depends on R7_
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]).
-
-[#_questions_for_the_owner]
-== Questions for the Owner
-
-The criterion did not decide three rows of the inventory. They were asked on 2026-12-13 and answered by the owner on
-2026-12-14; the inventory applies the answers.
-
-. *The severity of an incident* (`low`, `medium`, `high`, `critical`): a scale, which the criterion keeps an `enum`,
-  while the register's open question calls the severity scale part of the organisation's incident process. An `enum`
-  fixed by the module, or a module catalog tailored by the installation? _Answer (2026-12-14): a module catalog
-  tailored by the installation, not an `enum`; the severity scale belongs to the organisation's incident process._
-. *The kind of a response action* (`containment`, `recovery`, `other`): an `enum` fixed by the module, or a module
-  catalog tailored by the installation? _Answer (2026-12-14): a module catalog tailored by the installation._
-. *The kind of an external party* (`supplier`, `provider`, `other`): an `enum` of the external-party schema, or an
-  organisation catalog of its own? _Answer (2026-12-14): an organisation catalog of its own._
 
 == Related
 

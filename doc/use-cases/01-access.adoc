@@ -93,7 +93,7 @@ Variations::
   Audit Notary adds the canonical return addresses, the mapping of groups to rights, the first-login gate, and the
   rights, the pseudonym and the first-login flag of the shell's session request through the session view's
   contributor. Until the layer exists, the bootstrap's own login carries this flow, without the shares per source,
-  the bounds per user and the end of the session the browser held, and gains no new capability.
+  the bounds per user and the end of the session the browser held, and is given no further capability.
 Outcome:: the user has a session, held by the server, with the rights of their groups, and sees the address they
 opened.
 Open points:: which claims (`sub`, `acr`, `amr`, `auth_time`) and groups reach the application, whether groups arrive
@@ -139,7 +139,7 @@ Flow::
   done
 ----
 Variations::
-* *The provider is slow or unreachable*: the session here has already ended; the revocation waits no longer than the
+* *The provider is slow or unreachable*: the session here has already ended; the revocation waits at most for the
   timeouts of the back channel, and without a usable end-session address the browser lands on the start page, while
   the provider's session stays.
 * *The session had already ended*: the logout clears the cookie and lands on the start page; there is nothing to
@@ -193,7 +193,7 @@ Flow::
   [S] stepup.recheck           the fresh values kept in the same session;
        │                       the pending action checked again: the
        │                       right and the checks of the transition
-       ├── no longer valid ────► done, the transition's refusal
+       ├── check fails ────────► done, the transition's refusal
        │                         (FORBIDDEN, CHANGED_SINCE_REVIEW);
        │                         nothing written
        ▼
@@ -339,7 +339,7 @@ Built: `/settings/profile` (`ProfileView` with `MembershipsEditor`) and the noti
 Status:: `DRAFT`
 Actor:: any logged-in user, in the web app; the identity provider; the application.
 Goal:: lose access when the organisation withdraws it or the session runs out, and learn it with my next step instead
-of working on in a session that no longer counts. A back-channel logout ends the session at once; without one, the
+of working on in a session that has ended. A back-channel logout ends the session at once; without one, the
 session ends at the next refused refresh, which the lifetime of the access token sets; a session without a refresh
 token ends when its access token expires.
 Trigger:: one of: the identity provider ends the session (a logout at the provider or in another application, an
@@ -384,12 +384,12 @@ Variations::
 * *What counts as activity*: only a request the application lets through renews the idle time; a refused request does
   not, and an open event stream counts once, when it starts.
 * *Unsaved work*: drafts are kept on the server (xref:02-documents.adoc#UC-DOC-3[UC-DOC-3]), so an ended session
-  loses only the changes made since the last draft was written.
+  loses only the changes made after the last draft was written.
 * *One instance*: the application runs as one instance, so it receives every back-channel logout and ends the sessions
   the logout token names: a token with `sid` ends the sessions of that provider session, a token with `sub` alone ends
   every session of the user (xref:../adr/0001-Authentication_is_delegated_to_Token_Sheriff_with_a_server-side_session_for_the_web_app.adoc[ADR-0001]).
 * *Through an agent*: an agent's bearer token is no session; a logout at the provider does not end it, and it stays
-  valid until it expires, since the MCP server checks signature, expiry, issuer and audience only
+  valid until it expires, because the MCP server checks signature, expiry, issuer and audience only
   (xref:../specification/mcp-server.adoc#AUN-MCP-3[AUN-MCP-3]; xref:08-agents.adoc#UC-AGT-1[UC-AGT-1]).
 Outcome:: the session ends when the provider ends it by a back-channel logout or refuses its refresh, or, without a
 refresh token, when its access token expires, not only at its own expiry; every tab learns it with its next request,

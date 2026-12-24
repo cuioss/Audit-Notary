@@ -13,10 +13,10 @@ xref:concepts/application-architecture.adoc#_technology_at_a_glance[Technology a
 
 [NOTE]
 ====
-This directory documents the application, not the libraries. It was written in the
-https://github.com/cuioss/git-document-repository[`git-document-repository`] repository (as `doc/app/`) and moved here
-in one go on 2026-11-20. It is self-contained: its diagrams are in `resources/diagrams/`, its decisions in `adr/`, and it
-links into the library documentation, by absolute address, only to the library concepts and specifications.
+This directory documents the application, not the libraries of
+https://github.com/cuioss/git-document-repository[`git-document-repository`]. It is self-contained: its diagrams are in
+`resources/diagrams/`, its decisions in `adr/`, and it links into the library documentation, by absolute address, only
+to the library concepts and specifications.
 ====
 
 Documentation work loads the plan-marshall documentation skills first (`pm-documents:ref-documentation`,
@@ -180,13 +180,12 @@ service-level
 |Accepted
 
 |xref:adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
-|Code holds what the logic relies on; the configuration holds the complete structure, with no hidden default; extends
-ADR-0006
+|Code holds what the logic relies on; the configuration holds the complete structure, with no hidden default
 |Accepted
 
 |xref:adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
 |Audit Notary places its data by a map the administrator controls: two repositories by default, rights per content
-element, references that name the element; amends ADR-0006 and ADR-0007
+element, references that name the element
 |Proposed
 
 |xref:adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009]

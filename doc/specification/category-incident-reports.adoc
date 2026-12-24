@@ -53,7 +53,7 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
   `web-mock/src/main/resources/scenarios/data/`).
 * A released report must keep the names it was generated with: the release records the names of the catalog entries the
   report shows, as it records the protection needs and the titles of the services
-  (xref:rest-api.adoc#_decided_incidents[REST API Register, Decided with the Incident Reports]), so that the CI check
+  (xref:rest-api.adoc#_decided_incidents[REST API Register, Open Questions]), so that the CI check
   above holds when a catalog administrator renames an entry later.
 
 The reasoning is in xref:../concepts/category-incident-reports.adoc#_the_language_of_the_report[Incident Reports, The
@@ -97,8 +97,8 @@ file
 
 |The severity, `triage.severity`
 |`low`, `medium`, `high`, `critical`
-|The module catalog `incident-severity`, tailored by the installation; delivered with these four ids (the owner,
-2026-12-14); stored as a catalog reference `incident-severity:<id>` (`x-catalog: incident-severity`)
+|The module catalog `incident-severity`, tailored by the installation; delivered with these four ids; stored as a
+catalog reference `incident-severity:<id>` (`x-catalog: incident-severity`)
 
 |The risk to the persons affected, `privacy-assessment.risk`
 |`unlikely`, `risk`, `high-risk`
@@ -107,8 +107,8 @@ configuration, under `labels` of the module file
 
 |The kind of a response action, `response.actions[].kind`
 |`containment`, `recovery`, `other`
-|The module catalog `response-action`, tailored by the installation; delivered with these three ids (the owner,
-2026-12-14); stored as a catalog reference `response-action:<id>` (`x-catalog: response-action`)
+|The module catalog `response-action`, tailored by the installation; delivered with these three ids; stored as a
+catalog reference `response-action:<id>` (`x-catalog: response-action`)
 
 |The channel of a notification, `channel` of each notice in `notifications`
 |`reporting-portal`, `email`, `phone`, `post`, `other`
@@ -212,7 +212,7 @@ the JSON Pointers of the missing fields.
 * The application must derive the protection needs of the incident per dimension as the maximum over the effective
   protection needs of the affected services (xref:directory.adoc#AUN-DIR-5[AUN-DIR-5]).
 
-Decided provisionally with the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
+Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
 . *Layout* (AUN-IR-1): the fields are not at the root of `document.yaml` but in one part per stage (`triage.yaml`,
@@ -239,7 +239,7 @@ module catalogs in `modules/incident-reports.yaml`, and never changes its schema
 turns on (xref:configuration.adoc#_module_files[Configuration, Module Files];
 xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
 Lets an Installation Set]). Its rail entry and its addresses take the module's id as their segment,
-`/incident-reports`, with the routing plan (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). Not built yet.
+`/incident-reports` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). Not built yet.
 
 [cols="2,2,3,1"]
 |===
@@ -252,12 +252,12 @@ Lets an Installation Set]). Its rail entry and its addresses take the module's i
 
 |Module catalog `incident-severity`
 |`low`, `medium`, `high`, `critical`
-|<<AUN-IR-1>>, the table of value sets (the owner, 2026-12-14)
+|<<AUN-IR-1>>, the table of value sets
 |`incident`
 
 |Module catalog `response-action`
 |`containment`, `recovery`, `other`
-|<<AUN-IR-1>> (the owner, 2026-12-14)
+|<<AUN-IR-1>>
 |`incident`
 
 |Module catalog `notification-channel`
@@ -275,7 +275,7 @@ The module declares no module setting: its tailorable sets are the module catalo
 may change, add or mark off (`off: true`). The classification and the risk to the persons affected are `enum`s fixed by
 the module and the law (<<AUN-IR-1>>); only their display descriptors are structure, under `labels` of the module file.
 
-The notification deadlines are no module setting (the owner, 2026-12-14): they are data of the workflow of the module's
+The notification deadlines are no module setting: they are data of the workflow of the module's
 category definition, the entries of `deadlines` in `workflow.yaml` (<<AUN-IR-2>>), and change with the release. An
 organisation that needs other deadlines copies the category definition into a document category, which keeps the
 deadline rules as data and shows its documents in the generic documents view, without the stage tabs and the deadline
