@@ -3078,19 +3078,27 @@ test.describe('a threat model at 320 px', () => {
           const name = element.getAttribute('data-testid') ?? element.className;
           return `${element.tagName.toLowerCase()}.${name} +${Math.round(element.getBoundingClientRect().right - edge)}`;
         });
-      /** The nearest box around an element that cuts or scrolls what is wider; not a box that hides words from sight. */
-      const container = (element) => {
+      /** The boxes around an element that cut or scroll what is wider; none for words hidden from sight on purpose. */
+      const containers = (element) => {
+        const found = [];
         for (let box = element.parentElement; box && box !== scrolling; box = box.parentElement) {
-          if (getComputedStyle(box).overflowX !== 'visible')
-            return box.clientWidth > 1 ? box : null;
+          if (getComputedStyle(box).overflowX === 'visible') continue;
+          if (box.clientWidth <= 1) return [];
+          found.push(box.getBoundingClientRect());
         }
-        return null;
+        return found;
       };
       const outside = (element) => {
         const box = element.getBoundingClientRect();
-        const around = container(element)?.getBoundingClientRect();
-        if (!around || box.width === 0) return false;
-        return box.right > around.right + 0.5 || box.left < around.left - 0.5;
+        if (box.width === 0) return false;
+        // The content of a cell counts as well: the label of a stacked cell is a `::before`, which is no element.
+        const content = element.matches('th, td')
+          ? box.left + element.clientLeft + element.scrollWidth
+          : box.right;
+        const right = Math.max(box.right, content);
+        return containers(element).some(
+          (around) => right > around.right + 0.5 || box.left < around.left - 0.5,
+        );
       };
       const cut = [...document.body.querySelectorAll('th, td')]
         .filter((cell) => cell.getBoundingClientRect().width > 1)

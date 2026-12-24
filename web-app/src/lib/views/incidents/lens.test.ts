@@ -603,6 +603,25 @@ describe('the address of an incident', () => {
     await vi.waitFor(() => expect(within(sheet).getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
+  it('keeps the focus in the column of the incident while that is still read and the year is refused', async () => {
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncident').mockReturnValue(new Promise(() => undefined));
+    vi.spyOn(apiClient, 'getIncidentYear')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    const { container } = render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('year-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(screen.queryByTestId('year-retry')).toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('[data-object-column]')).toHaveFocus());
+  });
+
   it('names a refused incident by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
     await useProfile('workshop', 'en', {

@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -227,6 +228,20 @@ describe('SammView', () => {
     await view.rerender({ params: { scope: 'payments', assessment: 'later' } });
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Later'));
+  });
+
+  it('says that the scope could not be read again beside a practice its model does not have', async () => {
+    await useProfile('workshop');
+    const view = render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    await screen.findByTestId('assessment-sheet');
+    // The refresh of the scope for an assessment it does not list fails, and the person goes on to a practice.
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await view.rerender({ params: { scope: 'payments', assessment: 'later' } });
+    await findAlert();
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'zz' } });
+    await tick();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    expect(await findAlert()).toBeInTheDocument();
   });
 
   it('shows the scopes and their overview at /samm', async () => {

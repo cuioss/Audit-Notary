@@ -124,15 +124,16 @@
     if (!onRetry) return;
     void focusAfter(
       load === 'year' ? [() => yearRefusalEl, () => refusalEl] : () => refusalEl,
-      objectHeading,
+      openIncident,
     );
   }
 
-  /** @returns the heading of the open incident, ready to take the focus as the template gives it */
-  function objectHeading(): HTMLElement | null {
-    const heading = document.querySelector<HTMLElement>('[data-object-column] h1');
-    if (heading) heading.tabIndex = -1;
-    return heading;
+  /** @returns the heading of the open incident, or its column while it is read, ready to take the focus */
+  function openIncident(): HTMLElement | null {
+    const column = document.querySelector<HTMLElement>('[data-object-column]');
+    const target = column?.querySelector<HTMLElement>('h1') ?? column;
+    if (target) target.tabIndex = -1;
+    return target;
   }
 
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === INCIDENT_KIND)?.schema ?? null);

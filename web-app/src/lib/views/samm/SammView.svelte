@@ -106,10 +106,12 @@
   );
   /**
    * The address leads nowhere: the scope does not have its assessment, or the model of the assessment does not have its
-   * practice. Neither has a name to wait for.
+   * practice. Neither has a name to wait for. A failed read of the scope is said first, with its retry. An assessment
+   * keeps its model version, so an earlier read of the scope is enough to say that the practice does not exist.
    */
   let missing = $derived.by(() => {
-    if (unlisted) return scopeReadIn === visit && !failures.scope;
+    if (failures.scope) return false;
+    if (unlisted) return scopeReadIn === visit;
     if (!summary || !params.practice || scope?.id !== params.scope) return false;
     return model?.version === summary.modelVersion && !practiceEntry;
   });
