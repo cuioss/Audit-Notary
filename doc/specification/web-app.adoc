@@ -738,6 +738,11 @@ users the web app's login page (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6])
 |`VALIDATION`
 |`errors`: a list of `{"pointer", "code"}`, `pointer` a JSON Pointer into the request body
 
+|`500`
+|`UNEXPECTED`
+|The request ended with an exception nothing handled; the body carries `id`, the id its log record names
+(xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5])
+
 |`502`
 |`IDENTITY_PROVIDER_UNAVAILABLE`
 |`GET /api/v1/auth/login` cannot start the login: the provider's metadata cannot be read

@@ -89,6 +89,12 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 (PROVISIONAL), a JSON Pointer into its query parameters read as one object, a parameter name to its value (`/q`), or to
 the array of its values when it is repeated (`/ref`; an element is `/ref/3`)
 
+|`500`
+|`UNEXPECTED`
+|PROVISIONAL: the request ended with an exception nothing handled; `id` is the id its log record names
+(xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5]), and the body tells nothing else. A failure that
+carries another status keeps it (`503` for an exhausted worker pool)
+
 |`503`
 |`GIT_UNAVAILABLE`
 |The Git server is unreachable (xref:architecture-and-modules.adoc#AUN-GEN-6[AUN-GEN-6]); a write keeps the draft
