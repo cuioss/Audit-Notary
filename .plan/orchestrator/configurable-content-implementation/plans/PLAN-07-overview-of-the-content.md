@@ -71,11 +71,11 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Claim Labels
 
 - OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 files name baseStatus or settings/content
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 files name baseStatus or settings/content
 - OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: editor.svelte.ts and activation.ts, beside client.ts and errors.ts
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: editor.svelte.ts and activation.ts, beside client.ts, errors.ts and ActivationView.svelte
 - HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
-  - verdict: unverifiable | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
+  - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
 
 ## Expected Surface
 

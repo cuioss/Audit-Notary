@@ -40,8 +40,9 @@ It also closes a leak the landing of PLAN-02 found: the metrics can hold the que
    from the variants of the SAMM model.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: module-tester
-5. **The pages.** _State of the Bootstrap_, the sentences "not built yet" of `configuration.adoc:27-36` and of _Validation_, and item 1 of
-   `configurable-content.adoc`, _Implementation Order_, state what is built and what stays open: the migration that writes `content-language`.
+5. **The pages.** _State of the Bootstrap_, the note "Not built yet" at the top of `configuration.adoc` and the sentence of _Validation_, and in `configurable-content.adoc`
+   the list _Built of this page_ at the top with its last sentence ("the server reads none of these files") and item 1 of _Implementation Order_ state what is
+   built and what stays open: the migration that writes `content-language`.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 6. **No query string in a metric.** The tag `uri` of the HTTP server metrics (`/q/metrics`) never holds the query string of a request, whatever its status and whether or not a path template matched. Quarkus takes the address with its query when no template matched: for every status from 400 except 404 with `quarkus.micrometer.binder.http-server.suppress4xx-errors` at its default `false`, for an answer below 300, and for a request the client reset (`HttpCommonTags.uri`, `HttpRequestMetric`, `VertxHttpServerMetrics` at 4.0.2.1). The rule joins AUN-DP-5 in `data-protection.adoc`, with the sources cited.
@@ -60,8 +61,6 @@ It also closes a leak the landing of PLAN-02 found: the metrics can hold the que
   configurations of the repository (tests, integration tests, `audit-notary/README.adoc`) are completed in the same pull request.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
-- **Order of the edits:** PLAN-01 (pull request #239) changes `configurable-content.adoc` (_Built of this page_ at the top), the note at the top of
-  `configuration.adoc` and `ConfigurationAdminTest.java`. The run edits these three files last, after #239 is on `main` and `main` is merged into its branch.
 - **Size:** about 45 files. Six deliverables in one plan are the owner's choice: the metrics fix rides here and gets no plan of its own.
 
 ## Owner's Choices
@@ -82,13 +81,13 @@ It also closes a leak the landing of PLAN-02 found: the metrics can hold the que
 ## Claim Labels
 
 - OBSERVED: `ConfigurationLoader.java` reads no `categories`, `rail`, `content-language` or module file, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no hit for categories, rail, content-language or modules in audit-notary/src/main/java
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no hit for categories, rail or content-language as a key in audit-notary/src/main/java; the module is unchanged since 4fe2140e
 - HYPOTHESIS: the closed icon set is known to the server only through the web app (`web-app/src/lib/icons/uiIcons.ts`); the run finds a way to check it without a copy that can drift, or leaves `ICON_UNKNOWN` out and says so on the page.
-  - verdict: unverifiable | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles; the icon set is in web-app/src/lib/icons/uiIcons.ts only
+  - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles; the icon set is in web-app/src/lib/icons/uiIcons.ts only
 - HYPOTHESIS: the YAML parser the loader uses keeps what a pointer needs — confirm at `ConfigurationLoader.java:85-106`.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: load() parses YAML to maps, lists and scalars (ConfigurationLoader.java:86-106), so a pointer follows from the walk; Violation holds a file or path and a text and has no code yet
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: load() parses YAML to maps, lists and scalars (ConfigurationLoader.java:86-106), so a pointer follows from the walk; Violation holds a path and a text and has no code yet
 - OBSERVED: a request without a matched template puts its address with the query into the metric tag `uri` — read in Quarkus 4.0.2.1 (`HttpCommonTags.uri`, `HttpRequestMetric.applyTemplateMatching`), not run; `RequestGate.java:79-83` answers 401 and the pages of the web app before a resource sets a template.
-  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/analyze | rescoped: n/a | evidence: HttpServerConfig suppress4xxErrors defaults to false; HttpCommonTags.uri returns the path info, which HttpRequestMetric takes from request.uri(); read, not run
+  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: audit-notary is unchanged since 4fe2140e, where the metric path was read in the Quarkus 4.0.2.1 source; not run
 
 ## Expected Surface
 
@@ -110,7 +109,8 @@ It also closes a leak the landing of PLAN-02 found: the metrics can hold the que
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-02
-- Overlaps with: PLAN-01 in the three files _Order of the edits_ names; PLAN-05 in `configurable-content.adoc`.
+- Overlaps with: PLAN-03 in `ConfigurationAdminTest` alone (this plan changes the test of `content-language`), so the two may run at the same time; PLAN-05 in
+  `configurable-content.adoc`.
 - Adjacent to: the placement map, the configuration area and the rights per content element: later parts of ADR-0008, not staged.
 
 ## Hand-Off Command

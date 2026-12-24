@@ -17,7 +17,7 @@ The small findings the closed epic left without a plan: contradictions between p
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-01-leftovers-of-ui-extensibility | staged | fixes the findings of the last two landings |
+| PLAN-01-leftovers-of-ui-extensibility | shipped (#239) | fixes the findings of the last two landings |
 
 ## Sequencing and Surface Notes
 
