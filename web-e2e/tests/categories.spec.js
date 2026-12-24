@@ -893,8 +893,8 @@ test.describe('a delivered category is read and copied (UC-KND-2, UC-KND-3)', ()
     await useScenario(request, 'category-admin');
     await loginToEditor(page, 'isms');
     const links = page.getByTestId('file-list').getByRole('link');
+    await expect.poll(() => links.count()).toBeGreaterThan(5);
     const count = await links.count();
-    expect(count).toBeGreaterThan(5);
     for (let index = 0; index < count; index += 1) {
       await links.nth(index).click();
       await expect(page.getByTestId('file-text')).toHaveJSProperty('readOnly', true);

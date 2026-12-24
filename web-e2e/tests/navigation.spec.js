@@ -458,8 +458,9 @@ for (const [width, height] of [
         await expect(column).toBeVisible();
         const controls = column.locator('a[href], button');
         await expect(controls.first()).toBeVisible();
+        // The act of the column can stand before the rows of its read.
+        await expect.poll(() => controls.count()).toBeGreaterThan(1);
         const count = Math.min(await controls.count(), 6);
-        expect(count).toBeGreaterThan(1);
         for (let index = 0; index < count; index += 1) {
           await expectRingWhole(page, controls.nth(index));
         }

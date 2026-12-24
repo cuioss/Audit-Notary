@@ -741,7 +741,7 @@ test.describe('at 390 px', () => {
     await expect(head).toHaveCount(1);
     expect(await head.evaluate((element) => getComputedStyle(element).position)).toBe('absolute');
     const cells = table.locator(`[data-practice="${practice}"] td[data-label]`);
-    expect(await cells.count()).toBeGreaterThan(1);
+    await expect.poll(() => cells.count()).toBeGreaterThan(1);
     for (const cell of await cells.all()) {
       await expectNamedCell(cell);
     }
@@ -1426,7 +1426,7 @@ test.describe('at 390 px', () => {
     // The summary of each group of the record is a target of the phone size.
     // The groups are read from the record, so a group the release gains is checked too; the three of this state must be there.
     const summaries = page.getByTestId('release-record').locator('summary');
-    expect(await summaries.count()).toBeGreaterThanOrEqual(3);
+    await expect.poll(() => summaries.count()).toBeGreaterThanOrEqual(3);
     for (const group of [
       'record-data:last-review',
       'record-model:threats',
@@ -2576,7 +2576,7 @@ test.describe('at 390 px', () => {
       const buttons = table.getByRole('row').nth(1).getByRole('button');
       // `all()` does not wait: a row that lost its acts would leave nothing to measure, so the acts must be there first.
       await expect(buttons.first()).toBeVisible();
-      expect(await buttons.count()).toBeGreaterThanOrEqual(2);
+      await expect.poll(() => buttons.count()).toBeGreaterThanOrEqual(2);
       for (const button of await buttons.all()) {
         await expectTarget(button);
         await expectInsideScreen(button);
@@ -2643,7 +2643,7 @@ test.describe('at 390 px', () => {
     await actions.scrollIntoViewIfNeeded();
     const rowActs = actions.getByRole('row').nth(1).getByRole('button');
     await expect(rowActs.first()).toBeVisible();
-    expect(await rowActs.count()).toBeGreaterThanOrEqual(2);
+    await expect.poll(() => rowActs.count()).toBeGreaterThanOrEqual(2);
     for (const button of await rowActs.all()) {
       await expectTarget(button);
     }
