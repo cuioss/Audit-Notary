@@ -359,7 +359,7 @@ act: it stands in the margin, asks first and says that what refers to the entry 
 retired. A retired entry and any entry for a person without the right read in the same layout, typeset; that the entry can
 only be read is said once, in the status of the sheet, and no notice repeats it. The status and the reason of a disabled
 *Save* are never the same sentence: the status says where the entry stands ("Everything is saved."), the reason says why
-the act is out of reach (that nothing changed after the last save; for a new entry "Fill in the form first.", because
+the act is out of reach (the text `catalogs.save.nothing`; for a new entry "Fill in the form first.", because
 nothing was saved before).
 
 *The label of a catalog and of an entry* is one component, `CatalogLabel`, drawn from the display descriptor

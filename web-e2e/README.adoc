@@ -564,9 +564,9 @@ the address, the draft kept after a second of rest as the whole set of files and
 their files with the review that waits for them and *Show in the file*, the form the fields make and its sample that is never
 saved, the output asked for, kept first and following the sample, the template with an error, the output that is unavailable,
 absent, too large or failed, the question before a page with typed text is left, a keep the server refuses, the version
-another administrator activates meanwhile, the delivered category that is only read and copied); the review of an activation
+another administrator activates meanwhile, the category definition of a module, which is only read and copied); the review of an activation
 (the diff in the words of the files, the report of the documents that would fail apart from the released ones, nothing to
-activate, a delivered category, a review that cannot be read); the activation (the question about the documents that would
+activate, a module's category definition, a review that cannot be read); the activation (the question about the documents that would
 fail, the acknowledgement carried by the second request and kept across the fresh login, the password in a dialog, the category
 that stays off) and each refusal (another activation first, a draft that changed, a draft that is invalid with the links to its
 files, the Git server down, a refusal without words); and German
@@ -611,7 +611,7 @@ of its states, the sheet as it is, as it was, overdue, in conflict and refused, 
 refusals of an origin, the note of a transfer the model does not name, the review and release with each of its refusals, the
 comparison, the gaps of a scope comparison, the gaps of a scope and the transfer on a threat model) and the definitions of the categories (the list and its
 refusals, the new category and the copy with their refusals, the editor clean, kept, not yet kept and refused, with the problems of
-a check, the form, the output and a version activated meanwhile, a delivered category, the review of an activation with its
+a check, the form, the output and a version activated meanwhile, a module's category definition, the review of an activation with its
 question, the password, the seal of the done activation and each refusal) and the configuration (the editor clean, with the changes of a commit,
 a changed form and the dialogs of a row and of the actions of a right, each head that is not in force, the violations of a save, a save
 overtaken, saved, refused and asked for the password, the person without the right, the empty installation and its notice) and the expired
@@ -644,7 +644,7 @@ one, the sheet with the way to its release and to the comparison, the form of a 
 origin, the release and the comparison, the gaps of a scope (*Create risk* and the link of a risk as targets inside the
 stacked table) and the transfer on the threats of a model; in the definitions of the categories the list and the dialog of a new category with their
 targets, the editor (the files as targets, the text of a file inside the screen and scrolling in itself, the acts, the form, the
-output and the problems with their target), a delivered category with its copy, and the review of an activation (the changes and
+output and the problems with their target), a module's category definition with its copy, and the review of an activation (the changes and
 the report inside the screen, the acts, the question, the done page and the refusals); the configuration editor (the lists and
 the acts of their rows as targets, the dialog of a row and the dialog of the actions inside the dialog of a right, the notices
 of a head, the violations and an overtaken save, the changes of a commit, the sentence of a person without the right), the empty

@@ -55,7 +55,7 @@ For each step, on a branch `feature/<name>` (CI recognises `feature/`, `fix/`, `
 
 | # | Agent | What it does | Output |
 |---|---|---|---|
-| 1 | **contract** | Registers every endpoint and state in `doc/specification/rest-api.adoc` (SPECIFIED or PROVISIONAL, numbered "Decided provisionally with …" points, "For the owner" lists); canonical addresses (`canonical-addresses.json`, `routes.ts`, `CanonicalAddresses`, tests) | docs commit |
+| 1 | **contract** | Registers every endpoint and state in `doc/specification/rest-api.adoc` (SPECIFIED or PROVISIONAL, numbered "Decided provisionally for …" points, "For the owner" lists); canonical addresses (`canonical-addresses.json`, `routes.ts`, `CanonicalAddresses`, tests) | docs commit |
 | 2 | **mock** | Scenarios, profiles, states, `body_file` data, static fixtures with drift tests, `web-app/src/lib/test/scenarioFetch.ts` kept in step; **PR 1 of the step** | mock PR |
 | 3 | **UI** | Views, components, EN+DE catalogue keys, vitest, README/skill lines; one part per PR when large | UI commit |
 | 4 | **e2e** | Playwright specs (EN and DE), axe rows in `theme-readability`, phone tests in `mobile`, rows in `navigation`; a run of the changed specs and of the specs that use a changed helper; screenshots | e2e commit |
@@ -164,7 +164,7 @@ gh pr create --repo cuioss/Audit-Notary --head feature/<name> --base main \
 ## 6. Record every provisional decision
 
 Where the area's spec is silent, decide so that no screen is blocked and **record it twice**: in
-`doc/specification/rest-api.adoc` ("Decided provisionally with …", numbered without gaps, with a "For the owner" list)
+`doc/specification/rest-api.adoc` ("Decided provisionally for …", numbered without gaps, with a "For the owner" list)
 and in the area's concept under *Open Questions* (point numbers). Statuses of use cases and specs stay DRAFT. The
 final docs PR cross-checks the register against `client.ts` and the mock routes, fixes numbering,
 lists what the real server serves today and adds "Built:" lines to the use cases' Design lines.

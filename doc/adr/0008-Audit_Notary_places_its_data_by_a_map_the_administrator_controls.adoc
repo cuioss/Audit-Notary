@@ -354,8 +354,8 @@ Examples:
 Changing the placement of an element that holds documents is one operation the application performs, not an edit of
 the map alone. Links do not change, because they name the element. The source repository keeps its history and stays
 readable. Before the move the application tells the administrator that the old versions stay in the source's history,
-so a stricter access or retention takes effect only from the move on. The move is built as an operations use case of
-the later epic.
+so a stricter access or retention takes effect only from the move on. The move is not built yet; it is an operations use case
+(<<_implementation_order>>).
 
 [#_the_rollover]
 === The Rollover
@@ -426,8 +426,8 @@ old repository when its retention period ends (AUN-DP-4)
 [#_existing_installations]
 === Existing Installations
 
-None exists: there is no release yet. If one exists when the later epic is built, its migration is a step of that
-epic.
+None exists: there is no release yet. If one exists when this record is built, its migration is a step of that
+work.
 
 [#_pages_left_to_later_plans]
 === Pages Left to Later Plans
@@ -487,7 +487,7 @@ catalogs' entry.
   filter. A path that forgets the filter shows another element's documents.
 * One repository for everything gives up the rotation: an erased entry stays in the history.
 * The map, the rights, the links and addresses, the move and the rollover are new code in the application, the mock
-  and the web app, built by the later epic.
+  and the web app, not built yet (<<_implementation_order>>).
 * A configuration administrator's mistake outside the path stops every element in the repository, not only the
   configuration.
 
@@ -509,7 +509,7 @@ catalogs' entry.
 === Open Points
 
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
-  the placement map is built, and the first map is checked only against the record of deleted repositories. The plan
+  the placement map is built, and the first map is checked only against the record of deleted repositories. The part
   that builds the placement map settles, with its preconditions: how the record of deleted repositories
   (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, because the application
   copies nothing, only the technical user may push to `main` of a repository that holds no configuration area
@@ -555,15 +555,14 @@ yearly deletion for any element, without a variable in a repository's name.
 [#_implementation_order]
 == Implementation Order
 
-The later epic builds this record in the plans below, in this order. This record proposes the plans and their order;
-the orchestrator of the later epic stages them and may split or regroup them. Each plan changes fewer than 100 files;
-a plan that would grow beyond that is split before it is staged, along the lines its row names. Each plan names the
-requirements it builds, as the specification states them; a requirement marked _not built yet_ loses the mark with
-the plan that builds it.
+This record is built in the parts below, in this order; the order is a proposal, and a part may be split or
+regrouped. Each part changes fewer than 100 files; a part that would grow beyond that is split along the lines its row
+names. Each part names the requirements it builds, as the specification states them; a requirement marked _not built
+yet_ loses the mark with the part that builds it.
 
 [cols="1,3,3"]
 |===
-|Plan |What it builds |Requirements it builds
+|Part |What it builds |Requirements it builds
 
 |1. The mock
 |The placement map, the default layout of two repositories, `persons` and one repository for everything else, and
@@ -592,7 +591,7 @@ xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configur
 repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; AUN-DIR-1, AUN-DIR-4; AUN-DP-1;
 xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4] (the place of `repository-deletions.yaml`); and, for the
 rights, xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a reference into an element the user may not
-read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this plan
+read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this part
 rewrites to the content element
 
 |3. Links and addresses, after R7
@@ -611,13 +610,13 @@ Refusals]
 
 |5. The move
 |The change of an element's placement as one operation of the application, with the notice to the administrator before
-it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations.adoc[UC-OPS], which this plan writes
+it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations.adoc[UC-OPS], which this part writes
 |AUN-CONF-1 (`placement`), AUN-DP-1
 
 |6. The rollover, with the move or after R7
 |A placement entry that names a further repository and path from a date on, the index that finds each document's
-repository, and the retention counted from the end of the placement (<<_the_rollover>>). It joins the plan of the move
-when R7 is answered by then, and is a plan of its own after R7 otherwise
+repository, and the retention counted from the end of the placement (<<_the_rollover>>). It joins the part of the move
+when R7 is answered by then, and is a part of its own after R7 otherwise
 |AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
 |===

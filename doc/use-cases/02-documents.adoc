@@ -494,7 +494,7 @@ the four refusals of a tag field).
 
 Status:: `DRAFT`
 Actor:: a user with `read`, in the web app; an AI agent for the user.
-Goal:: narrow a list of documents, or the search, to the documents that carry certain tags.
+Goal:: narrow a list of documents to the documents that carry certain tags, or the search to those that carry one tag.
 Trigger:: the user filters a document list by tags, or searches by a tag.
 Preconditions:: the user may read the repositories listed; a tag catalog applies to documents.
 Flow::

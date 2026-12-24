@@ -79,7 +79,7 @@ finding; a pull request does not run it. CI runs it after every merge on `main` 
 checked and fixed with the project skill `/e2e-sweep-findings`, and a release is made only when the results of both
 targets say `passed` (xref:releasing.adoc[Releasing]). A unit test
 of the web app has 15 s; the slowest took at most 2.26 s in five full local runs at a load average of 12.6 to 17.6 from
-other projects (not from CI; there is no run of these tests at a load of 40 or more), and a test that
+other projects (not from CI; there is no run of the suite with the scoped queries at a load of 40 or more), and a test that
 comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 

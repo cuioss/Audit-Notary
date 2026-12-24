@@ -412,7 +412,7 @@ what the list holds.
 following the libraries' naming rule
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-6[GDR-GEN-6]:
 above `git-core`, "tag" names only a tag of a tag catalog, and neither "release" nor "tag" names a version). The as-of
-field of the risk register takes "a day or a version", and the margin of a sheet names the "release version".
+field of the risk register is labelled _Day or version_, and the margin of a sheet names the _Release version_.
 
 [#_where_the_catalogs_live]
 == Where the Catalogs Live

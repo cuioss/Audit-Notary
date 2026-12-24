@@ -473,7 +473,7 @@ state (_Categories and Configuration_)
 |`ready`, `first-configuration-stepped-up`, `first-configuration-saved`, `first-configuration-invalid`,
 `first-configuration-rejected-head`, `first-configuration-rejected-stepped-up`, `first-configuration-recovered`
 |The empty installation (UC-OPS-1): Noor Haddad holds `administer-configuration` and nothing else; the configuration is empty,
-the status lists no repository and the four delivered categories are off. The first save asks the step-up of the default
+the status lists no repository and the four modules are off. The first save asks the step-up of the default
 configuration, then writes `1a2b3c4`
 (_Categories and Configuration_)
 
@@ -902,7 +902,7 @@ alternative is a scenario-format change that derives the lists when a scenario i
 == Fixture Categories
 
 The form kit (`doc/specification/web-app.adoc`, AUN-WEB-4) needs schemas, catalogs, persons and references that the
-delivered categories do not cover. `workshop` and `read-only` answer them for the repository alias `test-notes` (the
+category definitions of the modules do not cover. `workshop` and `read-only` answer them for the repository alias `test-notes` (the
 rights `read`, `edit` in `workshop`, `read` in `read-only`; the status lists it as `UP`). Everything is PROVISIONAL, as
 the requests are in `doc/specification/rest-api.adoc`, _Form Kit Requests_.
 
@@ -2562,9 +2562,9 @@ of the configuration, and `enabled`, the column _On_, is `false` when that entry
 |===
 
 `admin-categories.json` is the list of `category-admin` (the draft of `test-note` as `{at}`), `admin-categories-config-admin.json` the
-same without any draft (a draft is the caller's own), `admin-categories-delivered.json` the four delivered categories, all off with no
+same without any draft (a draft is the caller's own), `admin-categories-delivered.json` the category definitions of the four modules, all off with no
 document, of `new-installation`. `admin-category-<id>.json` is the definition: the row, the `history` (two activations for
-`test-note`, one for the other document categories, none for a delivered one) and the files in the order `category.yaml`, `kinds.yaml`,
+`test-note`, one for the other document categories, none for a module's) and the files in the order `category.yaml`, `kinds.yaml`,
 then per document type `<kind>/schema.json`, `workflow.yaml` and, where it has one, `template.adoc`, the recipes of `threat-models`
 (`recipes/quick-start.yaml`, `recipes/stride.yaml`), `messages_en.properties` and `messages_de.properties`. The definition of `test-note`
 is its *draft* (for `category-admin`), `admin-category-test-note-active.json` its active version (for `config-admin`). The schemas are the

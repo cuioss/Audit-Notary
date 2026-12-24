@@ -183,9 +183,11 @@ incident repository of every year above all, would be a redeployment.
 
 === Changes through the Git server's review
 
-The application only reads `configuration`; administrators change it through pull requests on the Git server.
-*Rejected because* the application then cannot validate a change before it lands, the commits are not signed by the
-application, and the protection of `main` would have to admit other writers than the technical user.
+The application has no editor and only reads the configuration area; every change is a pull request on the Git server.
+*Rejected because* an administrator then has no validated editor and no step-up, the application cannot refuse an
+invalid change before it is on `main`, and the merge commit of the Git server is not signed with a key of the allowed
+signers. A signed push by a configuration administrator stays possible as the second writer
+(<<_who_writes_the_configuration>>); it is checked when it is fetched and is not the only way.
 
 === Changes take effect at the next restart
 
