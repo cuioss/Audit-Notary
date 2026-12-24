@@ -141,7 +141,10 @@ A module states which of its document types are in use by the states of its docu
 
 The *content language* is no module setting. It is one setting of the installation, the key `content-language` of
 `audit-notary.yaml` (AUN-CONF-1), and it sits beside the files of the modules, not in each of them. A module that shows
-binding texts, which only SAMM does, shows them in it. The values it may take are the one rule of
+binding texts shows them in it: SAMM its model, and the incident reports the generated report, in the content language
+recorded when the report is generated for the first time
+(xref:category-incident-reports.adoc#_the_language_of_the_report[Incident Response Reports, The Language of the
+Report]). The values it may take are the one rule of
 xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]; where SAMM's pinned model has no variant in it, SAMM
 shows the official original
 (xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).

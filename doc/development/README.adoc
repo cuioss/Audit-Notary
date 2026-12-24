@@ -207,10 +207,12 @@ git grep -n -I -i -E \
 ----
 
 The first pattern finds a plan id and the letter of a decision, the second the words that relate a rule to an earlier
-one, the third a date in prose. Each word of the second pattern carries one letter in brackets, so that the search does
-not find this section. The second pattern takes its first word only where it stands alone, so an identifier of the wire
-that holds it between underscores or hyphens is not found. A date in a code span, in a table cell or in an address is
-data or part of a citation, and the third pattern does not find it.
+one, the third a date that stands after a blank, after an opening parenthesis or at the start of a line. Each word of
+the second pattern carries one letter in brackets, so that the search does not find this section. The second pattern
+takes its first word only where it stands alone, so an identifier of the wire that holds it between underscores or
+hyphens is not found. The third pattern does not find a date that opens a table cell, stands in a code span or is part
+of an address: such a date is data or part of a citation. It finds a date within the text of a cell as it finds one in
+a paragraph.
 
 The search returns the lines of the table below and no other. A further line is a violation, or a line of a kind
 this table does not have yet, which is added here with its reason in the same change.
@@ -529,10 +531,11 @@ The time of a slow test of the web app is not spent waiting on a timer (the test
 themselves, and no test sleeps); it is work:
 
 * a label query over the whole configuration form (`screen.getByLabelText(/^How recent the confirmation must be/)`)
-  takes 7 to 9 s in jsdom, and a test of `views/configuration/configuration.test.ts` or `leave.test.ts` that searches
-  the whole form makes one to four of them;
-* a role query over every button of every row of a drawn table: a limit test of `views/threats/editors.test.ts` that
-  draws a table of 199 or 200 rows and looks for the act _Add a threat_ with such a query.
+  takes 7 to 9 s in jsdom; with the queries over the whole view (commit `94f6354`) a test of
+  `views/configuration/configuration.test.ts` or of `leave.test.ts` makes one to four of them;
+* a role query over every button of every row of a drawn table: at that commit a limit test of
+  `views/threats/editors.test.ts` draws a table of 199 or 200 rows and looks for the act _Add a threat_ with such a
+  query.
 
 So a test finds a field by its label inside the holder of its property (`[data-pointer="/step-up/max-age"]` inside
 `configuration-form`), and an act by its role and name inside the table's place for it (`.table__add`), as the

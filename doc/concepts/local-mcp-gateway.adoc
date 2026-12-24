@@ -247,7 +247,8 @@ The design therefore has two layers:
 
 . *Data key in the OS store.* On first launch the gateway generates a random 256-bit data key, keeps it in the macOS
   Keychain, in Windows DPAPI or Credential Manager, or in the Secret Service on Linux, and encrypts the token file
-  (`AES-256-GCM`, one nonce per write) with it. On an updated launch it can rotate the key and re-encrypt. The file can be
+  (`AES-256-GCM`, one nonce per write) with it. On an updated launch it generates a new data key and re-encrypts
+  the file with it, as the requirement asks. The file can be
   backed up or copied without exposing a token.
 . *No silent fallback.* Where no OS store exists (a Linux server without a session bus: the Secret Service needs a D-Bus
   session and an unlocked keyring), the gateway starts in a *reduced mode* that is named on the local page and on the
