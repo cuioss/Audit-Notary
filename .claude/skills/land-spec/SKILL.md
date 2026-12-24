@@ -100,10 +100,15 @@ although every step succeeded, and the command after it is then not run: read th
   `plan-marshall:runbook-lane:runbook_lane build-routing --worktree <worktree>`.
 - Pass no `--execution-mode`: the default sends the build to the build server when it is `ready`, else runs it
   in-process. Only if `build-routing` answers `in_process`, pass `--execution-mode in_process`.
-- Pass no `--timeout`. The build then runs under the bound the project has learned for that command (the measured
-  duration with a margin, kept for all worktrees in the run configuration of the main checkout), which fits the long
-  `verify -Ppre-commit` as well as a short one. An explicit `--timeout` replaces the learned bound, also with a lower
-  one: the one number `resolve` gives is below the duration of `verify -Ppre-commit` and ends it as `timeout`.
+- Pass no `--timeout`, with the two exceptions below. The build then runs under the bound the project has learned for
+  that command (the measured duration with a margin, kept for all worktrees in the run configuration of the main
+  checkout), which fits the long `verify -Ppre-commit` as well as a short one. An explicit `--timeout` replaces the
+  learned bound, also with a lower one: the one number `resolve` gives is below the duration of `verify -Ppre-commit`
+  and ends it as `timeout`.
+- The first exception is a long build on a loaded machine that goes to the build server: when an earlier build of this
+  session was `queued`, or `uptime` shows a load above the number of cores (`getconf _NPROCESSORS_ONLN`), start
+  `verify -Ppre-commit` and the targets of gate 1 with `--timeout 1800`. The learned bound comes from a quieter machine
+  and has ended a `verify -Ppre-commit` as `timeout` with no test failed, which cost the whole build once more.
 - `running` or `queued` with a `job_id` is the normal answer for a build longer than 300 s, not a failure: the call is
   a bounded wait. Re-attach with `plan-marshall:build-server-client:build_server wait --job-id <id> --bound 540`, again
   until the status is terminal. Never background a routed build and never start it a second time.
@@ -113,14 +118,17 @@ although every step succeeded, and the command after it is then not run: read th
   exceeds. Run it once more with an explicit higher `--timeout`; the end of the log says whether a test had failed by
   then: a failed test is a failure to fix before the retry, never one a green retry passes over. Never blindly retry a
   `killed` one.
-- A run of the tests of one module is the one build that takes a `--timeout` from the start:
+- The second exception, a run of the tests of one module, always takes a `--timeout` from the start:
   `"test -pl <module> -am -Dsurefire.failIfNoSpecifiedTests=false -Dtest=<pattern>" --timeout 900`. Without `-am` the
   modules below come from `~/.m2`, stale or missing, and the build does not compile; with it, the surefire flag lets
   their tests pass without a match. `-Dtest` applies to every module of the reactor: name the classes of this module by
   its package (`<package as path>/**/*Test`), not by a bare class name a module below may match too. The flag also lets
   the module itself pass without a match: read the test count at the end of the log, and a run that ran no test of the
   module tested nothing. The command is not measured, so the default bound of 300 s ends it as `timeout`. In-process,
-  the Bash timeout of 600000 ends it first: give it `--timeout 540` there.
+  the Bash timeout of 600000 ends it first: give it `--timeout 540` there. For a module above `web-app`, such as
+  `audit-notary`, add `-Dskip.npm.build=true -Dskip.npm.test=true` once a build in this worktree has built the web app:
+  `-am` otherwise builds it and runs Vitest every time, which has made a run of one minute take four. Leave both out
+  after a change under `web-app` and in every build of the gates.
 - Read `status`, `errors` and `log_file` of every result. The answer of `build_server wait` holds no test count: it
   is at the end of the log `log_file` names.
 
@@ -153,7 +161,10 @@ although every step succeeded, and the command after it is then not run: read th
    run, so that `git status` shows only what the gate rewrote. Whether it rewrote one is read from `git status` in the
    worktree, after every run of this gate and before the push: a green run has reindented a single wrapped line of a
    test, and a head pushed without that rewrite costs one more push and one more run of the checks. Green at the head.
-   When the diff touches `integration-tests` or `web-e2e`, also build their target of `CLAUDE.md`, _Build Commands_. For
+   When the diff touches `integration-tests` or `web-e2e`, or a "Done when" names the integration tests, the native
+   image or the end-to-end tests, also build the target of `CLAUDE.md`, _Build Commands_, at the final head. No
+   pull-request check runs the native integration tests: they run in the merge queue and on `main` only, too late as
+   evidence for the pull request body. Two builds in one worktree run one after the other, they share `target`. For
    `web-e2e` this is the full default target, an exception to leaving the full run to CI (`web-e2e/README.adoc`): no
    pull-request check runs it, and this session merges on its own. Before every run of this gate,
    `git fetch origin main` and merge it when it moved as gate 6 says, so that one run of the builds covers your change
