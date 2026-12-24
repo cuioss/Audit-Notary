@@ -655,6 +655,55 @@ A walk over the views of the shell in the sweep table at 320 px, in both languag
 one but the row of an unknown address; 182 pages), found sideways overflow in two places this change does not touch: the sheet of a threat model (15 px in English, 22 to 24 px in German,
 on macOS as well) and the release of a threat model in German (9 px, on Linux only).
 
+== A Refused Object and an Address That Leads Nowhere, Captured
+
+The three lenses whose crumb names a refused object by its id, and the SAMM lens at an address whose assessment does not
+exist, captured in the profile `workshop`. The refusal is an answer `403 FORBIDDEN` put in place of the read of the object.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Population
+|A document of the ISMS, the risk `R-004` and the incident `card-data`, each refused; `/samm/payments/1999-q1`
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium on macOS
+
+|Captures
+|48 of 48 (4 addresses × 3 widths × 2 themes × 2 languages)
+|===
+
+None of the captures showed sideways overflow of the page. The script and the captures are not committed.
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|The crumb of a refused object
+|Seen, fine
+|The last step of the path is the id of the address: `R-004` for the risk, the 26 characters of the document id for the
+other two. The long id stands whole at 1440 px, and at 1024 px in English for the ISMS document; elsewhere at 1024 px
+and at 390 px the path cuts it with an ellipsis, as it cuts a long title. The notice beside it says that the object may not be read.
+
+|A SAMM address that leads nowhere
+|Seen, fine
+|The not-found view stands in place of the lens, with its title as the one heading; the path ends at _SAMM_, and no step
+of it says _Loading…_.
+|===
+
+Not captured: Firefox and WebKit (not run); a state under forced colours; the practice that does not exist, which shows the
+same view.
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's
