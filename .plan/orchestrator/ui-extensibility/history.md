@@ -3977,3 +3977,17 @@ From Watches:
 - **Three comments in shell scripts state unsourced behavior** (`start-menu.sh:74-76`, `dev-server.sh:30-33`, `:104-107`). The refusal of a foreign PID stays as the design. (history.md:3902-3907)
   - [decided: handle-open 2026-12-21 — folded into PLAN-41 deliverable 3]
   - [keep: open_item — carried by PLAN-41 deliverable 3; closes when PLAN-41 ships]
+
+## Watches closed with PLAN-42 (relocated 2026-12-24 from epic.md)
+
+Closed with #230 (`9b8f34a0`), landings/PLAN-42.md. Moved verbatim.
+
+- **`/land-spec` stops at a change without sources**: CI skips the Sonar build, the count is `unknown`, and the run asks the operator before the merge (PLAN-40). PLAN-22 is documentation only and will stop there too. (landings/PLAN-40.md)
+  - [decided: handle-open 2026-12-23, operator "1" — a narrow exception in `/land-spec`; Decisions, 2026-12-23]
+  - [keep: open_item — PLAN-42 deliverable 5 (d); closes when it ships, before PLAN-22 starts]
+- **PLAN-41's residue in the web app has no plan** (landings/PLAN-41.md, Residue): the sheet of a threat model scrolls sideways at 320 px (15 px in English, 22 to 24 px in German) and its release by 9 px in German on Linux; an entry chosen in the Catalogs lens is announced by its loading title (`CatalogsView.svelte:392-398`); the palette misses one repeat read (`CommandPalette.svelte:106-115`); `ConflictPanel` shows a tag as a plain line; a list column says nothing when the tag catalogs cannot be read; two test-only helpers (`catalogs/tags.ts:233,257`); copy points and mock texts in the wrong language.
+  - [decided: handle-open 2026-12-23, operator "1" — a small plan PLAN-42 before PLAN-22; Decisions, 2026-12-23]
+  - [keep: open_item — PLAN-42 deliverables 1 to 4; closes when it ships]
+- **`/land-spec` and the release runbook do not read the default end-to-end job on `main`** (`/execute-plan` does, `SKILL.md:105`; `testing.adoc:82` states the gap as the rule): it is the only run of that target in CI's Linux browser, it carries `continue-on-error` on a push (`e2e-sweeps.yml`), `/e2e-sweep-findings` and the release runbook read the sweeps artifact only, and a failing test of PLAN-41 stood there through four merges. (landings/PLAN-41.md)
+  - [decided: handle-open 2026-12-23, operator "1" — the skills read it and a release stops on a failure; Decisions, 2026-12-23]
+  - [keep: open_item — PLAN-42 deliverable 5 (a) to (c); closes when it ships]
