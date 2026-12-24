@@ -13,7 +13,8 @@ package de.cuioss.notary.audit.web;
 import lombok.experimental.UtilityClass;
 
 /**
- * The JSON bodies of the refusals of AUN-WEB-9, written by the request gate before any resource runs.
+ * The JSON bodies of the refusals of AUN-WEB-9 that no resource writes: those of the request gate and the one of the
+ * failure handler.
  */
 @UtilityClass
 public class ApiAnswers {
@@ -26,4 +27,14 @@ public class ApiAnswers {
 
     /** {@code 403 CSRF_REJECTED}. */
     public static final String CSRF_REJECTED = "{\"outcome\":\"CSRF_REJECTED\"}";
+
+    /**
+     * {@code UNEXPECTED}, the answer to a request that failed with an exception nothing handled.
+     *
+     * @param id the id the log record of the failure names
+     * @return the body
+     */
+    public static String unexpected(String id) {
+        return "{\"outcome\":\"UNEXPECTED\",\"id\":\"" + id + "\"}";
+    }
 }

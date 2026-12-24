@@ -36,8 +36,9 @@ and gains no new capability (ADR-0004).
 `RepositoryLifecycle` runs the fetch every `fetch.interval`; the health checks
 
 |`web`
-|`RequestGate` in front of every request; the resources below `/api/v1`; `PagePolicy` (the Content Security Policy
-taken from the built `index.html`); `MessageCatalogue` (the catalogue of `web-app`); `EventStream`
+|`RequestGate` in front of every request; `FailureHandler` behind every request that ended with an exception nothing
+handled (`500 UNEXPECTED` with the id of its log record, AUN-DP-5); the resources below `/api/v1`; `PagePolicy` (the
+Content Security Policy taken from the built `index.html`); `MessageCatalogue` (the catalogue of `web-app`); `EventStream`
 |===
 
 `ArchitectureTest` (ArchUnit) keeps the layering: nothing uses JGit directly, only `service` uses the libraries, and

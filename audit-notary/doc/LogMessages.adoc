@@ -82,4 +82,11 @@ remote appears only without user information.
 |Boot stopped: the configuration has %s violation(s)
 |count
 |The boot stops on an invalid configuration
+
+|`AUDIT-NOTARY-202`
+|ERROR
+|Request %s %s failed unexpectedly, id %s
+|method, path (never the query string), id
+|A request ended with an exception nothing handled; the answer carries the same id. The types and stack traces of the
+exception and its causes follow without their texts, which can repeat a value of the request (AUN-DP-5)
 |===

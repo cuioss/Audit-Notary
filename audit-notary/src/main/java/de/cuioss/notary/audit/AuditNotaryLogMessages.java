@@ -132,5 +132,15 @@ public final class AuditNotaryLogMessages {
                 .prefix(PREFIX)
                 .identifier(201)
                 .build();
+
+        /**
+         * A request ended with an exception nothing handled: the method, the path without the query string and the id the
+         * answer carries.
+         */
+        public static final LogRecord REQUEST_FAILED = LogRecordModel.builder()
+                .template("Request %s %s failed unexpectedly, id %s")
+                .prefix(PREFIX)
+                .identifier(202)
+                .build();
     }
 }
