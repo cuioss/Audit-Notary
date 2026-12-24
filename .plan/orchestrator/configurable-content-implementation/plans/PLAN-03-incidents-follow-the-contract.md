@@ -68,8 +68,11 @@ None is open. The run decides what this spec leaves open and names it in the lan
 ## Claim Labels
 
 - OBSERVED: none of the 80 incidents in the twelve `incidents-year-*.json` carries `repository`, read at `fe938f4f`; `IncidentRow` has no such member (`types.ts:1677-1696`).
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 of 12 incidents-year-*.json name repository; IncidentRow (types.ts:1676-1695) has no such member
 - OBSERVED: `repositoryOf` is used in `IncidentsView.svelte:110,118,196` and `NewIncidentSheet.svelte:102`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: IncidentsView.svelte:110,118,196 and NewIncidentSheet.svelte:102 at 4fe2140e; PLAN-01 (#239) edits IncidentsView.svelte, so the lines move
 - HYPOTHESIS: the read of one incident carries `repository` already — confirm at the generic document read and at `incident-*.json`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: all 58 files incident-*.json of the mock name repository
 
 ## Expected Surface
 

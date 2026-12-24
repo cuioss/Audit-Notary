@@ -73,8 +73,11 @@ that a module that is switched off has no entry and each document category has i
 ## Claim Labels
 
 - OBSERVED: the row `GET /api/v1/rail` is `PROVISIONAL` and "not answered by the mock or the application yet" (`rest-api.adoc:170-196`), read at `fe938f4f`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:176-198, PROVISIONAL and not answered by the mock or the application yet
 - OBSERVED: `admin-configuration.json` has `rail` in its schema and not in its `value`; the four `module-*.json` hold `display`, `parts`, `settings`, `catalogs` and `labels`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rail is in the schema of admin-configuration.json and not in its value; the four module-*.json hold module, display, parts, settings, catalogs, labels
 - OBSERVED: the lens of the incident reports has the id `incidents`, and the module the id `incident-reports`; the registry maps them until PLAN-06.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:15 and types.ts:77 name incidents; the module file is module-incident-reports.json
 
 ## Expected Surface
 

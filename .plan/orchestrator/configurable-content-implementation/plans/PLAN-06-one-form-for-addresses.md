@@ -76,9 +76,13 @@ return check of the login and the mock. The links stored in documents stay; they
 ## Claim Labels
 
 - OBSERVED: 139 files of `web-mock/src` hold an `address` of a lens, read at `fe938f4f`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 140 files of web-mock/src with the member address, counted with git grep; 139 at staging with another pattern
 - OBSERVED: the three readers are `web-app/src/lib/routes.ts`, `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java` and the mock, over one `canonical-addresses.json`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.test.ts:2, ReturnAddresses.java:29-53 and the mock read canonical-addresses.json
 - OBSERVED: the end-to-end tests open an assessment by a slug (`/samm/payments/2026-q4/sm`, `navigation.spec.js:322`), and AUN-WEB-3 and ADR-0008 `:341-346` give the ULIDs of the scope and the assessment.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:17 and :323; ADR-0008:341-346 names the ULIDs
 - HYPOTHESIS: the grammar of an incident's address below `/incident-reports`, with its year, follows from the specification of the incident reports — confirm there and at `rest-api.adoc`, _The Years_, before the first edit of part 3.
+  - verdict: unverifiable | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: web-app.adoc:118 states /incidents/<year>/<incident> today; the form below /incident-reports is written nowhere, the run confirms it first
 
 ## Expected Surface
 
