@@ -232,9 +232,9 @@ needs a qualified electronic signature is signed outside the application.
 The login, the session, its end, the CSRF check, the session view and the step-up are designed against Token
 Sheriff's planned session layer, as if its epic `client-framework-aspects` were implemented
 (xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004]). The
-state below is Token Sheriff's answer of 2026-11-23, checked against its source: 0.9.10 is released and pinned
-(`version.token-sheriff` in the root `pom.xml`), `main` is 0.9.11-SNAPSHOT. The requirement identifiers of the planned
-parts and the module names may still be renamed in Token Sheriff's ADR-0032.
+state below is checked against Token Sheriff's source: 0.9.10 is released and pinned (`version.token-sheriff` in the root
+`pom.xml`), `main` is 0.9.11-SNAPSHOT. The names are those of Token Sheriff's ADR-0033. A requirement identifier of a part
+that 0.9.10 contains is the one of that release; the others are those of `main`, which numbers some of the former anew.
 
 === Taken Over From 0.9.10
 
@@ -285,16 +285,16 @@ and the `401`, so a refused or polled request keeps it alive
 |SESSION-4
 
 |No refresh: the refresh token is only stored and revoked
-|SESSION-5 over CLIENT-32
+|SESSION-5 over CLIENT-38
 
 |No back-channel logout
 |SESSION-6 over CLIENT-35; the logout token is validated by VALIDATION-13.4 and VALIDATION-13.5, released in 0.9.10
 
 |The logout logs every failed revocation at `WARN`
-|CLIENT-33: the first failure at `WARN`, later ones at `DEBUG`
+|CLIENT-39: the first failure at `WARN`, later ones at `DEBUG`
 
 |Pending logins: 10,000 in total, 10 minutes, no share per source
-|CLIENT-31: a total and a per-source bound
+|CLIENT-37: a total and a per-source bound
 
 |The event stream is bound to no session, and nothing closes it when the session ends
 |SESSION-7: the session-ended event; the application closes its stream on it
@@ -319,8 +319,8 @@ additive and opt-in.
 |Part |What Audit Notary gets
 
 |`token-sheriff-client`
-|CLIENT-31, a bounded pending-authorization store (total and per-source bounds, single use, released after a failed
-PAR); CLIENT-32, the published refresh-disposition table; CLIENT-33, the logout step (best-effort revocation, the
+|CLIENT-37, a bounded pending-authorization store (total and per-source bounds, single use, released after a failed
+PAR); CLIENT-38, the published refresh-disposition table; CLIENT-39, the logout step (best-effort revocation, the
 end-session address); CLIENT-34, the step-up result bound to the session's `iss` and `sub`, compared in constant time
 (AUN-AUTH-4); CLIENT-35, the back-channel logout handler that selects the sessions by `sid`, or all sessions of a `sub`;
 CLIENT-36, the `resource` parameter of RFC 8707 on authorization, PAR, code, refresh and client-credentials requests;
@@ -350,24 +350,40 @@ The order of Token Sheriff's plans in its epic `client-framework-aspects` is the
 PLAN-02, then its PLAN-03, PLAN-04 and PLAN-11), the session module next (its PLAN-05 to PLAN-07), the extension last
 (its PLAN-08 to PLAN-10).
 
-=== Token Sheriff's ADR-0032
+=== Token Sheriff's ADR-0033
 
-Decided: the session view is one shared aspect whose domain content comes through a hook; both modules live in the
-Token Sheriff repository and share its version.
+https://github.com/cuioss/TokenSheriff/blob/main/doc/adr/0033-Session_and_BFF_layers_above_the_confidential-client_engine.adoc[ADR-0033]
+settles the layer (read on 2026-12-24):
 
-Open:
+* both modules are built, live in the Token Sheriff repository and share its version; the Quarkus OIDC extension in
+  web-app mode does not take their place;
+* the session view is one shared aspect whose domain content comes through a hook;
+* logout revokes the refresh token and the access token, as Audit Notary wants it;
+* the requirement prefixes are `SESSION-*` and `BFF-*`; the engine seams continue as `CLIENT-*`;
+* DPoP and `private_key_jwt` are opt-in.
 
-* whether the two modules are built at all, or the Quarkus OIDC extension in web-app mode is used instead. If only
-  the extension is rejected, Token Sheriff's PLAN-08 to PLAN-10 drop out and the engine seams and the session module
-  stand; if both modules are rejected, Token Sheriff's PLAN-05 to PLAN-07 drop out as well and only the engine seams
-  stand;
-* whether the access token is revoked at logout too (Audit Notary: yes);
-* the pending-login lifetime (5 or 10 minutes) and the session defaults;
-* whether the session cookie defaults to `SameSite=Lax` or `Strict` (Audit Notary: `Strict`, AUN-AUTH-1);
-* the CSRF model: `Origin` or `Sec-Fetch-Site`, and an optional or mandatory token (Audit Notary: mandatory,
-  AUN-WEB-8);
-* whether DPoP and `private_key_jwt` are defaults;
-* the names and the requirement prefixes.
+Where its defaults differ, Audit Notary sets its own value:
+
+[cols="2,2,3"]
+|===
+|Item |Token Sheriff's default |Audit Notary
+
+|Lifetime of a pending login
+|5 minutes, 1 to 15 possible
+|10 minutes: `sheriff.bff.pending-login.lifetime`
+
+|Session
+|1 hour, 30 minutes idle
+|8 hours, 30 minutes idle: `sheriff.bff.session.lifetime`
+
+|Session cookie
+|`SameSite=Lax`
+|`Strict` (AUN-AUTH-1): `sheriff.bff.session-cookie.same-site`
+
+|CSRF
+|`Origin` or `Sec-Fetch-Site`, always; the token is optional
+|The token is mandatory (AUN-WEB-8): `sheriff.bff.csrf.token.enabled`
+|===
 
 == Open Questions
 
