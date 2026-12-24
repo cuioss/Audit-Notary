@@ -3991,3 +3991,13 @@ Closed with #230 (`9b8f34a0`), landings/PLAN-42.md. Moved verbatim.
 - **`/land-spec` and the release runbook do not read the default end-to-end job on `main`** (`/execute-plan` does, `SKILL.md:105`; `testing.adoc:82` states the gap as the rule): it is the only run of that target in CI's Linux browser, it carries `continue-on-error` on a push (`e2e-sweeps.yml`), `/e2e-sweep-findings` and the release runbook read the sweeps artifact only, and a failing test of PLAN-41 stood there through four merges. (landings/PLAN-41.md)
   - [decided: handle-open 2026-12-23, operator "1" — the skills read it and a release stops on a failure; Decisions, 2026-12-23]
   - [keep: open_item — PLAN-42 deliverable 5 (a) to (c); closes when it ships]
+
+## Queue annotations and Watch closed with PLAN-22 (relocated 2026-12-24 from epic.md)
+
+Closed with #234 (`31463abf`), landings/PLAN-22.md. Moved verbatim.
+
+- **PLAN-22 runs with `/land-spec` on Fable** (lane `runbook`; Decisions, 2026-12-22). The emitted command is the one in the spec's Hand-Off Command, not `/plan-marshall-runbook-lane`. At a launch, stamp `plan_marshall_plan_id` with the `{plan}` part of the sender `rb-{plan}`.
+- **PLAN-22** no change history in the documents (WS-11), 5 deliverables, stays the last plan: it depends on every other plan and sweeps the whole of `doc/`. The owner's choices are settled in the spec (four exceptions, the ADR status word alone, no CI check). (history.md:3068-3068) Residue handed to it by PLAN-23: `rest-api.adoc` "as before", "had left", "is now written down". (history.md:3069-3069)
+- **Two pages lag behind PLAN-08**: AUN-WEB-12 asks the search for a filter of three lists and the palette takes one tag (`web-app.adoc:889-904` against the row *Search by tag*), and `choices-and-catalogs.adoc:456-467` announces the rewording to "version" as future. (landings/PLAN-08.md, L1-1, L2-1)
+  - [decided: handle-open 2026-12-23 — PLAN-22 deliverables 2 and 3 (operator, 2026-12-22); Decisions, 2026-12-23]
+  - [keep: open_item — carried by PLAN-22 deliverables 2 and 3]

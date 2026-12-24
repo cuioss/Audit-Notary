@@ -22,7 +22,7 @@ the epic's work left in it and writes the rule down so that a violation is found
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-22-no-change-history | staged | The final plan: the sweep of every document, after all other plans |
+| PLAN-22-no-change-history | shipped (#234) | The final plan: the sweep of every document, after all other plans |
 
 ## Sequencing and Surface Notes
 
