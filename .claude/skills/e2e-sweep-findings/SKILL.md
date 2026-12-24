@@ -52,7 +52,7 @@ Take the newest run whose `status` is `completed`. Then:
 - **There is no run**: dispatch one for both targets, then wait for it:
   `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`. This dispatch is the one
   write this step makes; every other `gh` call here only reads.
-- **The run cannot give a verdict and no fix will change it**: a broken run (Step 2 and Step 3), a run with the
+- **The run cannot give a verdict and no fix will change it**: a broken run (_A Broken Run_, below), a run with the
   artifact of one target only, or a run whose failures were all load artefacts (Step 5). What the run holds is read
   first: the failures of a target whose result is there are classified and handled from Step 3 on, so a replacement
   that passes does not pass over them. Then dispatch a new run for both targets with the command above, wait for it
@@ -60,6 +60,18 @@ Take the newest run whose `status` is `completed`. Then:
 - **The run's `headSha` is older than `origin/main`**: list what it does not cover,
   `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock`. Empty: the run covers the web code of
   `main`. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
+
+### A Broken Run
+
+A run is broken when, for either target, the `status` is `infrastructure_error`, the artifact or its `sweep-result.json`
+is missing although the run was for that target, or `failures[]` holds an entry with no `project` (a shard without a
+report, an error outside a test; the `status` then says `failed`). It is no finding, and no code is fixed for it. It is
+handled in one way:
+
+1. Report the failing step from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`.
+2. Handle the failures the run does hold from Step 3 on.
+3. Replace the run once: dispatch a new one for both targets (above), wait for it and read it from Step 2.
+4. When the replacement is broken as well, stop: the verdict of Step 7 is `BLOCKED`, with the failing step as its reason.
 
 ## Step 2 — Fetch and read both results
 
@@ -75,12 +87,10 @@ Read `sweep-result.json` in each of the two directories and take the `status` of
   also for a run that replaced another one.
 - **`failed` in one or both**: continue with Step 3 for the failures of every target that failed.
 - **`infrastructure_error` in one or both**: the job of that target broke (checkout, Java, the library install, no
-  Playwright report). It is not a finding: do not fix code for it. Report the failing step from
-  `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. A target that `failed` beside it is still handled from
-  Step 3 on; the verdict of Step 7 is then `BLOCKED`.
+  Playwright report). Go on as under _A Broken Run_ (Step 1).
 
-A missing artifact or a missing `sweep-result.json` is treated as `infrastructure_error` of that target. A run that was
-dispatched for one target only has one artifact: dispatch a run for both (Step 1) before a verdict is given.
+A missing artifact or a missing `sweep-result.json` is a broken run too. A run that was dispatched for one target only
+has one artifact and is not broken: dispatch a run for both (Step 1) before a verdict is given.
 
 ## Step 3 — Classify every failure
 
@@ -93,9 +103,7 @@ Read each entry of `failures[]` of both results (and its screenshot under `attac
 | Functional failure | an entry of the default target (any other spec): an assertion about what a view does failed. The cause is in the web app, in the mock or in the spec |
 | Probable load artefact | a time-out of 5 s or more with no assertion detail, or the same test passed in the neighbouring run. CI runners are slower than a workstation, so it is re-run first (Step 5) and called a finding only if it fails again |
 
-An entry with no `project` (a shard without a report, an error outside a test) is a broken run, handled as
-`infrastructure_error`. No fix answers it: a new run for both targets replaces it (the dispatch of Step 1), read again
-from Step 2.
+An entry with no `project` is no failure to classify: the run is broken (_A Broken Run_, Step 1).
 
 ## Step 4 — Fix the cause
 
@@ -157,8 +165,8 @@ When the release runbook calls this skill, end with exactly one of these lines; 
 - `sweeps: clean on <sha>` — both results of the latest run on `main`, `e2e-sweeps-sweeps` and `e2e-sweeps-default`,
   are `passed`, and the run covers the web code of `<sha>`. One target that passed is not enough for this line;
 - `sweeps: findings fixed in PR #<n>, re-check after merge` — the fixes wait for their merge and a new run;
-- `sweeps: BLOCKED - <reason>` — an `infrastructure_error` of either target, a run that cannot be had or that holds one
-  target only, or a failure of either target that is not fixed.
+- `sweeps: BLOCKED - <reason>` — a broken run whose replacement is broken as well (_A Broken Run_, Step 1), a run for
+  both targets that cannot be had, or a failure of either target that is not fixed.
 
 ---
 

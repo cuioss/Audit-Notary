@@ -203,7 +203,9 @@ although every step succeeded, and the command after it is then not run: read th
      failed read is `unknown`, never `0`, and blocks the merge.
    - One exception, for a pull request of documents only. The count is not owed when both hold: CI itself skipped the
      check `build / sonar-build` (`ci checks status --pr-number <N>` lists it as `SKIPPED`), and every changed file of
-     the pull request ends in `.adoc` or `.md` (`git diff --name-only origin/main...HEAD`). No analysis exists then, so
+     the pull request ends in `.adoc` or `.md`, read with `git -C <worktree> diff --no-renames --name-only
+     origin/main...HEAD`, which also lists the old path of a renamed file; an empty list does not meet the condition: it
+     says that the command read another tree. No analysis exists then, so
      the merge may go on, and the landing says `sonar_open_new_issues=skipped, documentation only`. One condition alone
      is no exception: with a file of another kind in the diff, or with a check that ran, was cancelled or is missing,
      the count is owed, and a failed or `undecidable` read stays `unknown` and blocks the merge. Every other gate and
