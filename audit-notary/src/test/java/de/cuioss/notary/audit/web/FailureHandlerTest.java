@@ -51,7 +51,7 @@ class FailureHandlerTest {
     private final FailureHandler handler = new FailureHandler();
 
     @BeforeEach
-    void request() {
+    void openRequest() {
         expect(request.method()).andStubReturn(HttpMethod.GET);
         expect(context.request()).andStubReturn(request);
         expect(context.response()).andStubReturn(response);
@@ -60,6 +60,21 @@ class FailureHandlerTest {
 
     static Stream<Throwable> closed() {
         return Stream.of(new HttpClosedException("closed"), new StreamResetException(8), new IOException("reset"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("closedCause")
+    @DisplayName("a closed connection is no error before Vert.x marks it closed")
+    void closedAsCause(Throwable cause) {
+        expectAnswer(500);
+
+        handle(new IOException(new IOException(cause)), 500, false, false);
+
+        LogAsserts.assertNoLogMessagePresent(TestLogLevel.ERROR, FailureHandler.class);
+    }
+
+    static Stream<Throwable> closedCause() {
+        return Stream.of(new HttpClosedException("closed"), new StreamResetException(8));
     }
 
     @ParameterizedTest

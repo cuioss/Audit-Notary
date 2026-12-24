@@ -23,6 +23,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 
@@ -48,6 +49,9 @@ public class FailureHandler {
      * Quarkus.
      */
     private static final int ORDER = Integer.MAX_VALUE - 2;
+
+    /** The socket of a request in Netty; it is on the stack only while it reads or writes, never while a handler runs. */
+    private static final String SERVER_SOCKET = "io.netty.channel.socket.nio.NioSocketChannel";
 
     void register(@Observes Router router) {
         router.route().order(ORDER).failureHandler(this::handle);
@@ -80,10 +84,21 @@ public class FailureHandler {
                 || failure instanceof AuthenticationException;
     }
 
-    /** An {@link IOException} alone does not tell a closed connection from a failed read of the application. */
+    /**
+     * An {@link IOException} alone does not tell a closed connection from a failed read of the application: it is one
+     * when the connection is closed, when Vert.x names the closed connection or stream as its cause, or when the socket
+     * of the request threw it, which happens before Vert.x marks the connection closed.
+     */
     private static boolean isClosedByClient(RoutingContext context, Throwable failure) {
-        return failure instanceof HttpClosedException || failure instanceof StreamResetException
-                || failure instanceof IOException && context.response().closed();
+        if (failure instanceof HttpClosedException || failure instanceof StreamResetException) {
+            return true;
+        }
+        return failure instanceof IOException && (context.response().closed() || isThrownBySocket(failure)
+                || failure.getCause() != null && isClosedByClient(context, failure.getCause()));
+    }
+
+    private static boolean isThrownBySocket(Throwable failure) {
+        return Arrays.stream(failure.getStackTrace()).anyMatch(frame -> SERVER_SOCKET.equals(frame.getClassName()));
     }
 
     private static void answer(RoutingContext context, Throwable failure, String id) {

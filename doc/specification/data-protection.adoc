@@ -283,8 +283,9 @@ that no list of addresses has to be kept:
   lines 174 to 179, in Quarkus 4.0.2.1, the version the build resolves]), of which the query string is a part (Vert.x
   Core, Request URI, above).
 
-* The loggers of Quarkus and Vert.x that write the address of a request, or the text of an exception, at `DEBUG` keep the
-  level `INFO` when an administrator lowers the level of the log: `application.properties` names each with
+* Loggers of Quarkus and Vert.x write the address of a request, or the text of an exception, at `DEBUG`. The ones found
+  in the versions the build resolves keep the level `INFO` when an administrator lowers the level of the log:
+  `application.properties` names each, by
   `quarkus.log.category."<category>".level` and with `min-level`, which is fixed at build time
   (https://quarkus.io/guides/logging#logging-categories[Quarkus, Logging, Logging Categories]).
 

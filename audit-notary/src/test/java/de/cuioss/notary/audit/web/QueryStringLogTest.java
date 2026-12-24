@@ -31,6 +31,7 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
+import java.util.logging.Logger;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -42,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class QueryStringLogTest {
 
     private static final String MARKER = "typed-name-marker";
+    private static final String FAILED = "AUDIT-NOTARY-202";
     private static final String QUERY = "?q=" + MARKER;
 
     @Inject
@@ -54,6 +56,9 @@ class QueryStringLogTest {
     void record() {
         sessionId = sessions.open(new LoginIdentity("https://idp.example.org", "s", "Alex", List.of(), null, null)).id();
         log = RecordedLog.open(Level.DEBUG);
+        // The checks for an absent text would hold as well for a log that records nothing at DEBUG.
+        Logger.getLogger(QueryStringLogTest.class.getName()).log(Level.DEBUG, "probe");
+        assertEquals(1, log.holding("probe").size());
     }
 
     @AfterEach
@@ -86,7 +91,7 @@ class QueryStringLogTest {
         var answer = get(FailingRequests.RESOURCE + "/echo" + QUERY);
 
         assertUnexpected(answer, FailingRequests.RESOURCE + "/echo");
-        var entry = log.holding("AUDIT-NOTARY-202").getFirst();
+        var entry = log.holding(FAILED).getFirst();
         assertTrue(entry.contains(IllegalArgumentException.class.getName()), entry);
         assertTrue(entry.contains("Caused by: ") && entry.contains(IllegalStateException.class.getName()), entry);
         assertTrue(entry.contains(FailingRequests.class.getName() + ".echo("), entry);
@@ -94,7 +99,7 @@ class QueryStringLogTest {
 
     @Test
     @DisplayName("a query that cannot be decoded is refused and not logged")
-    void malformedQuery() throws IOException {
+    void malformedQuery() throws Exception {
         var answer = raw("GET /api/v1/messages" + QUERY + "% HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
 
         assertTrue(answer.startsWith("HTTP/1.1 400 "), answer);
@@ -111,6 +116,40 @@ class QueryStringLogTest {
                 .statusCode(404);
 
         assertEquals(1, log.holding("AUDIT-NOTARY-102").size());
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    @Test
+    @DisplayName("the metrics of an address below /q/ do not log its query")
+    void ignoredByMetrics() {
+        get("/q/nothing" + QUERY);
+
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"io.quarkus.micrometer.runtime.binder.RequestMetricInfo",
+            "io.quarkus.vertx.http.runtime.ForwardedParser", "io.quarkus.vertx.http.runtime.cors.CORSFilter"})
+    @DisplayName("a logger that writes addresses under other settings keeps its level when the level of the log is lowered")
+    void cappedLogger(String name) {
+        assertTrue(Logger.getLogger("io.quarkus.vertx.http.runtime.StaticResourcesRecorder").isLoggable(Level.DEBUG));
+        assertFalse(Logger.getLogger(name).isLoggable(Level.DEBUG));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("a client that closes the connection while it sends is no error")
+    void closedByClient(boolean reset) throws Exception {
+        try (var socket = new Socket("localhost", RestAssured.port)) {
+            socket.getOutputStream().write(("POST " + FailingRequests.UPLOAD + QUERY
+                    + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc").getBytes(StandardCharsets.US_ASCII));
+            assertEquals('H', socket.getInputStream().read());
+            // A linger time of zero closes with a TCP reset (java.net.Socket#setSoLinger).
+            socket.setSoLinger(reset, 0);
+        }
+
+        assertEquals(1, log.awaitHolding("The client closed the connection of POST " + FailingRequests.UPLOAD).size());
+        assertEquals(List.of(), log.holding(FAILED));
         assertEquals(List.of(), log.holding(MARKER));
     }
 
@@ -139,7 +178,7 @@ class QueryStringLogTest {
         assertEquals("no-store", answer.header("Cache-Control"));
         assertEquals(Set.of("outcome", "id"), answer.jsonPath().getMap("").keySet());
         assertEquals("UNEXPECTED", answer.path("outcome"));
-        var records = log.holding("AUDIT-NOTARY-202");
+        var records = log.holding(FAILED);
         assertEquals(1, records.size(), records.toString());
         assertTrue(records.getFirst().startsWith("SEVERE "), records.getFirst());
         assertTrue(records.getFirst().contains("GET " + path + " "), records.getFirst());

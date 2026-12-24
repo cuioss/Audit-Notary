@@ -30,11 +30,20 @@ public class FailingRequests {
 
     static final String RESOURCE = "/api/v1/test-failure";
     static final String ROUTE = "/test-failure-route";
+    static final String UPLOAD = "/test-failure-upload";
     static final String TEXT = "text of the exception";
 
     void register(@Observes Router router) {
         router.route(ROUTE).order(-300).handler(context -> {
             throw new IllegalStateException(TEXT);
+        });
+    }
+
+    /** Reads a body and answers {@code 100 Continue} once it does. */
+    void registerUpload(@Observes Router router) {
+        router.route(UPLOAD).order(-300).handler(context -> {
+            context.request().exceptionHandler(context::fail).handler(part -> { }).endHandler(end -> context.end());
+            context.response().writeContinue();
         });
     }
 

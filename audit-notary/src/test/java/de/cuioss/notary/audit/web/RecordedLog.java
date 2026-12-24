@@ -14,6 +14,7 @@ import org.jboss.logmanager.formatters.PatternFormatter;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -51,10 +52,25 @@ final class RecordedLog extends Handler implements AutoCloseable {
         return records.stream().filter(entry -> entry.contains(part)).toList();
     }
 
+    /**
+     * Waits for a record that is written after the client has its answer.
+     *
+     * @param part a text
+     * @return the records that hold it; empty after ten seconds without one
+     */
+    synchronized List<String> awaitHolding(String part) throws InterruptedException {
+        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (holding(part).isEmpty() && System.nanoTime() < deadline) {
+            wait(100);
+        }
+        return holding(part);
+    }
+
     @Override
-    public void publish(LogRecord entry) {
+    public synchronized void publish(LogRecord entry) {
         if (!String.valueOf(entry.getLoggerName()).startsWith(TEST_CLIENT)) {
             records.add(formatter.format(entry));
+            notifyAll();
         }
     }
 
