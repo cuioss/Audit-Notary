@@ -269,7 +269,9 @@ Flow::
 ----
 Variations::
 * *A rejected head*: a commit of `main` that is unsigned, or signed by a key outside the allowed signers, or invalid,
-  is never applied; the editor shows the applied commit and the rejected head, and the administrator saves a
+  is never applied by itself (its changes can come in under the next valid signature,
+  xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+  Two Writers]); the editor shows the applied commit and the rejected head, and the administrator saves a
   repaired configuration on top of it.
 * *History*: the editor shows the history of the configuration, each commit with its author's pseudonym and time, and
   the difference to the one before.

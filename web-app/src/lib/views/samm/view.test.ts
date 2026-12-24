@@ -163,6 +163,50 @@ describe('SammView', () => {
     expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
 
+  it('names a created assessment by its id when the scope cannot be read after the creation', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    const view = render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
+    await screen.findByTestId('new-assessment-sheet');
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await view.rerender({ route: 'samm', params: { scope: 'shop', assessment: 'created' } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Assessment created opened']));
+    expect(getAlert()).toBeInTheDocument();
+    expect(get(breadcrumb).at(-1)?.label).toBe('created');
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    clearAnnouncements();
+  });
+
+  it('opens an assessment of another scope without leaving the lens', async () => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    const view = render(SammView, { params: { scope: 'shop' } });
+    await screen.findByTestId('scope-sheet');
+    const lens = screen.getByTestId('samm-view');
+    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4' } });
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual(['Assessment Payments 2026 Q4 opened']),
+    );
+    expect(screen.getByTestId('samm-view')).toBe(lens);
+    clearAnnouncements();
+  });
+
+  it('reads the scope again for an assessment that was created elsewhere since it was read', async () => {
+    await useProfile('workshop');
+    const original = apiClient.getSammScope.bind(apiClient);
+    const view = render(SammView, { params: { scope: 'payments' } });
+    await screen.findByTestId('scope-sheet');
+    vi.spyOn(apiClient, 'getSammScope').mockImplementation(async (id) => {
+      const scope = await original(id);
+      const [first] = scope.assessments;
+      return { ...scope, assessments: [{ ...first, id: 'newer', title: 'Newer' }] };
+    });
+    await view.rerender({ params: { scope: 'payments', assessment: 'newer' } });
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Newer'));
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
+
   it('shows the scopes and their overview at /samm', async () => {
     await useProfile('workshop');
     render(SammView, { params: {} });

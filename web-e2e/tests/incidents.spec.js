@@ -503,7 +503,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
     // The tabs stand in the order of the declaration: on this incident two of them are open, so the statuses alone would
     // not show two that changed places.
     expect(await tabIds(page)).toEqual(STAGES);
-    expect(await tabStatuses(page)).toEqual(statusesOf(CARD_DATA.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CARD_DATA.stages));
     for (const [index, stage] of STAGES.entries()) {
       await expect(tab(page, stage)).toContainText(STAGE_NAMES[stage].en);
       await expect(tab(page, stage)).toContainText(
@@ -591,7 +591,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, CREDENTIAL_STUFFING);
-    expect(await tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     const privacy = tab(page, 'privacy-assessment');
     await expect(privacy).toHaveAttribute('data-status', 'not-applicable');
     await expect(privacy).toHaveClass(/stage-tab--na/);
@@ -616,7 +616,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, SUSPICIOUS);
-    expect(await tabStatuses(page)).toEqual(statusesOf(SUSPICIOUS.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(SUSPICIOUS.stages));
     await expect(tab(page, 'privacy-assessment')).toContainText(
       'Not answered yet: applies when personal data is affected',
     );
@@ -633,7 +633,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, WRONG_RECIPIENT);
-    expect(await tabStatuses(page)).toEqual(statusesOf(WRONG_RECIPIENT.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(WRONG_RECIPIENT.stages));
     const marker = 'Signed off before an earlier stage was reopened';
     for (const stage of ['privacy-assessment', 'response', 'notifications']) {
       await expect(tab(page, stage), stage).toContainText(marker);
@@ -1234,10 +1234,12 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await clearActs(request);
     await loginToSheet(page, PHISHING, 'privacy-assessment');
     await expect(page.getByTestId('stage-step-up-note')).toHaveCount(0);
-    expect(await tabStatuses(page)).toEqual(statusesOf(PHISHING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(PHISHING.stages));
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'privacy-assessment')).toHaveAttribute('data-status', 'completed');
-    expect(await tabStatuses(page)).toEqual(['completed', 'completed', 'open', 'open', 'open']);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'completed', 'open', 'open', 'open']);
     const sent = sentTo(await acts(request), completePath(PHISHING, 'privacy-assessment'), 'POST');
     expect(sent).toHaveLength(1);
     // The completion names the part as it was read, so nobody signs off what they did not see.
@@ -1314,13 +1316,9 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'completed');
     await expect(page.locator('.stage-tab__marker')).toHaveCount(0);
-    expect(await tabStatuses(page)).toEqual([
-      'completed',
-      'completed',
-      'completed',
-      'completed',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'completed', 'completed', 'completed', 'open']);
   });
 });
 
@@ -1334,13 +1332,9 @@ test.describe('reopening a stage (UC-IR-1)', () => {
     await loginToSheet(page, CREDENTIAL_STUFFING, 'triage');
     await page.getByTestId('stage-reopen').click();
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'open');
-    expect(await tabStatuses(page)).toEqual([
-      'open',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['open', 'not-applicable', 'completed', 'not-applicable', 'open']);
     expect(
       sentTo(await acts(request), reopenPath(CREDENTIAL_STUFFING, 'triage'), 'POST'),
     ).toHaveLength(1);
@@ -1561,13 +1555,9 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
   }) => {
     await useScenario(request, 'workshop#incident-review-completed');
     await loginToSheet(page, CREDENTIAL_STUFFING);
-    expect(await tabStatuses(page)).toEqual([
-      'completed',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'completed',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'not-applicable', 'completed', 'not-applicable', 'completed']);
     await expect(page.getByTestId('transition-incident.submit')).not.toHaveAttribute(
       'aria-disabled',
       'true',
@@ -2017,17 +2007,13 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, CREDENTIAL_STUFFING, 'review');
-    expect(await tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     // The state where Alex reopened the triage plays the event `document-saved`.
     await gotoState(request, 'incident-triage-reopened');
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'open');
-    expect(await tabStatuses(page)).toEqual([
-      'open',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['open', 'not-applicable', 'completed', 'not-applicable', 'open']);
     await expect(tab(page, 'response')).toContainText(
       'Signed off before an earlier stage was reopened',
     );

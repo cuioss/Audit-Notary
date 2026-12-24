@@ -2112,7 +2112,7 @@ test.describe('at 390 px', () => {
       await expectTarget(row);
       await expectInsideScreen(row);
     }
-    expect(await ismsListedIds(page)).toHaveLength(3);
+    await expect.poll(() => ismsListedIds(page)).toHaveLength(3);
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'isms documents (phone)');
     await page.goto(ismsDocumentsAddress());
@@ -2220,7 +2220,7 @@ test.describe('at 390 px', () => {
       await expectTarget(row);
       await expectInsideScreen(row);
     }
-    expect(await listedRisks(page)).toHaveLength(8);
+    await expect.poll(() => listedRisks(page)).toHaveLength(8);
     // On a phone the risks come first: the filters are folded, one tap away.
     const filters = page.getByTestId('risk-filters');
     await expect(filters.getByTestId('filter-rating')).toBeHidden();
@@ -2238,7 +2238,7 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'risk register filters open, none match (phone)');
     await page.getByTestId('filter-clear').click();
-    expect(await listedRisks(page)).toHaveLength(8);
+    await expect.poll(() => listedRisks(page)).toHaveLength(8);
     await expectNoSeriousViolations(page, 'risk register filters open (phone)');
   });
 

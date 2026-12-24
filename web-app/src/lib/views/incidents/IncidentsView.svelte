@@ -184,6 +184,8 @@
         incidentMissing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         incidentForbidden = true;
+        // The failure of the read before a retry does not stand beside the refusal.
+        succeed('incident');
       } else {
         fail('incident', error);
       }

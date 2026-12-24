@@ -93,18 +93,22 @@
   let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
   /**
-   * Whether the scope is being read for an assessment that was created here: until it is read, the scope shown does not
-   * list the assessment the page has moved to, which is no address that leads nowhere.
+   * The assessment of the address at the time the read of the scope shown began. Only such a read can say that the scope
+   * does not have the assessment: an earlier one does not know an assessment created meanwhile, here or by someone else.
    */
-  let awaitsCreated = $state(false);
+  let scopeReadFor = $state<string | undefined>(undefined);
+  /** The scope of the address was read and does not list the assessment of the address, as far as it is known. */
+  let unlisted = $derived(
+    scope !== null && scope.id === params.scope && Boolean(params.assessment) && !summary,
+  );
   /**
-   * The address leads nowhere: the scope that was read does not list its assessment, or the model of the assessment does
-   * not have its practice. Neither has a name to wait for.
+   * The address leads nowhere: the scope does not have its assessment, or the model of the assessment does not have its
+   * practice. Neither has a name to wait for.
    */
   let missing = $derived.by(() => {
-    if (!scope || !params.assessment || isNewAssessment) return false;
-    if (!summary) return !awaitsCreated;
-    return Boolean(params.practice) && model?.version === summary.modelVersion && !practiceEntry;
+    if (unlisted) return scopeReadFor === params.assessment && !failures.scope;
+    if (!summary || !params.practice || scope?.id !== params.scope) return false;
+    return model?.version === summary.modelVersion && !practiceEntry;
   });
 
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
@@ -133,16 +137,17 @@
     const id = params.scope;
     if (!id) return;
     const read = ++latestScopeRead;
+    const readFor = params.assessment;
     try {
       const loaded = await apiClient.getSammScope(id);
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
+        scopeReadFor = readFor;
         succeed('scope');
       }
     } catch (error) {
       if (read === latestScopeRead) fail('scope', error);
     }
-    if (read === latestScopeRead) awaitsCreated = false;
   }
 
   onMount(() => {
@@ -195,18 +200,19 @@
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
-    awaitsCreated = false;
     // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
     untrack(() => succeed('scope'));
     let current = true;
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
     const read = ++latestScopeRead;
+    const readFor = untrack(() => params.assessment);
     apiClient
       .getSammScope(id)
       .then((loaded) => {
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
+        scopeReadFor = readFor;
         succeed('scope');
       })
       .catch((error) => {
@@ -215,6 +221,13 @@
     return () => {
       current = false;
     };
+  });
+
+  // An assessment the scope shown does not list may be newer than the scope: the scope is read once more for its address
+  // before the address is said to lead nowhere.
+  $effect(() => {
+    const id = params.assessment;
+    if (unlisted && untrack(() => scopeReadFor) !== id) void untrack(() => reloadScope());
   });
 
   /** The generation of the models the shown model was read in: a newer one means it is read again. */
@@ -439,7 +452,6 @@
           {canCreate}
           {onnavigate}
           oncreated={() => {
-            awaitsCreated = true;
             reloadScopes();
             void reloadScope();
           }}

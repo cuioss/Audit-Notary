@@ -278,7 +278,7 @@ although every step succeeded, and the command after it is then not run: read th
      the counts, `counts.flaky` included.
    - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
      then read the run at that merge commit as well. A failure with another cause, a broken run
-     (`infrastructure_error`, a missing artifact) included, is named in the landing with its evidence: the test, its
+     (_A Broken Run_ in `.claude/skills/e2e-sweep-findings/SKILL.md`) included, is named in the landing with its evidence: the test, its
      error, and what shows that the change did not cause it. No test, row or assertion is removed or weakened for it.
 3. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
    starts with this block, then short sections: Deliverables (with every pull request of the plan), Hypotheses,

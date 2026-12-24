@@ -299,8 +299,10 @@ test.describe('the dashboard', () => {
     await expect(page.getByTestId('reports-view')).toContainText(
       'The figures of the registers you may read, as of Nov 26, 2026.',
     );
-    expect(await figuresOf(page.getByTestId('reports-samm'))).toEqual(SUMMARY.samm);
-    expect(await figuresOf(page.getByTestId('reports-threats'))).toEqual(SUMMARY.threatModels);
+    await expect.poll(() => figuresOf(page.getByTestId('reports-samm'))).toEqual(SUMMARY.samm);
+    await expect
+      .poll(() => figuresOf(page.getByTestId('reports-threats')))
+      .toEqual(SUMMARY.threatModels);
     // The ratings, their order and their words are the ones the ISMS serves: they are read after the summary.
     await expect.poll(() => figuresOf(page.getByTestId('reports-risks'))).toEqual(SUMMARY.risks);
     await expect(page.getByTestId('reports-risks')).toContainText('Last release Nov 12, 2026');
@@ -461,11 +463,13 @@ test.describe('the dashboard', () => {
     await expect(page.getByTestId('reports-view')).toContainText(
       'Die Kennzahlen der Register, die Sie lesen dürfen, Stand 26.11.2026.',
     );
-    expect(await figuresOf(page.getByTestId('reports-samm'))).toEqual([
-      ['Bereiche', '4'],
-      ['Ohne Freigabe', '1'],
-      ['Mit offenem Assessment', '2'],
-    ]);
+    await expect
+      .poll(() => figuresOf(page.getByTestId('reports-samm')))
+      .toEqual([
+        ['Bereiche', '4'],
+        ['Ohne Freigabe', '1'],
+        ['Mit offenem Assessment', '2'],
+      ]);
     await expect(page.getByTestId('reports-threats')).toContainText('Überfällige Überprüfungen');
     await expect(page.getByTestId('reports-latest-payments')).toContainText(
       '+0,4 seit der Freigabe davor',
@@ -1172,11 +1176,17 @@ test.describe('the threat evaluation', () => {
     await expect(sort).toHaveValue('');
     for (const [label, services] of Object.entries(ORDERS)) {
       await choose(page, 'threat-evaluation-sort', label);
-      const ids = await rowIds(page, 'threat-evaluation-table', 'threat-row-');
-      expect(
-        ids.map((id) => MODELS.find((model) => id === `${model.service}-${model.model}`).service),
-        label,
-      ).toEqual(services);
+      await expect
+        .poll(
+          async () => {
+            const ids = await rowIds(page, 'threat-evaluation-table', 'threat-row-');
+            return ids.map(
+              (id) => MODELS.find((model) => id === `${model.service}-${model.model}`)?.service,
+            );
+          },
+          { message: label },
+        )
+        .toEqual(services);
     }
     await choose(page, 'threat-evaluation-sort', 'Review due first');
     await expect

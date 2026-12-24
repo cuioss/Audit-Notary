@@ -6340,7 +6340,10 @@ document types that exist, so that the form offers only those (the file below sh
 `categories` carries no `exclude-kinds`: its document types are parts switched in its file `modules/<id>.yaml`
 (xref:configuration.adoc#_module_files[Configuration, Module Files]), and the schema refuses the member on the ids of the
 modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
-does not switch it off. The bound `maxItems` of `categories` is generated with them: the
+does not switch it off. `directory.persons.repository` is an alias like any other and is refused by no rule of its own; the
+key goes with the placement map of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], which is not built yet. The
+bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
 `category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type

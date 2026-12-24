@@ -159,6 +159,8 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
+        // The failure of the read before a retry does not stand beside the refusal.
+        succeed('document');
       } else {
         fail('document', error);
       }

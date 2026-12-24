@@ -402,8 +402,9 @@ itself (native image and Keycloak): 7:02 min, the median of five pull requests t
 |===
 
 The medians are of green runs. Under more load Vitest took 99.5 s in a quality gate against about 58 s, and "refuses
-nothing on the form before the check" of `src/lib/views/configuration/configuration.test.ts` ran longer than 20 s, the limit of
-a test at that commit (today it is 15 s, _The slowest Vitest files_), in a `clean verify` and in a quality gate: the suite is sensitive to the load of the machine (_The slowest Vitest files_).
+nothing on the form before the check" of `src/lib/views/configuration/configuration.test.ts` ran longer than 20 s, the
+limit of a test at that commit, in a `clean verify` and in a quality gate: the suite is sensitive to the load of the
+machine. Today the limit is 15 s (_The slowest Vitest files_).
 
 === Per module and per plugin execution
 
