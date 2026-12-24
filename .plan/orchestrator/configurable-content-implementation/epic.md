@@ -106,8 +106,11 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   hand at each landing. — Re-check at each landing.
 - **The merge queue drops a round on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. Accepted: enqueue again. A longer wait belongs to
   `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet. — Re-check when it happens again.
-- **The download of JDK 27 in CI**: Adoptium took `api.adoptium.net` offline on 2026-12-24 (HTTP 403), so `build (27)` fails in _Set up JDK_ before
-  Maven runs. It asks to pause automatic retries. — Retire when a run of `build (27)` succeeds again.
+- **Java 27 goes back into CI** (task of the owner, 2026-12-24, sent by PLAN-01; the steps are in the archived message
+  `rb-01-leftovers-of-ui-extensibility-001.md`): Adoptium took `api.adoptium.net` offline for a security incident, so _Set up JDK 27_ fails, and #240 takes
+  27 out of `java-versions` in `.github/project.yml`. While it is out, nothing is tested on Java 27. To do: check the address by hand, no polling; read
+  Adoptium's report, and ask the owner when binaries were affected; set `'["25","27"]'` back in a pull request of its own; read `build / build (27)` and the
+  Release run after the merge. — At the start of the next session of the epic, and before any release. Retire when `build / build (27)` is green on `main`.
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
