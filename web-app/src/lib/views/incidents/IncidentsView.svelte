@@ -114,12 +114,25 @@
 
   /**
    * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
-   * that goes with that failure has the focus, the focus moves to the refusal; a person who went elsewhere keeps theirs.
+   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
+   * a person who went elsewhere, keep it.
+   * The column of the year may be hidden beside an open incident: the focus then goes to the incident.
    */
-  function refuse(load: Load) {
-    const onRetry = failureEl?.contains(document.activeElement) ?? false;
+  function refuse(load: 'year' | 'incident') {
+    const onRetry = failed === load && (failureEl?.contains(document.activeElement) ?? false);
     succeed(load);
-    if (onRetry) void focusAfter([() => refusalEl, () => yearRefusalEl]);
+    if (!onRetry) return;
+    void focusAfter(
+      load === 'year' ? [() => yearRefusalEl, () => refusalEl] : () => refusalEl,
+      objectHeading,
+    );
+  }
+
+  /** @returns the heading of the open incident, ready to take the focus as the template gives it */
+  function objectHeading(): HTMLElement | null {
+    const heading = document.querySelector<HTMLElement>('[data-object-column] h1');
+    if (heading) heading.tabIndex = -1;
+    return heading;
   }
 
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === INCIDENT_KIND)?.schema ?? null);

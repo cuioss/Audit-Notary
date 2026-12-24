@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -511,6 +512,31 @@ describe('a risk that is refused to the person who chose it', () => {
       expect(document.activeElement).toContainElement(refusal);
     });
     expect(screen.queryByTestId('document-retry')).toBeNull();
+  });
+
+  it('leaves the focus on the retry of another load when a read is refused meanwhile', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
+    let refuse: (error: Error) => void = () => undefined;
+    vi.spyOn(apiClient, 'getDocument').mockReturnValue(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-004' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('schema-retry');
+    retry.focus();
+    refuse(new ApiError('FORBIDDEN', 403));
+    await screen.findByTestId('risks-forbidden');
+    await tick();
+    expect(retry).toHaveFocus();
   });
 
   it('names a refused risk by its id, in the crumb and when it is announced', async () => {

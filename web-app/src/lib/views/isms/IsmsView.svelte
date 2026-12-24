@@ -107,10 +107,12 @@
 
   /**
    * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
-   * that goes with that failure has the focus, the focus moves to the refusal; a person who went elsewhere keeps theirs.
+   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
+   * a person who went elsewhere, keep it.
    */
   function refuse(load: Load) {
-    const onRetry = failureEl?.contains(document.activeElement) ?? false;
+    const named = failures.schema ? 'schema' : failures.document ? 'document' : null;
+    const onRetry = named === load && (failureEl?.contains(document.activeElement) ?? false);
     succeed(load);
     if (onRetry) void focusAfter(() => refusalEl);
   }

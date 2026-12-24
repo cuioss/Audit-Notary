@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -503,6 +504,104 @@ describe('the address of an incident', () => {
       expect(screen.queryByTestId(button)).toBeNull();
     },
   );
+
+  it('leaves the focus on the retry of another load when a read of the incident is refused meanwhile', async () => {
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
+    let refuse: (error: Error) => void = () => undefined;
+    vi.spyOn(apiClient, 'getIncident').mockReturnValue(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('schema-retry');
+    retry.focus();
+    refuse(new ApiError('FORBIDDEN', 403));
+    await screen.findByTestId('incidents-forbidden');
+    await tick();
+    expect(retry).toHaveFocus();
+  });
+
+  it('leaves the focus on the retry of another load when a read of the year is refused meanwhile', async () => {
+    await useProfile('workshop', 'en');
+    // Wide enough for the column of the year beside the incident.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2400);
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
+    let refuse: (error: Error) => void = () => undefined;
+    vi.spyOn(apiClient, 'getIncidentYear').mockReturnValue(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('schema-retry');
+    retry.focus();
+    refuse(new ApiError('FORBIDDEN', 403));
+    await screen.findByTestId('incidents-forbidden');
+    await tick();
+    expect(retry).toHaveFocus();
+  });
+
+  it('moves the focus to the refusal of the year when the incident is refused as well', async () => {
+    await useProfile('workshop', 'en');
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2400);
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    vi.spyOn(apiClient, 'getIncidentYear')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('year-retry');
+    await screen.findByTestId('incidents-forbidden');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(screen.getAllByTestId('incidents-forbidden')).toHaveLength(2));
+    // The column of the year stands before the one of the incident.
+    const [ofYear, ofIncident] = screen.getAllByTestId('incidents-forbidden');
+    await vi.waitFor(() => {
+      expect(document.body).not.toHaveFocus();
+      expect(document.activeElement).toContainElement(ofYear);
+    });
+    expect(document.activeElement).not.toContainElement(ofIncident);
+  });
+
+  it('moves the focus to the open incident when the column of the refused year is not shown', async () => {
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'getIncidentYear')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    render(IncidentsView, {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const sheet = await screen.findByTestId('incident-sheet');
+    const retry = await screen.findByTestId('year-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    await vi.waitFor(() => expect(screen.queryByTestId('year-retry')).toBeNull());
+    await vi.waitFor(() => expect(within(sheet).getByRole('heading', { level: 1 })).toHaveFocus());
+  });
 
   it('names a refused incident by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
