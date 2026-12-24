@@ -6952,7 +6952,7 @@ The save of a view checks the head in this order, and the first rule that applie
   the head, which is a change of the configuration as a whole and not of `categories/` (the repair of a head that is not
   applied, <<_configuration_save>>). A caller who holds `administer-categories` and not `administer-configuration` is
   therefore refused with `403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`, and the answer carries `head`; the
-  recovery of the head is left to a configuration administrator, who saves by that repair. The read already carries `head`
+  recovery of the head is left to a configuration administrator, who saves as before. The read already carries `head`
   with its `status`, from which the web app says so before the save. The rule applies to the save of every document
   category's view; the overview and the view of a module are refused to this caller already.
 
