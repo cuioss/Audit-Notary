@@ -135,7 +135,11 @@ describe('SammView', () => {
   it('waits for the scope read after a creation before it says that the new assessment does not exist', async () => {
     await useProfile('workshop');
     const original = apiClient.getSammScope.bind(apiClient);
-    const view = render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
+    const view = render(SammView, {
+      route: 'samm.assessment.new',
+      params: { scope: 'shop' },
+      onnavigate: vi.fn(),
+    });
     await fireEvent.input(await screen.findByTestId('new-assessment-title'), {
       target: { value: 'Created' },
     });
