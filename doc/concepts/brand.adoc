@@ -290,8 +290,8 @@ Server]).
 |Security documents on the Git server you already run.
 |===
 
-The working title's phrase _the CISO's friend_ is no longer the descriptor: it is an idiom as well, and the claim now
-says the promise directly.
+The working title's phrase _the CISO's friend_ is not the descriptor: it is an idiom as well, and the claim says the
+promise directly.
 
 *The notary is a metaphor, not a legal claim.* A notary has a legal function, and readers in compliance take words
 literally. No text of the application, its documentation or its marketing says that a document is _notarised_ or has
@@ -352,9 +352,9 @@ example host `trailhand.example.org`, test realm and Compose service `trailhand`
 |`concepts/audit-notary-overview.adoc`, `resources/diagrams/audit-notary-system-context.svg`
 |===
 
-Since the sweep, the word TrailHand appears only on this page and in the naming rule of `AGENTS.md`, as the
-CISOs-Friend working title did before. The SonarCloud project was renamed by its administrator on 2026-11-22; the
-badges of the README and `sonar.project-key` of `.github/project.yml` followed it the same day.
+The words TrailHand and CISOs-Friend appear only on this page and in the naming rule of `AGENTS.md`. The SonarCloud
+project was renamed by its administrator on 2026-11-22; the badges of the README and `sonar.project-key` of
+`.github/project.yml` followed it the same day.
 
 ==== From CISOs-Friend to TrailHand (done 2026-11-20)
 
@@ -437,12 +437,12 @@ record" without a star, a shield or a padlock, the three symbols every security 
   corner does not.
 * *Distance from the sheriff badge:* the seal is round with a scalloped edge and has no points and no ball tips, so it is
   not mistaken for the sign of plan-marshall or Token Sheriff beside which it will sit in a user's tool list.
-* *Distance from the gear:* few, large lobes turn the seal into a gear, the common symbol for settings; the first trial
-  with twelve lobes read that way. The lobes stay small and many (twenty in the provisional drawing).
+* *Distance from the gear:* few, large lobes turn the seal into a gear, the common symbol for settings; a drawing with
+  twelve lobes reads that way. The lobes stay small and many (twenty in the provisional drawing).
 * *No ribbons:* a seal with ribbon tails reads as an award or a certificate, which is a claim the application does not
   make (<<_decision>>).
-* *The earlier sketch is superseded.* `resources/brand/mark-sketch.svg` shows the TrailHand idea (a page with a trail of
-  three commit nodes). It stays as a record of that idea and is not an asset to ship.
+* *The sketch is not the mark.* `resources/brand/mark-sketch.svg` shows the TrailHand idea (a page with a trail of
+  three commit nodes). It is a record of that idea and not an asset to ship.
 * *Provisional drawing in the web app.* Until the final mark is delivered and accepted, the web app carries a
   provisional drawing of the seal idea (`web-app/src/lib/brand/BrandMark.svelte`, the seal alone at `16` px and in the
   favicon `web-app/static/brand-mark.svg`); `MARK_IS_PROVISIONAL` in `web-app/src/lib/brand/brand.ts` marks it. It must
@@ -453,9 +453,8 @@ record" without a star, a shield or a padlock, the three symbols every security 
 |Drawing |Made by |Accepted |Licence
 
 |Provisional mark and favicon of the web app (seal idea)
-|Drawn as SVG on the `24 × 24` grid on 2026-11-22; the scalloped edge is computed (twenty lobes, rounded). It replaced
-the provisional drawing of the TrailHand idea.
-|No: provisional, replaced before the first release
+|Drawn as SVG on the `24 × 24` grid on 2026-11-22; the scalloped edge is computed (twenty lobes, rounded).
+|No: provisional, to be replaced before the first release
 |FSL-1.1-ALv2, as the repository
 |===
 
@@ -467,11 +466,11 @@ and keeps the record. He is friendly where the sheriff is stern, and he is unarm
 enforcement. The family has a stern sheriff and a smiling detective; the notary stands next to them as the one who keeps
 and signs the record.
 
-*The image is a family image.* The owner chose the quality controller of
+*The image is a family image.* The notary is the quality controller of
 https://github.com/cuioss/cuioss-parent-pom/tree/main/doc/images[`cuioss-parent-pom/doc/images`]
-(`Quality-Control.png`) as the notary on 2026-11-22; no other project uses it as its mascot. Its prop, a tape measure,
-belongs to its first role. A later edit may replace it with the notary's seal stamp and register (the prompt is below);
-until then the image is used as it is.
+(`Quality-Control.png`); no other project uses it as its mascot. Its prop, a tape measure, belongs to the quality
+controller. An edit may replace it with the notary's seal stamp and register (the prompt is below); until then the image
+is used as it is.
 
 The poses of the web app (*welcome* on the first-run page, *at work* in the empty states, *done* after a release) all
 show this one image until pose-specific images are made. No pose shows a person's data or a score. The raster images

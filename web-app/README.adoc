@@ -12,7 +12,7 @@ resource JAR that the application serves. Specification: `doc/specification/web-
 
 Every use case that has a screen is built (the lenses below), against the mock server `web-mock` (see its `README.adoc`
 for the profiles); the application serves only the shell requests so far (status, messages, session, events, due and the login),
-so every other request is answered by the mock. Statuses of use cases and specifications stay `DRAFT`; what was decided
+so every other request is answered by the mock. Statuses of use cases and specifications are `DRAFT`; what is decided
 without a source is recorded as *decided provisionally* in the register and in the concepts, with the questions for the
 owner.
 
@@ -198,8 +198,7 @@ other refusal back to the view. A view has no handling of its own
 
 |`DocumentController` (`documents/controller.svelte.ts`)
 |What every sheet that edits a part of a document shares: the edits per field, the draft (kept within seconds for the person
-only), the save for everyone, the conflict decided per field, the step-up, the refresh when somebody else saves. Extracted from
-the SAMM practice sheet
+only), the save for everyone, the conflict decided per field, the step-up, the refresh when somebody else saves
 
 |`ReleaseFlow` and `DiffRecord`
 |The release page for every category: what changes (`DiffRecord`, one folding section per property, each value read as the form
@@ -264,7 +263,7 @@ dialog Escape dismisses the tooltip; the pointer can move onto it, and it stays 
 text that only repeats the trigger's name to the eye alone (`IconButton`, the collapsed rail, `ScoreMeter`). A trigger that
 cannot take the focus itself, such as the meter inside a row link, asks with `followFocus` that the tooltip also shows while
 the keyboard focus is on the nearest focusable element around it (the link); a trigger with no such element, and every
-tooltip without the prop, is unchanged. It places itself above or below the trigger inside the window, without a positioning
+tooltip without the prop, shows on hover and on its own keyboard focus only. It places itself above or below the trigger inside the window, without a positioning
 library
 
 |The shortcut registry (`components/shortcuts.ts`)
@@ -395,7 +394,7 @@ npm run build        # build and check-build-output.mjs
 
 === Dev Server in the Background
 
-`npm run dev` stays the way to run the dev server in a terminal. Two scripts run it in the background and stop it again,
+`npm run dev` runs the dev server in a terminal. Two scripts run it in the background and stop it again,
 modelled on `web-mock/start.sh` and `web-mock/stop.sh`:
 
 [source,bash]
@@ -489,11 +488,12 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   the profiles of `web-mock` through `scenarioFetch.ts`, which reads the same scenario files, so a unit test and the end-to-end suite
   see the same data (`web-mock/README.adoc`, _Fixtures and Drift Tests_). The mock's pinned clock is 2026-11-26T10:00:00Z.
 
-* The runner: every file runs in jsdom, in a worker of its own (Vitest's defaults: the pool `forks`, `isolate` on). The
-  alternatives were measured on 2026-11-30 and none paid: the pool `threads` and the pool `vmThreads` were not faster, and
-  `vmThreads` failed tests of `stores/app.test.ts`; `isolate: false` let the files share state, so that tests failed; a node
-  environment for the test files that render nothing (two projects, `node` and `jsdom`) cut the share of the environment
-  but saved no time against interleaved runs of the default. The time is in the tests themselves.
+* The runner: every file runs in jsdom, in a worker of its own (Vitest's defaults: the pool `forks`, `isolate` on). None
+  of the measured alternatives pays (`doc/development/README.adoc`, _Levers of the local build_): the pool `threads` and
+  the pool `vmThreads` are not faster, and `vmThreads` fails tests of `stores/app.test.ts`; `isolate: false` lets the
+  files share state, so that tests fail; a node environment for the test files that render nothing (two projects, `node`
+  and `jsdom`) cuts the share of the environment but saves no time against interleaved runs of the default. The time is
+  in the tests themselves.
 
 * Coverage thresholds: 80 % of lines, branches, functions and statements, over `src/**` without the tests, `src/lib/test/` and the
   route stubs.
@@ -507,15 +507,16 @@ sources). The fast loop for this module is `./mvnw -pl web-app test` without
   limit of three (`views/threats/editors.test.ts`). The details and the figures are in `doc/development/README.adoc`, _The
   slowest Vitest files_.
 
-* The limit stays 15 s. In five full runs on 2026-12-03 at a load average of 12.6 to 17.6 from other projects (local, not
+* The limit is 15 s. In five full runs at a load average of 12.6 to 17.6 from other projects (local, not
   from CI; no idle machine was to be had), none timed out, the slowest test took at most 2,260 ms ("takes at most 100
   persons at once …" of `views/directory/persons.test.ts`), the rights test ("edits the actions of a right as a table of
   one column …" of `configuration.test.ts`) at most 1,646 ms and the threat-sheet test ("changes in its row, keeps the
   draft …" of `views/threats/sheet.test.ts`) at most 1,875 ms. Not shown: the rights test under 5 s at a load average of
-  40 or more, since no run at that load was made after the change; the last figure under such a load is the one before
-  it, 4,848 ms at 85 to 97. What remains of its time is opening and saving the configuration form (46 % of the test,
-  local, loaded 27.5, not from CI), which only a change of the form kit can make cheaper. Point 164 of the register stays
-  settled with neither a higher limit nor a split.
+  40 or more, because there is no run of the test with its scoped queries at that load; the one figure under such a load
+  is that of the test with its queries over the row dialog, 4,848 ms at 85 to 97. The part of its time that the test
+  cannot remove is opening and saving the configuration form (46 % of the test, local, loaded 27.5, not from CI), which
+  only a change of the form kit can make cheaper. Point 164 of the register is settled with neither a higher limit nor a
+  split.
 
 * The end-to-end suite and the accessibility sweep of every canonical address are in `web-e2e/README.adoc` (`a11y-sweep.spec.js`,
   one table of views, axe in both themes and languages, the keyboard, reduced motion and the phone at 390 px). The default

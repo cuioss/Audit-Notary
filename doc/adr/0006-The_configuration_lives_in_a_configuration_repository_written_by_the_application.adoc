@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: Only what the start cannot do without is set at service level, as environment variables or system properties of the container: the login (identity provider or local users) with the group that administers the configuration, the application's origin, the remote of the configuration repository and the one Git credential, and the secrets and trust anchors (signing keys, allowed signers, TLS). Everything else (the repositories, the rights, the categories with the custom ones, step-up, save, drafts, fetch, anchor policy, MCP, session lifetimes, directory) lives in a repository of its own, configuration. The application is its only writer, through an editor in the web app, with signed commits and step-up; it verifies the signatures and validates every new commit after each fetch, applies a valid one at once and keeps the last valid one otherwise. This settles the open question of UC-KND whether custom categories live on the volume or in Git.
+// summary: Only what the start cannot do without is set at service level, as environment variables or system properties of the container: the login (identity provider or local users) with the group that administers the configuration, the application's origin, the place of the configuration (the remote of its repository and the path in it) with the one Git credential, and the secrets and trust anchors (signing keys, allowed signers, TLS). Everything else (the repositories, the rights, the modules and the document categories, step-up, save, drafts, fetch, anchor policy, MCP, session lifetimes, directory) lives in the configuration, in Git. The application writes it through an editor in the web app, with signed commits and step-up, and a configuration administrator may push signed commits as well; the application verifies the signatures and validates every new commit after each fetch, applies a valid one at once and keeps the last valid one otherwise.
 // tags: configuration, deployment, repositories, categories, rights
 // affects: audit-notary, web-app, integration-tests
 // supersedes:
@@ -14,14 +14,13 @@
 
 == Status
 
-Accepted (2026-11-24, the owner's decisions on the service-level settings, the writer of the configuration, the time
-a change takes effect, the place of the custom categories, no second approval, and the application version in each
-configuration).
+Accepted
 
 == Context
 
-The configuration today is one YAML file, `audit-notary.yaml`, in a directory mounted into the container
-(xref:../specification/configuration.adoc[Configuration] before this record). It holds two different things:
+A configuration that is one YAML file, `audit-notary.yaml`, in a directory mounted into the container, the form the
+bootstrap reads (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]),
+holds two different things:
 
 * what the container needs to start at all: the identity provider, the application's origin, the remotes and the Git
   credential; and
@@ -29,11 +28,11 @@ The configuration today is one YAML file, `audit-notary.yaml`, in a directory mo
   when step-up is required, how long drafts live.
 
 The second part changes with the organisation, not with the deployment: a new incident repository every year, a new
-group with rights, a custom category switched on. As a mounted file each such change is a change of the deployment,
+group with rights, a document category switched on. As a mounted file each such change is a change of the deployment,
 made by whoever runs the container, outside Git, without history, signature or review, and it needs a restart. That
 contradicts what the application stands for: changes as signed commits with a history. Durable state outside Git is
-also what xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] excludes, and it is the open
-question of the custom categories (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 1).
+also what xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] excludes, and the document
+categories an organisation defines need a place with a history as well (xref:../use-cases/09-categories.adoc[UC-KND]).
 
 Two constraints of the library decide what cannot move into a repository: the allowed signers against which commit
 signatures and anchor signatures are verified are "taken from configuration and never from the repository"
@@ -55,8 +54,9 @@ Config 3.1, 5.3.1 Environment Variables Mapping Rules]). `audit-notary.web.origi
 == Decision
 
 *Only what the start cannot do without is set at service level, as environment variables or system properties of the
-container. Everything else lives in a repository of its own, `configuration`, which only the application writes, and
-a change takes effect when the application has fetched, verified and validated it.*
+container. Everything else lives in the configuration, in Git: the application writes it through its editor, a
+configuration administrator may also push signed commits, and a change takes effect when the application has fetched,
+verified and validated it.*
 
 === Service Level
 
@@ -69,8 +69,9 @@ Four groups of settings, and no other:
   `administer-configuration`.
 . *The application's own address*: `web.origin`, which is the login's redirect address and the value of the `Origin`
   check.
-. *The configuration repository*: its remote, and the one Git credential of the technical user, which serves every
-  repository on the Git server.
+. *The place of the configuration*: the remote of its repository and the path of the configuration area in it
+  (xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008, The
+  Placement Map]), and the one Git credential of the technical user, which serves every repository on the Git server.
 . *Secrets and trust anchors*: the commit-signing key and the anchor key with their `allowed_signers` files, the
   trust and credential of an RFC 3161 timestamp authority, and the TLS certificate and key of `application.properties`.
 
@@ -80,32 +81,42 @@ configuration cannot make itself administrator of it.
 
 === The Configuration Repository
 
-* `configuration` is a repository on the Git server, created by the operator like every other, with `main` protected
-  so that only the technical user pushes. It is not listed in `repositories`: its remote is the service-level setting,
-  its class `restricted`, its retention unlimited.
+* The configuration is the *configuration area*: a path in a repository on the Git server, which the operator creates
+  like every other. The start settings name the remote and the path, and the placement map lists the area
+  (xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008, The
+  Placement Map]). The configuration repository is the repository the start setting names; by default the area shares
+  it with the catalogs and the documents. `main` is protected so that only the technical user and the configuration
+  administrators push (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]).
 * It holds `audit-notary.yaml` (the repositories, the rights, the enabled categories and every other policy key),
-  the custom categories under `categories/<category>/`, and the texts the application shows, such as the information
-  text of the directory, as files instead of references.
+  the module files, the document categories under `categories/<category>/`, the declarations of the organisation
+  catalogs, and the texts the application shows, such as the information text of the directory, as files instead of
+  references (xref:../specification/configuration.adoc#_the_configuration_area[Configuration, The Configuration
+  Area]).
 * It holds no secret, and no reference to a secret: every secret is a service-level setting.
 
-=== The Application Is Its Only Writer
+[#_who_writes_the_configuration]
+=== Who Writes the Configuration
 
 * An administrator changes the configuration in an editor of the web app. The application validates the whole
   resulting configuration and saves it only when it is valid, as a commit signed with the commit-signing key and
   carrying the administrator's pseudonym in its trailers, after a step-up when step-up is on; the history of the
   repository is the history of the configuration.
 * `administer-configuration` permits every change; `administer-categories`, granted through `rights`, permits changes
-  under `categories/` only. A custom category stays off until a configuration administrator switches it on.
+  under `categories/` only. A document category stays off until a configuration administrator switches it on.
 * A change takes effect with the administrator's own save; there is no second approval.
-* Until the editor is built, the configuration, the custom categories included, is written by hand with commits
-  signed by an operator's key that is listed in the allowed signers for that period only.
+* A configuration administrator may also push commits signed with a key listed in the allowed signers, only under the
+  configuration area's path. This second writer is permanent
+  (xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+  Two Writers]); until the editor is built it is the only way to write the configuration, the document categories
+  included.
 * Agents neither read nor change the configuration; the MCP server has no tool for it. No use case needs one, and the
   configuration names who may do what in which repository, which an agent steered by a prompt injection should not
   learn.
 
 === When a Change Takes Effect
 
-* After every fetch of `configuration` (the periodic fetch, and after its own saves), the application verifies the
+* After every fetch of the configuration repository (the periodic fetch, and after its own saves), the application
+  verifies the
   signature of every new commit of `main` against `signing.allowed-signers` and validates the configuration of the
   newest one. A valid, signed configuration is applied at once and as a whole; anything else is not applied, the last
   applied configuration stays in force, and each violation of severity `error` is one `ERROR` record. A violation of
@@ -113,7 +124,7 @@ configuration cannot make itself administrator of it.
   (xref:../specification/configuration.adoc#_validation[Configuration, Validation];
   xref:../specification/rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]).
 * Every saved configuration records the version of the application that wrote it (`application-version`). A
-  version never applies a configuration written by a newer one, even a valid one, since a key may have changed its
+  version never applies a configuration written by a newer one, even a valid one, because a key may have changed its
   meaning: after a rollback the application goes back to the newest configuration written by its own or an earlier
   version, and with the newer version it returns to the newer configuration. Every version applies the
   configurations of earlier ones.
@@ -131,10 +142,10 @@ configuration cannot make itself administrator of it.
   not in the deployment; adding the incident repository of a new year needs no restart.
 * The deployment is small: a few environment variables and the mounted secrets. The same configuration repository
   can be validated in CI before anyone uses it.
-* No durable state outside Git; the custom categories have their history, and the open point 1 of UC-KND is settled.
-* A commit to `configuration` that is not signed with a key of `signing.allowed-signers` is never applied. The
-  allowed signers hold only the application's commit-signing keys, apart from the operator's key while the editor is
-  not built, so a push that bypasses the application takes no effect.
+* No durable state outside Git; the document categories have their history.
+* A commit to the configuration that is not signed with a key of `signing.allowed-signers` is never applied. The
+  allowed signers hold the application's commit-signing keys and the keys of the configuration administrators, so a
+  push by anyone else takes no effect.
 
 === Negative
 
@@ -142,11 +153,12 @@ configuration cannot make itself administrator of it.
   rights of open sessions change with their next request, and every service has to take the new values atomically.
 * The application needs a configuration editor and the right `administer-configuration` before an organisation can
   configure anything without Git tooling; until then the first configuration is pushed as a signed commit by hand.
-* `${NAME:-default}` placeholders go: a value that depends on the deployment is a service-level setting, and the
+* There are no `${NAME:-default}` placeholders: a value that depends on the deployment is a service-level setting, and the
   configuration in the repository is the same wherever it is used.
 * Every later version must keep reading the configurations of earlier ones.
 * The bootstrap's loader of the mounted `audit-notary.yaml`, its placeholders, the integration stack's
-  configuration directory and `audit-notary.config.dir` are replaced.
+  configuration directory and `audit-notary.config.dir` have to be replaced: the bootstrap still reads the mounted file
+  (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
 === Risks
 
@@ -159,7 +171,7 @@ configuration cannot make itself administrator of it.
 
 == Alternatives Considered
 
-=== Keep the mounted file
+=== A mounted file
 
 *Rejected because* the policy of the organisation would stay outside Git, without signature and history, and every
 change of it a change of the deployment.
@@ -167,7 +179,7 @@ change of it a change of the deployment.
 === Every repository's remote at service level
 
 The environment lists every remote; the repository holds only the policy. *Rejected because* adding a repository, the
-incident repository of every year above all, would remain a redeployment.
+incident repository of every year above all, would be a redeployment.
 
 === Changes through the Git server's review
 
@@ -179,11 +191,11 @@ application, and the protection of `main` would have to admit other writers than
 
 *Rejected because* the point of moving the configuration is that the organisation changes it without the operator.
 
-=== The configuration in the `directory` repository, or a separate `categories` repository
+=== The configuration beside the person entries, or the document categories in a place of their own
 
-*Not chosen because* the directory is readable by everyone in the organisation and the configuration is not; and the
-custom categories are configuration of the same administrators, switched on in the same file, so one repository
-keeps a change of both in one commit.
+*Not chosen because* the person entries are readable by everyone in the organisation and the configuration is not; and
+the document categories are configuration of the same administrators, switched on in the same file, so one
+configuration area keeps a change of both in one commit.
 
 == References
 
@@ -192,6 +204,8 @@ keeps a change of both in one commit.
 * xref:../concepts/deployment.adoc#_configuration_and_secrets[Deployment, Configuration and Secrets]
 * xref:../use-cases/10-operations.adoc#UC-OPS-6[UC-OPS-6], xref:../use-cases/09-categories.adoc[UC-KND]
 * xref:0005-Local_users_from_a_mounted_file_are_for_evaluation_and_testing_only.adoc[ADR-0005]
+* xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]
+* xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
 * https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`
   specification] (GDR-STORE-1, GDR-STORE-14, GDR-STORE-18)
 * https://quarkus.io/guides/config-reference[Quarkus, Configuration Reference];

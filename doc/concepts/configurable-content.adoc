@@ -11,19 +11,23 @@ The rail of the web app is a constant of its code today. `LENSES` in `web-app/sr
 `web-app/src/lib/shell/nav.ts` derives the label, the icon and the test id of every entry from the lens id, and every
 document category without a lens of its own is gathered under one generic entry, *Documents*. An organisation that
 writes its own document category gets no entry, no label and no icon for it, and an organisation that does not use the
-incident reports still sees them in its rail. The owner asked on 2026-12-08 for the opposite: the parts of the shell
-such as *Due*, *Catalogs*, *Reports* and the settings stay fixed, and the content elements are configured in one way,
-"including icon, label, mouseover", in files that live in the repository.
+incident reports still sees them in its rail. The design is the opposite: the parts of the shell such as *Due*,
+*Catalogs*, *Reports* and the settings stay fixed, and the content elements are configured in one way, each with its
+icon, its label and its tooltip, in files that live in the repository.
 
-On 2026-12-09 the owner split the content elements into two kinds: a complete *module* with code of its own, which an
-installation switches on and sets, and a simple *document category*, which an installation defines. This page is the
+A content element is one of two kinds: a complete *module* with code of its own, which an installation switches on and
+sets, or a simple *document category*, which an installation defines. This page is the
 design of both kinds, of the rail they stand in and of the configuration that holds them. The words are those of
 xref:terms.adoc[Terms]; where a thing is defined (code, structure, content) is
 xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007];
 where the configuration lies is
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]. The decision recorded
-here is xref:../adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009]. Nothing on this page is
-built yet.
+here is xref:../adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009].
+
+Built of this page, in the mock only: the module files as data, the key `rail` in the configuration the mock serves, and
+the display descriptors of the `enum` values of a module (`GET /api/v1/labels/{element}`), which the web app reads.
+Nothing else is built yet: the web app holds its lenses as constants, no request serves the rail, and the server reads
+none of these files (<<_implementation_order>>).
 
 == Three Kinds of Rail Item
 
@@ -119,9 +123,9 @@ is not offered while it is `shown` either, because a `shown` part takes no new e
 switching the ISMS off must not make the configuration of SAMM invalid. A part that only reads the other part stays
 offered while that part is `shown`.
 +
-For a module, the document-type case of the parts replaces `exclude-kinds`: the state of a document-type part says what
-`exclude-kinds` said, and the module's entry in `categories` carries no `exclude-kinds`. A document category, which has
-no file of module settings, keeps `exclude-kinds` in its entry.
+A module states which of its document types are in use by the states of its document-type parts, and its entry in
+`categories` carries no `exclude-kinds`. A document category, which has no file of module settings, states it by
+`exclude-kinds` in its entry.
 
 * *Its rail entry's display.* The display descriptor of the entry (<<_the_display_descriptor>>), over the module's own
   default, and its place in the order and the groups of the rail (<<_order_and_groups>>).
@@ -136,16 +140,16 @@ no file of module settings, keeps `exclude-kinds` in its entry.
   (xref:choices-and-catalogs.adoc#_when_an_enum_when_a_catalog[Choices, Catalogs and Tags, When an Enum, When a Catalog]).
 
 The *content language* is no module setting. It is one setting of the installation, the key `content-language` of
-`audit-notary.yaml` (AUN-CONF-1, the owner's decision (l)), and it sits beside the files of the modules, not in each of
-them. A module that shows binding texts, SAMM today, shows them in it. The values it may take are the one rule of
+`audit-notary.yaml` (AUN-CONF-1), and it sits beside the files of the modules, not in each of them. A module that shows
+binding texts, which only SAMM does, shows them in it. The values it may take are the one rule of
 xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]; where SAMM's pinned model has no variant in it, SAMM
 shows the official original
 (xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
 
 === Per Module
 
-Every part and setting below is read from the module's specification or from the mock at this plan's base, or is given
-by the owner; the column _Source_ names which. A candidate that neither states is not a setting.
+Every part and setting below is stated by the module's specification or served by the mock; the column _Source_ names
+which. A candidate that neither states is not a setting.
 
 [cols="1,2,2,3,2"]
 |===
@@ -189,18 +193,19 @@ by the owner; the column _Source_ names which. A candidate that neither states i
 
 |Setting `models`, the pinned model versions with source and checksum
 |The versions the release pins; the mock pins `v2.2.0`, its default, and `v2.1.0` (`samm-models.json`)
-|AUN-SAMM-1 (`samm.yaml` `models`)
+|AUN-SAMM-1 (`models` of `modules/samm.yaml`)
 |--
 
 |Setting: the language variants of each pinned version
 |The official original (English for `v2.2.0`) and the variants the release carries
-|xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model] (PLAN-14)
+|xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]
 |`models`
 
 |Setting `tailoring`, the business functions and security practices left out
 |Every function and practice of each pinned version in use
-|The owner's decision (k) of 2026-12-09; its rules (scores, targets, the record in an assessment, the comparison) are
-in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]
+|xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5] (scores, targets, the comparison),
+xref:../specification/category-samm.adoc#AUN-SAMM-8[AUN-SAMM-8] (the record in an assessment); its rules are in
+xref:category-samm.adoc#_tailoring[SAMM, Tailoring]
 |`models`
 
 .3+|`threat-models`
@@ -227,12 +232,12 @@ in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]
 
 |Module catalog `incident-severity`
 |`low`, `medium`, `high`, `critical`
-|AUN-IR-1, the table of value sets (the owner, 2026-12-14)
+|AUN-IR-1, the table of value sets
 |`incident`
 
 |Module catalog `response-action`
 |`containment`, `recovery`, `other`
-|AUN-IR-1 (the owner, 2026-12-14)
+|AUN-IR-1
 |`incident`
 
 |Module catalog `notification-channel`
@@ -307,9 +312,9 @@ Every Module_) and are not repeated in the table.
 
 A state that only hides a part (`shown` keeps it readable and computed) changes what is shown, not what the module
 computes. A part that is `off` is left out of use: it changes what is asked, and the module states how its computation
-treats it (ADR-0007, _Hidden Is Not Computed; Left Out Is Declared_). For SAMM the owner settled the rule on 2026-12-09:
-a left-out security practice counts as not performed, with a target of 0, and the views show the maximum achievable under
-the tailoring; its details are in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]. For the other modules a part
+treats it (ADR-0007, _Hidden Is Not Computed; Left Out Is Declared_). For SAMM the rule is: a left-out security practice
+counts as not performed, with a target of 0, and the views show the maximum achievable under the tailoring; its details
+are in xref:category-samm.adoc#_tailoring[SAMM, Tailoring]. For the other modules a part
 left out is a document type or a function whose results no computation of the module reads: a threat model without recipes is filled in without guidance, and the
 evaluation per service (AUN-TM-4) does not change.
 
@@ -317,10 +322,10 @@ evaluation per service (AUN-TM-4) does not change.
 == The Complete Module Configuration
 
 Switching a module on for the first time writes its complete configuration into the configuration area: every part with
-its state, every setting with its value, every entry of a list the module offers with its readable name (the owner's
-decision (m) of 2026-12-09, by the mechanism of ADR-0007, _No Hidden Default_). Switching it on again finds its file and
-keeps it as it is (<<_removing_an_entry_and_migrating_the_file>>). An administrator who reads the configuration area
-sees everything that can be changed.
+its state, every setting with its value, every entry of a list the module offers with its readable name (ADR-0007, _No
+Hidden Default_). Switching it on again finds its file and keeps it as it is
+(<<_removing_an_entry_and_migrating_the_file>>). An administrator who reads the configuration area sees everything that
+can be changed.
 
 === The Layout
 
@@ -331,7 +336,7 @@ sees everything that can be changed.
                                 the placement map, the rights, the content language
   modules/                      one file per module, written when the module is switched on
     samm.yaml
-    samm/models/<version>/      the language variants of a pinned SAMM model version (PLAN-14)
+    samm/models/<version>/      the language variants of a pinned SAMM model version
     threat-models.yaml
     incident-reports.yaml
     isms.yaml
@@ -340,9 +345,10 @@ sees everything that can be changed.
   texts/                        the texts the application shows, such as the information text of the directory
 ----
 
-The names `modules/<id>.yaml` and `modules/samm/` are this design's proposal. The pinned model versions of SAMM, today the
-list `models` of `samm.yaml` (AUN-SAMM-1), become the setting `models` of `modules/samm.yaml`, and their language variants
-lie beside it in `modules/samm/`, as the specification asks of them
+The names `modules/<id>.yaml` and `modules/samm/` are those of
+xref:../specification/configuration.adoc#_module_files[Configuration, Module Files]. The pinned model versions of SAMM
+are the setting `models` of `modules/samm.yaml` (AUN-SAMM-1), and their language variants lie beside it in
+`modules/samm/`, as the specification asks of them
 (xref:../specification/category-samm.adoc#_language_variants[Category SAMM, Language of the Model]).
 
 Every module file has the same top-level keys:
@@ -376,7 +382,7 @@ the declared order
 `role:<id>` (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files])
 |===
 
-A display descriptor is written as PLAN-02 writes it: `name` and `description` per language, `icon` as a name of the
+A display descriptor is written in its one form: `name` and `description` per language, `icon` as a name of the
 closed set with `-` for its `.`, `color` as a name of the closed set
 (xref:choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor]). The texts in
 the examples below are examples; the defaults a module writes are those its release ships.
@@ -494,7 +500,7 @@ upstream model files, which name a business function by a GUID: the `id` of Gove
 (https://github.com/owaspsamm/core/blob/v2.1.0/model/business_functions/Governance.yml[SAMM core v2.1.0, Governance]).
 The readable names are those of the model version: for `v2.2.0` the ones of the mock's model file, for `v2.1.0` the ones
 of the OWASP SAMM core model at that Git tag (https://github.com/owaspsamm/core/tree/v2.1.0/model[SAMM core v2.1.0, model],
-files `business_functions/` and `security_practices/`), since the mock holds no model file of `v2.1.0`; the example
+files `business_functions/` and `security_practices/`), because the mock holds no model file of `v2.1.0`; the example
 gives its functions and practices the same short ids. A practice or a function left out carries `off: true`, as Threat
 Assessment does in `v2.2.0`; a part in use carries no marker. How SAMM computes then is stated in
 xref:category-samm.adoc#_tailoring[SAMM, Tailoring]. The texts of the model (questions, answers, quality criteria) are
@@ -653,7 +659,7 @@ The rules are ADR-0007's, applied to the module's file:
 A document category has one entry: its own `category.yaml`, beside `kinds.yaml` in `categories/<id>/`.
 
 * *`id`* is the first segment of every address of the category's documents and of every link to them
-  (the owner's decision (z) of 2026-12-09; ADR-0008, _One Form for Links and Addresses_). It is fixed once chosen: a
+  (ADR-0008, _One Form for Links and Addresses_). It is fixed once chosen: a
   rename would break every bookmark and every stored link. It matches the segment rule of `canonical-addresses.json`
   (`[a-z0-9][a-z0-9._-]{0,127}`) and differs from every reserved segment:
 ** every content element's id, a module's among them (`samm`, `threat-models`, `incident-reports`, `isms`) and every other
@@ -670,19 +676,19 @@ A document category has one entry: its own `category.yaml`, beside `kinds.yaml` 
   document category has none.
 
 Whether the category is on, and which of its document types are off, is its entry in `categories` of
-`audit-notary.yaml` (`exclude-kinds`), as today; where its documents lie is its entry of the placement map.
+`audit-notary.yaml` (`exclude-kinds`); where its documents lie is its entry of the placement map.
 
 [#_the_display_descriptor]
 == The Display Descriptor
 
-The display descriptor is the one PLAN-02 defines for catalogs, their entries and the values of an `enum`
+The display descriptor is the one defined for catalogs, their entries and the values of an `enum`
 (xref:choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor]): `name`
 and `description` per language, English and German, the description being the tooltip; `icon`, a name of the closed icon
 set; `color`, a name of its closed set of colours; and the declared order. This page reuses it as it stands and defines no
 second one.
 
 * *A document category* declares it in `category.yaml` under `display`, and each document type declares its own on its
-  entry of `kinds.yaml` under `display` (the owner's decision (a) of 2026-12-08):
+  entry of `kinds.yaml` under `display`:
 +
 [source,yaml]
 ----
@@ -702,23 +708,24 @@ requires: {}
 * *The declared order* of a rail entry is its place in the rail (<<_order_and_groups>>); the order of the document types of
   a category is the order of `kinds.yaml`.
 
-*One source of a label.* Today a category's texts are catalogue keys of its `messages_*.properties`:
-`category.<c>.name` names the category and `category.<c>.<kind>.name` a document type, and the web app reads both through
-`/api/v1/messages`. The descriptor becomes the one source of these two names and of their descriptions. The two keys
-leave the category's `messages_*.properties`; a category definition that still carries them is refused by the validation
-with the place of the descriptor that replaces them, and the editor of a category moves them into `display` when it opens
-such a definition. The other keys of `messages_*.properties` (the names of fields, options, states and transitions) stay
-there: they are texts of the forms, not descriptors of a rail entry. The rail's texts in the release's catalogue (`lens.*`
-for the modules, `shell.group.*` for configured groups) go the same way: a module's name and description are its
-descriptor, a group's name is the group's (<<_order_and_groups>>), and the release's catalogue keeps only the texts of the
-fixed lenses and of the shell.
+*One source of a label.* The descriptor is the one source of the name and the description of a category and of each of
+its document types. The web app as built reads the two names as catalogue keys of the category's
+`messages_*.properties` through `/api/v1/messages`: `category.<c>.name` names the category and
+`category.<c>.<kind>.name` a document type. In this design the two keys are no part of a category's
+`messages_*.properties`: a category definition that carries them is refused by the validation with the place of the
+descriptor that holds the name, and the editor of a category moves them into `display` when it opens such a definition.
+The other keys of `messages_*.properties` (the names of fields, options, states and transitions) stay there: they are
+texts of the forms, not descriptors of a rail entry. The same holds for the rail's texts in the release's catalogue
+(`lens.*` for the modules, `shell.group.*` for configured groups): a module's name and description are its descriptor,
+a group's name is the group's (<<_order_and_groups>>), and the release's catalogue keeps only the texts of the fixed
+lenses and of the shell.
 
 [#_order_and_groups]
 == Order and Groups
 
 `audit-notary.yaml` holds the rail in one key, `rail`: the rail groups, each with its name per language, and the content
-elements in each, in order (the owner's decision (a) of 2026-12-08: the display attributes live on the definitions, the
-file lists only the order and the groups).
+elements in each, in order. The display attributes live on the definitions; the file lists only the order and the
+groups.
 
 [source,yaml]
 ----
@@ -736,9 +743,9 @@ rail:
   and *Reports* form the last group, whose title is a text of the shell, and *Settings* stands at the rail's foot.
 
 * *A switched-on document category that is not listed* appears at the end of the group `documents`. That group always
-  exists; its name is structure like every group's. Today's generic entry *Documents* gathers every category without a
-  lens of its own, so the default keeps a new category where users have found such categories so far, and it keeps a new
-  category out of the work of the modules until an administrator places it.
+  exists; its name is structure like every group's. The default puts a document category where the generic entry
+  *Documents* of the web app as built gathers every category without a lens of its own, and it keeps the category out of
+  the work of the modules until an administrator places it.
 
 * *A switched-on module that is not listed* appears at the end of the first group. A module is the main work of the
   installation, and the first group is where its users look for it; a place among the document categories would hide it.
@@ -758,9 +765,9 @@ rail:
 
 The server and the web app register each module by its id. The ids are `samm`, `threat-models`, `incident-reports` and
 `isms`: the ids of `categories` and of the placement map (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]).
-`canonical-addresses.json` confirms `samm`, `threat-models` and `isms` as the first segments of today's addresses; the
-incident reports are addressed under `/incidents` today, and their segment becomes their id, `/incident-reports`, with
-the routing plan (<<_implementation_order>>). An entry of the registry holds:
+`canonical-addresses.json` holds `samm`, `threat-models` and `isms` as the first segments of the addresses built today;
+the incident reports are addressed under `/incidents` today, and their segment is their id, `/incident-reports`, once
+the shell and the routing are built (<<_implementation_order>>). An entry of the registry holds:
 
 * the module's view in the web app;
 * the address grammar below its segment (`/samm/scope/<scope>/assessment/<ulid>`);
@@ -774,8 +781,7 @@ not hold, or sets a setting or a part its module does not declare, is refused by
 == Addresses
 
 Every link and every web address has one form, `<element>/<type>/<id>`, nested by further `/<type>/<id>` pairs only where
-one thing lives inside another; a version stays a query, `?at=<version>` (the owner's decision (z) of 2026-12-09; the form
-is ADR-0008's,
+one thing lives inside another; a version is a query, `?at=<version>` (the form is ADR-0008's,
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[One
 Form for Links and Addresses]). For example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
 `/supplier-assessment/assessment/<ulid>`. The first segment of a link is a content element, `catalogs` or `persons`; the
@@ -786,7 +792,7 @@ it.
   one and hands the rest to it, and the element answers "not found" for a type it does not have. A module's address
   grammar lives in its entry of the registry; a document category's is the generic one of the documents view.
 
-* *`canonical-addresses.json`*, shared by the web app, the login's return check and the mock, shrinks to the addresses
+* *`canonical-addresses.json`*, shared by the web app, the login's return check and the mock, holds only the addresses
   of the fixed lenses, the addresses outside the shell and the generic rule `/<element>/<type>/<id>`, with its segment
   and query patterns.
 
@@ -809,9 +815,11 @@ it.
   (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]). Its id stays taken, so no other category can take
   over its links.
 
-Today's addresses (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`, `/categories/{category}/{document}`)
-change with the routing plan. No installation exists yet, so no bookmark of a user breaks; the links stored in
-documents change later, with the topology epic (the owner's decision (ai) of 2026-12-09).
+The addresses built today (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`,
+`/categories/{category}/{document}`) take this form when the shell and the routing are built
+(<<_implementation_order>>). No installation exists yet, so no bookmark of a user breaks; the links stored in documents
+take it later, with the placement map of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008].
 
 == Rail, Phone Bar and Search
 
@@ -824,26 +832,25 @@ and the switched-on document categories the user may read, in the order of `rail
   of every request stays the guard, so an entry that is still drawn after a revocation opens nothing.
 
 * *The rail* draws each entry with the name and the icon of its descriptor, under the name of its group. Its tooltip is
-  the kit's `Tooltip`, which PLAN-11 built: it shows the description of the descriptor, and while the rail is collapsed
-  the name above it, and the go-to keys of the entry below it. With the description it is more than the name, so it
+  the kit's `Tooltip`: it shows the description of the descriptor, and while the rail is collapsed the name above it,
+  and the go-to keys of the entry below it. With the description it is more than the name, so it
   describes the link (`aria-describedby`), and the link keeps its name (xref:visual-design.adoc#_tooltips[Visual Design,
   Tooltips]). This page defines no second tooltip.
 
 * *The bottom bar* on the phone shows the first four entries of the same list and the rest behind *More*, so the order
   of `rail` decides which four stand in the bar.
 
-* *The command palette* lists every entry of the list by its name and finds them by it; its search of documents is
-  unchanged.
+* *The command palette* lists every entry of the list by its name and finds them by it; its search of documents does
+  not depend on the list.
 
-* *The go-to keys* (G, then the digit) count the same list, as they count the rail's items today
+* *The go-to keys* (G, then the digit) count the same list
   (xref:visual-design.adoc#_keyboard[Visual Design, Keyboard]).
 
 == Rights
 
 An entry, of a module or of a document category, is shown only to a user who may read that content element. Rights are
-granted per content element in `rights` of `audit-notary.yaml` and enforced by the application, no longer per repository
-(the owner's decision (y) of 2026-12-09;
-xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_rights_per_content_element[ADR-0008,
+granted per content element in `rights` of `audit-notary.yaml` and enforced by the application, not per repository
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_rights_per_content_element[ADR-0008,
 Rights per Content Element]). The one list of _Rail, Phone Bar and Search_ is filtered by them, so an element the user may
 not read has no entry in the rail, the bottom bar, the command palette or the go-to keys. The fixed lenses are shown to every user who is logged in, and each shows only what the user may read. Who may open
 the administration views of the modules and the document categories is stated in <<_the_administration_views>>.
@@ -874,9 +881,9 @@ image::../resources/diagrams/admin-content-overview.svg["Wireframe of the overvi
   `categories`, with its display (icon, name and description of its descriptor), its kind (module or document category),
   its state in words, its switch and a link to its view (<<_the_view_of_a_content_element>>).
 
-* *Switching a module on* for the first time writes its complete configuration (<<_the_complete_module_configuration>>,
-  the owner's decision (m)), its entry in `rail` at the default place and its entry of the placement map with the default
-  path (AUN-CONF-5). Switching it on again finds its file and keeps it as it is.
+* *Switching a module on* for the first time writes its complete configuration
+  (<<_the_complete_module_configuration>>), its entry in `rail` at the default place and its entry of the placement map
+  with the default path (AUN-CONF-5). Switching it on again finds its file and keeps it as it is.
 
 * *Switching an element off* marks its entry in `categories` off and leaves its file as it is, so switching it on again
   restores the installation's choices (<<_removing_an_entry_and_migrating_the_file>>). Its documents stay in Git where
@@ -887,7 +894,7 @@ image::../resources/diagrams/admin-content-overview.svg["Wireframe of the overvi
 * *The rail* is edited here: its groups with their names in both languages, and the order of the elements in each
   (<<_order_and_groups>>). The fixed lenses keep their places and are not offered for moving.
 
-The switches of the content elements leave the form of the configuration page, and with them the list below that form
+The form of the configuration page holds no switch of a content element, and the page has no list below that form
 that names the categories and their document types (_The Boundary_ below).
 
 [#_the_view_of_a_content_element]
@@ -896,26 +903,26 @@ that names the categories and their document types (_The Boundary_ below).
 Each content element has its view at `/settings/content/<element>`, where `<element>` is its id, a `DashboardPage` with
 one sheet that names the element in the breadcrumb below *Content*. Every view names the file it writes, shows the
 history and the differences of that file by reusing the history of the configuration page, and says that administrators
-may also edit the file in Git (the owner's decision (m); xref:../specification/configuration.adoc#_second_writer[the second
-writer]). The files are those of <<_the_layout>>: `modules/<id>.yaml` for a module,
-`categories/<id>/category.yaml` for a document category, and `audit-notary.yaml` for the switches.
+may also edit the file in Git (xref:../specification/configuration.adoc#_second_writer[the second writer]). The files
+are those of <<_the_layout>>: `modules/<id>.yaml` for a module, `categories/<id>/category.yaml` for a document
+category, and `audit-notary.yaml` for the switches.
 
 *A module's view* holds the module's display descriptor, its module parts with their states (`used`, `shown`, `off`),
 its module settings and its module catalogs. It is the only place in the application where they are edited: the
-Catalogs lens lists a module catalog read-only and links to this view (the owner's decision (ac),
-xref:choices-and-catalogs.adoc#_modules_and_document_categories[Choices, Catalogs and Tags, Modules and Document
+Catalogs lens lists a module catalog read-only and links to this view
+(xref:choices-and-catalogs.adoc#_modules_and_document_categories[Choices, Catalogs and Tags, Modules and Document
 Categories]). The form is generated from the module's declaration in the registry: its parts with what they rely on, and
 the schema of its settings. A module adds a section of its own code only where the declaration cannot express the edit;
-today that is SAMM's tailoring. A part that relies on another part is offered as _What a Module Lets an Installation Set_
-states, and the view says why a state is not offered.
+the one such section is SAMM's tailoring. A part that relies on another part is offered as _What a Module Lets an
+Installation Set_ states, and the view says why a state is not offered.
 
 [#_samms_configuration_view]
 *SAMM's view* holds, beside its display and its parts, the pinned model versions with their language variants, read-only
-since they come with the release, and the tailoring section that
+because they come with the release, and the tailoring section that
 xref:category-samm.adoc#_the_tailoring_in_samms_configuration_view[SAMM, The Tailoring in SAMM's Configuration View]
-states (the owner's decisions (n) and (r)): the business functions in the model's order, each with its security
-practices, a switch for each of them, the maximum achievable under the tailoring, and the text that open assessments
-follow a change while released ones keep the tailoring they were released with (decision (s)). The section is drawn for
+states: the business functions in the model's order, each with its security practices, a switch for each of them, the
+maximum achievable under the tailoring, and the text that open assessments follow a change while released ones keep the
+tailoring they were released with. The section is drawn for
 the default model version; with more than one version pinned, a choice above it selects the version whose list it shows
 (xref:category-samm.adoc#_the_tailoring_per_model_version[SAMM, The Tailoring per Model Version]).
 
@@ -951,12 +958,12 @@ Administration Views of the Content Elements]). A violation is named with its pl
 content element, step-up, the content language (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]), the
 placement map with the notice that an erased person's entry stays in the history of a repository that also holds
 `persons` (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_placement_map[ADR-0008,
-The Placement Map]; the owner's decision (y)), and the rest of the file. It keeps the history of the whole configuration
-area as well. It no longer holds the switches of the content elements or `rail`; where they stood, it links the
+The Placement Map]), and the rest of the file. It keeps the history of the whole configuration
+area as well. It does not hold the switches of the content elements or `rail`; in their place it links the
 overview. Its request carries both sections, because it writes the file as a whole
 (xref:../specification/rest-api.adoc#_configuration_save[REST API Register, Saving the Configuration]).
 
-image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the configuration page at /settings/configuration after the move: folded sections for the repositories, the rights, step-up, the content language, the placement map with its erasure notice and the other settings, and a marker that the switches and the rail are set under Settings, Content, with a link there; in the margin the act Save for everyone, the file audit-notary.yaml and the history of the whole configuration",align=center]
+image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the configuration page at /settings/configuration: folded sections for the repositories, the rights, step-up, the content language, the placement map with its erasure notice and the other settings, and a marker that the switches and the rail are set under Settings, Content, with a link there; in the margin the act Save for everyone, the file audit-notary.yaml and the history of the whole configuration",align=center]
 
 === Rights in the Views
 
@@ -964,13 +971,13 @@ image::../resources/diagrams/admin-configuration-boundary.svg["Wireframe of the 
   `audit-notary.configuration.administrators` hold (AUN-CONF-5).
 
 * *A document category's view* also opens for `administer-categories`, and the settings page lists the document
-  categories for a user who holds only that right. With that right its display descriptor is editable, since it lies under `categories/`; the switches of the category and of its document types are read-only and
+  categories for a user who holds only that right. With that right its display descriptor is editable, because it lies under `categories/`; the switches of the category and of its document types are read-only and
   say that a configuration administrator sets them, because they are entries of `audit-notary.yaml` the right does not
   permit. While the head of `main` is not applied, a save of that view by a caller with `administer-categories` alone
   is refused, and a configuration administrator recovers the head
   (xref:../specification/rest-api.adoc#_the_head_of_main_for_a_view[REST API Register, The Head of `main`]).
 
-* *The rights the views respect are the rights per content element* (the owner's decision (y), _Rights_ above): a view
+* *The rights the views respect are the rights per content element* (_Rights_ above): a view
   grants no right of its own, and the server refuses a save the user may not make, whatever the view offered.
 
 == Icons
@@ -985,8 +992,8 @@ rail draws such an entry without an icon, as the web
 app's `Icon` draws nothing for a name the set does not deliver; the entry keeps its name and its tooltip, which also name
 it while the rail is collapsed. Adding an icon to the set is a code change.
 
-Icons of the installation's own, SVG files shipped in the configuration area, are a deferred extension (the owner's
-decision (ah) of 2026-12-09). Before it is built, three questions need an answer:
+Icons of the installation's own, SVG files shipped in the configuration area, are a deferred extension. Before it is
+built, three questions need an answer:
 
 * *Cleaning the file.* The application would have to reduce a shipped SVG file to drawing elements before it serves
   it.
@@ -1000,29 +1007,30 @@ decision (ah) of 2026-12-09). Before it is built, three questions need an answer
 [#_implementation_order]
 == Implementation Order
 
-The plans the orchestrator stages from this concept. Each changes fewer than 100 files and is split by layer: the mock and
-the REST rows first, then the web app, the documentation and the design skill separate (the owner's rule of 2026-11-25).
-This list proposes; the orchestrator stages.
+The steps in which this concept is built, as a proposal for the plans staged from it. Each step changes fewer than 100
+files and is split by layer: the mock and the REST rows first, then the web app, the documentation and the design skill
+separate.
 
 . *The configuration format.* The key `rail`, the module files under `modules/`, the display block of `category.yaml` and
   `kinds.yaml`, their validation (unknown module, setting, part or icon; a part off that another relies on; the reserved
   segments), the defaults a module writes when it is switched on, and the mock serving all of it as configuration data
-  with the request that serves the rail's entries. This plan also builds:
+  with the request that serves the rail's entries. This step also builds:
 ** the refusal of a `content-language` value outside `en`, `de`, the same with SAMM switched on and off
    (xref:../specification/configuration.adoc#_validation[Configuration, Validation]);
 ** the migration step that writes `content-language` into a configuration that lacks it
    (xref:../specification/configuration.adoc#_migration[Configuration, Migration]).
 
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
-  lenses, modules and document categories; the module registry in the web app; the address form of decision (z) with the
-  generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
-  `ReturnAddresses` on the same parser. The links stored in documents change later, with the topology epic (decision (ai)).
+  lenses, modules and document categories; the module registry in the web app; the address form of <<_addresses>> with
+  the generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
+  `ReturnAddresses` on the same parser. The links stored in documents take the form later, with the placement map of
+  ADR-0008.
 
 . *The requests of the overview of content.* The mock's answers and the `PROVISIONAL` requests of the overview.
 
 . *The overview of content.* The screen `/settings/content` (<<_the_overview_of_content>>) with its switches and the
-  rail's groups and order, and the move of the switches and of `rail` out of the form of `/settings/configuration`,
-  with the list below that form (<<_the_boundary>>).
+  rail's groups and order, and the form of `/settings/configuration` without the switches, without `rail` and without
+  the list below that form (<<_the_boundary>>).
 
 . *The requests of an element's view.* The mock's answers and the `PROVISIONAL` requests of the view of one content
   element.

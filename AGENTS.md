@@ -79,6 +79,11 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
   the kind of page). Functional pages say what the application does; the technology goes to
   [`doc/concepts/application-architecture.adoc`](doc/concepts/application-architecture.adoc), section _Technology at a
   Glance_.
+- **The documents carry no history:** a concept, a specification, a use case, an ADR and a README state the current
+  design and are updated in place, together with the pages that correspond, with no account of when, by whom or from
+  what a rule changed, because git keeps the history; what counts as history, the pages that keep a dated fact and the
+  search that finds a violation are in [`doc/development/README.adoc`](doc/development/README.adoc), section _No History
+  in the Documents_.
 - The license is FSL-1.1-ALv2 (`LICENSE.md`, owner's decision); the Maven Wrapper and the mascot illustrations keep
   their own Apache-2.0 terms. Every source file carries the license header of `src/license/header.txt`;
   `-Ppre-commit` maintains it for Java sources (the root pom overrides the Apache-2.0 header of the parent pom), and

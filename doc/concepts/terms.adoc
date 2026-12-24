@@ -7,13 +7,13 @@
 
 xref:../README.adoc[Audit Notary documentation] » Concepts
 
-The one set of names for the kinds of content, confirmed by the owner on 2026-12-09. The documentation, the
-specification and new code use these names. Where the line between code and structure runs is decided in
+The one set of names for the kinds of content. The documentation, the specification and new code use these names.
+Where the line between code and structure runs is decided in
 xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007].
 
 Column _Defined in_ names one of the four places a thing is defined: *code* (the release), *structure* (the
 configuration), *content* (the content repositories) or *start setting* (the container's environment). The German word
-is the one the owner confirmed for the interface; where the interface does not carry it yet, it changes with the
+is the word of the interface; where the interface does not carry it yet, it changes with the
 implementation of the modules' configuration (see _Clashes Checked_). *—* means the term has no word of its own in the
 interface.
 
@@ -136,8 +136,8 @@ which the application does not use
 |Tag
 |Tag (_das Tag_, plural _die Tags_)
 |An entry of a tag catalog, set on a person or a document; never a Git version, which is called a
-_version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]). The German word is the owner's
-decision of 2026-12-21 (see _Clashes Checked_). The German texts of the web app say _Tag_ for a tag of a person as for
+_version_ (xref:choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]). The German word is kept apart from
+the word for a day (see _Clashes Checked_). The German texts of the web app say _Tag_ for a tag of a person as for
 a tag of a document (asserted by `web-app/src/lib/i18n/catalogue.test.ts`)
 |Content; on a person, personal data held with `persons`
 |—
@@ -214,8 +214,7 @@ quality criteria
 == SAMM's Own Names
 
 SAMM keeps SAMM's proper names for its own parts. *Module* never names a part of SAMM: SAMM as a whole is a module, and
-its parts are business functions, security practices, streams and activities. The owner's message of 2026-12-09 called
-the business functions "modules"; this page does not.
+its parts are business functions, security practices, streams and activities.
 
 The names and examples below are read from the pinned model,
 `web-mock/src/main/resources/scenarios/data/samm-model-v2.2.0.json` (SAMM 2.2.0). The German words are those of the
@@ -266,7 +265,7 @@ definition*, where it means the files the release carries for it
 
 |_kind_
 |Stays the library's term and the file name `kinds.yaml`. New prose about the application says *document type*; the
-existing pages are not changed for it, since most of them describe the library's format
+existing pages are not changed for it, because most of them describe the library's format
 
 |_tag_, for a Git version
 |*version*; *Git tag* where the text names the Git object itself. Literal identifiers stay as they are: `git tag`,
@@ -274,18 +273,17 @@ existing pages are not changed for it, since most of them describe the library's
 quoted output. A _tag_ is an entry of a tag catalog (<<_the_terms>>)
 |===
 
-No page under `doc/` was left with a retired word for a later rewrite. ADR-0006 keeps its words: an accepted record is
-not reworded, and ADR-0007 names the change.
+A page under `doc/` uses none of the retired words.
 
 == Clashes Checked
 
-* *Bereich* is SAMM's scope in the German interface (`kind.scope=Bereich`); no new term uses it.
-* *Dokumentkategorien* is the German title of the generic documents view (`documents.categories.title`); the new term
+* *Bereich* is SAMM's scope in the German interface (`kind.scope=Bereich`); no term of this page uses it.
+* *Dokumentkategorien* is the German title of the generic documents view (`documents.categories.title`); the term
   *Dokumentkategorie* matches it.
-* *Darstellung* is also the German label of the appearance settings (`settings.appearance=Darstellung`). The owner
-  chose it for the display descriptor because *Anzeige* also means a notice or an advertisement; the interface's words
-  change with the implementation of the modules' configuration, not on this page.
-* *Tag* is also the German word for a day. The owner chose it for a tag on 2026-12-21: the tag is neuter with the plural
+* *Darstellung* is also the German label of the appearance settings (`settings.appearance=Darstellung`). It is the
+  word for the display descriptor all the same, because *Anzeige* also means a notice or an advertisement; the
+  interface's words change with the implementation of the modules' configuration, not on this page.
+* *Tag* is also the German word for a day. It is the word for a tag all the same: the tag is neuter with the plural
   *Tags* (_das Tag_, _die Tags_), the day masculine with the plural *Tage* (_der Tag_, _die Tage_), which keeps the two
   apart. A text in which both stand side by side, such as the as-of field of the risk register, says *Datum* for the
   day. Gender and plural of the tag: Duden, entry

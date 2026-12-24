@@ -83,7 +83,7 @@ of truth.
 . Whether service entries are also imported from a CMDB (i-doit, iTop, ServiceNow).
 . Whether a change of the protection needs of a service needs a confirmation by the information security officer.
 
-Decided provisionally with the directory and the catalogs (UC-CAT-1 to UC-CAT-5), recorded with the bodies in
+Decided provisionally for the directory and the catalogs (UC-CAT-1 to UC-CAT-5), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]; the owner may change each one:
 
 . The lens *Catalogs* shows the declared catalogs
@@ -101,7 +101,7 @@ xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Q
 . The Backstage import takes the text of the descriptors, has a preview that writes nothing, and reports what it created,
   updated and left out with a reason for each.
 
-Register: points 1 to 25 of xref:../specification/rest-api.adoc#_decided_directory[Decided provisionally with the directory and the catalogs]. For the owner: `POST`
+Register: points 1 to 25 of xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]. For the owner: `POST`
 for creating and `PUT` for changing (4); reactivating a retired entry (5); `x-catalog` naming several catalogs (7); whether a retired
 service counts for the effective protection needs (8).
 

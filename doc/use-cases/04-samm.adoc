@@ -193,7 +193,7 @@ Status:: `DRAFT`
 Actor:: a security officer or a team, with `read` on `samm-assessments`, in the web app (lenses *SAMM* and
 *Reports*).
 
-Goal:: see the maturity scores of a released assessment, what changed since the previous one, and how scopes develop
+Goal:: see the maturity scores of a released assessment, what changed from the previous one, and how scopes develop
 over time.
 
 Trigger:: an assessment is released, or a report is prepared.
@@ -224,7 +224,7 @@ yet.
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *Reports*); decided
 provisionally: the trend of a scope is `GET /api/v1/samm/{scope}/trend` (one model version, the others counted as omitted)
 and `MODEL_VERSIONS_DIFFER` is `422` (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]);
-decided provisionally with the Reports lens: the trend of several scopes is `GET /api/v1/reports/samm-trend` and the
+decided provisionally for the Reports lens: the trend of several scopes is `GET /api/v1/reports/samm-trend` and the
 comparison has the page `/reports/samm-compare?scope=&from=&to=` (xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]).
 Built: the trend of a scope in its sheet (`TrendLine`) and the lens *Reports* (`SammTrendView` at
 `/reports/samm-trend`, `SammCompareView` at `/reports/samm-compare`). Mock: `workshop` (`trend-mixed-models`,

@@ -43,8 +43,8 @@ Select [1-7, q to quit] (default 1):
 ----
 
 * *When it appears:* only when `-s` is absent and standard input is a terminal. A script, a CI step, a pipe or a
-  redirect gets no menu and starts `workshop`, as before; `-p`, `-t`, `-f` and `-s` work as they did, and the
-  end-to-end suite (`-s workshop`, `-t ordered`) is not affected.
+  redirect gets no menu and starts `workshop`; the menu changes nothing of `-p`, `-t`, `-f` and `-s`, and the
+  end-to-end suite (`-s workshop`, `-t ordered`) never sees it.
 
 * *The entries:* the lines of `src/main/resources/scenarios/primary.txt`, read when the script runs, so the menu cannot
   differ from the file the Java catalogue reads (`GET /mock/scenarios`); each carries the `"description"` of its scenario
@@ -294,8 +294,8 @@ and a save for everyone succeed. `saved-by-other` pushes a `document-saved` even
 another assessor's two answers in *Strategy and Metrics*; `conflict` answers a save with `CONFLICT` and both values;
 `forbidden` refuses the Due list; `session-replaced` closes the open event streams and gives every session a new
 anti-CSRF token (another login in the same browser replaced the session); `session-ended` closes the streams and drops
-every session, so the next request answers `UNAUTHENTICATED` (a back-channel logout; an addition to the profile list of
-the plan, because UC-ACC-6 needs it); `preview-hostile` makes the renderer answer HTML that the web app's allow-list must cut down;
+every session, so the next request answers `UNAUTHENTICATED` (a back-channel logout, which UC-ACC-6 needs);
+`preview-hostile` makes the renderer answer HTML that the web app's allow-list must cut down;
 `preview-unavailable` makes it answer `503 RENDER_UNAVAILABLE`. The profile also answers the requests of the form kit
 (_Fixture Categories_) and the document lifecycle of the test category (_Document Lifecycle_) for the repository
 `test-notes` (rights `read`, `edit` and `approve`): ten notes in every state, their revisions, the search, create, draft,
@@ -794,7 +794,7 @@ release), `-created`; `-tm-saved` (for `reopened` and `in-review`), `-tm-release
 
 |`categories-test-note.json`, `categories-none.json`, `documents-test-notes*.json`, `document-test-note-n<k>*.json`,
 `documents-index.json`, `due-workshop-lifecycle.json`
-|The document lifecycle (_Document Lifecycle_), generated once and consistent with each other: the list of the test notes
+|The document lifecycle (_Document Lifecycle_), consistent with each other: the list of the test notes
 (`-created`, `-n9-in-review`, `-n9-released`, `-n9-reopened` for the states), the read of each note N1 to N10
 (`document-test-note-n<k>.json`; `-n2-saved-by-other`, `-n4-released`, `-n4-saved-after`, `-n9-in-review`, `-n9-released`,
 `-n9-reopened` for the states), the revision reads (`-n6-at-v1`, `-n6-at-v2`, `-n6-at-4be0c3a`, `-n6-at-a3d9f20`,
@@ -810,9 +810,9 @@ model name (`SammModelVariantsTest` fails on any other difference)
 |The second generic category, _Meeting minutes_ (_Document Lifecycle_): its schema, list, two documents with their
 revisions, the category lists of the states `category-*` and the search index with its two documents
 
-|`categories-*-schema.json`, `directory-person-p-4c1a9e.json` and the six other old reads, `references-resolve.json`,
+|`categories-*-schema.json`, `directory-person-p-4c1a9e.json` and the six other reads, `references-resolve.json`,
 `render-asciidoc-hostile.json`
-|The form kit fixtures (_Fixture Categories_), generated once and consistent with each other (the persons and references
+|The form kit fixtures (_Fixture Categories_), consistent with each other (the persons and references
 of the schemas and the samples of the unit tests)
 
 |`catalogs-declared.json`
@@ -876,7 +876,7 @@ Configuration_)
 configuration and the files of the states (_Categories and Configuration_)
 |===
 
-The answers are generated once from the model and are consistent with each other: the comparison holds the scores the
+The answers follow from the model and are consistent with each other: the comparison holds the scores the
 answers give (`web-app` checks this in `scores.test.ts`).
 
 * Checked on load (the templates and `requires` as in _Path Templates and requires_): format version `1`; the login provider `oidc` or `local`, users with `local` only; name, user name and start present; every `next` names a state; methods `GET`,
@@ -886,12 +886,12 @@ answers give (`web-app` checks this in `scores.test.ts`).
 == Fixtures and Drift Tests
 
 The scenario files and their data files are static fixtures, and the format has no way to derive one list from another
-(no generator, no `derive_from`). *The generators' role:* the large data files (the SAMM answers and scores, the document
-lifecycle, the reports, the threat-model diagrams, the incidents, the ISMS and the administration) were written once by one-off
-scripts that assert the figures they print, so that a card and its report, or a list and its entries, agree in the base and in the
+(no generator, no `derive_from`). *The files are the source:* in the large data files (the SAMM answers and scores, the document
+lifecycle, the reports, the threat-model diagrams, the incidents, the ISMS and the administration) a card and its report, or a
+list and its entries, agree in the base and in the
 states that keep its figures; a state that changes one side only does not (`risk-created-from-threat`: the threat evaluation changes and the
-Reports summary keeps the figures of the base, see _ISMS_ below); the scripts
-are not part of the repository and the files are the source from then on. A `body_file` names such a file below
+Reports summary keeps the figures of the base, see _ISMS_ below). No script that writes these files
+is part of the repository. A `body_file` names such a file below
 `src/main/resources/scenarios/data/` (about five hundred of them); a profile that needs another answer names another file or
 carries the answer inline. Where a fixture mirrors another source (the catalog lists and the entries behind them,
 the service states and their baseline, the retired snapshot and the dependency graph, the outage refusals and the write
@@ -1103,11 +1103,11 @@ engine answers during the first login (`FIRST_LOGIN_ALLOWED` in `MockEngine`), s
 and the entry reads, the person directory and the own entry. The lists are the same set in the three profiles. Every list
 is in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and per entry `name` in English and German,
 `description`, `color`, `icon`, `retired`). `empty` serves the five catalogs of the directory inline and in the shape
-before the descriptor (`{id, name}`): it lists the four teams and the four roles, no `service`, `system` or `external`
+without the descriptor (`{id, name}`): it lists the four teams and the four roles, no `service`, `system` or `external`
 entry and no person. Beside them it serves the lists of `company`, `skill`, `incident-severity`, `response-action`,
 `root-cause-category` and `external-party-type` in the shape with the descriptor (`empty.json`).
 
-*The entries.* `*` is retired. The first four teams and the first four roles keep their order, the new ones come after.
+*The entries.* `*` is retired. The four teams and the four roles that `empty` lists come first, in that order; the others follow.
 
 [cols="1,3"]
 |===
@@ -1149,7 +1149,7 @@ classes of a service are references to the catalog `data-class` (`data-class:per
 |`reporting-portal`: Reporting portal, `email`: Email, `phone`: Phone, `post`: Post, `other`: Other
 |===
 
-*The effective protection needs* of a service are computed by the generator, not by the engine, with the rules of
+*The effective protection needs* of a service are held in the data files, not computed by the engine, with the rules of
 AUN-DIR-5: `dependencies` are every `service:` and `external:` reference reachable through `dependsOn`, each once, breadth
 first (depth 1 first, sorted by `ref`, then depth 2 in the order of discovery, each parent's children sorted by `ref`); `via`
 is the reference it was first reached from; a dependency `counts` when it is a service that is not retired (an external
@@ -1370,7 +1370,7 @@ carries the pipeline link of `sb`; every other assessment has `"evidence": {}`. 
 `question` is `null` or a question of the practice.
 
 *The trend.* `points` are the released assessments of the model version, oldest first; `omitted` is 0 everywhere (every
-assessment of the data is `v2.2.0`). The scores are those of AUN-SAMM-5, computed from the answers by the generator, not
+assessment of the data is `v2.2.0`). The scores are those of AUN-SAMM-5, computed from the answers and held in the data, not
 rounded: the overall of a point is the overall of the scope read, the five functions average to it. `payments` has the
 points `2025-q4` and `2026-q2` (`released` adds `2026-q4`, 1.65), `shop` and `organisation` one each, `identity` and
 `mobile` none (`modelVersion: null`).
@@ -1386,8 +1386,8 @@ assessment names Sam Firstuser. After a create the state allows no second create
 
 The requests of the lens *Reports* (UC-SAMM-5, UC-TM-4, UC-ISMS-3; `doc/specification/rest-api.adoc`, _Reports Requests_;
 everything PROVISIONAL except the request `GET /api/v1/isms/risks?as-of=`, whose answer is PROVISIONAL too). A report only
-reads: it has no write, no event and no state change of its own. Today is the fixed 2026-11-26, and the data files are
-written by a generator that asserts the figures below, so that the card of the dashboard and its report agree in the base and in the states that keep its figures (the threat evaluation of
+reads: it has no write, no event and no state change of its own. Today is the fixed 2026-11-26, and the data files
+hold the figures below, so that the card of the dashboard and its report agree in the base and in the states that keep its figures (the threat evaluation of
 `risk-created-from-threat` is the exception, see _ISMS_).
 
 *The routes.* `workshop`, `read-only`, `degraded` and `local` answer all of them; `release` and `empty` answer them with the
@@ -1437,7 +1437,7 @@ overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 
 
 [cols="3,1,1,1,1,1,1,1"]
 |===
-|Service, model (address `/threat-models/<service>/<model>`) |State, `v` |Last review |Days since |Review due |Due in |Status |Threats (all/open/untreated/transferred)
+|Service, model (address `/threat-models/<service>/<model>`) |State, `v` |Last review |Days ago |Review due |Due in |Status |Threats (all/open/untreated/transferred)
 
 |`customer-portal`, `portal` (very high, `P6M`)
 |released, 2
@@ -1496,7 +1496,7 @@ overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 
 
 The services without a model are `notification-gateway` (planned, `mobile`) and `report-scheduler` (active,
 `security-office`), both `normal`, at `/threat-models/<service>`; the retired `ledger` is in neither list. The figures
-are fixed for the threat models of the next step: `checkout-flow` has 3 open threats (2 untreated), 4 mitigated and 2
+are those of the threat models (_Threat Models_): `checkout-flow` has 3 open threats (2 untreated), 4 mitigated and 2
 accepted, one of them `T-07` "Replay of a payment authorisation", transferred and the origin of the risk `R-009`;
 `login-flow` 4 open (3 untreated) and 3 mitigated; `storage` 1 open with a countermeasure, 3 mitigated and 1 accepted;
 `portal` 2 open (both untreated), 3 mitigated and 1 accepted; `report-generation` 3 mitigated and 1 accepted;
@@ -1602,10 +1602,10 @@ the diagram of each model as well-formed SVG and compares the lists and the page
 models carry no tag, so a filter drops their rows. The files served only in a state (the state reads, `-at-v4` and the
 state copies of `threat-models-index.json`) stay untagged.
 
-*The rights.* Alex Example (`workshop`) holds `read`, `edit` and `approve` on `threat-models` (it was `read` and `edit`: a
-person who edits may release in the mock, so that the review and the release can be walked through); Kim Reader keeps
+*The rights.* Alex Example (`workshop`) holds `read`, `edit` and `approve` on `threat-models` (`approve` as well: a
+person who edits may release in the mock, so that the review and the release can be walked through); Kim Reader holds
 `read`; Noor Haddad (`release`) holds no right on `threat-models`; Sam (`empty`) holds all rights and has no service;
-`degraded` and `local` keep `read` and `edit` (no release there). Jordan Weber (`p-2b7f10`, *Developer*) is the other
+`degraded` and `local` hold `read` and `edit` (no release there). Jordan Weber (`p-2b7f10`, *Developer*) is the other
 person of the conflict. Working saves are by Alex Example (role *Security Champion*), releases by Noor Haddad.
 
 *The six models* (the document id is `<service>-<model>`, the address `/threat-models/<service>/<model>`; `v` is the
@@ -1745,7 +1745,7 @@ API, checkout flow: T-07*, address `/threat-models/payment-api/checkout-flow`); 
 (category `threat-models`, kind `threat-model`, the state and the address of the model), so `q=checkout` finds one
 |===
 
-*The diagram* of a model is generated from its zones, components and data flows by the generator: zones side by side, the
+*The diagram* of a model is drawn from its zones, components and data flows and held in the data: zones side by side, the
 components stacked in their zone, the flows as arrows, as a data URL (`image/svg+xml`, `width` and `height` of the image).
 It is a fixed drawing, no script, link or image inside, and at most 8 KB.
 
@@ -1854,8 +1854,7 @@ asserts it), and the revision reads exist for the checkout flow (`v1` to `v4`) a
 
 The requests of the lens *Incident reports* (UC-IR-1, UC-IR-2, UC-IR-3; `doc/specification/rest-api.adoc`, _Incident Report
 Requests_; everything PROVISIONAL). Today is the fixed 2026-11-26, the base `asOf` is `2026-11-26T10:00:00Z`. The data files are
-static: they were written by a script that is not part of the repository (it asserted every consistency rule of the contract) and are
-maintained by hand from now on; `IncidentsTest` and
+static and maintained by hand: no script that writes them is part of the repository; `IncidentsTest` and
 `IncidentStatesTest` read them, recompute the stages, the missing fields, the deadlines, the protection, the rows of the lists,
 the years, the Due items and the reports from the parts of each incident (the six deadline rules a second time, in Java) and
 fail on drift.
@@ -2173,7 +2172,7 @@ review, so in `ready` it is a little ahead of the read), `notification-outage` t
 the *Credential stuffing* too; another incident ignores `at` and answers its working state; another diff is `404 NOT_FOUND`.
 
 * *The Due list is derived once, for the base:* the three items are the open and the missed-and-not-sent deadlines of the incidents that
-are not released, and the lists of `degraded` and `local` carry the same three; `read-only` and `release` keep the lists they had. The
+are not released, and the lists of `degraded` and `local` carry the same three; `read-only` and `release` have lists of their own. The
 states `incident-notification-recorded` and `incident-clock-advanced` have a list of their own; every other state keeps the base
 list, so the items of the *Credential stuffing* (it has no deadline) are not affected.
 
@@ -2183,15 +2182,15 @@ route, so a write answers `404 NOT_FOUND` for the repository of its rights; the 
 no document id, and the unrouted create would answer `404 MOCK_NO_ROUTE`).
 
 * *The status lists `isms-incidents-2025`* next to `isms-incidents-2026` in `workshop`, `read-only`, `degraded` and `local`; `release` and
-`empty` list what they listed before.
+`empty` do not list it.
 
 == ISMS
 
 The requests of the lens *ISMS* (UC-ISMS-1 the documents, UC-ISMS-2 the register of risks, UC-ISMS-3 the register as of a date,
 UC-SAMM-6 a risk from a gap, UC-TM-3 a risk from a threat; `doc/specification/rest-api.adoc`, _ISMS Requests_; everything
-PROVISIONAL, the decisions are the points 51 to 76 of _Decided provisionally with the ISMS_). Today is the fixed 2026-11-26, the base
-time of the working state is `2026-11-26T10:00:00Z`. The data files are static: they were written by a script that is not part of the
-repository (it asserted every consistency rule of the contract) and are maintained by hand from now on; `IsmsTest` and
+PROVISIONAL, the decisions are the points 51 to 76 of _Decided provisionally for the ISMS_). Today is the fixed 2026-11-26, the base
+time of the working state is `2026-11-26T10:00:00Z`. The data files are static and maintained by hand: no script that writes them
+is part of the repository; `IsmsTest` and
 `IsmsStatesTest` read them, recompute the derived figures (the review status, the gaps, the Due items, the rows of the lists, the blobs,
 the counts of the threat model, the diffs) and fail on drift.
 
@@ -2341,7 +2340,7 @@ the same, `release` those of `isms-register`, `degraded` and `local` the lists, 
 |`422 MANDATORY_FIELDS_MISSING` with `["/treatment"]` and `["/conclusion"]`; the submit of `R-018` is not routed
 
 |`GET /api/v1/due`
-|Four items of the kind `review`, lens `isms`, replace the old item of `R-012`: `R-007` (2026-11-18), the scope of the ISMS (2026-11-20), the access control policy (2026-12-08), `R-012` (2026-12-15). The rule: the released entries whose review date is before today or within 30 days; none for an entry in review or a draft. `release` lists the two risks only (it reads `isms-register`, not `isms-core`)
+|Four items of the kind `review`, lens `isms`: `R-007` (2026-11-18), the scope of the ISMS (2026-11-20), the access control policy (2026-12-08), `R-012` (2026-12-15). The rule: the released entries whose review date is before today or within 30 days; none for an entry in review or a draft. `release` lists the two risks only (it reads `isms-register`, not `isms-core`)
 
 |`GET /api/v1/search?q=policy`, `GET /api/v1/references/resolve`
 |`documents-index*.json` hold the sixteen entries (three hits for `policy`, one for `R-009`); the references of `R-009`, `R-015`, `R-043` (*not found*: the number is not assigned yet), the policy, the gaps `st` and `sm` and the threat `T-02` resolve, and `team:organisation` (title *Organisation*, no address), which the policies name in `applies-to`
@@ -2478,7 +2477,7 @@ same read with a `to` is that re-review too, because no key can require that `to
 create of a risk in `unreachable` (`isms-register` and `isms-core` `DOWN`) and answers them statically after `recovered`; `local` has no
 write route, so a write answers `404` for the repository of its rights.
 
-* *The status lists `isms-core`* right after `isms-register` in `workshop`, `read-only`, `degraded` and `local`; `release` and `empty` list what they listed before.
+* *The status lists `isms-core`* right after `isms-register` in `workshop`, `read-only`, `degraded` and `local`; `release` and `empty` do not list it.
 
 * *The transfer is written only in `risk-created-from-threat`* (and it makes the model a draft there, the submit of the model is not a
 link); the threat model of that state has no way back to the base but `POST /mock/goto/ready`.
@@ -2488,9 +2487,9 @@ link); the threat model of that state has no way back to the base but `POST /moc
 The requests of the use cases UC-KND-2 to UC-KND-5 (inspect, copy, create, activate and switch categories) and UC-OPS-1, UC-OPS-2,
 UC-OPS-4 and UC-OPS-6 (the empty installation, an added repository, the deletion of an expired repository, the configuration);
 `doc/specification/rest-api.adoc`, _Category and Configuration Requests_; everything PROVISIONAL, the decisions are the points 102 to
-125 of _Decided provisionally with the categories and the operations_. Today is the fixed 2026-11-26, the base time of the working
-state is `2026-11-26T10:00:00Z`. The data files are static: they were written by a script that is not part of the repository (it
-asserted every consistency rule of the contract) and are maintained by hand from now on; `CategoryAdminTest`,
+125 of _Decided provisionally for the categories and the operations_. Today is the fixed 2026-11-26, the base time of the working
+state is `2026-11-26T10:00:00Z`. The data files are static and maintained by hand: no script that writes them is part of the
+repository; `CategoryAdminTest`,
 `ConfigurationAdminTest`, `CategoryAdminStatesTest` and `ConfigurationAdminStatesTest` read them, recompute the derived figures (the
 number of documents, the diff of the draft, the compatibility, the chain of the six commits) and fail on drift.
 
@@ -2565,7 +2564,7 @@ of the configuration, and `enabled`, the column _On_, is `false` when that entry
 `admin-categories.json` is the list of `category-admin` (the draft of `test-note` as `{at}`), `admin-categories-config-admin.json` the
 same without any draft (a draft is the caller's own), `admin-categories-delivered.json` the four delivered categories, all off with no
 document, of `new-installation`. `admin-category-<id>.json` is the definition: the row, the `history` (two activations for
-`test-note`, one for the other custom categories, none for a delivered one) and the files in the order `category.yaml`, `kinds.yaml`,
+`test-note`, one for the other document categories, none for a delivered one) and the files in the order `category.yaml`, `kinds.yaml`,
 then per document type `<kind>/schema.json`, `workflow.yaml` and, where it has one, `template.adoc`, the recipes of `threat-models`
 (`recipes/quick-start.yaml`, `recipes/stride.yaml`), `messages_en.properties` and `messages_de.properties`. The definition of `test-note`
 is its *draft* (for `category-admin`), `admin-category-test-note-active.json` its active version (for `config-admin`). The schemas are the
@@ -2772,7 +2771,7 @@ deletion only: another state, such as `service-created`, answers `404 MOCK_NO_RO
 
 |
 |`repository-deleted`, `repository-deleted-pilot`, `repository-deleted-both`
-|The deleted repository is no longer due and its deletion answers `404`; deleting the other moves to `repository-deleted-both`, where
+|The Due list does not hold the deleted repository, and its deletion answers `404`; deleting the other moves to `repository-deleted-both`, where
 nothing is due
 
 |
@@ -2825,7 +2824,7 @@ of the web app lists it as an entry of its own with the act *Review deletion*, w
 A route key or a link path may carry a query, for example
 `GET /api/v1/documents/test-notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1`. It matches a request of the same method and path
 whose query holds every listed name with exactly the listed (percent-decoded) value; further parameters do not hinder
-the match, and a key without query matches any query, as before. The choice among several matches: a link of the state,
+the match, and a key without query matches any query. The choice among several matches: a link of the state,
 a route of the state, a route of the scenario; within one of them the key with the most listed parameters, then the
 key without query. Equal routes are told apart by the text of their key, so that the answer never depends on the order of
 a map; equal links are not: of several links with the same number of listed parameters the first in the order of the
@@ -2880,7 +2879,7 @@ and `/status`
 |N5
 |`01JZ8V8D0F2H4K6N8Q0S2W4Y6A`
 |in review (2)
-|"Access review cadence": released as `v1` and edited since (diff against `v1`, three changes), a release request by Jordan
+|"Access review cadence": released as `v1` and edited after the release (diff against `v1`, three changes), a release request by Jordan
 
 |N6
 |`01JZ8W1E3G5J7M9P1R3T5X7Z9B`
@@ -3016,7 +3015,7 @@ with Jordan's text, its revisions listing the release `v1` on top
 |The release request of N5 (Jordan Weber): the release answers `RELEASED` with the version `v2` and moves on; N5 then reads
 released (version 2, no request, no transitions), its revisions list `v2` on top, `?at=v2` and `?at=e5f6a7b` read the
 frozen release (with the member `at`), the list and the search show it released with the version `v2` and no request, the
-Due list no longer holds the request, and the event `document-transitioned` follows
+Due list does not hold the request, and the event `document-transitioned` follows
 
 |`note-save-password`, `note-save-password-done`
 |Local users (the status says `loginProvider: local`, `stepUp: password`): the first save of N2 answers
@@ -3066,10 +3065,9 @@ no refusal there, so a new write route adds its `403 FORBIDDEN` to both states i
 |The same, with `meeting-minutes` as the only category listed: the rail has no entry, the addresses of its documents read
 |===
 
-The Due list of `workshop` keeps its five items and adds a review of N4 (`/categories/test-note/<N4>/release`, due
+The Due list of `workshop` holds, beside the items of the other lenses, a review of N4 (`/categories/test-note/<N4>/release`, due
 2026-11-30), a review of N5 with the release request of Jordan Weber, and a release item of N2 with the request of Alex
-Example; they have the `lens` `categories`, the generic documents lens of the web app. The overdue incident of
-2026-11-22 stays the earliest date.
+Example; they have the `lens` `categories`, the generic documents lens of the web app.
 
 == Use by the Web App and the End-to-End Suite
 

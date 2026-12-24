@@ -7,7 +7,7 @@
 
 xref:../README.adoc[Audit Notary documentation] » Concepts
 
-Status: *proposal; the staged plan is approved* (2026-11-20), the build decision follows the spike (xref:../adr/0002-A_local_gateway_base_project_holds_the_user_tokens_for_MCP_agents.adoc[ADR-0002],
+Status: *proposal; the staged plan (<<_stages>>) is approved*, the build decision follows the spike (xref:../adr/0002-A_local_gateway_base_project_holds_the_user_tokens_for_MCP_agents.adoc[ADR-0002],
 proposed). The MCP server of the application is a remote OAuth 2.1 resource server
 (xref:mcp-server.adoc[MCP Server]). This page is about the other end: who logs the user in, on the user's own machine,
 and keeps the credential, so that an AI agent can call that server, or any other service of the organisation, as the
@@ -22,8 +22,8 @@ concept. It is built in a repository of its own, once the spike of <<_stages>> h
 
 An MCP client that talks to the server must hold an access token whose audience is the server
 (xref:mcp-server.adoc#_the_server_as_a_protected_resource[MCP Server, Protected Resource]). Someone has to run the login
-at the identity provider, keep the refresh token, refresh the access token and put it on each request. Today that is
-the MCP client's job, and four things can go wrong with that:
+at the identity provider, keep the refresh token, refresh the access token and put it on each request. Without a
+gateway that is the MCP client's job, and four things can go wrong with that:
 
 . The client does not do OAuth at all, because it only speaks STDIO.
 . The identity provider supports neither Client ID Metadata Documents nor dynamic registration, and the client has no
@@ -114,7 +114,7 @@ The gateway earns its place where one of the four cases of <<_the_question>> is 
   is where the reuse pays, and it rests on descendants that are not specified yet.
 
 *Recommendation:* build it as a thin base, in stages (<<_stages>>), and start when the second descendant or a
-client without OAuth is real, not before. The server design is complete without it and stays unchanged.
+client without OAuth is real, not before. The server design is complete without it and does not depend on it.
 
 == Design
 
@@ -233,7 +233,7 @@ refresh token: the agent never sees it.
 
 === The Vault
 
-The user's wish is a refresh token stored encrypted, with keys created locally on the first and on every updated
+The requirement is a refresh token stored encrypted, with keys created locally on the first and on every updated
 launch. The research says what that protects and what it does not:
 
 * A key that sits next to the encrypted file protects against nothing that copying the directory does not also copy:
@@ -259,7 +259,7 @@ The design therefore has two layers:
   store as well, and as a non-exportable key where the platform allows it. Whether the identity provider supports DPoP
   and rotation for public clients is a precondition to be asked (<<_open_questions>>).
 
-Access to the OS store from Java 25 native: the Foreign Function & Memory API is final since JDK 22, and GraalVM Native
+Access to the OS store from Java 25 native: the Foreign Function & Memory API is final from JDK 22 on, and GraalVM Native
 Image enables it by default from GraalVM 25, with the downcalls declared in build-time metadata
 (https://www.graalvm.org/latest/reference-manual/native-image/native-code-interoperability/ffm-api/[GraalVM]). The
 alternative is the command line of each OS (`security`, `secret-tool`, PowerShell). On macOS the `security add-generic-password`
@@ -295,12 +295,11 @@ A gateway that can call the server as the user is worth stealing from. The hones
 
 Nothing in the server's requirements: it validates the same audience-bound token and applies the same rights
 (xref:../specification/mcp-server.adoc#AUN-MCP-3[AUN-MCP-3]), or, with local users, the same Basic credential
-(xref:../specification/mcp-server.adoc#AUN-MCP-8[AUN-MCP-8]). Two consequences follow for the documents, and they are
-visible in the changes that accompany this page:
+(xref:../specification/mcp-server.adoc#AUN-MCP-8[AUN-MCP-8]). Two consequences follow for the documents:
 
 * The sentence "a local process could not prove a user" of the MCP server concept is true of a process that presents no
   credential. A gateway process proves the user by holding the user's refresh token, obtained by a login.
-  `AUN-MCP-1` (no STDIO transport on the *server*) is unchanged: STDIO is the gateway's.
+  `AUN-MCP-1` (no STDIO transport on the *server*) holds: STDIO is the gateway's.
 * *Attribution of the client.* The server records `azp` or `client_id` in the audit log to tell which agent acted
   (xref:mcp-server.adoc#_attribution_of_agent_actions[MCP Server, Attribution]). Behind a gateway every agent on every
   machine presents the gateway's client id. The audit log then shows "the gateway", not the agent. Whether the gateway
@@ -375,7 +374,7 @@ browser without a shell stays the gateway's job
 
 |`resource` (RFC 8707)
 |planned
-|CLIENT-36 (PLAN-11 of the epic `client-framework-aspects`): on authorization, PAR, code, refresh and
+|CLIENT-36 (PLAN-11 of Token Sheriff's epic `client-framework-aspects`): on authorization, PAR, code, refresh and
 client-credentials requests, with a per-call override
 
 |Public client (`none`)
@@ -416,7 +415,7 @@ from the rest of the family and give no route mapping. Worth testing as the refe
 avoids an additional component to operate; a local gateway keeps each user's token with the user.
 
 |*A credential helper only*
-|The smallest thing, and stage 1 of this plan. It does not help a client without a `headersHelper`.
+|The smallest thing, and part of stage 3 (<<_stages>>). It does not help a client without a `headersHelper`.
 |===
 
 [#_stages]

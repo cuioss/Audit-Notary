@@ -56,7 +56,7 @@ query, a top-level `GET` navigation that carries the transaction cookie. Token S
 whose callback is a cross-site `POST` without `SameSite=Lax` cookies
 (link:https://www.ietf.org/archive/id/draft-ietf-httpbis-rfc6265bis-22.html#section-5.6.7.1[draft-ietf-httpbis-rfc6265bis-22, §5.6.7.1]);
 the application asks for `query` through `AuthorizationRequestOptions` with `ResponseMode.QUERY` (Token Sheriff
-CLIENT-27, since 0.9.10), as API Sheriff does. Accepted cost: the code appears in the callback
+CLIENT-27, from 0.9.10 on), as API Sheriff does. Accepted cost: the code appears in the callback
 address; PKCE, the single use of the code, the transaction with `state` and `Referrer-Policy: no-referrer` bound it
 
 |Provider metadata
@@ -154,7 +154,7 @@ A request is permitted only if one of the user's groups maps the action on the t
 `administer-configuration`, is one of the configuration administrators' groups. No other source
 (directory role, token scope alone) grants a right.
 
-Provisionally (decided with the category editor, xref:rest-api.adoc#_category_rights[REST API Register, The Rights and Where the
+Provisionally (xref:rest-api.adoc#_category_rights[REST API Register, The Rights and Where the
 Requests Live]): the action *administer categories* (`administer-categories`) permits changes under `categories/` of the
 configuration area, is granted through `rights` on the reserved alias `configuration`, and is listed there in the session
 with `administer-configuration`; a configuration administrator may do whatever it permits. One narrow exception: the

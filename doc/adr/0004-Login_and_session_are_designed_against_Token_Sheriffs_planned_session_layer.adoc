@@ -25,8 +25,8 @@ its own login, pending logins, session store, cookies, request gate and session 
 That code lacks refresh, back-channel logout, session bounds and the end of the session a browser presents at a new
 login, and it renews a session on refused requests too.
 
-Token Sheriff answered with its epic `client-framework-aspects` (state of 2026-11-23, Token Sheriff 0.9.10 released,
-`main` at 0.9.11-SNAPSHOT). It plans, all additive and opt-in:
+Token Sheriff plans the missing layer in its epic `client-framework-aspects` (state of 2026-11-23: Token Sheriff 0.9.10
+released, `main` at 0.9.11-SNAPSHOT), all additive and opt-in:
 
 * *Engine seams* in `token-sheriff-client`: a bounded pending-authorization store (CLIENT-31), a published
   refresh-disposition table (CLIENT-32), a logout step (CLIENT-33), the step-up result bound to the session's `iss` and
@@ -41,7 +41,7 @@ Token Sheriff answered with its epic `client-framework-aspects` (state of 2026-1
   flow defaults, CSRF, `SecurityIdentity`, the hooks `ReturnAddressPolicy`, `SessionAugmentor`, `StepUpRequirement`
   and `SessionViewContributor`, limits, configuration and the session-info endpoint (BFF-1 to BFF-9).
 
-Token Sheriff's ADR-0032 (PLAN-01 of the epic, not yet written) decides the open questions, among them whether the
+Token Sheriff's ADR-0032 (PLAN-01 of that epic, not yet written) decides the open questions, among them whether the
 extension is built at all or the Quarkus OIDC extension in web-app mode is used instead. The identifiers above are the
 planned ones and may still be renamed there.
 
@@ -54,11 +54,9 @@ login, Audit Notary assumes that the Token Sheriff epic `client-framework-aspect
   `web/Cookies`, `web/AuthResource`) gains no new capability. New features are designed against the planned modules.
 * What cannot wait for a Token Sheriff release stays minimal, is marked in the code as "to be replaced by Token
   Sheriff `<module>` / `<requirement>`", and is shaped like the planned API.
-* What Token Sheriff 0.9.10 already offers replaces the application's own code, and has replaced it:
-  `ResponseMode.QUERY` through `AuthorizationRequestOptions` (CLIENT-27) instead of `QueryResponseModeRequestBuilder`;
-  the client's own native-image registration (CLIENT-26) instead of `TokenClientNativeRegistration`, proven by the
-  native integration tests; `CachingDiscoveryResolver` (CLIENT-29) instead of the provider metadata read once in
-  `LoginService`.
+* What Token Sheriff 0.9.10 offers is used in place of code of the application: `ResponseMode.QUERY` through
+  `AuthorizationRequestOptions` (CLIENT-27); the client's own native-image registration (CLIENT-26), proven by the
+  native integration tests; `CachingDiscoveryResolver` (CLIENT-29) for the provider metadata in `LoginService`.
 * After adoption Audit Notary keeps only what is its own: `RightsMapper`, the canonical-address rules behind
   `ReturnAddressPolicy`, a `SessionViewContributor` for the rights, the pseudonym and the first-login flag, the
   directory and the commit trailers, the re-check of a pending action after step-up, and closing its event stream on
@@ -86,7 +84,7 @@ Sheriff's Session Layer].
 
 === Risks
 
-* ADR-0032 may reject the extension (PLAN-08 to PLAN-10), or both modules in favour of the Quarkus OIDC extension in
+* ADR-0032 may reject the extension (Token Sheriff's PLAN-08 to PLAN-10), or both modules in favour of the Quarkus OIDC extension in
   web-app mode. The engine seams stand either way, the session module unless it is rejected too; the endpoints,
   cookies and CSRF, and without the session module the session, would then come from the Quarkus OIDC extension or
   stay the application's, and this decision is revisited.

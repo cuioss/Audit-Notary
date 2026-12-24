@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: Proposed: a separate, reusable Quarkus native base project runs the OAuth login on the user's machine, keeps the refresh token in a vault whose key is held by the operating system, and exposes tools to agents over STDIO; descendants only declare connection and tools. The application's MCP server stays a remote resource server and gains no STDIO transport.
+// summary: Proposed: a separate, reusable Quarkus native base project runs the OAuth login on the user's machine, keeps the refresh token in a vault whose key is held by the operating system, and exposes tools to agents over STDIO; descendants only declare connection and tools. The application's MCP server is a remote resource server and has no STDIO transport.
 // tags: mcp, authentication, token-sheriff, gateway, vault
 // affects: audit-notary, mcp-server
 // supersedes:
@@ -14,10 +14,7 @@
 
 == Status
 
-Proposed. The owner approved the staged plan on 2026-11-20
-(xref:../concepts/local-mcp-gateway.adoc#_stages[Local MCP Gateway, Stages]), which starts with a spike. The decision is
-confirmed, and the status changed to Accepted, when the spike has answered its questions; until then it is a plan, not
-a commitment to build the base.
+Proposed
 
 == Decision
 
@@ -35,6 +32,11 @@ is delegated to a *local gateway*:
   MCP server that maps declared tools to REST routes.
 * A *descendant* project declares the connection (issuer, client id, resource, scopes) and the tools. It contains no OAuth
   or cryptography code.
+
+The decision is conditional. The staged plan
+(xref:../concepts/local-mcp-gateway.adoc#_stages[Local MCP Gateway, Stages]) starts with a spike: the decision is
+confirmed, and the status becomes Accepted, when the spike has answered its questions. Until then it is a plan, not a
+commitment to build the base.
 
 The details are in xref:../concepts/local-mcp-gateway.adoc[Local MCP Gateway].
 
@@ -73,7 +75,7 @@ application deliberately adds none.
 
 * A new project to build, release and secure: native executables for three platforms and the OS-store access that goes
   with them.
-* Behind the gateway every agent presents the gateway's client id, so the audit log of the server no longer tells agents
+* Behind the gateway every agent presents the gateway's client id, so the audit log of the server does not tell agents
   apart unless an agent label is added.
 * Token Sheriff needs additions: a public-client authentication method and a loopback redirect rule. Token Sheriff has
   parked both until the spike lands; the `resource` parameter is planned there (CLIENT-36).

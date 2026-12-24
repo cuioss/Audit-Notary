@@ -159,8 +159,8 @@ Goal:: see which services carry open or untreated threats and whose threat model
 Trigger:: a security review or an audit.
 Preconditions:: none.
 Flow::
-. *Per service*: open threats, untreated threats (no countermeasure and not transferred), days since the last review,
-  the review due date.
+. *Per service*: open threats, untreated threats (no countermeasure and not transferred), the age of the last review in
+  days, the review due date.
 . *Without a model*: the services of the catalog that have no threat model.
 . *A service* opens its threat model.
 Variations::

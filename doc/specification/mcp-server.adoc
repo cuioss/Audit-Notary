@@ -253,7 +253,7 @@ With the login provider `local`
 * As at the web login, the answer must not tell an unknown user from a wrong password
   (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6]).
 * There are no scopes: the effective permission is the user's rights (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]),
-  and <<AUN-MCP-6>> applies unchanged.
+  and <<AUN-MCP-6>> applies as it does with `oidc`.
 
 [cols="1,3"]
 |===

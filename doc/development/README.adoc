@@ -79,7 +79,7 @@ finding; a pull request does not run it. CI runs it after every merge on `main` 
 checked and fixed with the project skill `/e2e-sweep-findings`, and a release is made only when the results of both
 targets say `passed` (xref:releasing.adoc[Releasing]). A unit test
 of the web app has 15 s; the slowest took at most 2.26 s in five full local runs at a load average of 12.6 to 17.6 from
-other projects (2026-12-03, not from CI; no run at a load of 40 or more was made after the last change), and a test that
+other projects (not from CI; there is no run of these tests at a load of 40 or more), and a test that
 comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
 `web-mock/README.adoc` and `web-e2e/README.adoc`.
 
@@ -127,6 +127,134 @@ The record of the last critique of every view by its screenshot loop is xref:scr
 How to use Google's Modern Web Guidance skill pack in a session on the web app, how to install it safely, and what was
 found when it was read: xref:modern-web-guidance.adoc[Modern Web Guidance].
 
+[#_no_history_in_the_documents]
+== No History in the Documents
+
+A concept, a specification, a use case, an ADR and a README state the design, the rule or the state that holds. A change
+updates the page in place, together with the pages that state the same rule. What a page said before, when it changed,
+who decided the change and which piece of work made it are in the Git history and in the pull request, and no page
+repeats them. The rule covers `doc/`, the root `README.md` and the `README.adoc` of every module.
+
+History, which a page does not hold:
+
+* the date of a decision, of a measurement or of a change of the page, and the attribution of a decision to a person and
+  a day;
+
+* a plan id of the work that wrote the page, and the letter of one of its decisions;
+
+* a sentence that relates a rule to an earlier one: what it replaces, what it changes or overrides in another record,
+  what was the case before, what is not the case any more;
+
+* an account of how a page, a list or a figure came about;
+
+* in the status line of an ADR, anything but the status word: a condition that is open or a relation to another record
+  is stated in the text of the record, as the state that holds.
+
+Not history, which a page keeps:
+
+* the state of the build: what is not built yet, what is `PROVISIONAL`, an open question and whom it is for;
+
+* the source a statement was checked against, with the version or the day it was read (`AGENTS.md` asks for it for
+  every statement about an external product);
+
+* a requirement of the owner, stated as the requirement, without its day;
+
+* a measured figure with its conditions: the commit, the CI run, the machine and the load;
+
+* a date that is data: the day of a sample, the pinned day of the mock, the name of a protocol revision;
+
+* a plan id of another project, cited as that project's;
+
+* the reason of a rule, and the alternatives an ADR rejected.
+
+Four pages keep a dated or historical fact, because the fact is what the page is for. None of them names a plan id or the
+letter of a decision. A fifth page of this kind is the owner's decision.
+
+[cols="2,3,3"]
+|===
+|Page |What it keeps |Why
+
+|xref:../concepts/terms.adoc[Terms], _Retired Words_
+|The words that were in use for a kind of content, each with the term that stands in its place
+|A reader meets a retired word in the code, in the library or in a commit and needs its term; `AGENTS.md` forbids the
+words by this list
+
+|xref:../concepts/brand.adoc[Name and Brand]
+|The earlier names, the rounds of the name check with their days, the rename, and the days on which the mark and the
+mascot were drawn and accepted
+|A name check holds for the day it was made; the earlier names stand in systems outside the repository, and this page
+is the one place that names them (`AGENTS.md`, _Naming_); the provenance of an image is its maker and its day
+
+|xref:releasing.adoc[Releasing]
+|What holds for one release: the version that is declared, and that the first release is a dispatch by hand
+|A release is an event that cannot be withdrawn, and the runbook reads its state here
+
+|xref:screenshot-critique.adoc[Screenshot critique]
+|The record of each run of the captures: its day, the commit or branch it read, its population, and what a point said
+before a fix
+|A capture shows one state on one day; an answer _seen_ says nothing without them
+|===
+
+One search finds a violation. It is documentation: no CI job runs it.
+
+[source,bash]
+----
+git grep -n -I -i -E \
+  -e 'PLAN-[0-9]+|decisions? \([a-z]{1,2}\)|decided \([a-z]{1,2}\)' \
+  -e '(^|[^a-z_-])[s]ince([^a-z_-]|$)|no [l]onger|[c]orrected|[a]mend|[f]ormerly|first [v]ersion' \
+  -e '(^|[ (])[0-9]{4}-[0-9]{2}-[0-9]{2}([ ,.;:)]|$)' \
+  -- doc README.md '*/README.adoc'
+----
+
+The first pattern finds a plan id and the letter of a decision, the second the words that relate a rule to an earlier
+one, the third a date in prose. Each word of the second pattern carries one letter in brackets, so that the search does
+not find this section. The second pattern takes its first word only where it stands alone, so an identifier of the wire
+that holds it between underscores or hyphens is not found. A date in a code span, in a table cell or in an address is
+data or part of a citation, and the third pattern does not find it.
+
+The search returns the lines of the table below and no other. A further line is a violation, or a line of a kind
+this table does not have yet, which is added here with its reason in the same change.
+
+[cols="3,3,3"]
+|===
+|Pages |Lines |Why they stay
+
+|xref:../concepts/brand.adoc[Name and Brand]
+|The days of the decision for the name, of the two rounds of the name check, of the rename, and of the mark and the
+mascot
+|One of the four pages above
+
+|xref:../adr/0004-Login_and_session_are_designed_against_Token_Sheriffs_planned_session_layer.adoc[ADR-0004],
+xref:../adr/0005-Local_users_from_a_mounted_file_are_for_evaluation_and_testing_only.adoc[ADR-0005],
+xref:../concepts/authentication-and-identity.adoc[Authentication and Identity],
+xref:../concepts/local-mcp-gateway.adoc[Local MCP Gateway]
+|The plans of Token Sheriff's epic `client-framework-aspects`
+|A plan id of another project, cited as Token Sheriff's: the design depends on what those plans deliver
+
+|xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags],
+xref:../specification/directory.adoc[Directory], xref:../specification/rest-api.adoc[REST API Register]
+|The two plans of the libraries' iteration `libraries-iteration-2` that implement the tags on persons and on documents
+|A plan id of another project, cited as the libraries': the rows that wait for them are `PROVISIONAL` until they land
+
+|ADR-0004,
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], Authentication and
+Identity, Local MCP Gateway, xref:../concepts/category-threat-models.adoc[Threat Models],
+xref:modern-web-guidance.adoc[Modern Web Guidance]
+|The day on which the state of an external source was read, or on which the cited version was released
+|The source of a statement about an external product, with the day it was read
+
+|ADR-0005, Local MCP Gateway, xref:../concepts/mcp-server.adoc[MCP Server],
+xref:../specification/mcp-server.adoc[MCP Server (specification)], xref:../UseCases.adoc[Use Cases],
+xref:../use-cases/08-agents.adoc[UC-AGT]
+|The revisions of the MCP specification
+|A revision of the Model Context Protocol is named by a date
+
+|ADR-0008, xref:../specification/testing.adoc[Testing], xref:../specification/rest-api.adoc[REST API Register],
+`web-mock/README.adoc`
+|The day in a sample of a configuration or of an answer, the days of the mock's data, and the mock's pinned day
+|A date that is data
+|===
+
 == Continuous Integration
 
 [cols="1,3"]
@@ -171,12 +299,12 @@ count (`workflow_dispatch`, which GitHub offers only for a workflow on the defau
 https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow[GitHub Docs: manually running a
 workflow]). It runs on no pull request, in no merge queue and on no schedule, and is never a required check: runs of 30 to
 45 minutes (the sweeps job) and 21 to 26 minutes (the default job), each the span of the job's log from its first line to its
-last, must not hold up the pull-request cycle. The three push runs read on 2026-12-08, `47956734685`, `48026453758` and
-`48094361024` (the last at `9f5eabe`), show 41 min 21 s, 44 min 42 s and 30 min 29 s for the sweeps job and 20 min 51 s,
+last, must not hold up the pull-request cycle. Three push runs, `47956734685`, `48026453758` and
+`48094361024`, show 41 min 21 s, 44 min 42 s and 30 min 29 s for the sweeps job and 20 min 51 s,
 26 min 28 s and 22 min 34 s for the default job. The wall time of the shards (the `run-shards: total … wall time` line, which
 leaves out the set-up of the job) was 39 min 4 s, 42 min 11 s and 28 min 46 s for the sweeps and 18 min 55 s, 24 min 7 s and
 17 min 11 s for the default job; the table of the measurement (_Measured on CI_) reads the same line at 39 min 10 s for
-the sweeps, from run `46628688161` on the branch of that measurement. Neither job gates, and only the sweeps
+the sweeps, from run `46628688161`, started by hand. Neither job gates, and only the sweeps
 job turns the run red on a finding: the default job of a push carries `continue-on-error` (a failed job does not fail the
 workflow run,
 https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax[GitHub Docs: workflow syntax,
@@ -201,19 +329,21 @@ run at the merge commit of a pull request that changed the web code
 
 == Build duration
 
-How long the builds take, what the targets are and how each number is measured again. The baseline was measured on
-2026-11-30 at commit `14c8c01`, before any change to the build.
+How long the builds take, what the targets are and how each number is measured again.
 
-Conditions of the local baseline: every number is the median of three green runs on one developer machine (macOS), run
-in-process by the plan-marshall build wrapper, without a build server, while builds of other projects ran on the same
-machine. The numbers are therefore upper values; a quiet machine is faster. The re-measure commands are the canonical
-commands of `CLAUDE.md`; `--timeout 1500` keeps the wrapper's default of 300 s from cutting a slow run short.
+Conditions of the local figures of _Targets_, _Local builds_ and _Per module and per plugin execution_: every number is
+the median of three green runs at commit `14c8c01` on one developer machine (macOS), run in-process by the plan-marshall
+build wrapper, without a build server, while builds of other projects ran on the same machine. The numbers are therefore
+upper values; a quiet machine is faster. They are the figures of a build without the two levers that
+_Levers of the local build_ applies (the guard `check-npm-install` and `-T 1C`): the cost each lever is judged against.
+The re-measure commands are the canonical commands of `CLAUDE.md`; `--timeout 1500` keeps the wrapper's default of 300 s
+from cutting a slow run short.
 
 === Targets
 
 [cols="2,1,1,4"]
 |===
-|Number |Baseline |Target |Status at the baseline
+|Number |Measured |Target |Status
 
 |Web App unit loop (Vitest)
 |57.6 s
@@ -227,13 +357,14 @@ per file costs about 0.7 s of start-up per file and that reusing workers would s
 |Not reached. The tests alone take about 2:10 min of it (Vitest 75 s, Web Mock's Surefire run 44 s, the Application's
 11 s), and a faster loop never skips tests, so the target needs a shorter Vitest run.
 
-|Pull-request critical path (`integration-tests / test`)
-|10:25 min
+|Pull-request critical path
+|5:58 min (`sonar-build`); 10:25 min with the native integration tests on the pull request
+(`integration-tests / test`)
 |under 5 min
-|Not reached. The floor is the Integration Tests module itself (native image and Keycloak): 7:02 min, the median of
-the last five pull requests that ran it. Since lever (a) the native integration tests run in the merge queue and on
-`main`, not on pull requests, so the critical path of a pull request is now its next longest job, `sonar-build`, with
-5:58 min, still above the target.
+|Not reached. The native integration tests run in the merge queue and on `main`, not on pull requests (lever (a) of
+_Levers of the continuous integration_), so the critical path of a pull request is its next longest job, `sonar-build`,
+with 5:58 min, above the target. The floor of the lane with the native integration tests is the Integration Tests module
+itself (native image and Keycloak): 7:02 min, the median of five pull requests that ran it.
 |===
 
 === Local builds
@@ -264,10 +395,9 @@ the last five pull requests that ran it. Since lever (a) the native integration 
 (`test` and `test:ci` of `web-app/package.json` are both `vitest run`; the number is Vitest's `Duration`)
 |===
 
-Two further runs failed, both on the same test: `src/lib/views/configuration/configuration.test.ts`, "refuses nothing on
-the form before the check", passed its 20 s limit, once in a `clean verify` and once in a quality gate. In the failed
-quality gate, Vitest took 99.5 s against about 58 s on a less loaded machine: the test is sensitive to the load of the
-machine.
+The medians are of green runs. Under more load Vitest took 99.5 s in a quality gate against about 58 s, and "refuses
+nothing on the form before the check" of `src/lib/views/configuration/configuration.test.ts` ran longer than 20 s, in a
+`clean verify` and in a quality gate: the suite is sensitive to the load of the machine (_The slowest Vitest files_).
 
 === Per module and per plugin execution
 
@@ -323,46 +453,46 @@ gate
 
 What the numbers show:
 
-* `verify` without `clean` is barely faster than `clean verify`: the Web App's `npm ci`, build, Vitest, lint and type
-  check run again even when nothing changed, and after `clean` only the Node download is added.
+* `verify` without `clean` is barely faster than `clean verify`: the Web App's build, Vitest, lint and type check run
+  again even when nothing changed (in these figures `npm ci` as well, which the guard `check-npm-install` skips), and
+  after `clean` only the Node download is added.
 * In the quality gate, OpenRewrite costs about 1:53 min over all modules, and Vitest took 106–109 s in two of its three
   runs.
-* The two hypotheses of the measurement plan:
-** _The healthy local run takes 2:50 min, and the 3:39 min runs are runs with Vitest time-outs._ Refuted at `14c8c01`:
-   no green `clean verify` came in under 3:15 min, and the slowest green run took 3:40 min without a time-out. The
-   failed runs are the two named above.
-** _Web Mock's 48 s are mostly not its tests._ Refuted: the module takes about 55 s, of which Surefire takes 43–44 s for
-   its 1048 tests (the slowest class, "workshop: the note states", 10 s) and the test compilation 9 s.
+* No green `clean verify` came in under 3:15 min, and the slowest green run took 3:40 min without a time-out: a long
+  green run is not a run with Vitest time-outs.
+
+* Web Mock's time is mostly its tests: the module takes about 55 s, of which Surefire takes 43–44 s for its 1048 tests
+  (the slowest class, "workshop: the note states", 10 s) and the test compilation 9 s.
 
 === Levers of the local build
 
-What the baseline offered to take out of a local build, and what was kept. A lever is kept only where the measurement
-shows its saving; the costs are the medians of the table above (`verify` / `clean verify` / quality gate).
+What can be taken out of a local build, and what the build does. A lever is applied only where the measurement shows
+its saving; the costs are the medians of the table above (`verify` / `clean verify` / quality gate).
 
 [cols="2,2,3"]
 |===
-|Lever |Cost at the baseline |Decision
+|Lever |Cost |Applied or not
 
 |Skip `npm ci` when `node_modules` is current (`web-app`, `web-e2e`)
 |Web App 5.1 / 6.1 / 18.4 s, Web E2E 1.5 / 2.7 / 4.5 s
-|Kept: the execution `check-npm-install` (see _Build and Test_). It saves about 7 s of the 3:15 min of `verify`.
+|Applied: the execution `check-npm-install` (see _Build and Test_). It saves about 7 s of the 3:15 min of `verify`.
 
 |Skip `install-node-and-npm`
 |under 0.5 s without `clean`; 4.6 s (Web App) and 4.3 s (Web E2E) after `clean`
-|Dropped: without `clean` the plugin already finds the installed Node, and after `clean` the Node in `target/node` has to
+|Not applied: without `clean` the plugin finds the installed Node, and after `clean` the Node in `target/node` has to
 be installed again.
 
 |Leave out the lint and the type check in the inner loop
 |`npm-lint` 7.5 / 7.2 / 10.5 s, `npm-typecheck` 11.4 / 11.5 / 14.2 s
-|Already so: both are bound to `verify`, and `./mvnw test` does not run them. No profile is needed.
+|Holds without a profile: both are bound to `verify`, and `./mvnw test` does not run them.
 
 |`--no-transfer-progress` in `.mvn/maven.config`
 |none measurable: a local build with a filled repository downloads nothing
-|Dropped: it only silences the download lines.
+|Not applied: it only silences the download lines.
 
 |`-T 1C` in `.mvn/maven.config`: one build thread per core, modules that do not depend on each other at the same time
 |the modules after the Web App in sequence: Web Mock 55.0 / 54.5 s, Application 18.4 / 18.8 s
-|Kept. Everything waits for the Web App, but the Application does not wait for the Web Mock, so the two run side by
+|Applied. Everything waits for the Web App, but the Application does not wait for the Web Mock, so the two run side by
 side. Measured without `clean`, alternating (serial, `-T 1C`, `-T 1C`, serial): `verify` of the modules after the Web
 App took 2:22 and 2:09 min in sequence against 1:48 and 1:46 min with `-T 1C`, about 28 s less; the full `verify` with
 `-T 1C` took 3:30 and 3:15 min, its module times adding up to about 30 s more than the wall clock. The file applies to
@@ -370,48 +500,51 @@ every `./mvnw` run, in CI as well.
 
 |Vitest: the pool `threads` in place of `forks`
 |Web App unit loop 57.6 s
-|Dropped: 67.9 s in one run, no saving.
+|Not applied: 67.9 s in one run, no saving.
 
 |Vitest: the pool `vmThreads`
 |Web App unit loop 57.6 s
-|Dropped: 62.8 s, and five tests of two files failed.
+|Not applied: 62.8 s, and five tests of two files failed.
 
 |Vitest: `isolate: false`
 |about 0.7–1 s of start-up per file (Vitest's own estimate: at least 9 s in all)
-|Dropped: the files shared state and tests failed; the run did not end within 300 s.
+|Not applied: the files shared state and tests failed; the run did not end within 300 s.
 
 |Vitest: a `node` project for the test files that render nothing, beside a `jsdom` project
 |the environment takes 15–18 % of the test time
-|Dropped: nine of the files first put on node need jsdom; with them on jsdom the share of the environment fell to
-10–12 %, but interleaved runs took 83.0 and 73.7 s against 89.5 and 74.3 s for the unchanged configuration, no saving
+|Not applied: nine of the files put on node need jsdom; with them on jsdom the share of the environment is
+10–12 %, but interleaved runs took 83.0 and 73.7 s against 89.5 and 74.3 s for the configuration in use, no saving
 beyond the noise.
 |===
 
-The Vitest runs above were made on 2026-11-30 while builds of other projects loaded the machine; the unchanged
-configuration took 57.8, 89.5 and 74.3 s in the same session (2962 tests each), against the baseline's 57.6 s. Only
-interleaved runs are compared. The `-T 1C` runs were made in the same session; of the full `verify` runs in sequence one
+The Vitest runs above were made while builds of other projects loaded the machine; the configuration in use took 57.8,
+89.5 and 74.3 s in the same session (2962 tests each), against the 57.6 s of _Local builds_. Only interleaved runs are
+compared. The `-T 1C` runs were made in the same session; of the full `verify` runs in sequence one
 passed (4:23 min), three failed on the load-sensitive tests of `configuration.test.ts` and `editors.test.ts`, as did one
 run with `-T 1C`, so the comparison rests on the modules after the Web App, whose tests are not load-sensitive.
 
 === The slowest Vitest files
 
-Three full Vitest runs per state (`run test:ci` with the JSON reporter, through the build server, 132 files and 2962
-tests each), medians; the base is `94f6354`, at which every run was red. The time of the slow files was not spent
-waiting on a timer (their tests already run on fake timers that advance by themselves, and no test sleeps); it was work:
+The time of a slow test of the web app is not spent waiting on a timer (the tests run on fake timers that advance by
+themselves, and no test sleeps); it is work:
 
 * a label query over the whole configuration form (`screen.getByLabelText(/^How recent the confirmation must be/)`)
-  took 7 to 9 s in jsdom, and the slow tests of `views/configuration/configuration.test.ts` and `leave.test.ts` made one
-  to four of them;
-* the two limit tests of `views/threats/editors.test.ts` drew a table of 199 and 200 rows and looked for the act
-  _Add a threat_ with a role query over every button of every row.
+  takes 7 to 9 s in jsdom, and a test of `views/configuration/configuration.test.ts` or `leave.test.ts` that searches
+  the whole form makes one to four of them;
+* a role query over every button of every row of a drawn table: a limit test of `views/threats/editors.test.ts` that
+  draws a table of 199 or 200 rows and looks for the act _Add a threat_ with such a query.
 
-The tests now find a field by its label inside the holder of its property (`[data-pointer="/step-up/max-age"]` inside
-`configuration-form`), and the act by its role and name inside the table's place for it (`.table__add`), as the
-end-to-end tests already did. Every assertion stays; no component changed.
+So a test finds a field by its label inside the holder of its property (`[data-pointer="/step-up/max-age"]` inside
+`configuration-form`), and an act by its role and name inside the table's place for it (`.table__add`), as the
+end-to-end tests do. The assertions and the components are the same with either query.
+
+The two ways of querying compared: three full Vitest runs each (`run test:ci` with the JSON reporter, through the build
+server, 132 files and 2962 tests each), medians. With the queries over the whole view (commit `94f6354`) every run was
+red.
 
 [cols="3,2,2,3"]
 |===
-|File |Base (`94f6354`) |Head |Slowest test, base → head
+|File |Queries over the whole view (`94f6354`) |Queries inside the holder |Slowest test, whole view → inside the holder
 
 |`views/configuration/configuration.test.ts` (48 tests)
 |105.5 s
@@ -431,20 +564,21 @@ end-to-end tests already did. Every assertion stays; no component changed.
 |The whole suite, the wrapper's duration
 |112 s (232, 112, 109)
 |102 s (102, 91, 104)
-|Vitest's `Duration` at the head: 98.8 s (98.8, 87.8, 99.7)
+|Vitest's `Duration` with the queries inside the holder: 98.8 s (98.8, 87.8, 99.7)
 |===
 
-At the base, `configuration.test.ts` set the length of the run: its 105.5 s ran in one worker while the others had
-ended. At the head no file sets it; the run is the sum of the work over the workers. What stays slow is drawn data, not
-a query: the two limit tests of `editors.test.ts` draw the 200 rows the limit is about (7.5 and 6.9 s), "words the sheet
-in German" of `views/threats/sheet.test.ts` 5.1 s, "takes at most 100 persons at once" of
-`views/directory/persons.test.ts` 5.0 s, and "holds no key that nothing uses" of `i18n/catalogue.test.ts`, which reads
-every source file, 5.2 s.
+With the queries over the whole view, `configuration.test.ts` sets the length of the run: its 105.5 s run in one worker
+while the others have ended. With the queries inside the holder no file sets it; the run is the sum of the work over
+the workers. What is slow in those three runs is drawn data, not a query: two limit tests of `editors.test.ts` that draw
+the 200 rows the limit is about (7.5 and 6.9 s), "words the sheet in German" of `views/threats/sheet.test.ts` 5.1 s,
+"takes at most 100 persons at once" of `views/directory/persons.test.ts` 5.0 s, and "holds no key that nothing uses" of
+`i18n/catalogue.test.ts`, which reads every source file, 5.2 s. What the tests do about drawn data is under
+_Under load_ below.
 
-The time-out per test (`testTimeout` in `web-app/vite.config.ts`) came down from 20 s to 15 s: the slowest test took
-8.5 s at most in the three runs and 7.5 s in the median, so the limit leaves 1.8 times the slowest time for a loaded
-machine and for coverage. Vitest's default of 5 s would fail the tests above. The three runs at the head passed with
-15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
+The time-out per test is 15 s (`testTimeout` in `web-app/vite.config.ts`): the slowest test took 8.5 s at most in the
+three runs and 7.5 s in the median, so the limit leaves 1.8 times the slowest time for a loaded machine and for
+coverage. Vitest's default of 5 s would fail the tests above. The three runs with the queries inside the holder passed
+with 15 s. Re-measure: `python3 .plan/execute-script.py plan-marshall:build-npm:npm run --command-args "run test:ci
 --prefix=web-app -- --reporter=default --reporter=json --outputFile.json=<absolute path>" --timeout 1500`.
 
 A test that runs longer than 7.5 s, half of that limit of 15 s, is named in the log of the Vitest step in CI: the
@@ -458,20 +592,22 @@ test lists all its tests, the passing ones with their time whatever it is (obser
 of single tests, a log without a time above 7.5 s has no test above 7.5 s; the line of a file carries a time of its own
 and is no test, so a file line above 7.5 s says nothing about a single test.
 
-==== Baseline at `5c35a99`, read from CI
+==== Read from CI
 
-The baseline of the work on the slow tests under load is commit `5c35a99`. No figure of it is a local idle figure: the
-developer machine had no idle window (`uptime` read load averages of 19 to 54 while the baseline was taken), so the figures are those
-of the GitHub Actions run `46702738076` of Maven Build, the push of `5c35a99` to `main`. Each of its three jobs ran the
-whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)` through `./mvnw verify`, `sonar-build` with
-coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration` was 102.4 s, 99.3 s and 123.6 s. One run per
-job is no median: the three columns are three runs, two without and one with coverage.
+The time of each slow file without the load of a developer machine is read from CI. No figure of this section is a
+local idle figure: the developer machine has no idle window (`uptime` read load averages of 19 to 54 while the figures
+were taken), so the figures are those of the GitHub Actions run `46702738076` of Maven Build, a push to `main` (commit
+`5c35a99`). Each of its three jobs ran the whole Vitest suite once, on `ubuntu-latest`: `build (25)` and `build (27)`
+through `./mvnw verify`, `sonar-build` with coverage (v8). Every run passed 2962 tests in 132 files; Vitest's `Duration`
+was 102.4 s, 99.3 s and 123.6 s. One run per job is no median: the three columns are three runs, two without and one
+with coverage.
 
-The figure per test comes from the same logs. At `5c35a99` Vitest's default reporter printed the time of each test that
+The figure per test comes from the same logs. In that run Vitest's default reporter printed the time of each test that
 took longer than `slowTestThreshold`, 300 ms by default (https://vitest.dev/config/slowtestthreshold[Vitest:
-slowTestThreshold]), because `web-app/vite.config.ts` did not set it (it has set 7,500 ms since, see above); the
-shortest time printed in the three logs is 300 ms. A test without a printed time therefore took less than 0.3 s, and the
-slowest test of a file is the largest time printed under it. The time of a file is Vitest's own line per file.
+slowTestThreshold]), because the run did not set it (a run with the 7,500 ms of `web-app/vite.config.ts` prints fewer
+times, see above); the shortest time printed in the three logs is 300 ms. A test without a printed time therefore took
+less than 0.3 s, and the slowest test of a file is the largest time printed under it. The time of a file is Vitest's own
+line per file.
 
 [cols="3,2,2,2"]
 |===
@@ -490,12 +626,12 @@ slowest test of a file is the largest time printed under it. The time of a file 
 |`views/threats/editors.test.ts` (40)
 |7.1 / 5.9 / 10.0 s
 |2.83 / 2.34 / 3.97 s ("refuses a new threat when the model holds the most it may")
-|no base figure: the run already held a changed version of the file (the merged limit test took 63.8 s there)
+|no figure of the same tree: the local run held another version of the file (its one limit test took 63.8 s there)
 
 |`views/directory/persons.test.ts` (33)
 |4.7 / 4.5 / 6.5 s
 |1.91 / 1.83 / 3.13 s ("takes at most 100 persons at once")
-|no base figure: the run already held a changed version of the file
+|no figure of the same tree: the local run held another version of the file
 
 |`forms/pickers.test.ts` (23)
 |3.6 / 3.5 / 4.0 s
@@ -543,7 +679,7 @@ slowest test of a file is the largest time printed under it. The time of a file 
 |not reached before the cut
 |===
 
-The table holds the thirteen files that earlier runs on loaded machines named as slow. In these three runs no test of
+The table holds the thirteen files that runs on loaded machines name as slow. In these three runs no test of
 the suite took more than 7.5 s, and none more than 5 s: the slowest is "refuses a new threat when the model holds the
 most it may" of `views/threats/editors.test.ts` with 2.83, 2.34 and 3.97 s. Five further files take more than 5 s as a
 whole in at least one run, through the number of their tests rather than one slow test: `views/samm/completion.test.ts`
@@ -552,37 +688,35 @@ whole in at least one run, through the number of their tests rather than one slo
 and `views/catalogs/entry.test.ts` (5.1 / 5.6 / 7.7 s, under 0.5 s).
 
 No figure beside a sharded `-Pe2e` run was taken: a run of the CI workflow has none beside it. The loaded column holds
-the one local run there is, and only in part: `test -pl web-app` through the build server on 2026-12-01, while the builds
+the one local run there is, and only in part: `test -pl web-app` through the build server, while the builds
 of other projects loaded the machine (load average about 44), not beside a sharded end-to-end run, and cut off by the
 build server's limit of 300 s after 30 of the 132 files. It is not a full loaded run. Under that load single tests of
 `forms/table.test.ts` took 8.49 and 7.57 s, above the 7.5 s that make a test slow, and outside the table
 "refuses more documents than one import takes, and says the limit" of `views/directory/import.test.ts` took 8.25 s.
 Re-measure the local figures with the JSON reporter command above: the log of the canonical `module-tests` command of
-`CLAUDE.md` now names a test only above 7.5 s, so it does not carry the times below it.
+`CLAUDE.md` names a test only above 7.5 s, so it does not carry the times below it.
 
 Re-measure: `gh run view <run id> --repo cuioss/Audit-Notary --log` for a run of Maven Build, and the lines of the Vitest
-run in each job's log. A log of a run after `slowTestThreshold` was set to 7,500 ms (see above) names a test only above
+run in each job's log. The log of a run with `slowTestThreshold` at 7,500 ms (see above) names a test only above
 7.5 s (apart from the tests of a file with a failed test, see above). The JSON reporter command above starts a new local
 run, so it measures that machine and not the CI run: the times of the tests below 7.5 s in a CI run are not available
 unless the run recorded a JSON report.
 
-==== What was changed, and the runs after it
+==== Under load
 
-On the CI figures alone, only the two tests nearest the limit were changed first: the limit tests of
-`views/threats/editors.test.ts` became one, and "takes at most 100 persons at once" of `views/directory/persons.test.ts`
-adds its 99 rows in one go and draws them once. `threats/model.test.ts` and `directory/directory.test.ts` state both
-limits (200 threats, 100 persons) without drawing a table.
+The loaded measurement the table above lacks is a sharded end-to-end run on the developer machine
+(`verify -Pe2e -pl web-e2e -am`, load average 30 to 50 from other projects): twelve tests of seven files timed out at
+15 s in its Vitest step ("Test timed out in 15000ms"), and in a local loaded run one more, "asks before it removes a
+threat …" of `views/threats/sheet.test.ts`. The cause is the same in almost all of them: a role query (`getByRole`,
+`findByRole`) over a whole view, which decides for every element whether it is hidden and costs seconds, under load tens
+of seconds. The tests therefore keep the following rules, with the same assertions and without a higher limit, a retry
+or a skip:
 
-The first sharded end-to-end run on the developer machine (`verify -Pe2e -pl web-e2e -am`, 2026-12-01, load average 30 to
-50 from other projects) then failed in its Vitest step: twelve tests of seven files timed out at 15 s ("Test timed out in
-15000ms"), among them the merged limit test. That run is the loaded measurement the table above lacks, so the work was
-widened to exactly those twelve tests, and in a local loaded run one more of the same file with the same cause ("asks
-before it removes a threat …" of `views/threats/sheet.test.ts`). The cause was the same in almost all of them: a role
-query (`getByRole`, `findByRole`) over a whole view, which decides for every element whether it is hidden and costs seconds,
-under load tens of seconds. What changed, with every assertion kept and no limit, retry or skip added:
-
-* `views/threats/editors.test.ts`: the limit test draws three rows at a limit of three (a mock of `MAX_THREATS` for that
-  test; the real 200 is proven in `threats/model.test.ts`) and asserts the table, the act and the dialog note at that limit.
+* A test of a limit does not draw the limit. One limit test of `views/threats/editors.test.ts` draws three rows at a
+  limit of three (a mock of `MAX_THREATS` for that test; the real 200 is proven in `threats/model.test.ts`) and asserts
+  the table, the act and the dialog note at that limit. "takes at most 100 persons at once" of
+  `views/directory/persons.test.ts` adds its 99 rows in one go and draws them once. `threats/model.test.ts` and
+  `directory/directory.test.ts` state both limits (200 threats, 100 persons) without drawing a table.
 * `views/threats/sheet.test.ts`, `views/threats/lens.test.ts`, `views/samm/release.test.ts`,
   `views/configuration/configuration.test.ts` and `leave.test.ts`: the head of the view is read from its `h1`, the rows of a
   table are counted as elements, an act is found in its row or in the table's place for adding, a dialog among the open
@@ -590,8 +724,8 @@ under load tens of seconds. What changed, with every assertion kept and no limit
 * `i18n/catalogue.test.ts`: the sources are read once for the file, and "holds no key that nothing uses" collects every
   quoted text of the sources in one pass into a set instead of searching all the sources three times per key.
 
-The runs after the change, all through the build server on 2026-12-01 on the developer machine, which was never idle (the
-load average is `uptime` at or just after the start of each run):
+Runs of the tests that keep these rules, all through the build server on the developer machine, which was never idle
+(the load average is `uptime` at or just after the start of each run):
 
 [cols="3,2,3"]
 |===
@@ -612,16 +746,16 @@ and saves the whole list for everyone" of `views/threats/sheet.test.ts`)
 the row, and adds a right that can be completed" of `configuration.test.ts` (26.0 s)
 |===
 
-Under load the failures of the suite went from twelve (load average 30 to 50, before) to one (about 41, after): the
-rights test of `configuration.test.ts`, "edits the actions of a right as a table of one column inside the row, and adds a
-right that can be completed". The work on it and on the slowest test of that run, "changes in its row, keeps the draft
-for the person, and saves the whole list for everyone" of `views/threats/sheet.test.ts` (the threat-sheet test), is the
-next section.
+Under load the suite has twelve failures with the role queries over a whole view (load average 30 to 50) and one with
+the rules above (about 41): the rights test of `configuration.test.ts`, "edits the actions of a right as a table of one
+column inside the row, and adds a right that can be completed". That test and the slowest test of the first run,
+"changes in its row, keeps the draft for the person, and saves the whole list for everyone" of
+`views/threats/sheet.test.ts` (the threat-sheet test), are the next section.
 
 ==== The rights test and the threat-sheet test
 
-The figures before the change, 2026-12-02. CI: the head `9b57a17` (the squash merge of #79), read from the run
-`46825965193` of Maven Build for its pull request, whose tree was merged unchanged; CI does not report the load of its
+Where the time of the two tests goes, measured on the two tests with their queries over the row dialog and over the
+sheet. CI: the run `46825965193` of Maven Build (the tree of commit `9b57a17`); CI does not report the load of its
 runner. Local: full runs and single tests through the build server on the developer machine; the load average is
 `uptime` at or just after the start of the run.
 
@@ -657,10 +791,10 @@ gives it back on the return" of `configuration.test.ts`); `configuration.test.ts
 |===
 
 The parts of the rights test cannot come from CI: Vitest prints one time per test, and its default reporter only for a
-test above `slowTestThreshold`. They were measured locally with
+test above `slowTestThreshold`. They are measured locally with
 `performance.now()` marks in a scratch copy of the test, run three times in one file through the build server (load
-average 27.5 at the start); the scratch file was removed afterwards. Sums of the three runs, *local, loaded 27.5, not from
-CI*:
+average 27.5 at the start); the scratch copy is not part of the repository. Sums of the three runs, *local, loaded 27.5,
+not from CI*:
 
 [cols="4,1,1"]
 |===
@@ -677,28 +811,28 @@ CI*:
 |Sum of the parts over the three runs |3,297 |100 %
 |===
 
-The queries of the test took 41 %; opening the view and the save, which draw and re-derive the whole configuration form,
-46 %, and opening is paid by every test of the file, which is why every test of `configuration.test.ts` slowed down
-together under load. What changed, in the tests only (no runner setting, no view, nothing under `web-app/src/lib/forms/`),
-with every assertion kept and no limit, retry or skip added:
+The queries of the test take 41 %; opening the view and the save, which draw and re-derive the whole configuration form,
+46 %, and opening is paid by every test of the file, which is why every test of `configuration.test.ts` slows down
+together under load. The two tests therefore scope their queries, in the tests only (no runner setting, no view, nothing
+under `web-app/src/lib/forms/`), with the same assertions and without a higher limit, a retry or a skip:
 
 * the rights test: the label queries for _Group_ and _Repository_ look inside the holder of the field (`data-pointer`)
-  in the dialog's own row editor; the two lookups of _Rights_ became one, kept for both uses; the two role queries for
+  in the dialog's own row editor; _Rights_ is looked up once and kept for both uses; the two role queries for
   _Add to the list_ look inside the editor's own act bar and assert the accessible name (`toHaveAccessibleName`) and the
-  visibility (`toBeVisible`) the role query over the dialog checked;
+  visibility (`toBeVisible`) that a role query over the dialog checks;
 * the threat-sheet test: the save act and the line of the save are looked up once and read directly in the waits; the
   status of the threat is found inside the table of threats.
 
-On the same terms, the original and the changed test alternated three times in one file (*local, loaded 8.65, not from
-CI*): the two inputs fell from 68 to 99 ms to 15 to 25 ms and the options from 28 to 35 ms to 8 to 11 ms; the rights test
-took 486 to 816 ms before and 441 to 505 ms after; the threat-sheet test after its open 94 to 124 ms before and 74 to 80 ms
-after. Opening and saving are unchanged and are the part that cannot be removed in the test: drawn alone, the form kit
-(`SchemaForm`) takes about 75 to 80 % of a warm open, the save is the form turning read-only for the request and
-re-deriving over the value read back (*local, loaded about 4 to 6, not from CI*), and the one change of
-`ConfigurationView.svelte` that kept its behaviour (keeping the schema and the categories when a read brings the same
-ones) gave no gain outside the spread of the runs and was not kept. Making them cheaper needs a change of the form kit.
+On the same terms, the test with the queries over the dialog and the test with the scoped queries alternated three times
+in one file (*local, loaded 8.65, not from CI*): the two inputs take 68 to 99 ms against 15 to 25 ms and the options 28
+to 35 ms against 8 to 11 ms; the rights test takes 486 to 816 ms against 441 to 505 ms; the threat-sheet test after its
+open 94 to 124 ms against 74 to 80 ms. Opening and saving are the same in both and are the part that cannot be removed in
+the test: drawn alone, the form kit (`SchemaForm`) takes about 75 to 80 % of a warm open, the save is the form turning
+read-only for the request and re-deriving over the value read back (*local, loaded about 4 to 6, not from CI*), and
+keeping the schema and the categories in `ConfigurationView.svelte` when a read brings the same ones gives no gain
+outside the spread of the runs, so the view does not do it. Making them cheaper needs a change of the form kit.
 
-The five full runs after the change, one after the other on 2026-12-03 through the build server (`module-tests`,
+Five full runs of the suite with the scoped queries, one after the other through the build server (`module-tests`,
 `npm run test --prefix=web-app`). The load average is the first figure of `uptime` just before each run: the 1-minute
 figure at the start, not a mean over the run. *Local, load 12.6 to 17.6, not from CI*:
 
@@ -715,26 +849,32 @@ figure at the start, not a mean over the run. *Local, load 12.6 to 17.6, not fro
 
 The figures to watch: in these runs the rights test took at most 1,646 ms (target under 5 s), the threat-sheet test at most
 1,875 ms (target under 7.5 s) and no test more than 2,260 ms, 12.7 s below the limit of 15 s. These runs were made at a
-load average of 12.6 to 17.6, the before-change full run at 85 to 97: the two sets do not compare like for like, and the
-fall from 4,848 to at most 1,646 ms is not the effect of the change alone. No per-test figure after the change was taken
-from CI.
+load average of 12.6 to 17.6, the full run with the queries over the dialog at 85 to 97: the two sets do not compare
+like for like, and the difference between 4,848 and at most 1,646 ms is not the effect of the queries alone. There is no
+per-test figure of the scoped tests from CI.
 
-Not met:
+Not shown:
 
-* The five runs after the change ran at a load average of 12.6 to 17.6, not at the 30 to 50 under which the baseline
-  failed; they show the tests within their limits at that lower load only.
-* The rights test under 5 s at a load average of 40 or more is not shown: no run at a load of 40 or more was made after the
-  change. The last figure measured under such a load is the one before it: 4,848 ms at 85 to 97.
+* The five runs ran at a load average of 12.6 to 17.6, not at the 30 to 50 under which the twelve tests timed out; they
+  show the tests within their limits at that lower load only.
+* The rights test under 5 s at a load average of 40 or more is not shown: there is no run of the scoped test at a load of
+  40 or more. The one figure measured under such a load is that of the test with the queries over the dialog: 4,848 ms
+  at 85 to 97.
 * No figure was taken on an idle machine; every local figure carries the load it ran under.
-* Opening and saving the configuration form, 46 % of the rights test at a load of 27.5, were not made cheaper: that needs
-  a change of the form kit (`web-app/src/lib/forms/`), which was not part of this work.
+* Opening and saving the configuration form, 46 % of the rights test at a load of 27.5, cost what they cost: making them
+  cheaper needs a change of the form kit (`web-app/src/lib/forms/`).
 
 === End-to-end suite
 
-Before this work the end-to-end suite (`./mvnw verify -Pe2e -pl web-e2e -am`) ran every test in one Playwright process
-with one worker against one shared mock. The baseline is commit `78206a0`; the test counts are those of
-`npx playwright test --list` in `web-e2e/` at that commit, with the configuration of that commit (`workers: 1`,
-`fullyParallel: false`, the projects `desktop` and `phone`). The list is a listing only: no browser, no server, no run.
+The end-to-end suite has two targets, both sharded (`web-e2e/scripts/run-shards.js`, _Build and Test_ above): the
+default target (`-Pe2e`, the Playwright projects `desktop` and `phone`) and the sweep target (`-Pe2e-sweeps`, the
+project `sweeps`), meant for CI and run locally on demand. The alternative they are measured against is the serial run:
+every test in one Playwright process with one worker against one shared mock (`workers: 1`, `fullyParallel: false`, the
+projects `desktop` and `phone`).
+
+The timings of this section are those of a suite of 2,239 tests in 26 files: the test counts of
+`npx playwright test --list` in `web-e2e/` at commit `78206a0`, with the serial configuration. The list is a listing
+only: no browser, no server, no run. The counts of the suite as it is are <<e2e-test-counts,below>>.
 
 [cols="3,1"]
 |===
@@ -769,45 +909,42 @@ with one worker against one shared mock. The baseline is commit `78206a0`; the t
 |All 26 files (2,127 in `desktop`, 112 in `phone`) |2,239
 |===
 
-The serial wall time is not measured again here. The figures are those measured on 2026-11-30 for the specification of
-this work (the plan _Duration of the local end-to-end run_ of the quality-improvements epic), while a second suite ran
-on the same machine, so they are upper values: the full suite took about 66 minutes; in one run the first 1,752 tests
-took 3,865 s, of which `theme-readability.spec.js` took about 1,576 s and `a11y-sweep.spec.js` about 1,001 s, the two
-sweeps together about 43 minutes. No new serial run of the full suite is taken: a run of 40 minutes or more is of no
-interest.
+The serial wall time was measured while a second suite ran on the same machine, so the figures are upper values: the
+full suite took about 66 minutes; in one run the first 1,752 tests took 3,865 s, of which `theme-readability.spec.js`
+took about 1,576 s and `a11y-sweep.spec.js` about 1,001 s, the two sweeps together about 43 minutes. No further serial
+run of the full suite is taken: a run of 40 minutes or more is of no interest.
 
-At the baseline the two sweeps were 1,234 of the 2,239 tests (55 %) and, by the figures above, about 43 of the about
-66 minutes of the serial run, two thirds of it. They are now a target of their own (`-Pe2e-sweeps`, the Playwright
-project `sweeps`), meant for CI and run locally on demand; the default target (`-Pe2e`, the projects `desktop` and
-`phone`) holds every other test. Both run sharded (`web-e2e/scripts/run-shards.js`, _Build and Test_ above).
+In that suite the two sweeps are 1,234 of the 2,239 tests (55 %) and, by the figures above, about 43 of the about
+66 minutes of the serial run, two thirds of it. That is why they are a target of their own and the default target holds
+every other test.
 
 The target: the default run takes less than 10 minutes, and the aim is less than 5 minutes.
 
-The split, read with `npx playwright test --list` in `web-e2e/` on the branch of this work (2026-12-01): the bare list
-held 2,239 tests in 26 files, every file with the count of the table above; the default target
-(`--project=desktop --project=phone`) held 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
-(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file was in
+The split of that suite, read with `npx playwright test --list` in `web-e2e/`: the bare list holds 2,239 tests in 26
+files, every file with the count of the table above; the default target
+(`--project=desktop --project=phone`) holds 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
+(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file is in
 both, and 1,005 + 1,234 = 2,239. Playwright cuts a list of fully parallel tests into contiguous blocks in file order, so
-of four sweep shards (`--shard=i/4`) the first held `a11y-sweep.spec.js` only (309 tests), the second both files (32
+of four sweep shards (`--shard=i/4`) the first holds `a11y-sweep.spec.js` only (309 tests), the second both files (32
 and 277), the third and the fourth `theme-readability.spec.js` only (308 each); `--shuffle` reorders inside a shard
 only.
 
 [[e2e-test-counts]]
-The latest listing was read on 2026-12-14 at commit `c667312`, in `web-e2e/`, with
+The test counts of the suite as it is, read at commit `c667312` in `web-e2e/` with
 `npx playwright test --list --project=desktop --project=phone` for the default target,
 `npx playwright test --list --project=sweeps` for the sweep target and the bare `npx playwright test --list` for the
-whole suite. The default target held 1,040 tests in 26 files (922 in `desktop`, 118 in `phone`), the sweep target 1,250
+whole suite: the default target holds 1,040 tests in 26 files (922 in `desktop`, 118 in `phone`), the sweep target 1,250
 tests in 2 files (`a11y-sweep.spec.js` 353, `theme-readability.spec.js` 897), and the bare list 2,290 tests in 28
 files; 1,040 + 1,250 = 2,290. These are the figures that `web-e2e/README.adoc` refers to; a later listing replaces this
-paragraph, with its own date and commit.
+paragraph, with its own commit.
 
-The runner was checked directly (`node scripts/run-shards.js`, own base ports, the same day), with two spec files made
-for the check and removed afterwards: with 2 shards and a failure limit of 1, shard 2 stopped at the limit ("Testing
-stopped early after 1 maximum allowed failures."), the runner interrupted shard 1 in its 60 s test and exited 1 after
-40 s; with the limit lifted (`0`) both shards ran to the end and the runner exited 1 after 1 min 24 s. The first check
-found that an interrupted Playwright process does not run its global teardown, so the mock of shard 1 stayed up; the
-runner now stops the mock of an interrupted shard itself (`web-mock/stop.sh -p <port>`), and the second check left no
-port listening. With 1 shard the suite ran as one process without `--shard` and without the prefix.
+The failure limit of the runner, checked directly (`node scripts/run-shards.js`, own base ports) with two spec files
+made for the check, which are not part of the repository: with 2 shards and a failure limit of 1, shard 2 stops at the
+limit ("Testing stopped early after 1 maximum allowed failures."), the runner interrupts shard 1 in its 60 s test and
+exits 1 after 40 s; with the limit lifted (`0`) both shards run to the end and the runner exits 1 after 1 min 24 s. An
+interrupted Playwright process does not run its global teardown (observed in that check: the mock of the interrupted
+shard stayed up), so the runner stops the mock of an interrupted shard itself (`web-mock/stop.sh -p <port>`), and no
+port is left listening. With 1 shard the suite runs as one process without `--shard` and without the prefix.
 
 ==== Measured on CI
 
@@ -817,10 +954,9 @@ the local default target at 4 shards took 17 min 2 s with 3 tests failed (load t
 reached the 40-minute limit set for it. No serial run was taken (a run of 40 minutes or more is of no interest); the
 serial figures are those cited above.
 
-The measurements are GitHub Actions runs of the workflow now named `.github/workflows/e2e-sweeps.yml` (at the time of
-the measurement a workflow started by hand only, under the name `e2e-measure.yml`) on the branch
-`feature/quality-improvements-plan-08-e2e-duration`, on `ubuntu-latest` with 4 CPUs (`nproc` 4), each target in its own
-job through `./mvnw verify -P<profile> -pl web-e2e -am`. The wall time of the run is the `run-shards: total … wall time`
+The measurements are GitHub Actions runs started by hand (the run ids are in the table), on `ubuntu-latest` with 4 CPUs
+(`nproc` 4), each target in its own job through `./mvnw verify -P<profile> -pl web-e2e -am`, as
+`.github/workflows/e2e-sweeps.yml` runs them. The wall time of the run is the `run-shards: total … wall time`
 line of the runner (shard 1 alone first, then the others), the time of a shard its own summary line, the Maven run the
 `Total time` of the Maven log, both as the job summary of the workflow reports them. Re-measure: start E2E Sweeps by
 hand with the target and, optionally, the shard count. Retries are on in CI (`retries: 1`), so a test that passed on its retry counts as
@@ -872,15 +1008,15 @@ What the runs show:
   count measured; the default and its ceiling of 4 stay as they are.
 * The floor measured on 4 CPUs is about 18 minutes for the default target. The target of under 10 minutes (aim under 5)
   is not reached on 4 CPUs; it needs about twice the CPU or less work per test.
-* Against the serial figures: the whole suite took about 66 minutes serially; the default target now takes 18 minutes
-  and the sweeps 39 minutes in a run of their own (run `46628688161`, the one of this table; the push runs since took 28 min 46 s
+* Against the serial figures: the whole suite took about 66 minutes serially; the default target takes 18 minutes
+  and the sweeps 39 minutes in a run of their own (run `46628688161`, the one of this table; three push runs took 28 min 46 s
   to 42 min 11 s of shard wall time, see _Continuous Integration_ above). The cited figures come from a loaded developer machine and these from
   a CI runner, so the factor compares two machines. By the cited figures the tests of the default target took about 23
   minutes of the serial run (66 minus the 43 of the sweeps), against 18 minutes at 2 shards, about 1.3 times; the
   default run against the whole serial suite (66 against 18 minutes) is about 3.7 times faster, most of it from moving
   the sweeps out.
 
-Open steps, none of them taken here: a runner with more CPUs; serving the built app (`vite preview`) in place of the
+Open steps: a runner with more CPUs; serving the built app (`vite preview`) in place of the
 dev server, which compiles a module when it is first requested; cheaper tests.
 
 The end-to-end suite runs in no build of a pull request or of the merge queue: the module is built with
@@ -893,10 +1029,10 @@ started by hand (`.github/workflows/e2e-sweeps.yml`; _The sweeps in CI_ of `web-
 
 === Continuous integration
 
-The job durations of the last five pull requests that ran the builds (#58 to #62; the later pull requests changed only
-documentation and skipped the builds), and the module times from the Maven Reactor Summary of their logs. GitHub
-reports no per-step duration through the CI tool (every log line belongs to an unknown step), so the Reactor Summary
-stands in for the steps.
+The job durations of five pull requests that ran the builds, with the native integration tests on the pull request and
+without the skips of the lane (#58 to #62, the samples of the measurement), and the module times from the Maven Reactor
+Summary of their logs. GitHub reports no per-step duration through the CI tool (every log line belongs to an unknown
+step), so the Reactor Summary stands in for the steps.
 
 Re-measure: `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks status --pr-number <n>` for
 the job durations, and `python3 .plan/execute-script.py plan-marshall:tools-integration-ci:ci checks logs --run-id <run>
@@ -935,26 +1071,27 @@ Module times of the same runs, medians in seconds:
 |422 (Integration Tests: native image and Keycloak)
 |===
 
-The integration-test lane builds the Web App with its unit tests, Vitest, lint and type check, and the Application with
-its unit tests, before the native image: 3:03 min of its 10:25 min. The native image and Keycloak, the Integration Tests
-module itself, take 7:02 min (422 s), two thirds of the lane. Inside them, `integration-tests/scripts/build-native-if-needed.sh`
-builds the native runner with a Maven run of its own (`package -Pnative -pl audit-notary -am`), which ran the unit tests
-of the Web App (Vitest) and of the Application a second time.
+Without skips, the integration-test lane builds the Web App with its unit tests, Vitest, lint and type check, and the
+Application with its unit tests, before the native image: 3:03 min of its 10:25 min. The native image and Keycloak, the
+Integration Tests module itself, take 7:02 min (422 s), two thirds of the lane. Inside them,
+`integration-tests/scripts/build-native-if-needed.sh` builds the native runner with a Maven run of its own
+(`package -Pnative -pl audit-notary -am`), which without a skip runs the unit tests of the Web App (Vitest) and of the
+Application a second time.
 
-The lane now skips what the build jobs already run (`-Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true
+The lane skips what the build jobs run (`-Dskip.surefire=true -Dskip.npm.test=true -Dskip.lint=true
 -Dskip.typecheck=true`, see _Continuous Integration_): Vitest, the lint and the type check of the Web App and the
 Surefire tests of the Application. By the local per-execution times above these are about 75 s, 19 s and 12 s of the
 3:03 min. The Maven run of the native build inherits none of these properties; it skips the Vitest run itself
-(`-Dskip.npm.test=true`), whatever reactor runs it, so its second run is gone as well, and `package` does not reach the
-lint and the type check. It keeps Surefire: the profile `native` of `audit-notary/pom.xml` narrows it to
+(`-Dskip.npm.test=true`), whatever reactor runs it, so Vitest does not run a second time there, and `package` does not
+reach the lint and the type check. It keeps Surefire: the profile `native` of `audit-notary/pom.xml` narrows it to
 `NativeRegistrationTest`, so that no image is packaged with stale native registrations. The build jobs of `maven.yml` run
 the Application's Surefire tests, `NativeRegistrationTest` among them, on every pull request, merge-queue ref and push to
-`main`. The failsafe `*IT` classes of the Integration Tests still run and exercise
-the native image itself. The lane's time after the change is the `integration-tests / test` job of the
-merge-queue run of the pull request that brought it, since pull requests no longer run the lane (lever (a) below).
+`main`. The failsafe `*IT` classes of the Integration Tests run and exercise the native image itself. The time of the
+lane with the skips is not in these tables: it is the `integration-tests / test` job of a merge-queue run, because pull
+requests do not run the lane (lever (a) below).
 
-What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (v0.46.0, the commit
-the workflow pins) already caches: the Maven repository `~/.m2` (restored on every run, saved when the key of the
+What the reusable workflow `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` (read at v0.46.0)
+caches: the Maven repository `~/.m2` (restored on every run, saved when the key of the
 `pom.xml` files missed), which also holds the Maven wrapper's distribution and the Node archive that
 `frontend-maven-plugin` downloads; and `~/.npm` only with `npm-cache: true` in `.github/project.yml`, which this
 repository sets to `false`. Nothing caches `node_modules` or the unpacked Node in `target/node`, so every run unpacks
@@ -982,29 +1119,29 @@ The merge queue runs the same workflows again and takes about as long as the pul
 
 === Levers of the continuous integration
 
-What the baseline offered to take out of the CI runs, the saving measured above, and the owner's answer, asked on
-2026-11-30. The durations are the medians of the pull requests #58 to #62 (_Continuous integration_ above).
+What can be taken out of the CI runs, the saving measured above, and what is applied. The durations are the medians of
+the pull requests #58 to #62 (_Continuous integration_ above).
 
 [cols="2,2,3"]
 |===
-|Lever |Measured saving |Owner's answer and what was done
+|Lever |Measured saving |Applied or not
 
 |(a) Run the native integration tests in the merge queue and on `main` only, not on pull requests
 |`integration-tests / test` is the longest job of a pull request at 10:25 min (625 s); the next longest are
 `sonar-build` with 5:58 min (358 s) and `build (25)` / `build (27)` with 3:39 / 3:42 min (219 / 222 s). Without the
-lane, the critical path of a pull request falls from 10:25 min to about 6:00 min (`sonar-build`).
-|Applied: `integration-tests.yml` runs on `merge_group`, on push to `main` and on `workflow_dispatch`, no longer on
-`pull_request`. The branch protection was read first: the ruleset `main-branch-protection` requires only
-`build / conclusion`, and the ruleset `main-merge-queue` requires no check, so no pull request waits for a check that no
-longer runs. The owner accepted the consequence: a pull request no longer shows a failing integration test; it shows
-in the merge queue or on `main`, and because the check is not required, the merge queue does not wait for it.
+lane, the critical path of a pull request is about 6:00 min (`sonar-build`) against 10:25 min with it.
+|Applied: `integration-tests.yml` runs on `merge_group`, on push to `main` and on `workflow_dispatch`, not on
+`pull_request`. The ruleset `main-branch-protection` requires only `build / conclusion`, and the ruleset
+`main-merge-queue` requires no check, so no pull request waits for a check that does not run. The accepted consequence:
+a pull request does not show a failing integration test; the failure shows in the merge queue or on `main`, and because
+the check is not required, the merge queue does not wait for it.
 
 |(b) Build pull requests on Java 25 only, not on 25 and 27
 |None on the critical path: `build (25)` with 3:39 min (219 s) and `build (27)` with 3:42 min (222 s) run in parallel,
 and the critical path of a pull request is set by `integration-tests / test` with 10:25 min (625 s) and, without it,
 by `sonar-build` with 5:58 min (358 s). The saving is one runner of about 3:42 min per pull request, not wall-clock time.
-|Not applied; folded into lever (d). `.github/project.yml` is unchanged. The reusable workflow
-`reusable-maven-build.yml` of `cuioss/cuioss-organization` (commit `a7e76c8`, the one `maven.yml` pins) reads
+|Not applied; part of lever (d). The reusable workflow
+`reusable-maven-build.yml` of `cuioss/cuioss-organization` (read at commit `a7e76c8`) reads
 `maven-build.java-versions` as one list from `.github/project.yml` and builds that matrix on every event; it has no
 list per event. Limiting the versions for pull requests therefore needs a change of the reusable workflow, and cutting
 the list to `["25"]` would also drop Java 27 on `main` and in the merge queue. The change is proposed in the issue of
@@ -1012,25 +1149,26 @@ lever (d), https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuios
 
 |(c) Cancel a superseded run of a pull request when a new commit is pushed (a concurrency group per pull request with
 cancel-in-progress)
-|None attributable to this pull request: the reusable workflows already do it.
-|Not applied, nothing to apply; no workflow file is changed. Both reusable workflows of `cuioss/cuioss-organization`
-at commit `a7e76c8`, the one `maven.yml` and `integration-tests.yml` pin, declare at the top level
+|None: the reusable workflows do it.
+|Nothing to apply in this repository. Both reusable workflows of `cuioss/cuioss-organization`
+at commit `a7e76c8` declare at the top level
 `group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}` with
 `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`: `reusable-maven-build.yml` and
 `reusable-maven-integration-tests.yml`. A superseded pull-request run is cancelled; runs on push to `main` and in the
-merge queue always run to completion. Since lever (a), the integration lane no longer runs on pull requests, so the
+merge queue always run to completion. The integration lane does not run on pull requests (lever (a)), so the
 cancellation acts on `maven.yml` only.
 
 |(d) Propose to the owner of `cuioss/cuioss-organization` what only the reusable workflows can change
 |The savings of (b) and of the integration lane above: one runner of about 3:42 min (222 s) per pull request; the
-upstream modules' 3:03 min of the lane's 10:25 min, which this repository now leaves out by its own `-Dskip.*`
+upstream modules' 3:03 min of the lane's 10:25 min, which this repository leaves out by its own `-Dskip.*`
 properties (_Continuous integration_ above).
-|Issue created: https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It proposes
+|Proposed: https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. The issue proposes
 three changes: for `reusable-maven-build.yml`, a list of Java versions for pull requests beside
 `maven-build.java-versions`, so that pull requests build on Java 25 only while `main` and the merge queue keep 25 and
 27 (lever (b)); the caching finding above (`~/.m2` cached, `~/.npm` only with `npm-cache: true`, which this repository
 sets to `false`, `node_modules` and `target/node` not at all), with no saving claimed because CI reports no time per
 step; and for `reusable-maven-integration-tests.yml`, an input that skips the unit tests, the lint and the type check of
 the upstream modules, so that no caller passes the `-Dskip.*` properties through `maven-args-input`. Lever (c) is named
-there as checked, with nothing to propose. Nothing changes in this repository until the owner answers.
+there as checked, with nothing to propose. Nothing changes in this repository until the owner of
+`cuioss/cuioss-organization` answers.
 |===

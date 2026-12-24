@@ -58,7 +58,7 @@ lies in `persons`; everything else refers to a person by pseudonym only, and an 
 The administrator decides how many repositories the installation has, and the configuration page states the
 consequence of each choice:
 
-* *One repository for everything* suits a small installation. There is then no rotation, since a rotation would
+* *One repository for everything* suits a small installation. There is then no rotation, because a rotation would
   replace the signed history of the documents: an erased entry leaves the current state at once, and its earlier
   versions stay in the history for as long as the repository exists
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc#GDR-GEN-7[GDR-GEN-7]).
@@ -83,12 +83,12 @@ the categories, the document categories included. It holds no secret. Its place,
 setting, and by default it lies beside the documents. It is read only through the application and has two writers: the
 application, through the web app's editor, for the configuration administrators and, under `categories/` only, for the
 category administrators; and a configuration administrator who pushes a commit signed with a key of their own, only
-under the configuration area's path. Since the area shares its repository with the documents, a commit with such a key
+under the configuration area's path. Because the area shares its repository with the documents, a commit with such a key
 that changes anything outside the path freezes the repository at the last valid commit until the tree outside the path
 is restored
 (xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer];
 xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
-amended by ADR-0008).
+and ADR-0008).
 
 The configuration area holds no personal data beyond the administrators' pseudonyms in the trailers of the commits the
 application writes. A commit that a configuration administrator pushes carries, as author and committer, the identity
@@ -178,8 +178,8 @@ operational concept:
   repository has no rotation, and the earlier versions stay. The erasure dialog and the configuration page must say so. What
   this means, and the deadline for answering a request, is set out in
   https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc[Data Protection] (_Erasing a Person_ and _What Has to Be Done Right_).
-* *With the organisation's own source* the application erases nothing itself; once the source no longer knows the
-  person, it shows the pseudonym with the memberships the provider still reports, and as "former member" without
+* *With the organisation's own source* the application erases nothing itself; once the person has left the source,
+  the application shows the pseudonym with the memberships the provider still reports, and as "former member" without
   them.
 
 == What Is Agreed with the Data Protection Officer

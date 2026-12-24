@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Holds over ADR-0006's repository of its own for the configuration and over ADR-0007's skip of an out-of-path commit. Depends in part on the library requirements R6 and R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit outside it freezes the repository at the last valid commit until the tree outside the path is restored. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Depends in part on the library requirements R6 and R7.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -14,41 +14,30 @@
 
 == Status
 
-Proposed (2026-12-12, for the owner's review; the owner's decisions (o), (x), (y) and (z) of 2026-12-09 and the
-answers recorded below are applied).
-
-Where this record and two accepted records differ, this record holds:
-
-* xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the
-  configuration lives in the configuration area, at the place the start settings name, not in a repository of its
-  own, `configuration` (<<_the_placement_map>>).
-* xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc[ADR-0007]:
-  a configuration administrator's commit that changes anything outside the configuration's path is not skipped; it
-  freezes the repository until the tree outside the path is restored
-  (<<_the_path_scoped_human_signer_and_the_frozen_repository>>).
-
-Nothing of this record is built yet. The application follows the layout of ADR-0006 and of
-xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]; the requirements are rewritten to the target and
-marked where the code does not follow them.
+Proposed
 
 == Context
 
-Audit Notary cuts its data today into a `configuration` repository (ADR-0006), a `directory` repository with the
-person entries and the catalogs (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document
-repositories by confidentiality and retention (AUN-DP-1), with rights granted per repository
-(xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]). Every installation pays for that cut, also one
+Nothing of this record is built yet. The layout the application is built on cuts its data into a `configuration`
+repository, a `directory` repository with the person entries and the catalogs
+(xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
+retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository
+(xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); the requirements state the target of this record
+and mark where the code does not follow them. Every installation pays for that cut, also one
 whose risk register and SAMM answers are read by the same people: six anchoring chains, six fetches, and a new incident
 repository every year.
 
-The owner set the goal on 2026-12-09 (decision (o)): "The goal (other repo) is to split a usual runtime up to 2 repos.
+The owner's goal: "The goal (other repo) is to split a usual runtime up to 2 repos.
 One for Persons and organisations (Directory) and the other one for all the other stuff. Reason being DSGVO /
-Data-Privacy." In the third review of the same day he made placement a matter of the installation (decision (y)):
+Data-Privacy." Placement is a matter of the installation:
 "Why not make it a standard design, saying for each type, there is a path defined and a repo, identified by the name.
 So, simple Use-Cases can even been implemented by one repo and the admin decides how many repos", and, on whether
 personal data must have a repository of its own: "It is a user decision: We are not smarter than the user and decide
-for him". On references he decided (z): "if we follow rest principles we can model it like isms/1234/risk/0815, Then
+for him". References follow one form: "if we follow rest principles we can model it like isms/1234/risk/0815, Then
 it is uniform and expressive" and "isms/risk/R-042 is ok if it is complete". A configuration administrator's own
-commits stay limited to the configuration's path (decision (x)).
+commits are limited to the configuration's path
+(xref:0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007,
+Two Writers]).
 
 *What the libraries decided.* The libraries' repository on 2026-12-12, at `fd28514` of `main`, holds the topology
 decision as a merged record, its ADR-0012, and as the requirements
@@ -76,12 +65,12 @@ record reads those, not the staged plan of `libraries-iteration-2`:
 * The allowed signers come from configuration, never from a repository, and hold no path
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
 
-Audit Notary sent the libraries two requirements on 2026-12-09: R6, allowed signers scoped by path, and R7, logical
+Audit Notary has sent the libraries two requirements: R6, allowed signers scoped by path, and R7, logical
 aliases mapped to a repository and a path, links in a path form, and the rollover of an alias by date. Neither is
 answered: both are staged plans of `libraries-iteration-2`, not decisions or requirements of the libraries. The parts
 of this record that rest on them are marked _depends on R6_ or _depends on R7_.
 
-The owner's decisions name the content elements as merged with
+The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
 *configuration area*, the *organisation catalogs* and *`persons`* as the three places that are no content element and
 still need a place.
@@ -127,12 +116,13 @@ placement:
 * *`persons` names a repository only.* The library keeps its own layout there, `persons/<pseudonym>.yaml` and
   `erasures.yaml`, and takes no path for it
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#the-person-directory[Data
-  Protection, The Person Directory]). The entry replaces `directory.persons.repository`.
+  Protection, The Person Directory]). The entry is the one place that names that repository; no key
+  `directory.persons.repository` stands beside it.
 * *Overlapping paths are refused.* The validation refuses two entries of one repository whose paths are equal or one
   inside the other, and an entry whose path holds the files of `persons`.
 * *The map is structure.* It is written complete, with every default, like every other part of the configuration
   (ADR-0007, _No Hidden Default_); switching a module on or adding a document category writes its entry.
-* *The configuration's own place stays a start setting.* The map cannot name the place it is read from, so the
+* *The configuration's own place is a start setting.* The map cannot name the place it is read from, so the
   remote and the path of the configuration area are start settings, `audit-notary.configuration.remote` and
   `audit-notary.configuration.path` (xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3]). The registry
   lists that repository under an alias, so that other elements can share it and its class and retention are declared;
@@ -163,20 +153,19 @@ Sheriff
   erasures awaiting it. The erasure dialog and the configuration page say that the earlier versions stay until then
   (xref:../specification/data-protection.adoc#AUN-DP-3[AUN-DP-3]).
 * *One repository for everything* is the administrator's documented choice. The validation accepts it. There is no
-  rotation then, since rotating would replace the signed history of the documents (GDR-GEN-7): an erasure removes the
+  rotation then, because rotating would replace the signed history of the documents (GDR-GEN-7): an erasure removes the
   entry from the current state at once, and its earlier versions stay in the history for as long as the repository
   exists. The configuration page and the erasure dialog say so.
 * *More repositories* are the administrator's choice as well, for a confidentiality or retention boundary at the
   level of Git: a stricter repository for the risk register, or a repository for the incident reports of one year
   (<<_the_rollover>>).
 
-A choice of the installation is a setting with its consequence stated, not a rule of the design (the owner,
-2026-12-09).
+A choice of the installation is a setting with its consequence stated, not a rule of the design.
 
 [#_what_is_personal_data]
 === What Is Personal Data
 
-The owner confirmed the line on 2026-12-09: "only DSGVO relvant aspect should land outside. There referencing is done
+The owner's line: "only DSGVO relvant aspect should land outside. There referencing is done
 using th epseudonyms / ULIDs".
 
 *The test.* Personal data is "any information relating to an identified or identifiable natural person", and a person
@@ -225,7 +214,7 @@ libraries' reason for placing them in `content`, GDR-GEN-7).
 |`repository-deletions.yaml`
 |`catalogs`
 |An alias and a date; no personal data. It is written by the same right as the catalogs
-(xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4]) and lay beside them in `directory` before.
+(xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 
 |Documents
 |Their element
@@ -249,7 +238,7 @@ there.
   `{element, actions}`, where `element` is a content element's id, `configuration` or `catalogs`.
 * *A repository keeps only its confidentiality class and its retention period.* It grants no right.
 * *Direct Git access sees the whole repository.* Whoever the Git server lets read a repository reads every element
-  placed in it, since the Git servers grant no read restriction per path (Data Protection, Repositories per
+  placed in it, because the Git servers grant no read restriction per path (Data Protection, Repositories per
   Confidentiality and Retention Class, above). A real boundary needs a repository of its own.
 * *The configuration area* is written with `administer-configuration`, which the start settings grant
   (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]); `administer-categories` on `configuration`
@@ -257,7 +246,7 @@ there.
 * *The catalogs* are written with `administer-catalogs` on `catalogs`, which also permits the erasure of a person and
   the deletion of an expired repository (AUN-DP-3, AUN-DP-4).
 
-*Every reading path filters by content element* (the owner, 2026-12-09). Several elements share one repository, and
+*Every reading path filters by content element.* Several elements share one repository, and
 the library enforces rights per repository only, so a filter per repository is not enough: every path that returns
 documents or their traces returns only those of the elements the user may read.
 
@@ -285,8 +274,8 @@ xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (the in
 |xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]: reported as not found
 |===
 
-The rule itself is stated in AUN-AUTH-2. Those requirements still name the repository; they are rewritten by the
-later epic's plan for the rights (<<_pages_left_to_later_plans>>).
+The rule itself is stated in AUN-AUTH-2. Those requirements still name the repository
+(<<_pages_left_to_later_plans>>).
 
 [#_the_path_scoped_human_signer_and_the_frozen_repository]
 === The Path-Scoped Human Signer and the Frozen Repository
@@ -294,18 +283,17 @@ later epic's plan for the rights (<<_pages_left_to_later_plans>>).
 _Depends on R6._
 
 A configuration administrator may push commits signed with a key listed in `audit-notary.signing.allowed-signers`, only
-under the configuration area's path (decision (x), ADR-0007). With the default the configuration area shares its
+under the configuration area's path (ADR-0007, _Two Writers_). With the default the configuration area shares its
 repository with the documents, so a commit signed with such a key whose tree outside the path differs from that of the
-last valid commit is not skipped, as ADR-0007 has it, but stops the application reading that repository at the last
+last valid commit is not skipped: it stops the application reading that repository at the last
 valid commit, with one `ERROR` record naming the commit, as
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] does for an invalid configuration. The test is on the
 tree and not on the diff of the commit, so that an out-of-path change which an unsigned or invalid commit below it
-brought in cannot reach the documents under a signed commit whose own diff lies inside the path (a review finding of
-2026-12-13, decided by the owner). In a shared repository the skip of ADR-0007 would let the out-of-path change become
-part of the tree the application reads as documents.
+brought in cannot reach the documents under a signed commit whose own diff lies inside the path. In a shared
+repository a skip would let the out-of-path change become part of the tree the application reads as documents.
 
 *The frozen repository.* The stop holds every element placed in that repository, documents included. Until the
-repair below (the owner chose "Freeze until revert" on 2026-12-12, the proposal of the plan):
+repair below:
 
 * reads of every element in the repository serve the last valid commit;
 * every save to an element in the repository is refused with the outcome `REPOSITORY_FROZEN`
@@ -317,7 +305,7 @@ A configuration administrator repairs it by restoring the tree outside the confi
 last valid commit. The repository stays frozen while that tree differs; the commit that restores it ends the stop, and
 the application goes on from there. A revert of the signed commit alone does not restore that tree when an earlier
 commit changed it. How the library reports the offending commit and treats the revert is its answer to R6, which Audit
-Notary expects to confirm this behaviour; if it differs, the record follows the answer and says so.
+Notary expects to confirm this behaviour; if it differs, the record follows the answer.
 
 A repository that holds no configuration area knows no human signer, and an unsigned or invalid commit inside the path
 is treated as AUN-CONF-4 states.
@@ -331,11 +319,11 @@ _Depends on R7._
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
   no types: the element answers "not found" for a type it does not have.
 
-The owner's examples:
+Examples:
 
 [cols="1,1"]
 |===
-|Today |The form
+|The alias form the links have until R7 is answered |The form
 
 |`isms-register:risk/R-042`
 |`isms/risk/R-042`
@@ -352,18 +340,19 @@ The owner's examples:
 
 * *The id segment of a document is the id its specification gives it*: for a SAMM scope and a SAMM assessment their
   ULIDs (xref:../specification/category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]), for a risk its running number. A readable
-  label is the document's title, never its id (decision (o): "referencing is done using the pseudonyms / ULIDs").
+  label is the document's title, never its id.
 * *The path is logical*: it names what contains what, not where the files lie. An element's id is fixed once chosen,
   because it is part of every link.
-* *The web address has the same form*, `/samm/scope/<scope>/assessment/<ulid>`; a version stays a query,
-  `?at=<version>`. xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] and `canonical-addresses.json` follow it in
-  PLAN-03: the file keeps the fixed lenses and the generic rule, and the login's return check uses the same parser.
+* *The web address has the same form*, `/samm/scope/<scope>/assessment/<ulid>`; a version is a query,
+  `?at=<version>`. xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] states the form; `canonical-addresses.json`
+  then keeps the fixed lenses and the generic rule, and the login's return check uses the same parser
+  (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]).
 
 [#_the_move]
 === The Move
 
 Changing the placement of an element that holds documents is one operation the application performs, not an edit of
-the map alone. Links do not change, since they name the element. The source repository keeps its history and stays
+the map alone. Links do not change, because they name the element. The source repository keeps its history and stays
 readable. Before the move the application tells the administrator that the old versions stay in the source's history,
 so a stricter access or retention takes effect only from the move on. The move is built as an operations use case of
 the later epic.
@@ -389,17 +378,16 @@ yearly deletion. A map entry may therefore name a further repository and path fr
   document; the index is built per repository at the start anyway (AUN-GEN-3).
 * *Retention*: the retention period of a repository counts from the last day a new document could be written there,
   the latest end of a placement that named it, by a rollover or by a move; AUN-DP-4 states the rule once, with the
-  basis the list reports, the listing of an expired repository only when no entry names it any longer, in force or from
+  basis the list reports, the listing of an expired repository only when no entry names it, in force or from
   a later date, the deletion, and the one lock that a deletion, a save and an application of the configuration share
   (AUN-CONF-5). The validation of the configuration refuses every entry that names a deleted alias, in force or from a
   later date (AUN-CONF-1, Validation).
-* *The superseded entry.* An entry that a later entry of the same element has replaced is no longer in force, and the
+* *The superseded entry.* An entry that a later entry of the same element has replaced is not in force, and the
   rule above does not count it as naming its repository; in the example the first entry stops naming `content` for
   `incident-reports` on 2027-01-01. It stays in the map while its repository exists, because the day before the `from`
   date of the entry that replaced it is the end of its placement, and the retention period counts from it; without the
   entry the repository would count from its creation. The validation on save and on apply therefore protects the
-  entry, the entry that replaced it and that date for as long as the repository exists (the owner chose this on
-  2026-12-13). The cases the rule covers, among them an entry inserted between the two, a chain of rollovers, a
+  entry, the entry that replaced it and that date for as long as the repository exists. The cases the rule covers, among them an entry inserted between the two, a chain of rollovers, a
   repository that several elements used, and its offline skip are in AUN-DP-4 and AUN-CONF-1, Validation.
 * *The catalogs do not roll over and do not move.* The `catalogs` entry has no `from` date, so that the record of
   deleted repositories has one place and one commit at a time, and once the placement map is applied a configuration
@@ -418,7 +406,7 @@ yearly deletion. A map entry may therefore name a further repository and path fr
 |===
 |Today |Becomes
 
-|The `configuration` repository (ADR-0006)
+|The `configuration` repository
 |The configuration area at the place the start settings name; AUN-CONF-4's verification and validation and
 AUN-CONF-5's writers apply to that path
 
@@ -430,11 +418,9 @@ move to the organisation catalogs' entry (AUN-DIR-4)
 |Map entries of their content elements; the default puts them all in the repository beside `persons`
 
 |`isms-incidents-<year>`
-|Leaves the default layout: the report holds no personal details, so no erasure duty forces a yearly repository
-(decision (y)). The open question of
-xref:../concepts/data-protection-and-repository-layout.adoc[Data Protection and Repository Layout] on how one document
-type addresses a repository per year is closed by <<_the_rollover>>: an organisation that wants yearly deletion rolls
-the incident reports over each year and deletes the old repository when its retention period ends (AUN-DP-4)
+|Leaves the default layout: the report holds no personal details, so no erasure duty forces a yearly repository. An
+organisation that wants yearly deletion rolls the incident reports over each year (<<_the_rollover>>) and deletes the
+old repository when its retention period ends (AUN-DP-4)
 |===
 
 [#_existing_installations]
@@ -446,17 +432,16 @@ epic.
 [#_pages_left_to_later_plans]
 === Pages Left to Later Plans
 
-This record and its plan rewrite the configuration, directory, data protection and architecture requirements, the data
-protection and application architecture concepts, the terms and the index. The pages below still name the old places
-and are rewritten by the plan named:
+The configuration, directory, data protection and architecture requirements, the data protection and application
+architecture concepts, the terms and the index state this record. The pages below still name the places of the layout
+the application is built on; each is rewritten with the part of <<_implementation_order>> named:
 
 [cols="3,2"]
 |===
-|Page |Rewritten by
+|Page |Rewritten with
 
-|xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] and `canonical-addresses.json`; the reference forms in
-xref:../specification/rest-api.adoc[REST API Register]
-|PLAN-03
+|`canonical-addresses.json`; the reference forms in xref:../specification/rest-api.adoc[REST API Register]
+|The links and addresses
 
 |xref:../concepts/category-samm.adoc[SAMM], xref:../concepts/category-threat-models.adoc[Threat Models],
 xref:../concepts/category-incident-reports.adoc[Incident Response Reports], xref:../concepts/category-isms.adoc[ISMS]
@@ -465,26 +450,26 @@ xref:../specification/category-threat-models.adoc[Threat Models],
 xref:../specification/category-incident-reports.adoc[Incident Reports], xref:../specification/category-isms.adoc[ISMS]);
 xref:../use-cases/04-samm.adoc[UC-SAMM], xref:../use-cases/05-threat-models.adoc[UC-TM],
 xref:../use-cases/07-isms.adoc[UC-ISMS]
-|PLAN-03 for their reference forms; the later epic for the repository each names
+|The links and addresses for their reference forms; the server's repository handling for the repository each names
 
 |xref:../concepts/authentication-and-identity.adoc[Authentication and Identity],
 xref:../specification/authentication.adoc[Authentication] (AUN-AUTH-2), and the reading paths of
 <<_rights_per_content_element>>
-|The later epic, the rights
+|The rights
 
 |xref:../concepts/deployment.adoc[Deployment], xref:../specification/deployment.adoc[Deployment]
-|The later epic, the server's repository handling; "the configuration repository" stays a correct name for the
+|The server's repository handling; "the configuration repository" is a correct name for the
 repository the start setting names
 
 |xref:../use-cases/09-categories.adoc[UC-KND], xref:../use-cases/10-operations.adoc[UC-OPS]
-|The later epic, the move and the rollover
+|The move and the rollover
 
 |xref:../specification/testing.adoc[Testing], `web-mock/README.adoc`, the mock's repository aliases and fixtures
-|The later epic, the mock
+|The mock
 |===
 
-PLAN-02 (choices and catalogs) writes its catalogs against the organisation catalogs' entry. The plans of the later
-epic and their order are in <<_implementation_order>>.
+xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags] places its catalogs at the organisation
+catalogs' entry.
 
 == Consequences
 
@@ -493,7 +478,7 @@ epic and their order are in <<_implementation_order>>.
 * A usual installation runs two repositories: one anchoring chain for everything that is no personal data, one fetch,
   and no new repository every year.
 * Personal data lie in one place, which can be rotated without touching a signed document.
-* Links and addresses survive a move and a rollover, since they name the element, not the repository.
+* Links and addresses survive a move and a rollover, because they name the element, not the repository.
 * An installation that needs a Git-level boundary still draws it, per element or per document type.
 
 === Negative
@@ -526,40 +511,41 @@ epic and their order are in <<_implementation_order>>.
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
   the placement map is built, and the first map is checked only against the record of deleted repositories. The plan
   that builds the placement map settles, with its preconditions: how the record of deleted repositories
-  (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, since the application
+  (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, because the application
   copies nothing, only the technical user may push to `main` of a repository that holds no configuration area
   (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]), and a commit that a configuration
   administrator signs outside the configuration path freezes the repository; under
-  which lock, since a catalog save can commit between the check and the switch and the lock of AUN-CONF-5 covers the
+  which lock, because a catalog save can commit between the check and the switch and the lock of AUN-CONF-5 covers the
   configuration and the deletion of a repository, not a catalog save; and what happens when the record at the new place
-  holds an alias that the old record lacks, since an alias that names a repository that is not deleted keeps it out of
+  holds an alias that the old record lacks, because an alias that names a repository that is not deleted keeps it out of
   the periodic fetch.
 
 [#_alternatives_considered]
 == Alternatives Considered
 
-=== Today's layout kept
+=== Six repositories by confidentiality and retention
 
-Six repositories by confidentiality and retention, rights per repository. *Rejected because* the owner's goal is a
-usual installation with up to two repositories (decision (o), 2026-12-09).
+The layout the application is built on, with rights per repository. *Rejected because* the owner's goal is a usual
+installation with up to two repositories.
 
 === A fixed topology of `persons` and `content`
 
-*Rejected because* "the admin decides how many repos" (decision (y)).
+*Rejected because* "the admin decides how many repos".
 
 === `persons` always a repository of its own
 
-*Rejected because* "We are not smarter than the user and decide for him" (decision (y)); one repository is a
+*Rejected because* "We are not smarter than the user and decide for him"; one repository is a
 documented choice with its consequence stated.
 
 === The configuration in a repository of its own
 
-It would keep human writes apart from the documents. *Rejected because* the owner chose the path-scoped signer
-(decision (x)).
+It would keep human writes apart from the documents. *Rejected as the default because* the owner's goal is two
+repositories for a usual installation, and the path-scoped signer limits human writes to the configuration's path
+(<<_the_path_scoped_human_signer_and_the_frozen_repository>>). An installation may still choose it (<<_risks>>).
 
 === Links that name the repository
 
-*Rejected because* a move would break every link (decision (z)).
+*Rejected because* a move would break every link.
 
 === A partition variable in a repository's name
 
@@ -572,7 +558,7 @@ yearly deletion for any element, without a variable in a repository's name.
 The later epic builds this record in the plans below, in this order. This record proposes the plans and their order;
 the orchestrator of the later epic stages them and may split or regroup them. Each plan changes fewer than 100 files;
 a plan that would grow beyond that is split before it is staged, along the lines its row names. Each plan names the
-requirements it builds, as this record's plan rewrote them; a requirement marked _not built yet_ loses the mark with
+requirements it builds, as the specification states them; a requirement marked _not built yet_ loses the mark with
 the plan that builds it.
 
 [cols="1,3,3"]
@@ -611,7 +597,7 @@ rewrites to the content element
 
 |3. Links and addresses, after R7
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
-address form that PLAN-03 states in AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>)
+address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>)
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository, after R6
@@ -661,5 +647,3 @@ and the list of expired repositories)
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`
   Requirements] (GDR-STORE-14)
 * GDPR: https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679], Art. 4(1), Recital 26
-* Epic `ui-extensibility`: `.plan/orchestrator/ui-extensibility/epic.md` in this repository, decisions (o), (x), (y)
-  and (z)

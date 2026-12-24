@@ -30,7 +30,7 @@ The ISMS artefacts sort into three groups:
 . *Documents, very well suited*: policies, scope, internal audit and management review reports. Rarely changed,
   approval-centred, diffable.
 . *Registers, well suited*, with the pattern of xref:category-samm.adoc[SAMM] (one file per entry, in-memory index,
-  compare-and-swap). The first iteration keeps the risk register only. The in-memory index rests on the design
+  compare-and-swap). The application keeps the risk register only. The in-memory index rests on the design
   assumption that a mid-sized ISMS holds at most a few thousand register entries; a measurement of index build time and
   memory at that size has to confirm it before the register is built.
 . *Operational data, referenced instead of stored*: tasks and deadlines (issue tracker of the Git server or Jira), the
@@ -138,7 +138,7 @@ complete ISMS. Core and extension are listed in xref:audit-notary-overview.adoc#
 . Deferred: the registers of controls, suppliers, nonconformities and non-application assets, the statement of
   applicability, and Git tags that mark an audit or a reporting date.
 
-Decided provisionally with the Reports lens (UC-ISMS-3), recorded in
+Decided provisionally for the Reports lens (UC-ISMS-3), recorded in
 xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
 . The risk register as of a date is a report of the lens *Reports* (`/reports/risk-register?as-of=`): a calendar date (UTC)
@@ -146,11 +146,11 @@ xref:../specification/rest-api.adoc#_decided_reports[REST API Register, Open Que
   time, review date, origin) that opens the entry as it was then. The fields of a risk are fixed with the ISMS lens.
 . The application creates no Git tag for a reporting date; the picker lists the versions that exist.
 
-Register: points 1 to 15 of xref:../specification/rest-api.adoc#_decided_reports[Decided provisionally with the Reports lens]. For the owner: whether the register as of
+Register: points 1 to 15 of xref:../specification/rest-api.adoc#_decided_reports[Decided provisionally for the Reports lens]. For the owner: whether the register as of
 a date lists the draft entries too, or the entry itself in place of its summary (9); whether the web app creates Git tags for a reporting date and
 whether the register of two dates is compared (10, 11).
 
-Decided provisionally with the ISMS lens (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
+Decided provisionally for the ISMS lens (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
 . The four document types and the risk are documents of the generic lifecycle, each released more than once and under one
@@ -161,7 +161,7 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The first save of a risk assigns its running number and nothing is stored before it: the page `/isms/risks/new` shows no
   number, never predicts one, and moves to the entry when the number is known; numbers are never reused and need not be
   consecutive. The register as it is worked on (every state) is `GET /api/v1/isms/register`; the register as of a date is
-  unchanged.
+  the report of the lens *Reports*.
 . A gap of a scope and a threat become a risk through a prefilled form, never without the person saving it: the risk keeps the
   reference to the practice or the threat as a read-only `origin`, one risk at a time per origin, and the rating is the person's.
   The transfer of a threat is recorded in the threat model by the application when the risk is saved for the first time, which
@@ -170,7 +170,7 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
   the standard asks for the acceptance of a residual risk by the risk owner is not checked here. A review date is typed, not
   computed, and the Due lens lists the reviews of released entries only.
 
-Register: points 51 to 76 of xref:../specification/rest-api.adoc#_decided_isms[Decided provisionally with the ISMS]. For the owner: one workflow or one per type, and
+Register: points 51 to 76 of xref:../specification/rest-api.adoc#_decided_isms[Decided provisionally for the ISMS]. For the owner: one workflow or one per type, and
 a document released once only (53); a generated page of the ISMS documents in the web app (55); the fields of the five types, the
 vocabularies of the rating and the treatment and likelihood and impact kept with a derived rating (56, 66); a request of the library's
 index for the register and a paged request at a few thousand entries (58); more than one origin of a risk (65); the transfer stored in the
@@ -178,7 +178,7 @@ threat model or derived from the register (68, 76); closing, retiring or deletin
 release (70); the Due list of entries in review and of reviews of drafts (71); a first save refused for the title alone (61); a
 visible "next number" (60); a release that somebody made first answering `DOCUMENT_RELEASED` as in the other repositories (70).
 
-Decided provisionally with the documents of the ISMS lens (UC-ISMS-1), recorded in
+Decided provisionally for the documents of the ISMS lens (UC-ISMS-1), recorded in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions] (points 77 to 84); the owner may change each one:
 
 . The first column of the lens lists the four document types with their counts and the way into the risk register; the documents of a
@@ -198,13 +198,13 @@ reviews that fall due (80); the comparison offering the commits between two rele
 whether `team:organisation` is the entry of the team catalog that a policy for everyone names, or such a policy should say so with a
 field of its own (82); whether the sheet remembers the list it was opened from (83).
 
-Decided provisionally with the risk register of the ISMS lens (UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded in
+Decided provisionally for the risk register of the ISMS lens (UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded in
 xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions] (points 85 to 101); the owner may change each one:
 
 . The register is the second column of the lens, every risk in every state in the order of its number, with the rating as its one dot
   and the state, the treatment, the owning team, the review date and the origin in words; it is filtered in the browser by rating,
-  treatment and state. The review date is a plain fact, as for a document. No filter by owner, review date or origin, and no paging, in
-  this step.
+  treatment and state. The review date is a plain fact, as for a document. There is no filter by owner, review date or origin, and
+  no paging.
 . Two releases of a risk are compared on a page of its own, `/isms/risks/<entry>/compare`, as two releases of a document are.
 . A new risk shows no number and stores nothing; the create goes through the step-up handler like every create, and what was typed is
   lost across the redirect of an identity provider, which is the owner question of the incident reports and is not solved differently here.

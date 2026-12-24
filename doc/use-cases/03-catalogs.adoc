@@ -27,7 +27,7 @@ No person in the catalogs:: Responsibility runs through team and role; the catal
 Status:: `DRAFT`
 Actor:: a catalog administrator (`administer-catalogs`), in the web app (lens *Catalogs*).
 Goal:: keep the roles, teams, systems and external parties the documents pick from, current and unambiguous.
-Trigger:: a team, role, system or supplier is added, renamed or no longer in use.
+Trigger:: a team, role, system or supplier is added, renamed or goes out of use.
 Preconditions:: the user has `administer-catalogs`.
 Flow::
 +
@@ -204,7 +204,7 @@ Variations::
   `persons` and deletes the old repository, or, where `persons` has no repository of its own, for as long as the
   repository exists; the confirmation says so
   (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]).
-* *With the organisation's own source*: the person is erased there; once the source no longer knows the person,
+* *With the organisation's own source*: the person is erased there; once the person is gone from the source,
   documents show the same marker.
 Outcome:: the person's entry is gone from the current directory together with the person's tags, the erasure is on
 record without them, and documents stay understandable.
@@ -226,7 +226,7 @@ Status:: `DRAFT`
 Actor:: a catalog administrator (`administer-catalogs`), in the web app (lens *Catalogs*).
 Goal:: keep the tags that persons or documents may carry, such as the skills of a person, named once and shown the same
 everywhere.
-Trigger:: the organisation needs a tag, renames one, or no longer uses one.
+Trigger:: the organisation needs a tag, renames one, or stops using one.
 Preconditions:: the user has `administer-catalogs`; the tag catalog is declared in the configuration with its `tag`
 block, which states what may carry its tags (`applies-to`: persons, documents) and whether a carrier holds one or many
 (`cardinality`).

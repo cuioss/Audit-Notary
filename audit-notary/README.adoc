@@ -106,7 +106,7 @@ docker run --rm -v "$PWD/my-config:/cfg:ro" audit-notary:dev --validate-config /
 ----
 
 The image is distroless, runs as `65532:65532`, and its `HEALTHCHECK` is the binary's `--health-probe`. JGit and Token
-Sheriff need registrations that the JVM does not; each one fixed a failure seen in the native image:
+Sheriff need registrations that the JVM does not; each one prevents a failure that only the native image shows:
 
 [cols="1,3"]
 |===

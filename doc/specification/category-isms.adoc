@@ -107,7 +107,7 @@ Lets an Installation Set]). Each document type is a part; a part is `used`, `sho
 |===
 
 The module declares no module setting and offers no module catalog (<<AUN-ISMS-2>>). The rating and the treatment of a
-risk and the severity of an audit finding are fixed by the module, as code (the owner, 2026-12-14): they are `enum`s of
+risk and the severity of an audit finding are fixed by the module, as code: they are `enum`s of
 its schemas and no module setting; only their display descriptors are structure, under `labels` of the module file. The
 parts `risk-bridge` of SAMM and `risk-transfer` of the threat models rely on the part `risk`: while it is `off` or `shown`,
 they are not offered, because both create a risk and a `shown` part takes no new entry; the configuration of those
@@ -116,7 +116,7 @@ modules stays valid.
 [#_open_questions]
 == Open Questions
 
-Decided provisionally with the Reports lens (UC-ISMS-3), recorded with the bodies in
+Decided provisionally for the Reports lens (UC-ISMS-3), recorded with the bodies in
 xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
 . *Reporting dates* (AUN-ISMS-3): `as-of` is a calendar date (UTC) or the name of a version; the answer names the
@@ -127,7 +127,7 @@ xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owne
   `accept`, `transfer`, `avoid`), owning team, version, release time, review date and origin; the schema of a risk belongs to
   the ISMS lens.
 
-Decided provisionally with the ISMS lens (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
+Decided provisionally for the ISMS lens (UC-ISMS-1, UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded with the bodies in
 xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
 . *Documents* (AUN-ISMS-1): every type is released more than once, with one workflow for the category; each is one file with

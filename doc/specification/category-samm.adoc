@@ -134,7 +134,7 @@ _Interview_ and _Scorecard_, which compute the same values without rounding).
   scores.
 
 The tailoring changes no formula; it decides what a left-out security practice contributes
-(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], the owner's decision (k)):
+(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]):
 
 * a security practice in use: its practice score, computed as above from all six questions;
 
@@ -157,7 +157,7 @@ matter to an organisation gets "a low or even zero target score"
 stream: score `from`, score `to`, difference, and the maximum achievable of each business function and of the overall
 score for both. When the two were taken with different tailorings, the response names the security practices whose
 tailoring differs, and the view shows the notice; each assessment is scored with its own tailoring (<<AUN-SAMM-8>>).
-Two assessments of different model versions are refused with `MODEL_VERSIONS_DIFFER`, unchanged.
+Two assessments of different model versions are refused with `MODEL_VERSIONS_DIFFER`.
 
 [#AUN-SAMM-6]
 == AUN-SAMM-6: Targets and Gaps
@@ -192,7 +192,7 @@ The recorded `tailoring` lists the ids of the business functions and security pr
 setting names them (<<_configuration>>); an empty list records that every part was in use. The release commit writes
 it beside `model-version`, so a released score names both the model version and the parts it was computed over. An
 open assessment carries no recorded `tailoring`; it is scored with the current one
-(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring], the owner's decision (s)).
+(xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]).
 
 [#_language_variants]
 == Language of the Model
@@ -220,9 +220,8 @@ This section states the language of the model only; where the model versions the
   on or off. SAMM does not narrow it. Every view of the model, the reports included, shows as the binding text the
   variant in the content language where the pinned model version has that variant, and its official original
   otherwise; a missing variant never refuses the configuration. Not built yet: the validation of a configuration does
-  not read the content language; the configuration-format plan builds the rule
-  (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order], item 1,
-  _The configuration format_).
+  not read the content language; the rule is part of item 1, _The configuration format_, of
+  xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
 
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
@@ -232,7 +231,7 @@ This section states the language of the model only; where the model versions the
 === The Structural Rule
 
 A variant matches its original when all of these hold. The check of the model variants in the web mock and the
-validation of a configuration both follow this one rule; today only the first is built: `SammModelVariantsTest` checks
+validation of a configuration both follow this one rule; only the first is built: `SammModelVariantsTest` checks
 the rule against the model files of the web mock, and the validation of a configuration, which will run the rule on
 the variants in the configuration area, does not read the model variants yet.
 
@@ -328,13 +327,13 @@ part is `used` or `shown`. Not built yet.
 
 |Setting: the language variants of each pinned version, in `modules/samm/models/<version>/`
 |The official original (English for `v2.2.0`) and the variants the release carries
-|<<_language_variants>> (PLAN-14)
+|<<_language_variants>>
 |`models`
 
 |Setting `tailoring`: the business functions and security practices left out
 |Every function and practice of each pinned version in use
-|The owner's decision (k) of 2026-12-09; its rules: <<AUN-SAMM-5>> (scores, targets, the comparison), <<AUN-SAMM-8>>
-(the record in an assessment), xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]
+|<<AUN-SAMM-5>> (scores, targets, the comparison), <<AUN-SAMM-8>> (the record in an assessment),
+xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]
 |`models`
 |===
 
@@ -346,7 +345,7 @@ setting of the installation, not of the module (xref:configuration.adoc#AUN-CONF
 [#_open_questions]
 == Open Questions
 
-Decided provisionally with the SAMM completion (UC-SAMM-1 to UC-SAMM-5), recorded with the requests and bodies in
+Decided provisionally for the SAMM use cases UC-SAMM-1 to UC-SAMM-5, recorded with the requests and bodies in
 xref:rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner may change each one:
 
 . *Scope* (AUN-SAMM-2): the subject is written as `team:<id>`, `service:<id>` or `organisation`; the title and the subject
@@ -372,7 +371,7 @@ xref:rest-api.adoc#_decided_samm[REST API Register, Open Questions]; the owner m
 
 . *The comment of an answer* is an AsciiDoc fragment of at most 8,000 characters.
 
-Decided provisionally with the Reports lens (UC-SAMM-5), recorded with the bodies in
+Decided provisionally for the Reports lens (UC-SAMM-5), recorded with the bodies in
 xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owner may change each one:
 
 . *Trend of several scopes* (AUN-SAMM-5 names no trend): `GET /api/v1/reports/samm-trend` returns, for every scope, the
@@ -382,7 +381,7 @@ xref:rest-api.adoc#_decided_reports[REST API Register, Open Questions]; the owne
 . *Comparison*: the page `/reports/samm-compare` reads the comparison of one scope; `delta` is `to` minus `from`. Two scopes
   are not compared.
 
-Decided provisionally with the gaps (UC-SAMM-6), recorded in
+Decided provisionally for the gaps (UC-SAMM-6), recorded in
 xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
 . *Gaps* (AUN-SAMM-6): `GET /api/v1/samm/{scope}/gaps` lists, for the latest released assessment, every practice whose score is
@@ -390,7 +389,7 @@ xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner m
   the register that names it. "Create risk" is the page `/isms/risks/new?origin=<reference>`, prefilled by
   `GET /api/v1/isms/risks/draft`; the draft is stored by the first save, which writes the reference as the `origin` of the risk.
 
-Decided provisionally with the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]),
+Decided provisionally for the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]),
 recorded with the requests and bodies in xref:rest-api.adoc#_decided_tailoring[REST API Register, Open Questions]; the
 owner may change each one:
 
@@ -407,7 +406,7 @@ owner may change each one:
 . *Targets of a left-out security practice* (<<AUN-SAMM-6>>): the scope's `targets.yaml` keeps the entry; while the
   practice is left out, its target counts 0 and is neither shown nor asked (register point 176).
 
-. *Gaps* (<<AUN-SAMM-6>>): a left-out security practice has no gap, since 0 is not below 0 (register point 177).
+. *Gaps* (<<AUN-SAMM-6>>): a left-out security practice has no gap, because 0 is not below 0 (register point 177).
 
 . *The ISMS bridge* (<<AUN-SAMM-6>>): no risk is offered for a left-out security practice; a risk already created from
   an earlier gap keeps its `origin` (register point 178).

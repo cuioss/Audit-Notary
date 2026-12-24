@@ -14,13 +14,7 @@
 
 == Status
 
-Accepted (2026-11-24, the owner's decisions on the purpose, the mode, Quarkus' realm, the MCP credential and the
-step-up switch).
-
-The login provider and the users file are service-level settings (`audit-notary.login.provider`,
-`audit-notary.login.local.users-ref`), not keys of `audit-notary.yaml`; `step-up` is a key of `audit-notary.yaml` in
-the configuration
-(xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+Accepted
 
 == Context
 
@@ -39,7 +33,7 @@ designed for large-scale production use"
 
 === What Quarkus Provides
 
-Checked against Quarkus 3.40.1, the version of the build.
+Checked against Quarkus 3.40.1.
 
 [cols="2,3,2"]
 |===
@@ -105,8 +99,13 @@ demonstrations a deployment can authenticate against a mounted users file instea
 both. It is a configuration, not a build. Local users follow Quarkus' own mechanisms and are announced as test
 accounts, not hardened.*
 
+* *Where it is set.* The login provider and the users file are service-level settings (`audit-notary.login.provider`,
+  `audit-notary.login.local.users-ref`), not keys of `audit-notary.yaml`; `step-up` is a key of `audit-notary.yaml` in
+  the configuration
+  (xref:0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+
 * *One build.* When AUN-AUTH-6 is built, `quarkus-elytron-security-properties-file` becomes a dependency of every
-  build (the owner's approval, 2026-11-24), and `application.properties` switches on the embedded realm, form and
+  build, which the owner has approved, and `application.properties` switches on the embedded realm, form and
   Basic authentication; neither is in the build yet. With
   `oidc` the realm stays empty and a user of it from any source stops the boot, so the mechanisms authenticate nobody.
 * *Announced.* Every start with `local` logs one `WARN` record saying that local users are not meant for production;
@@ -121,7 +120,7 @@ accounts, not hardened.*
 * *The identity.* `iss` is `web.origin`, `sub` the username, `amr` `pwd`
   (https://www.rfc-editor.org/rfc/rfc8176#section-2[RFC 8176, §2]), no `acr`. The roles are the groups and map to
   rights through the same `rights` mapping (AUN-AUTH-2). The person directory, the pseudonym and the signed trailers
-  are unchanged, so every commit shows that a local user made it.
+  work as with the identity provider, so every commit shows that a local user made it.
 * *The web login* is Quarkus' form authentication (`j_security_check`) with its encrypted cookie, beside Token
   Sheriff's session layer, not on it. The redirects of the mechanism are switched off, so the single-page app gets
   `200` and `401`.
@@ -131,7 +130,7 @@ accounts, not hardened.*
   MCP authorization specification, which makes authorization "OPTIONAL" and which HTTP transports "SHOULD" follow
   (https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization[MCP 2026-07-28, Authorization,
   Protocol Requirements]).
-* *Step-up becomes switchable* (`step-up.enabled`) for both providers, because not every organisation wants a
+* *Step-up is switchable* (`step-up.enabled`) for both providers, because not every organisation wants a
   confirmation per release. With the identity provider it is on by default; with local users it is off by default and,
   when switched on, the password is sent again with the transition, checked, and the trailers carry a fresh
   `auth_time` and `amr=pwd` (`step-up.amr: [pwd]`). When it is off no transition requires step-up, whatever its

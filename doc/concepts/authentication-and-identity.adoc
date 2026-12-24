@@ -109,7 +109,7 @@ file secure: an unsalted digest, no throttling, no lockout, no password rules, n
 What stays as in production, and what does not:
 
 * *Identity.* The application is the issuer (`web.origin`), the username is the `sub`, `amr` is `pwd`. The person
-  directory and the signed trailers work unchanged, and every commit shows that a local user made it.
+  directory and the signed trailers work as in production, and every commit shows that a local user made it.
 * *Rights.* The roles of the users file map to rights through the same `rights` mapping.
 * *Login.* Quarkus' form authentication, whose encrypted cookie holds the user; there is no server-side session, so
   local users run beside Token Sheriff's planned session layer, not on it. A logout removes the cookie in the browser,
@@ -156,7 +156,7 @@ Catalogs]); the application supplies the flow and the form. The first login belo
 (`git`); with a directory for the organisation's own source the person already exists there, and there is no form.
 
 The library flow (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc#first-login[Directory and Catalogs, First Login])
-applies unchanged; the application adds three things:
+applies as it stands; the application adds three things:
 
 * *A gate.* Until the entry is saved, no other view opens and every other request is refused
   (xref:../specification/directory.adoc#AUN-DIR-2[AUN-DIR-2]).
@@ -171,9 +171,9 @@ applies unchanged; the application adds three things:
 
 Who may read and write a repository through the application comes from the identity provider through Token Sheriff:
 a configured mapping from groups to repositories and to the actions *read*, *edit*, *approve* and *administer
-catalogs*. In the first iteration no right is derived from the roles of the directory; who may approve is a matter of
-access, not of the catalog of roles. A later iteration may derive rights from roles; then the assignment of such a role
-needs a confirmation or comes from the identity provider.
+catalogs*. No right is derived from the roles of the directory; who may approve is a matter of access, not of the
+catalog of roles. Deriving rights from roles is a possible extension; the assignment of such a role then needs a
+confirmation or comes from the identity provider.
 
 The mapping is part of the configuration area and changes without a restart. One right stays outside it:
 *administer configuration* belongs to the groups named at service level, so that no change of the mapping can take it
@@ -238,27 +238,29 @@ parts and the module names may still be renamed in Token Sheriff's ADR-0032.
 
 === Taken Over From 0.9.10
 
-The first three rows are done; the last waits for a release.
+Audit Notary takes the first three rows from 0.9.10 and holds no code of its own for them; the last waits for a
+release of Token Sheriff.
 
 [cols="2,3"]
 |===
-|Audit Notary code |Replaced by
+|What Audit Notary needs |Token Sheriff's part
 
-|`security/QueryResponseModeRequestBuilder` and its test (removed)
+|The authorization response in the query of the callback
 |`ResponseMode.QUERY` through `AuthorizationRequestOptions` (CLIENT-27); Token Sheriff's default stays `form_post`
 
-|`security/TokenClientNativeRegistration` (removed)
-|Nothing: the `token-sheriff-client` jar ships `META-INF/native-image/.../reflect-config.json` with its DSL-JSON
-converters and their types (CLIENT-26), which the native integration tests have proven; `NativeRegistrationTest`
-checks that file, and its JGit part stays
+|The registration of the client's types for the native image
+|The `token-sheriff-client` jar ships `META-INF/native-image/.../reflect-config.json` with its DSL-JSON
+converters and their types (CLIENT-26), which the native integration tests prove; `NativeRegistrationTest`
+checks that file and Audit Notary's own registration for JGit
 
-|The provider metadata in `LoginService`, read once and never refreshed
+|The provider metadata in `LoginService`, refreshed
 |`CachingDiscoveryResolver` (CLIENT-29), enabled through `sheriff.client.discovery-cache.*` in
 `application.properties` (xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1], provider metadata)
 
-|The groups read from the raw payload of the ID token
-|Stays until the planned ID-token groups accessor that keeps a comma inside one group (PLAN-02); the engine has
-`ClaimValue.asList` and `AccessTokenContent.getGroups()`, but no groups accessor on the ID token
+|The groups of the ID token
+|Audit Notary reads them from the raw payload of the ID token until Token Sheriff releases its planned ID-token groups
+accessor that keeps a comma inside one group (Token Sheriff's PLAN-02 of its epic `client-framework-aspects`); the
+engine has `ClaimValue.asList` and `AccessTokenContent.getGroups()`, but no groups accessor on the ID token
 |===
 
 === Gaps of the Current Code
@@ -344,8 +346,9 @@ and never a redirect, `403` for a claim outside the allow-list, `Cache-Control: 
 that never renews the session. Audit Notary adds the rights, the pseudonym and the first-login flag through its
 `SessionViewContributor`.
 
-The order is the engine seams first (PLAN-02, then PLAN-03, PLAN-04, PLAN-11), the session module next (PLAN-05 to
-PLAN-07), the extension last (PLAN-08 to PLAN-10).
+The order of Token Sheriff's plans in its epic `client-framework-aspects` is the engine seams first (Token Sheriff's
+PLAN-02, then its PLAN-03, PLAN-04 and PLAN-11), the session module next (its PLAN-05 to PLAN-07), the extension last
+(its PLAN-08 to PLAN-10).
 
 === Token Sheriff's ADR-0032
 
@@ -355,8 +358,9 @@ Token Sheriff repository and share its version.
 Open:
 
 * whether the two modules are built at all, or the Quarkus OIDC extension in web-app mode is used instead. If only
-  the extension is rejected, PLAN-08 to PLAN-10 drop out and the engine seams and the session module stand; if both
-  modules are rejected, PLAN-05 to PLAN-07 drop out as well and only the engine seams stand;
+  the extension is rejected, Token Sheriff's PLAN-08 to PLAN-10 drop out and the engine seams and the session module
+  stand; if both modules are rejected, Token Sheriff's PLAN-05 to PLAN-07 drop out as well and only the engine seams
+  stand;
 * whether the access token is revoked at logout too (Audit Notary: yes);
 * the pending-login lifetime (5 or 10 minutes) and the session defaults;
 * whether the session cookie defaults to `SameSite=Lax` or `Strict` (Audit Notary: `Strict`, AUN-AUTH-1);
@@ -381,11 +385,11 @@ Open:
   a non-OIDC identity without tokens; its planned record (SESSION-1) and entry point (BFF-1) are OIDC-only. Until then
   local users run on Quarkus' form authentication.
 
-Decided provisionally with the access use cases (UC-ACC-1, -2, -3, -6, -7); the owner may change each one. The
+Decided provisionally for the access use cases (UC-ACC-1, -2, -3, -6, -7); the owner may change each one. The
 reasons are in xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions]:
 
 . A login that cannot start or complete is shown to the person on a page of the web app, `/login-problem`, not as raw
-  JSON: the browser navigation to the login start or the callback is answered with a `303`; the new outcome
+  JSON: the browser navigation to the login start or the callback is answered with a `303`; the outcome
   `UNKNOWN_TRANSACTION` (`400`) names a callback whose transaction is not found. Whether Token Sheriff's layer
   (BFF-1 to BFF-3) offers a hook for the failure address is open.
 . The logout lands on `/signed-out`; with the identity provider that address is the post-logout redirect address the
@@ -394,11 +398,11 @@ reasons are in xref:../specification/rest-api.adoc#_open_questions[REST API Regi
 . The identity of a session in the browser is its anti-CSRF token; whether the layer's session view (SESSION-10) offers
   an explicit member is open.
 
-Register: points 1 to 17 of xref:../specification/rest-api.adoc#_open_questions[Decided provisionally with the access use cases]. For the owner: whether `/signed-out`
+Register: points 1 to 17 of xref:../specification/rest-api.adoc#_open_questions[Decided provisionally for the access use cases]. For the owner: whether `/signed-out`
 replaces the start page (4); whether `/login` should exist for `oidc` (5); whether the session needs an explicit identity member
 instead of the anti-CSRF token (6).
 
-Decided provisionally with the first login and the own entry (UC-ACC-4, UC-ACC-5), recorded with the bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions];
+Decided provisionally for the first login and the own entry (UC-ACC-4, UC-ACC-5), recorded with the bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions];
 the owner may change each one:
 
 . The binding candidates of the first login are a `409` with the outcome `BINDING_CANDIDATES`; a pseudonym that is no
@@ -409,7 +413,7 @@ the owner may change each one:
 . The own entry is read and written with the same request as the first login's form; a saved change counts as a
   confirmation.
 
-Register: points 13 to 15 of xref:../specification/rest-api.adoc#_decided_directory[Decided provisionally with the directory and the catalogs] (the first login and the
+Register: points 13 to 15 of xref:../specification/rest-api.adoc#_decided_directory[Decided provisionally for the directory and the catalogs] (the first login and the
 own entry). For the owner: the reconfirmation as a gate, as AUN-DIR-3 reads (13); several memberships of a user with an entry (14); the
 status `409` of `BINDING_CANDIDATES` and `NOT_BINDABLE` (15); whether a user without `administer-catalogs` may change their own entry
 (`read-only` refuses it in the mock).

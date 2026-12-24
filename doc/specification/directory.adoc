@@ -25,8 +25,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
   xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
 Not built yet: the `persons` entry of the placement map (ADR-0008), and the person directory's configuration. The
-bootstrap's configuration loader reads no `directory` section and no person provider, so `directory.persons.repository`
-and its default are not applied by any code.
+bootstrap's configuration loader reads no `directory` section and no person provider, so neither the `persons` entry
+nor `directory.persons.provider` is applied by any code.
 
 [cols="1,2"]
 |===
@@ -109,9 +109,10 @@ confirmation date.
   `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`
   (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]).
 
-The descriptor's localised names and the declared order depend on the library requirement of 2026-12-08 sent to
-`libraries-iteration-2`; until it is implemented an entry shows its plain name in id order. A reference keeps the
-stored form `<catalog>:<id>`; the target form `catalogs/<catalog>/<id>` waits for the libraries' logical references (R7,
+The descriptor's localised names and the declared order depend on the requirement for them that Audit Notary sent to
+the libraries' iteration `libraries-iteration-2`; until it is implemented an entry shows its plain name in id order. A
+reference keeps the stored form `<catalog>:<id>`; the target form `catalogs/<catalog>/<id>` waits for the libraries'
+logical references (R7,
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]).
 
@@ -168,9 +169,9 @@ per field (`service.lifecycle`, `service.protection-needs.confidentiality`, `ser
 An entry of the catalog of external parties (`external:`) has the fields `id`, `name`, `description` and `kind`. Its
 `kind` is a reference into the organisation catalog of the types of an external party, `external-party-type:<id>`
 (`x-catalog: external-party-type`), not an `enum`: an organisation extends the set, and neither the logic nor a method
-fixes it (the owner, 2026-12-14,
-xref:../concepts/choices-and-catalogs.adoc#_questions_for_the_owner[Choices, Catalogs and Tags, Questions for the
-Owner]). The catalog `external-party-type` is maintained with *administer catalogs* in the Catalogs lens, like every
+fixes it
+(xref:../concepts/choices-and-catalogs.adoc#_the_catalogs_own_fields[Choices, Catalogs and Tags, The Catalogs' Own
+Fields]). The catalog `external-party-type` is maintained with *administer catalogs* in the Catalogs lens, like every
 organisation catalog (<<AUN-DIR-4>>).
 
 [#AUN-DIR-6]
@@ -209,7 +210,7 @@ Entities]):
 [#AUN-DIR-7]
 == AUN-DIR-7: Former Members
 
-* After the erasure of a person, or once the organisation's source no longer knows the person, documents must show the
+* After the erasure of a person, or once the person is gone from the organisation's source, documents must show the
   pseudonym as the memberships of its former-member marker, "former" followed by the names of role and team from the
   catalogs for each membership (for example "former Security Champion, Payments"), and as "former member" when the
   marker holds none.
@@ -249,14 +250,14 @@ entries, the tag filter `tagAll`, `tagAny` and `tagNone` of the persons list and
 (xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] and
 xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). The mock serves them and the web app reads and
 sends them: a user sets and removes the own tags on the own entry, an administrator tags a prefilled person, the persons
-table shows the tags as chips and filters by them, and the person picker narrows by a tag. The rows stay `PROVISIONAL`:
+table shows the tags as chips and filters by them, and the person picker narrows by a tag. The rows are `PROVISIONAL`:
 the library side, the field `tags` of a person entry and the search by tags of the person directory
-(`libraries-iteration-2` PLAN-19), has not landed, so the server does not answer them yet.
+(the libraries' PLAN-19 of `libraries-iteration-2`), has not landed, so the server does not answer them yet.
 
 [#_open_questions]
 == Open Questions
 
-Decided provisionally with the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
+Decided provisionally for the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
 requests and bodies in xref:rest-api.adoc#_decided_directory[REST API Register, Open Questions]; the owner may change each one:
 
 . *Create and change are two requests* (AUN-DIR-4): `POST /api/v1/catalogs/{catalog}` creates, `PUT …/{id}` changes, the
@@ -267,7 +268,7 @@ requests and bodies in xref:rest-api.adoc#_decided_directory[REST API Register, 
   reason code (`NAMESPACE_NOT_DEFAULT`, `REFERENCE_KIND_NOT_SUPPORTED`, `LIFECYCLE_UNMAPPED`, `DEFAULTS_MISSING`,
   `KIND_NOT_SUPPORTED`).
 . *The prefill and the erasure* (AUN-DIR-8, AUN-DP-3): at most 100 persons per request; `409 MANAGED_BY_SOURCE` for a
-  person directory of the organisation's own source; the erased person is no longer listed and resolves as `former`.
+  person directory of the organisation's own source; the erased person is not listed and resolves as `former`.
 . *The first login* (AUN-DIR-2): `BINDING_CANDIDATES` and `NOT_BINDABLE` are `409`.
 . *The confirmation* (AUN-DIR-3) is a flag of the session view, `directoryConfirmationDue`, and a notice that links to
   the own entry; it is no gate.

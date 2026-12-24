@@ -17,7 +17,7 @@ use case says what the person achieves, never how a screen shows it. How the web
 design (xref:concepts/web-app.adoc[Web App], xref:specification/web-app.adoc[Web App specification]); how the system
 does it, in the xref:README.adoc#_specification[specification].
 
-The use cases are the backlog of the application: the bootstrap built the shell, the login and the configuration
+The use cases are the backlog of the application: the bootstrap has the shell, the login and the configuration
 (xref:specification/architecture-and-modules.adoc#_maven_modules[Architecture and Modules, Maven Modules]); every
 other use case is still to be implemented, in the order of <<order>>. Four requirements serve every use case alike
 and no single one names them: the persistence only through the libraries
@@ -40,7 +40,7 @@ same-origin (xref:specification/web-app.adoc#AUN-WEB-1[AUN-WEB-1]), its visual l
 
 * *Status*: each use case states one of `DRAFT` (not yet agreed by the owner; its open points named where there are
   any) and `AGREED` (the owner agreed to it; requirements and design may be derived from it). What the bootstrap
-  already built is said in the use case's _Variations_ or _Open points_, not by a status.
+  has built is said in the use case's _Variations_ or _Open points_, not by a status.
 
 * *Flow form*: the form of a flow follows what the use case is. A use case whose process the server runs (a save, a
   release, a first login) has a state diagram (*Processes*, below). A use case that only shows something, a view with
@@ -310,7 +310,7 @@ in the concept's _Open Questions_. This section lists every one of them; it hold
 
 * `UC-KND`: schema evolution of existing documents, what an agent may read of a category, and whether a change that
   invalidates documents is refused or confirmed (xref:use-cases/09-categories.adoc#open-points[Categories, Open
-  Points]). Where a document category is shown is answered by xref:concepts/configurable-content.adoc[Configurable
+  Points]). Where a document category is shown is stated in xref:concepts/configurable-content.adoc[Configurable
   Content].
 
 * `UC-OPS`: the rest of JGit in the native image (xref:use-cases/10-operations.adoc#UC-OPS-1[UC-OPS-1];

@@ -111,21 +111,20 @@ Engine, Two Levels of Saving]).
 
 [#display-block]
 The display block:: A document category declares its display descriptor in `category.yaml` under `display`, and each
-of its document types declares its own on its entry of `kinds.yaml` under `display` (the owner's decision (a) of
-2026-12-08). The descriptor is the one of
+of its document types declares its own on its entry of `kinds.yaml` under `display`. The descriptor is the one of
 xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display Descriptor]:
 `name` and `description` in English and German, the description being the tooltip; `icon`, a name of the closed icon
 set written with `-` for its `.`; `color`, a name of the closed set of colours. The order of the document types is the
 order of `kinds.yaml`; the place of the category in the rail is `rail` of `audit-notary.yaml`
 (xref:../specification/configuration.adoc#_the_rail[Configuration, The Rail]). The descriptor is the one source of the
-names of the category and of its document types: the catalogue keys `category.<id>.name` and
-`category.<id>.<kind>.name` leave `messages_*.properties`, a definition that still carries them is refused with the
-place of the descriptor that replaces them, and the editor moves them into `display` when it opens such a definition
+names of the category and of its document types: `messages_*.properties` holds neither the catalogue key
+`category.<id>.name` nor `category.<id>.<kind>.name`, a definition that carries one is refused with the place of the
+descriptor where the name belongs, and the editor moves such a key into `display` when it opens such a definition
 (xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display Descriptor]). A
 module writes the descriptors of its rail entry and its values into its file `modules/<id>.yaml` instead
 (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files]).
 +
-The entry of a document type in `kinds.yaml` keeps the library's members and gains `display` with the same four members,
+The entry of a document type in `kinds.yaml` has the library's members and `display` with the same four members,
 for example `name: {en: Assessment, de: Bewertung}`. A complete `category.yaml` is the example of
 xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display Descriptor].
 
@@ -419,7 +418,7 @@ Variations::
 * *Switched on again*: the documents are there as they were left.
 * *Requires*: SAMM's `assessment` requires `scope`, so `scope` cannot be left out while assessments are on; a category
   declares this in its `category.yaml`.
-* *Deadlines and reminders* of a switched-off document type are no longer computed or shown.
+* *Deadlines and reminders* of a switched-off document type are neither computed nor shown.
 * *The category's definition*: the view of a document category links the editor of its definition
   (`/categories/<category>/edit`, <<UC-KND-3>>); its definition files are changed there, not in the view, with one
   exception: the display descriptor in `category.yaml` is edited in the view (<<display-block>>).
@@ -447,35 +446,35 @@ a module's document-type part).
 Design:: the administration views
 (xref:../concepts/configurable-content.adoc#_the_administration_views[Configurable Content, The Administration Views]),
 saved as the configuration is (xref:10-operations.adoc#UC-OPS-6[UC-OPS-6]).
-Built today: `CategoryOverview` and the category rows of the configuration editor at
-`/settings/configuration`, which the views replace. Mock: `config-admin`.
+Built: `CategoryOverview` and the category rows of the configuration editor at
+`/settings/configuration`; the administration views, which take their place, are not built yet. Mock: `config-admin`.
 
 [#open-points]
 == Open Points
 
-. *Durable state outside Git.* Decided in xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: the document categories live under `categories/` of the
+. *Durable state outside Git.* There is none (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]): the document categories live under `categories/` of the
   configuration area; their activations are signed commits with the administrator in the trailers, and its
-  history is the history of the category. There is no durable state outside Git.
+  history is the history of the category.
 . *Schema evolution.* Documents saved under an earlier version of their schema, released ones above all, which are
   immutable. The requirement: each saved document records the version of the schema it was saved with, so that the
   compatibility report (<<UC-KND-4>>) has a baseline and a released document is shown and validated against the schema
   it was saved with. The version is the commit of the configuration area in which the files of the document type were
-  applied (the owner's answer of 2026-12-20), so that no version field is maintained by hand. The definition of a
-  module's document type is not in the configuration area but ships with the application, so a configuration commit
-  cannot supply its schema for an older released document; for such a document the version is the release of the
-  application that shipped the schema, which resolves to that schema. The library has no notion of either: Audit Notary
-  proposes to `libraries-iteration-2` that a save records the revision of the configuration it was made under and the
-  release of the application that saved it. The point stays open until that answer is read.
-. *Where a document category is shown.* Answered by
+  applied, so that no version field is maintained by hand. The definition of a module's document type is not in the
+  configuration area but ships with the application, so a configuration commit cannot supply its schema for an older
+  released document; for such a document the version is the release of the application that shipped the schema, which
+  resolves to that schema. The library has no notion of either: Audit Notary proposes to the libraries' iteration
+  `libraries-iteration-2` that a save records the revision of the configuration it was made under and the release of
+  the application that saved it. The point stays open until the libraries' answer is read.
+. *Where a document category is shown.* Stated in
   xref:../concepts/configurable-content.adoc[Configurable Content]: each switched-on document category has an entry of
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of
   `audit-notary.yaml` gives it, by default at the end of the group *Documents*; every such entry opens the generic
   documents view. Its addresses take the form `/<category>/<type>/<id>`, its id being the first segment
-  (xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3]). Built today, and changed with the routing plan: the one lens
-  *Documents* at `/categories/<category>` (the documents), `/categories/<category>/new` and
+  (xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3]). The entries and the addresses of that form are not built
+  yet. Built: the one lens *Documents* at `/categories/<category>` (the documents), `/categories/<category>/new` and
   `/categories/<category>/<document>`; the definition and the editor take `/categories/<category>/edit`
   (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]); the review of an activation takes
-  `/categories/<category>/activate` and the configuration `/settings/configuration` (decided provisionally with the category editor,
+  `/categories/<category>/activate` and the configuration `/settings/configuration` (decided provisionally for the category editor,
   xref:../specification/rest-api.adoc#_category_addresses[REST API Register, Category and Configuration Requests]).
 . *What an agent may read.* Agents work on the documents of document categories through the generic tools; whether
   they may also read a category's definition (a tool `read_category`) is open. They never change one.
@@ -483,17 +482,16 @@ Built today: `CategoryOverview` and the category rows of the configuration edito
   activated after an explicit confirmation, as <<UC-KND-4>> proposes. Decided provisionally: confirmed, not blocked; released
   documents never count
   (xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions], point 112). The
-  confirmation records an exception with an end date chosen at the activation, 30 days by default (the owner's answer of
-  2026-12-20): a Due item for the category administrators until the documents validate again, and a `warning` after the
-  end date (<<UC-KND-4>>, Variations).
+  confirmation records an exception with an end date chosen at the activation, 30 days by default: a Due item for the
+  category administrators until the documents validate again, and a `warning` after the end date (<<UC-KND-4>>,
+  Variations).
 . *Template engine and schema dialect.* The editor checks templates and schemas with the engine and dialect the
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
-. *Switching in the application.* Whether a category administrator may switch categories and document types on and
-  off in the application, instead of the operator in the configuration (<<UC-KND-5>>). Decided in
-  xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]: a configuration administrator switches them in the application; a category
-  administrator does not.
+. *Switching in the application.* A configuration administrator switches categories and document types on and off in
+  the application; a category administrator does not (<<UC-KND-5>>;
+  xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 
 [#changes-to-the-specification]
 == Changes to the Specification
@@ -525,14 +523,14 @@ Variations; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 (Due, Catalogs, Reports, Settings), the switched-on modules, each with its own view, and the switched-on document
 categories, each with an entry of its own that opens the generic documents view, in the rail groups and the order of
 `rail`; a module or a document category that is switched off, or that the user may not read, has no entry. Every
-address has the form `/<element>/<type>/<id>` (<<open-points>>, point 3). Written into
-xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] with
-xref:../concepts/configurable-content.adoc[Configurable Content].
+address has the form `/<element>/<type>/<id>` (<<open-points>>, point 3).
+xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] and
+xref:../concepts/configurable-content.adoc[Configurable Content] state it.
 [[change-web-7]]AUN-WEB-7, texts of document categories:: Gap: the message catalogue has one source, the `web-app`
 JAR (xref:../specification/web-app.adoc#AUN-WEB-7[AUN-WEB-7]). Fix: the catalogue merges the messages of each enabled
 document category under its own key prefix (`category.<id>.`); both languages hold the same keys.
-[[change-gen-3]]AUN-GEN-3, the document categories in Git:: Gap: the editor's state had no place in Git. Fix: as
-decided in <<open-points>>, point 1, the document categories are part of the configuration area; AUN-GEN-3 names it beside
+[[change-gen-3]]AUN-GEN-3, the document categories in Git:: Gap: the editor's state has no place in Git. Fix: the
+document categories are part of the configuration area (<<open-points>>, point 1); AUN-GEN-3 names it beside
 the content elements.
 [[change-modules]]Architecture and Modules, the run-time directory:: Gap: the open question of
 xref:../concepts/application-architecture.adoc#_open_questions[Application Architecture] whether the categories ship

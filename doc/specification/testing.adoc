@@ -62,8 +62,8 @@ properties in both targets:
   stops at its limit, the other shards are interrupted.
 
 Each shard has its own ports, its own mock server and its own Vite dev server, and runs its tests one after another with
-one worker. The suite still runs against `web-mock`, as
-xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] decided; the commands and the details are
+one worker. The suite runs against `web-mock`, as
+xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] decides; the commands and the details are
 in `web-e2e/README.adoc`. The budgets of the waits and of the run of a plan that changes specs are there too
 (_Budgets_).
 
@@ -87,24 +87,24 @@ stops none of the three.
 
 == Rules for Tests and Guards
 
-Four rules for the tests and the guards of the web app. Each one was learnt from a pull request in which a review found
-what the plan's own verification had not.
+Four rules for the tests and the guards of the web app. Each one covers a defect that the verification of a change
+does not find by itself.
 
 . A task that replaces an assertion for speed lists the properties the old assertion asserted, and checks each
 replacement against the list, over the whole change. A role query with a `name` option asserts visibility and an accessible name; a query
-by text or DOM does not, so three assertions were weakened in this way.
+by text or DOM asserts neither, so replacing the one by the other weakens the assertion.
 
 . For UI state derived from a parent value plus a local marker, the test matrix comes first (replace the value, replace
 it with an equal-looking value, A-B-A, incomplete input), and a test of a transformation uses inputs that differ before
 and after. A test that uses the same input before and after passes as a no-op.
 
 . A document that names a mechanism (a lint rule, a check) is checked claim by claim against the configuration before
-the pull request. A document once said that the lint enforces a rule that `web-app/.stylelintrc.json` does not, which
-took three review rounds to find.
+the pull request. A statement that the lint enforces a rule holds only when `web-app/.stylelintrc.json` configures that
+rule.
 
 . A guard that scans component source parses it with the Svelte parser, takes its file population from the one kit
 inventory (`KIT_DIRS` in `web-app/src/lib/components/components.test.ts` today) and ships planted counter-examples
-beside the positive control. A regex over `.svelte` files missed a tag with a `>` in an attribute value, `$`-suffixed
+beside the positive control. A regex over `.svelte` files misses a tag with a `>` in an attribute value, `$`-suffixed
 names and multi-declarator `let`.
 
 [#AUN-TEST-1]
@@ -177,7 +177,7 @@ also answer the document lifecycle for the repository `test-notes` (list, read, 
 save, submit, release; the search is the built-in `search-documents` handler), `read-only` refusing every write, and
 `workshop` carries the `note-*` states (the flow of one document from submit to release and edit, every outcome of
 the writes and of the release, the release of a request and the confirmation by password of a save and a submit) and the
-`category-*` states (a second generic category and a switched-off one); the SAMM completion: `workshop`, `read-only`,
+`category-*` states (a second generic category and a switched-off one); the lens *SAMM*: `workshop`, `read-only`,
 `release`, `degraded`, `local` and `empty` answer the pinned models (`GET /api/v1/samm/models`) and the trend of every
 scope; `workshop` creates a scope and an assessment of `shop` or `organisation` with fixed ids (the second create of an
 open scope answers `ASSESSMENT_OPEN`), saves the targets of a scope (with the states `targets-saved`, `targets-invalid`
@@ -258,9 +258,8 @@ as of a day or a version, of the threat evaluation and of a transferred threat m
 or `403 FORBIDDEN`. A link it does not map to a read is counted in its reported population, not checked; the class Javadoc
 lists every link class with its outcome. A `404` or `422` that the user meets after following a link the mock itself
 offered is therefore a defect of the scenario, not of the view. The draft request has no server-side integration test
-yet: the owner decided on 2026-12-09 (decision (ag) of PLAN-09) that `RiskOriginsTest` and the end-to-end test of the
-add-risk path (`web-e2e/tests/isms-risks.spec.js`) stand in for it, and the plan that builds the request on the server adds
-that test
+yet: `RiskOriginsTest` and the end-to-end test of the add-risk path (`web-e2e/tests/isms-risks.spec.js`) stand in for it
+until the request is built on the server, and that test is added with the request
 |===
 
 [#AUN-NFR-1]
