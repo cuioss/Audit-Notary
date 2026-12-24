@@ -42,7 +42,7 @@ public class FailingRequests {
     /** Reads a body and answers {@code 100 Continue} once it does. */
     void registerUpload(@Observes Router router) {
         router.route(UPLOAD).order(-300).handler(context -> {
-            context.request().exceptionHandler(context::fail).handler(part -> { }).endHandler(end -> context.end());
+            context.request().exceptionHandler(context::fail).endHandler(_ -> context.end()).resume();
             context.response().writeContinue();
         });
     }
