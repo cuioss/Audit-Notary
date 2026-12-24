@@ -71,8 +71,11 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 ## Claim Labels
 
 - OBSERVED: 440 files of `web-mock`, `web-app/src` and `web-e2e` name an alias of the old layout, read at `fe938f4f`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 378 files with five of the aliases alone, counted with git grep; the size and the cut hold
 - OBSERVED: the value of `admin-configuration.json` holds `repositories` and `rights` and no `placement`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: value holds repositories and rights and no placement
 - HYPOTHESIS: the event stream and the session can carry the content element beside the repository — the rows of `rest-api.adoc` for `GET /api/v1/auth/session` and the events say it before the mock does.
+  - verdict: unverifiable | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in rest-api.adoc first
 
 ## Expected Surface
 

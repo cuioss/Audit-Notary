@@ -72,8 +72,11 @@ answers (WS-05); until then SAMM's view shows it read-only.
 ## Claim Labels
 
 - OBSERVED: the mock answers `history?element=` and `diff?…&element=` for `samm` and `test-note` only (`admin-configuration-history-element-*.json`), read at `fe938f4f`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: config-admin.json:282-342: samm and test-note, and nope for the refusal
 - OBSERVED: the four `module-*.json` of the mock hold the content of the module files.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the four module-*.json hold display, parts, settings, catalogs and labels
 - HYPOTHESIS: the schema form of the web app draws the parts and the catalog entries without a new kind of field — confirm at `web-app/src/lib/forms/schema.ts`.
+  - verdict: unverifiable | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: not settled by reading; the run confirms it at forms/schema.ts
 
 ## Expected Surface
 

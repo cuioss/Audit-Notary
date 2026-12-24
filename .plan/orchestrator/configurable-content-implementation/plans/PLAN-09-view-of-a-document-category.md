@@ -65,8 +65,11 @@ document types have one source, the descriptor, and no longer the message files.
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc, One source of a label: the web app as built reads the two names as catalogue keys through /api/v1/messages
 - OBSERVED: the root `pom.xml:73-77` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
+  - verdict: corroborated | checked_at: 4fe2140efb2c581512dfc56b31b2e8eab548ebbd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml:70-78: web-app, web-mock, audit-notary, web-e2e, integration-tests
 
 ## Expected Surface
 

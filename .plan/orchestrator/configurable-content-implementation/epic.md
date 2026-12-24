@@ -29,8 +29,8 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **PLAN-01 and PLAN-02** may run at the same time: PLAN-01 changes documents, the web app and tests, PLAN-02 the server.
-- **PLAN-04** changes the server and two tests of the mock. It may run beside a plan of the web app when the cross-check at its emit allows it.
+- **PLAN-04** changes the server and two tests of the mock. It runs beside PLAN-01 on the owner's word, although three files are shared: its spec edits them
+  last, after #239 is on `main`. Beside PLAN-03 it shares two tests of the mock (`ConfigurationAdminTest`, `SammModelVariantsTest`).
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
 - **PLAN-10** starts only on the owner's word, because ADR-0008 is _Proposed_ (its spec, _Owner's Choices_).
@@ -60,18 +60,20 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-24 — The document categories and the modules' addresses move in PLAN-06; the links stored in documents wait for R7.
 - 2026-12-24 — SAMM tailoring is a workstream without a plan: the ledger of `ui-extensibility` says that its plans are cut after the owner's answers.
 - 2026-12-24 — An object the person may not read is named by its id in the crumb (PLAN-01). The id is in the address already.
+- 2026-12-24 — PLAN-04 starts beside PLAN-01 with three shared files (owner). Rejected: waiting for #239.
+- 2026-12-24 — The query string in the metrics is fixed in PLAN-04 as its sixth deliverable (owner). Rejected: a plan of its own, and only recording it.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
 
 ## Open Defects
 
-None without a plan or a hand-over. The four open defects of `ui-extensibility` went here:
+None without a plan or a hand-over:
 
 | Defect | Now in |
 |--------|--------|
 | Two pages cite ADR-0006 for a layout it no longer states (major) | PLAN-01, deliverable 1 |
-| Quarkus's error handler logs the query string (major) | PLAN-02 |
+| The tag `uri` of the HTTP metrics holds the query string of a request without a matched template (major, latent; landing of PLAN-02, L3-4) | PLAN-04, deliverable 6 |
 | `review-gate` does not count CodeRabbit's new layout, and reads a quoted learning as a concern | Watches, _Tooling, plan-marshall_ |
 | Three screenshot critiques of PLAN-07 are missing | Watches, _Screenshot critiques_ |
 
@@ -99,11 +101,16 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
   closed in its own session. A landing message or a lesson it still sends goes to the inbox of the closed epic. — Retire when the worktree is gone.
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
-  cuioss/plan-marshall#2174; not yet seen working here); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
+  cuioss/plan-marshall#2174; still wrong here at #238: it counted 0 findings in the review bodies where there was 1); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
   `runbook_lane resolve --spec` does not see project skills. (b) and (c) are not routed yet. Until all three are gone, read the review bodies by
-  hand at each landing. — Re-check at the first landing.
+  hand at each landing. — Re-check at each landing.
 - **The merge queue drops a round on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. Accepted: enqueue again. A longer wait belongs to
   `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet. — Re-check when it happens again.
+- **Java 27 goes back into CI** (task of the owner, 2026-12-24, sent by PLAN-01; the steps are in the archived message
+  `rb-01-leftovers-of-ui-extensibility-001.md`): Adoptium took `api.adoptium.net` offline for a security incident, so _Set up JDK 27_ fails, and #240 takes
+  27 out of `java-versions` in `.github/project.yml`. While it is out, nothing is tested on Java 27. To do: check the address by hand, no polling; read
+  Adoptium's report, and ask the owner when binaries were affected; set `'["25","27"]'` back in a pull request of its own; read `build / build (27)` and the
+  Release run after the merge. — At the start of the next session of the epic, and before any release. Retire when `build / build (27)` is green on `main`.
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.

@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-02",
+  "slug": "no-query-string-in-a-log",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "02-no-query-string-in-a-log",
+  "pr": "#238",
+  "landing": "landings/PLAN-02.md",
+  "seq": 2
+}
