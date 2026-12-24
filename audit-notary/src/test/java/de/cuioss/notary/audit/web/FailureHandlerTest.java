@@ -64,9 +64,10 @@ class FailureHandlerTest {
 
     @ParameterizedTest
     @MethodSource("closedCause")
-    @DisplayName("a closed connection is no error before Vert.x marks it closed")
+    @DisplayName("a closed connection is no error before Vert.x marks it closed, and an answer names no id")
     void closedAsCause(Throwable cause) {
-        expectAnswer(500);
+        expect(response.setStatusCode(500)).andReturn(response);
+        expect(response.end()).andReturn(Future.succeededFuture());
 
         handle(new IOException(new IOException(cause)), 500, false, false);
 

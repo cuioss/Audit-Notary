@@ -32,6 +32,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,6 +45,8 @@ class QueryStringLogTest {
 
     private static final String MARKER = "typed-name-marker";
     private static final String FAILED = "AUDIT-NOTARY-202";
+    private static final Pattern LOGGED_ID = Pattern
+            .compile("id (\\p{XDigit}{8}(?:-\\p{XDigit}{4}){3}-\\p{XDigit}{12})(?![\\p{XDigit}-])");
     private static final String QUERY = "?q=" + MARKER;
 
     @Inject
@@ -53,7 +56,7 @@ class QueryStringLogTest {
     private RecordedLog log;
 
     @BeforeEach
-    void record() {
+    void openLog() {
         sessionId = sessions.open(new LoginIdentity("https://idp.example.org", "s", "Alex", List.of(), null, null)).id();
         log = RecordedLog.open(Level.DEBUG);
         // The checks for an absent text would hold as well for a log that records nothing at DEBUG.
@@ -184,7 +187,9 @@ class QueryStringLogTest {
         assertEquals(1, records.size(), records.toString());
         assertTrue(records.getFirst().startsWith("SEVERE "), records.getFirst());
         assertTrue(records.getFirst().contains("GET " + path + " "), records.getFirst());
-        assertTrue(records.getFirst().contains(answer.<String>path("id")), records.getFirst());
+        var id = LOGGED_ID.matcher(records.getFirst());
+        assertTrue(id.find(), records.getFirst());
+        assertEquals(id.group(1), answer.path("id"));
         assertFalse(records.getFirst().contains(FailingRequests.TEXT), records.getFirst());
     }
 }

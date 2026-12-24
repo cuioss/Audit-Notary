@@ -16,6 +16,7 @@ import io.quarkus.security.ForbiddenException;
 import io.quarkus.security.UnauthorizedException;
 import io.quarkus.vertx.http.ManagementInterface;
 import io.vertx.core.http.HttpClosedException;
+import io.vertx.core.http.HttpServerResponse;
 import io.vertx.core.http.StreamResetException;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
@@ -26,6 +27,7 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
+import java.util.function.Consumer;
 
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
 
@@ -68,15 +70,19 @@ public class FailureHandler {
             context.next();
             return;
         }
-        var id = UUID.randomUUID().toString();
         var method = context.request().method();
         var path = context.normalizedPath();
         if (isClosedByClient(context, failure)) {
-            LOGGER.debug("The client closed the connection of %s %s, id %s", method, path, id);
-        } else {
-            LOGGER.error(new LoggedFailure(failure), ERROR.REQUEST_FAILED, method, path, id);
+            LOGGER.debug("The client closed the connection of %s %s", method, path);
+            // No id: an id names a record an operator can find.
+            answer(context, response -> response.setStatusCode(500).end());
+            return;
         }
-        answer(context, failure, id);
+        var id = UUID.randomUUID().toString();
+        LOGGER.error(new LoggedFailure(failure), ERROR.REQUEST_FAILED, method, path, id);
+        answer(context, response -> response.setStatusCode(status(context, failure))
+                .putHeader("Content-Type", "application/json").putHeader("Cache-Control", "no-store")
+                .end(ApiAnswers.unexpected(id)));
     }
 
     private static boolean isSecurityDecision(Throwable failure) {
@@ -101,7 +107,7 @@ public class FailureHandler {
         return Arrays.stream(failure.getStackTrace()).anyMatch(frame -> SERVER_SOCKET.equals(frame.getClassName()));
     }
 
-    private static void answer(RoutingContext context, Throwable failure, String id) {
+    private static void answer(RoutingContext context, Consumer<HttpServerResponse> writer) {
         var response = context.response();
         if (response.ended() || response.closed()) {
             return;
@@ -110,8 +116,7 @@ public class FailureHandler {
             response.end();
             return;
         }
-        response.setStatusCode(status(context, failure)).putHeader("Content-Type", "application/json")
-                .putHeader("Cache-Control", "no-store").end(ApiAnswers.unexpected(id));
+        writer.accept(response);
     }
 
     private static int status(RoutingContext context, Throwable failure) {
