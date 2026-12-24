@@ -416,7 +416,7 @@ describe('the document in the chain', () => {
     clearAnnouncements();
   });
 
-  it('says the refusal of a document the person chose, which no title will follow', async () => {
+  it('names a refused document by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
@@ -429,12 +429,18 @@ describe('the document in the chain', () => {
     await screen.findByTestId('document-list');
     await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
     expect(await screen.findByTestId('isms-forbidden')).toBeInTheDocument();
-    await vi.waitFor(() =>
-      expect(announcements.polite).toEqual([
-        'You may not read the ISMS documents',
-        'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
-      ]),
-    );
+    // The announcement waits while the level is `pending`: that the id is said shows that it is not.
+    await vi.waitFor(() => {
+      expect(announcements.polite).toHaveLength(3);
+      expect(announcements.polite).toEqual(
+        expect.arrayContaining([
+          `Document ${POLICY} opened`,
+          'You may not read the ISMS documents',
+          'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
+        ]),
+      );
+    });
+    expect(get(breadcrumb).at(-1)?.label).toBe(POLICY);
     clearAnnouncements();
   });
 

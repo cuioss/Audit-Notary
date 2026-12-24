@@ -87,6 +87,8 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'years' | 'year' | 'incident' | 'schema';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The incident of the address has no title to wait for: its read failed or was refused. */
+  let incidentUnreadable = $derived(incidentForbidden || Boolean(failures.incident));
   /** The load whose failure the notice names, in a fixed order, so that its retry is the one offered. */
   let failed = $derived(
     (['schema', 'incident', 'year', 'years'] as const).find((load) => failures[load]) ?? null,
@@ -336,9 +338,10 @@
         key: `incident:${incidentId}`,
         kind: 'incident',
         kindLabel: $t('incidents.kind.incident'),
-        // An incident whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: incident?.title ?? (failures.incident ? incidentId : loading),
-        pending: !incident && !failures.incident,
+        // An incident whose read failed or was refused is named by its id: no title follows, and the page says that it
+        // was chosen, never "Loading…".
+        title: incident?.title ?? (incidentUnreadable ? incidentId : loading),
+        pending: !incident && !incidentUnreadable,
         href: incidentAddress(yearId, incidentId),
       });
     }

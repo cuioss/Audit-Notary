@@ -380,8 +380,12 @@ describe('what the register may not show', () => {
     };
     vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValueOnce(new Error('network'));
     render(RiskListColumn, { risks, selected: null, canCreate: true });
-    expect(await screen.findByText('The choices of the filters could not be read.')).toBeInTheDocument();
-    expect(screen.getByTestId('filter-treatment').querySelector('option[value="avoid"]')).toBeNull();
+    expect(
+      await screen.findByText('The choices of the filters could not be read.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByTestId('filter-treatment').querySelector('option[value="avoid"]'),
+    ).toBeNull();
     await fireEvent.click(screen.getByTestId('filter-options-retry'));
     await vi.waitFor(() =>
       expect(
@@ -486,7 +490,7 @@ describe('a risk that is refused to the person who chose it', () => {
     await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
   });
 
-  it('says the refusal, which no title will follow', async () => {
+  it('names a refused risk by its id, in the crumb and when it is announced', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
     const view = render(RisksView, {
@@ -498,12 +502,18 @@ describe('a risk that is refused to the person who chose it', () => {
     await screen.findByTestId('risk-list');
     await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
     expect(await screen.findByTestId('risks-forbidden')).toBeInTheDocument();
-    await vi.waitFor(() =>
-      expect(announcements.polite).toEqual([
-        'You may not read the risk register',
-        'Reading it needs the right to read in the repository of the risk register. Ask the person who grants rights.',
-      ]),
-    );
+    // The announcement waits while the level is `pending`: that the id is said shows that it is not.
+    await vi.waitFor(() => {
+      expect(announcements.polite).toHaveLength(3);
+      expect(announcements.polite).toEqual(
+        expect.arrayContaining([
+          'Risk R-004 opened',
+          'You may not read the risk register',
+          'Reading it needs the right to read in the repository of the risk register. Ask the person who grants rights.',
+        ]),
+      );
+    });
+    expect(get(breadcrumb).at(-1)?.label).toBe('R-004');
   });
 });
 

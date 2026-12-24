@@ -82,6 +82,8 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The document of the address has no title to wait for: its read failed or was refused. */
+  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
   // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
   // count out and is not told here (the register lens tells it, in its own column). The order is that of the retries below,
   // so the notice offers the retry of the failure it names.
@@ -264,9 +266,10 @@
         key: `document:${documentId}`,
         kind: 'document',
         kindLabel: $t('kind.document'),
-        // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? documentId : loading),
-        pending: !doc && !failures.document,
+        // A document whose read failed or was refused is named by its id: no title follows, and the page says that it was
+        // chosen, never "Loading…".
+        title: doc?.title ?? (documentUnreadable ? documentId : loading),
+        pending: !doc && !documentUnreadable,
         href: documentAddress(documentId),
       });
     }

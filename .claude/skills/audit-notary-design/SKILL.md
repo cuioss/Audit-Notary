@@ -217,8 +217,8 @@ it here)
   the one current when the 50 ms pause ends: a text still waiting when the dialog closes is said in the scope under it);
   the command palette keeps its search region besides. An object whose heading takes the focus for the person's own act
   is not announced besides. A level of a `TriagePage` whose title is a placeholder while it is read is marked `pending`:
-  the object is then announced once, with its title, never as *Loading…*. A read that failed ends the wait: the level
-  takes the id as its title and is no longer `pending`, so the object is announced by its id.
+  the object is then announced once, with its title, never as *Loading…*. A read that failed or was refused ends the wait: the
+  level takes the id as its title and is no longer `pending`, so the object is announced by its id.
 - A choice that only changes what the page shows (a stage tab, `?stage=`; a revision, `?at=`) leaves the focus on the
   control that was chosen, although the address changes.
 - A refused save or sign-in takes the focus to the first field it names (`SchemaForm.focusField` in a form).

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { breadcrumb } from '../../stores/breadcrumb';
 import {
   chooseEarlierState,
   failTagCatalogs,
@@ -404,7 +406,10 @@ describe('the address of an incident', () => {
     await screen.findByTestId('incident-list');
     await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${CARD} opened`]));
-    await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: STUFFING } });
+    await view.rerender({
+      route: 'incidents.incident',
+      params: { year: '2026', incident: STUFFING },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Incident ${STUFFING} opened`]));
     clearAnnouncements();
   });
@@ -470,7 +475,7 @@ describe('the address of an incident', () => {
     expect(screen.queryByTestId('incident-sheet')).toBeNull();
   });
 
-  it('says the refusal of an incident the person chose, which no title will follow', async () => {
+  it('names a refused incident by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
     await useProfile('workshop', 'en', {
       [`GET /api/v1/incidents/2026/${CARD}`]: Response.json(
@@ -487,12 +492,18 @@ describe('the address of an incident', () => {
     await screen.findByTestId('incident-list');
     await view.rerender({ route: 'incidents.incident', params: { year: '2026', incident: CARD } });
     expect(await screen.findByTestId('incidents-forbidden')).toBeInTheDocument();
-    await vi.waitFor(() =>
-      expect(announcements.polite).toEqual([
-        'This year is not open to you',
-        'You have no right to read the incident reports of this year. Ask an administrator for access.',
-      ]),
-    );
+    // The announcement waits while the level is `pending`: that the id is said shows that it is not.
+    await vi.waitFor(() => {
+      expect(announcements.polite).toHaveLength(3);
+      expect(announcements.polite).toEqual(
+        expect.arrayContaining([
+          `Incident ${CARD} opened`,
+          'This year is not open to you',
+          'You have no right to read the incident reports of this year. Ask an administrator for access.',
+        ]),
+      );
+    });
+    expect(get(breadcrumb).at(-1)?.label).toBe(CARD);
     clearAnnouncements();
   });
 

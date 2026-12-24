@@ -17,8 +17,10 @@
   import { findPractice } from '../../samm/scores';
   import { session } from '../../stores/app';
   import { loadModel, modelGeneration } from '../../samm/store';
+  import { announceOwned } from '../../shell/announcer.svelte';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
+  import NotFoundView from '../NotFoundView.svelte';
   import AssessmentListColumn from './AssessmentListColumn.svelte';
   import AssessmentSheet from './AssessmentSheet.svelte';
   import NewAssessmentSheet from './NewAssessmentSheet.svelte';
@@ -90,6 +92,21 @@
    */
   let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
+  /**
+   * Whether the scope is being read for an assessment that was created here: until it is read, the scope shown does not
+   * list the assessment the page has moved to, which is no address that leads nowhere.
+   */
+  let awaitsCreated = $state(false);
+  /**
+   * The address leads nowhere: the scope that was read does not list its assessment, or the model of the assessment does
+   * not have its practice. Neither has a name to wait for.
+   */
+  let missing = $derived.by(() => {
+    if (!scope || !params.assessment || isNewAssessment) return false;
+    if (!summary) return !awaitsCreated;
+    return Boolean(params.practice) && model?.version === summary.modelVersion && !practiceEntry;
+  });
+
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
   let latestScopesRead = 0;
 
@@ -125,6 +142,7 @@
     } catch (error) {
       if (read === latestScopeRead) fail('scope', error);
     }
+    if (read === latestScopeRead) awaitsCreated = false;
   }
 
   onMount(() => {
@@ -177,6 +195,7 @@
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
+    awaitsCreated = false;
     // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
     untrack(() => succeed('scope'));
     let current = true;
@@ -353,7 +372,21 @@
     return chain;
   });
 
+  // An address that leads nowhere is said as what the page then shows, for each such address. The page that is left takes
+  // the sentence with it.
   $effect(() => {
+    void params.assessment;
+    void params.practice;
+    if (!missing) return;
+    return untrack(() => announceOwned($t('error.not-found.title')));
+  });
+
+  $effect(() => {
+    // An address that leads nowhere has no chain: the crumb must not stay at "Loading…".
+    if (missing) {
+      breadcrumb.set([]);
+      return;
+    }
     breadcrumb.set(
       levels
         .slice(1)
@@ -375,72 +408,82 @@
   );
 </script>
 
-{#if failure}
-  <div class="samm__failure">
-    <Notice tone="danger" title={$t(failure)} live />
-  </div>
-{/if}
-<TriagePage
-  {levels}
-  {objectMin}
-  stripLabel={$t('triage.strip')}
-  returnLabel={$t('triage.return')}
-  upLabel={(parent) => $t('triage.up', { title: parent.title })}
-  announce={(object) => $t('triage.announce', { kind: object.kindLabel, title: object.title })}
-  testId="samm-view"
->
-  {#snippet column(level, { object })}
-    {#if level.key === 'samm'}
-      <ScopeListColumn {scopes} selected={params.scope ?? null} {canCreate} />
-    {:else if level.key === 'overview'}
-      <SammOverview {scopes} {models} {canCreate} />
-    {:else if level.key === 'new-scope'}
-      <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={reloadScopes} />
-    {:else if level.key === 'new-assessment'}
-      <NewAssessmentSheet
-        {scope}
-        {models}
-        {canCreate}
-        {onnavigate}
-        oncreated={() => {
-          reloadScopes();
-          void reloadScope();
-        }}
-      />
-    {:else if level.kind === 'scope'}
-      {#if object}
-        <ScopeSheet
+{#if missing}
+  <NotFoundView />
+{:else}
+  {#if failure}
+    <div class="samm__failure">
+      <Notice tone="danger" title={$t(failure)} live />
+    </div>
+  {/if}
+  <TriagePage
+    {levels}
+    {objectMin}
+    stripLabel={$t('triage.strip')}
+    returnLabel={$t('triage.return')}
+    upLabel={(parent) => $t('triage.up', { title: parent.title })}
+    announce={(object) => $t('triage.announce', { kind: object.kindLabel, title: object.title })}
+    testId="samm-view"
+  >
+    {#snippet column(level, { object })}
+      {#if level.key === 'samm'}
+        <ScopeListColumn {scopes} selected={params.scope ?? null} {canCreate} />
+      {:else if level.key === 'overview'}
+        <SammOverview {scopes} {models} {canCreate} />
+      {:else if level.key === 'new-scope'}
+        <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={reloadScopes} />
+      {:else if level.key === 'new-assessment'}
+        <NewAssessmentSheet
           {scope}
           {models}
-          onsaved={() => void reloadScope()}
-          onrefresh={() => void reloadScope()}
+          {canCreate}
+          {onnavigate}
+          oncreated={() => {
+            awaitsCreated = true;
+            reloadScopes();
+            void reloadScope();
+          }}
         />
-      {:else}
-        <AssessmentListColumn {scope} selected={params.assessment ?? null} />
+      {:else if level.kind === 'scope'}
+        {#if object}
+          <ScopeSheet
+            {scope}
+            {models}
+            onsaved={() => void reloadScope()}
+            onrefresh={() => void reloadScope()}
+          />
+        {:else}
+          <AssessmentListColumn {scope} selected={params.assessment ?? null} />
+        {/if}
+      {:else if level.kind === 'assessment'}
+        {#if object}
+          <AssessmentSheet
+            {scope}
+            {assessment}
+            {model}
+            onchanged={() => void reloadAfterChange()}
+          />
+        {:else}
+          <PracticeListColumn {scope} {assessment} {model} selected={params.practice ?? null} />
+        {/if}
+      {:else if level.kind === 'practice'}
+        <PracticeSheet
+          {scope}
+          {assessment}
+          {model}
+          practiceId={params.practice}
+          onsaved={() => {
+            if (assessment) void reloadAssessment(assessment.id);
+          }}
+          onrefresh={() => {
+            // A refusal that names a release (`DOCUMENT_RELEASED`) changed the scope's open assessment too.
+            void reloadAfterChange();
+          }}
+        />
       {/if}
-    {:else if level.kind === 'assessment'}
-      {#if object}
-        <AssessmentSheet {scope} {assessment} {model} onchanged={() => void reloadAfterChange()} />
-      {:else}
-        <PracticeListColumn {scope} {assessment} {model} selected={params.practice ?? null} />
-      {/if}
-    {:else if level.kind === 'practice'}
-      <PracticeSheet
-        {scope}
-        {assessment}
-        {model}
-        practiceId={params.practice}
-        onsaved={() => {
-          if (assessment) void reloadAssessment(assessment.id);
-        }}
-        onrefresh={() => {
-          // A refusal that names a release (`DOCUMENT_RELEASED`) changed the scope's open assessment too.
-          void reloadAfterChange();
-        }}
-      />
-    {/if}
-  {/snippet}
-</TriagePage>
+    {/snippet}
+  </TriagePage>
+{/if}
 
 <style>
   .samm__failure {

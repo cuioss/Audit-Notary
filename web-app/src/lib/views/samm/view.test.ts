@@ -60,16 +60,22 @@ describe('SammView', () => {
       await gate;
       return original(version);
     });
-    vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
     const view = render(SammView, { params: { scope: 'payments' } });
-    await vi.waitFor(() => expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/payments' }]));
+    await vi.waitFor(() =>
+      expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/payments' }]),
+    );
     await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
     // The read of the assessment failed, which the notice says; the practice has no name yet and is not named by its id.
     await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(announcements.polite).toEqual([]);
     release();
-    await vi.waitFor(() => expect(announcements.polite).toEqual(['Practice Strategy and Metrics opened']));
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual(['Practice Strategy and Metrics opened']),
+    );
     clearAnnouncements();
   });
 
@@ -97,6 +103,64 @@ describe('SammView', () => {
     await view.rerender({ params: { scope: 'ledger' } });
     await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
     clearAnnouncements();
+  });
+
+  it.each([
+    ['an assessment the scope does not list', { scope: 'payments', assessment: '1999-q1' }],
+    [
+      'a practice of an assessment the scope does not list',
+      { scope: 'payments', assessment: '1999-q1', practice: 'sm' },
+    ],
+    [
+      'a practice the model does not have',
+      { scope: 'payments', assessment: '2026-q4', practice: 'no-such-practice' },
+    ],
+  ])('announces %s as not found, with no crumb left at the loading text', async (_case, params) => {
+    clearAnnouncements();
+    await useProfile('workshop');
+    const view = render(SammView, { params: { scope: 'payments' } });
+    await screen.findByTestId('scope-sheet');
+    clearAnnouncements();
+    await view.rerender({ params });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await vi.waitFor(() => expect(announcements.polite).toEqual(['Address not found']));
+    expect(get(breadcrumb)).toEqual([]);
+    // The way back to an address that exists draws the lens again.
+    await view.rerender({ params: { scope: 'payments' } });
+    expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    clearAnnouncements();
+  });
+
+  it('waits for the scope read after a creation before it says that the new assessment does not exist', async () => {
+    await useProfile('workshop');
+    const original = apiClient.getSammScope.bind(apiClient);
+    const view = render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
+    await fireEvent.input(await screen.findByTestId('new-assessment-title'), {
+      target: { value: 'Created' },
+    });
+    const create = screen.getByTestId('create-assessment');
+    // The scope as it was read before the creation does not list the assessment; the read that does is under way.
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(apiClient, 'getSammScope').mockImplementation(async (id) => {
+      await gate;
+      const scope = await original(id);
+      const [first] = scope.assessments;
+      return { ...scope, assessments: [{ ...first, id: 'created', title: 'Created' }] };
+    });
+    await fireEvent.click(create);
+    await vi.waitFor(() => expect(apiClient.getSammScope).toHaveBeenCalled());
+    await view.rerender({
+      route: 'samm.assessment',
+      params: { scope: 'shop', assessment: 'created' },
+    });
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    release();
+    await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Created'));
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
 
   it('shows the scopes and their overview at /samm', async () => {

@@ -6,8 +6,8 @@
   import { session } from '../stores/app';
 
   /**
-   * The notice of a due confirmation of the own directory entry (UC-ACC-5, rest-api.adoc, Decided Provisionally with the
-   * directory, point 13): while the session says `directoryConfirmationDue`, every page of the shell carries a notice with
+   * The notice of a due confirmation of the own directory entry (UC-ACC-5, rest-api.adoc, Decided provisionally for the
+   * directory and the catalogs, point 13): while the session says `directoryConfirmationDue`, every page of the shell carries a notice with
    * a link to `/settings/profile`, where the person is asked "Is this still right?". It is no gate: nothing else is
    * blocked. On the page of the entry itself it is not shown, because the page asks the question.
    */

@@ -110,6 +110,8 @@
 
   type Load = 'schema' | 'document' | 'draft';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The risk of the address has no title to wait for: its read failed or was refused. */
+  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
   // The register's own failure stands in its column, with its retry; the others stand above the page.
   let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
 
@@ -308,9 +310,10 @@
         key: `risk:${riskId}`,
         kind: 'document',
         kindLabel: $t('isms.risk.kind'),
-        // A risk whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? riskId : loading),
-        pending: !doc && !failures.document,
+        // A risk whose read failed or was refused is named by its id: no title follows, and the page says that it was
+        // chosen, never "Loading…".
+        title: doc?.title ?? (documentUnreadable ? riskId : loading),
+        pending: !doc && !documentUnreadable,
         href: riskAddress(riskId),
       });
     }

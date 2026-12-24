@@ -50,7 +50,7 @@ export function yearAddress(year: string | number): string {
 
 /**
  * @param year the year, four digits
- * @returns the address of the form of a new incident of the year (part B of the lens)
+ * @returns the address of the form of a new incident of the year
  */
 export function newAddress(year: string | number): string {
   return formatAddress({ route: 'incidents.new', params: { year: String(year) } });
@@ -80,7 +80,7 @@ export function incidentAddress(
 /**
  * @param year the year, four digits
  * @param incident the incident's document id
- * @returns the address of the review and release of the incident (part B of the lens)
+ * @returns the address of the review and release of the incident
  */
 export function releaseAddress(year: string | number, incident: string): string {
   return formatAddress({ route: 'incidents.release', params: { year: String(year), incident } });

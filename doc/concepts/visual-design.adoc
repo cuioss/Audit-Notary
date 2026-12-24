@@ -679,10 +679,10 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
 * an object the person chose whose title is still read, and whose heading is not drawn yet, is announced once, when its
   title is there, never by the words of the loading state (`pending` of a level of `TriagePage`). An object whose read
-  failed is named by its id, in every lens, and announced by it, so a choice always has a spoken result beside the notice
-  of the failure. The exception is an object the person may not read in the ISMS, risk and incident lenses: its crumb
-  keeps the loading text, and the notice of the refusal is what is said, because no title of the object follows. An
-  object the person left before its title was read is not announced.
+  failed or was refused is named by its id, in every lens, and announced by it, so a choice always has a spoken result
+  beside the notice of the failure or of the refusal. An assessment or a practice of an address that does not exist has
+  no title to wait for: the not-found view takes the place of the lens and is announced by its title. An object the
+  person left before its title was read is not announced.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 
