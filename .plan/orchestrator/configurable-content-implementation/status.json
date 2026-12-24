@@ -1,0 +1,42 @@
+{
+  "kind": "orchestrator",
+  "title": "Configurable content: implementation, administration views, placement and the leftovers of ui-extensibility",
+  "phase": "orchestrating",
+  "workstreams": [
+    {
+      "id": "WS-01",
+      "slug": "leftovers",
+      "status": "active"
+    },
+    {
+      "id": "WS-02",
+      "slug": "server",
+      "status": "active"
+    },
+    {
+      "id": "WS-03",
+      "slug": "shell",
+      "status": "active"
+    },
+    {
+      "id": "WS-04",
+      "slug": "administration-views",
+      "status": "active"
+    },
+    {
+      "id": "WS-05",
+      "slug": "samm-tailoring",
+      "status": "active"
+    },
+    {
+      "id": "WS-06",
+      "slug": "placement",
+      "status": "active"
+    }
+  ],
+  "metadata": {
+    "parallelization_scope": "2",
+    "plan_profile": "default"
+  },
+  "created": "2026-12-24T12:58:14Z"
+}

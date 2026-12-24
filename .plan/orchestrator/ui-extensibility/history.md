@@ -4001,3 +4001,199 @@ Closed with #234 (`31463abf`), landings/PLAN-22.md. Moved verbatim.
 - **Two pages lag behind PLAN-08**: AUN-WEB-12 asks the search for a filter of three lists and the palette takes one tag (`web-app.adoc:889-904` against the row *Search by tag*), and `choices-and-catalogs.adoc:456-467` announces the rewording to "version" as future. (landings/PLAN-08.md, L1-1, L2-1)
   - [decided: handle-open 2026-12-23 — PLAN-22 deliverables 2 and 3 (operator, 2026-12-22); Decisions, 2026-12-23]
   - [keep: open_item — carried by PLAN-22 deliverables 2 and 3]
+
+
+## Epic closed (2026-12-24)
+
+Closed on the operator's word of 2026-12-24 ("yes. Add all open issues / watches, so this epic can be closed", confirmed with "yes and land
+all"). The rule for the close is Decisions 2026-12-21, items 17 and 43: the plans of the epic have landed, and the successor
+`configurable-content-implementation` exists with its plans staged. It also takes the implementation of the topology (decision (o)).
+
+### Vision as pursued
+
+The owner's UI findings of 2026-12-08 on the Audit Notary web app, in five strands:
+
+1. **Dialogs save from the keyboard.** Escape closes every dialog; nothing saves. Cmd+S (Mac) / Ctrl+S saves a
+   dialog that has a save act, so Return stays free for text areas (owner: "The second is preferred ... So we can use
+   return in the modals as well, e.g. for textareas").
+2. **Configurable content.** The fixed parts of the shell (Due "Fällig", Catalogs "Kataloge", Reports "Berichte",
+   Settings) stay in code; content elements are configured in the configuration repository with one uniform display
+   (label, tooltip (mouseover), icon) (owner: "the content elements are complete configurable using config files").
+   Refined by the owner on 2026-12-09: simple, customised document categories are declared entirely in configuration,
+   while complete modules (SAMM, threat models, incident reporting, ISMS) ship with their code and "are usually more
+   enabled and configured in some aspects". And the line beneath both: "we need to distinguish between code and
+   data-driven structure. The latter must always be managed in the repository".
+3. **Every choice is a state or a catalog** (owner: "It must be not plain text in the application but either a state
+   or a catalog"): no hard-coded option list, no free text where a choice is meant.
+4. **Tags in the UI**: the tags of `libraries-iteration-2` (WS-07, PLAN-18 to PLAN-20 of
+   `cuioss/git-document-repository`) are maintained in the UI, set and removed on persons and documents, and filter
+   lists.
+5. **Selecting a person** through a combobox grouped by team (teams first), replacing the select with a narrowing field.
+
+Six more findings of the owner, the same day (second message of the session):
+
+6. **"Add risk" ends in a 404** (`/samm/organisation` → `/isms/risks/new?origin=…organisation-2026-h1%23sm`); a TDD fix
+   with the missing test (owner: "There seems to be a missing integration test at least").
+7. **Mixed German and English content**, at least in SAMM: use both language variants completely, verified with the
+   browser MCP; no integration test ("this is a data issue").
+8. **More tooltips for guidance**: the maturity seal has none, although the table view holds the information ("so you
+   have to use it").
+9. **Keyboard shortcuts for the core interactions**, as a follow-up to the save key: a full assessment, "but do not
+   overdo it, make sensible selections".
+10. **The incident report preview shows AsciiDoc source** (tables): analyse, fix, find similar issues.
+11. **The user's name in the top bar** links to the user's information instead of being plain text.
+
+Too large for one plan: it touches the dialog kit, the shell, the form kit, the catalogs lens, the directory views, the
+mock and five specification documents, and the configurable structure needs a design the owner reviews before code.
+Done when every staged plan has landed, the configurable-content implementation plans staged after the concepts of
+PLAN-03, PLAN-16 and PLAN-17 have landed, the topology's implementation epic is staged after PLAN-18 (decision (o)),
+and the library requirements sent to `libraries-iteration-2` are either in its plans or answered.
+
+### Outcome per plan
+
+27 shipped, none closed unshipped, none parked. Read from `queue/archive/`; the live queue was empty.
+
+| Plan | Workstream | Status | Pull requests | Landing |
+|------|------------|--------|---------------|---------|
+| PLAN-01 dialog-save-shortcut | WS-01 | shipped | #131 | landings/PLAN-01.md |
+| PLAN-02 choices-and-tags-concept | WS-02 | shipped | #154 | landings/PLAN-02.md |
+| PLAN-03 content-structure-concept | WS-03 | shipped | #164 | landings/PLAN-03.md |
+| PLAN-04 combobox-person-picker | WS-04 | shipped | #133 | landings/PLAN-04.md |
+| PLAN-05 declared-catalogs | WS-02 | shipped | #166 | landings/PLAN-05.md |
+| PLAN-06 choices-from-catalogs | WS-02 | shipped | #189 | landings/PLAN-06.md |
+| PLAN-07 tags-on-persons | WS-05 | shipped | #195 | landings/PLAN-07.md |
+| PLAN-08 tags-on-documents | WS-05 | shipped | #202, #207, #210 | landings/PLAN-08.md |
+| PLAN-09 risk-draft-for-every-origin | WS-06 | shipped | #141 | landings/PLAN-09.md |
+| PLAN-10 asciidoc-preview-tables | WS-06 | shipped | #134 | landings/PLAN-10.md |
+| PLAN-11 tooltips-and-guidance | WS-07 | shipped | #143 | landings/PLAN-11.md |
+| PLAN-12 keyboard-shortcuts | WS-07 | shipped | #150 | landings/PLAN-12.md |
+| PLAN-13 user-name-links-profile | WS-07 | shipped | #137 | landings/PLAN-13.md |
+| PLAN-14 samm-model-in-german | WS-08 | shipped | #155 | landings/PLAN-14.md |
+| PLAN-15 code-structure-and-names | WS-03 | shipped | #135 | landings/PLAN-15.md |
+| PLAN-16 samm-tailoring-concept | WS-03 | shipped | #171 | landings/PLAN-16.md |
+| PLAN-17 administration-views | WS-03 | shipped | #179 | landings/PLAN-17.md |
+| PLAN-18 repository-topology | WS-03 | shipped | #149 | landings/PLAN-18.md |
+| PLAN-19 incident-report-content-language | WS-08 | shipped | #173 | landings/PLAN-19.md |
+| PLAN-20 leftovers | WS-09 | shipped | #165 | landings/PLAN-20.md |
+| PLAN-21 proposals | WS-10 | shipped | #190 | landings/PLAN-21.md |
+| PLAN-22 no-change-history | WS-11 | shipped | #234 | landings/PLAN-22.md |
+| PLAN-23 samm-tailoring-leftovers | WS-03 | shipped | #185 | landings/PLAN-23.md |
+| PLAN-24 incident-report-leftovers | WS-08 | shipped | #178 | landings/PLAN-24.md |
+| PLAN-40 close-the-specification | WS-11 | shipped | #212 | landings/PLAN-40.md |
+| PLAN-41 close-the-web-app | WS-05 | shipped | #214, #216, #222, #223, #224 | landings/PLAN-41.md |
+| PLAN-42 web-app-leftovers | WS-05 | shipped | #230 | landings/PLAN-42.md |
+
+### Where the open entries went
+
+Nothing was dropped. Plan ids in the right column are those of `configurable-content-implementation`.
+
+| Entry, as frozen below | Carried forward to |
+|------------------------|--------------------|
+| Three screenshot critiques of PLAN-07; the Catalogs lens; PLAN-08's tag field in a form | Watch, _Screenshot critiques owed by the operator_ |
+| `review-gate` and CodeRabbit's layout, with the second gap; project skills in `resolve --spec` | Watch, _Tooling, plan-marshall_ |
+| Quarkus's error handler logs the query string | PLAN-02 |
+| Two pages cite ADR-0006 for a layout it no longer states | PLAN-01 |
+| PLAN-07's points toward the library (c); R1 to R5; R6 and R7 | three Watches on the library |
+| The German SAMM texts | Watch, the owner's reading |
+| The validation of `content-language`; PLAN-17's minors (b) | PLAN-04; the migration is listed as not staged |
+| PLAN-17's incident contract | PLAN-03 (`repository`, the year rows), PLAN-07 (`baseStatus`, `OVERTAKEN`), PLAN-09 (`HEAD_NOT_APPLIED`) |
+| The lifecycle of `tags-on-documents` | Watch, closed in its own session |
+| The merge queue and HTTP 429 | Watch, accepted |
+| The residue of PLAN-42 and of PLAN-22 | PLAN-01; three small behaviours of the lenses are an accepted Watch |
+| The implementation plans not staged: configurable content, administration views | PLAN-04 to PLAN-09 |
+| The SAMM tailoring | WS-05, waits for the owner's answers |
+| The implementation of ADR-0008 | PLAN-10 (part 1); parts 2 to 6 are listed as not staged |
+
+### Open Defects, frozen
+
+- **Three of PLAN-07's screenshot critiques are not done**: the open list of a catalog picker (options with name, icon, colour, description), a held retired entry in a field, and the open person picker. The profile's tags and the persons table were captured and read with #222 (`screenshot-critique.adoc:404`); #234 corrected the rows of the same page that listed both as not seen. The captures are one `/audit-notary-design` session of the operator, together with the Catalogs lens (see Watches). (history.md:3768-3770; landings/PLAN-41.md, L2-2)
+  - [decided: handle-open 2026-12-21 — the captures are the operator's; PLAN-40 corrected the two stale sentences and listed the five pickers and tag views as not seen]
+  - [keep: open_item — hand-over: the operator's capture session]
+- **`review-gate` does not count the findings of CodeRabbit's new review layout.** It answers 0 for #202, #207 and #210, and 25 findings in their review bodies have no reply; the parser does not read the new count spelling ("Additional comments · 11"). Every `0` it gives is unproven until it is fixed; read the review bodies at each landing. The fix belongs to plan-marshall. (landings/PLAN-08.md)
+  - [decided: handle-open 2026-12-23 — handed over to plan-marshall; the bodies are read by hand until it is fixed; Decisions, 2026-12-23]
+  - [keep: open_item — hand-over: plan-marshall (`lessons-routing` message `ui-extensibility-069`, landed there with cuioss/plan-marshall#2174). A second gap, seen at #230 and not routed yet: the gate reads a phrase the reviewer quotes from its learnings as an open concern and refuses the merge; `/land-spec` tells a run to count the body findings itself (`.claude/skills/land-spec/SKILL.md`, gates)]
+- **The measures against logging a query string miss Quarkus's error handler** (PLAN-40, major): for an unhandled exception it logs the request's address with the query (`QuarkusErrorHandler.java:174-178`, 3.40.1), and the application has no handler of its own yet. `data-protection.adoc` names it since #234 (AUN-DP-5). No personal data is logged today, because the persons endpoint is not built. (landings/PLAN-40.md, L3-1)
+  - [decided: handle-open 2026-12-23 — the sentence is PLAN-22 deliverable 3, the handler the successor epic's (operator, 2026-12-22); Decisions, 2026-12-23]
+  - [keep: open_item — the sentence closed with PLAN-22, landings/PLAN-22.md; the handler goes with the server, in the successor epic]
+- **Two pages cite ADR-0006 for a layout it no longer states** (PLAN-22, major): `configuration.adoc:27-28` and `data-protection-and-repository-layout.adoc:99-101` name ADR-0006 for today's configuration repository of its own; since #234 the record states the configuration area of ADR-0008, which is not built, and does not say so. The fix is three sentences. (landings/PLAN-22.md, L1-1)
+  - [keep: open_item — no plan carries it; proposed for the first plan of the successor epic, the operator's word]
+
+> ↪ Archived to history.md § "Open Defects and Watches closed with PLAN-41 (relocated 2026-12-23 from epic.md)" — five defects, fixed in the five pull requests of PLAN-41.
+
+Closed: 6 entries relocated earlier, each named in history.md:3744-3776; closed with PLAN-40 on 2026-12-22 (landings/PLAN-40.md): the place of the catalog declarations, the carrier of the warnings and the owner, the profile catalog lists.
+
+### Watches, frozen
+
+- **PLAN-07's points toward the library and the register**: (a) the persons filter stays in GET query parameters and no query string is logged; (b) "PLAN-18" for "PLAN-19" in the person tags rows; (c) owed to the library: a version precondition on `PUT /me`, a request that changes the tags of an existing entry, whether an unbound entry's tags carry over at the first-login binding, that a held retired tag is accepted on save, the pointers `/tags/n` and `/persons/r/tags/n` with `MAX_ITEMS`. (history.md:3780-3782)
+  - [decided: handle-open 2026-12-22, operator "1" on (a); Decisions, item 13(a). (a) goes to PLAN-40 deliverable 4, (b) to PLAN-40 deliverable 2, (c) to the library]
+  - [keep: open_item — (a) and (b) closed with PLAN-40, landings/PLAN-40.md; (c) armed until the library's PLAN-19 lands (re-check each point)]
+- **The library's tag, catalog-listing and person-search contract** (R1 to R5, all taken, none implemented; its PLAN-18, PLAN-19 and PLAN-20): the REST rows stay `PROVISIONAL` until the library lands them. The keyword name `x-catalog` is the library owner's; the places that change with another name are listed in the range. (history.md:3784-3800)
+  - [decided: handle-open 2026-12-21 — handed over to the library]
+  - [keep: open_item — hand-over: the library; listed as an open dependency at the close]
+- **Library requirements R6 and R7**: path-scoped allowed signers (its PLAN-23) and the link grammar with aliases, the rollover by date and the assessment link by ULID (its PLAN-24); both taken, neither decided. (history.md:3801-3817)
+  - [decided: handle-open 2026-12-21 — handed over to the library]
+  - [keep: open_item — hand-over: the library; listed as an open dependency at the close]
+- **The German SAMM translation's quality**: the owner reads the glossary and samples of `samm-model-v2.2.0.de.json` and the German terms PLAN-19 listed; an official upstream translation replaces it. (history.md:3818-3824)
+  - [decided: handle-open 2026-12-21 — handed over to the owner]
+  - [keep: open_item — hand-over: the owner's reading; listed at the close]
+- **The validation of `content-language` is not built**: the refusal and its migration are sub-bullets of Implementation Order item 1 of `configurable-content.adoc`; the stale `ConfigurationAdminTest.java:312-316` (the enum against the model variants) goes with them. (history.md:3825-3835)
+  - [decided: handle-open 2026-12-21, operator "2" — the successor epic `configurable-content-implementation`]
+  - [keep: open_item — armed until the successor epic exists with its staged plans (the operator words the `init` and `decompose`)]
+- **The Catalogs lens has no screenshot critique** (PLAN-05): the list columns, the read-only catalog reference, a retired entry chosen in a picker. (history.md:3917-3921)
+  - [decided: handle-open 2026-12-21 — the same operator capture session as PLAN-07's critiques]
+  - [keep: open_item — hand-over: the operator's capture session]
+- **The app and the mock do not yet follow PLAN-17's incident contract**: `baseStatus` on the view save, the `repository` member of the incident list, the year row values, `403 HEAD_NOT_APPLIED` and `409 OVERTAKEN`. (history.md:3924-3926)
+  - [decided: handle-open 2026-12-21, operator "2" — the successor epic `configurable-content-implementation`]
+  - [keep: open_item — armed until the successor epic exists with its staged plans (the operator words the `init` and `decompose`)]
+- **PLAN-17's minors**: (a) attribution cells and one change-history phrase, PLAN-22's sweep; (b) `ConfigurationAdminTest` against the model variants, with the validation of `content-language` above; (c) the unsaid `categories`/`rail` boundary and the overtaken-save rule in five places, and (e) Implementation Order item 4 with four plans in one line, PLAN-40 deliverable 3; (d) a mock limit, accepted. (history.md:3927-3929)
+  - [decided: handle-open 2026-12-21 — folded]
+  - [keep: open_item — (c) and (e) closed with PLAN-40, landings/PLAN-40.md; (a) closed with PLAN-22, landings/PLAN-22.md; (b) waits for the successor epic]
+- **PLAN-08's plan-marshall lifecycle is open**: `tags-on-documents` stands in `6-finalize`; its worktree, the local branches and the plan's archive are owed, and closing it may still send a landing or lessons to this inbox, for an archived row. (landings/PLAN-08.md)
+  - [decided: handle-open 2026-12-23 — closed in its own session (operator, 2026-12-22); not done yet; Decisions, 2026-12-23]
+  - [keep: open_item — the session has not run: worktree, plan directory and four local branches stand. Read on 2026-12-23: the worktree is clean, the tips of the branches -1-core, -2-fixtures and -3-lists-docs are the heads GitHub merged as #202, #207 and #210, and no source file of the fourth branch is missing on `main`. Retire when the worktree is gone]
+- **PLAN-08's tag field in a document form has no screenshot critique.** The chips in the lists and the open filters were captured and read with #222 (`screenshot-critique.adoc:404`); the field joins the operator's capture session. (landings/PLAN-08.md, L1-2; landings/PLAN-41.md)
+  - [decided: handle-open 2026-12-23 — joins the operator's capture session; Decisions, 2026-12-23]
+  - [keep: open_item — hand-over: the operator's capture session]
+- **The merge queue drops rounds on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment` (five rounds in PLAN-41); both builds were green each time. The job is the organisation's reusable workflow, not this repository's. (landings/PLAN-41.md)
+  - [decided: handle-open 2026-12-23 — accepted: the pull request is enqueued again without a change; Decisions, 2026-12-23]
+  - [keep: open_item — accepted for this epic. Read in the log of merge-group run 51231560131: the job fetches `quarkus-bom-4.0.2.1.pom` three times, gets HTTP 429 and ends with exit code 2. A longer wait belongs to `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet]
+- **PLAN-42's residue has no plan** (landings/PLAN-42.md): the header of `.github/workflows/e2e-sweeps.yml:17-19` still says that the skills read the sweeps artifact only; the guard block of `/release` Step 0 ends with success for a failed target (its text stops the release); in three lenses an object the person may not read keeps "Loading…" as its crumb; three end-to-end tests race the page under load.
+  - [keep: open_item — no plan carries it; the operator's word, or the successor epic]
+- **PLAN-22's residue has no plan** (landings/PLAN-22.md): nine minors in the documents (L2-1 to L2-9, among them a sentence of `rest-api.adoc:4703` that hides an open difference to AUN-IR-2, and the key rotation of the gateway, which the owner should see); six contradictions the run named and did not settle; code comments that cite the register's headings by their earlier words.
+  - [keep: open_item — no plan carries it; proposed for the first plan of the successor epic, the operator's word]
+
+> ↪ Archived to history.md § "Queue annotations and Watch closed with PLAN-22 (relocated 2026-12-24 from epic.md)" — two annotations and one watch, closed with #234.
+
+> ↪ Archived to history.md § "Watches closed with PLAN-42 (relocated 2026-12-24 from epic.md)" — three watches, closed with #230.
+
+> ↪ Archived to history.md § "Open Defects and Watches closed with PLAN-41 (relocated 2026-12-23 from epic.md)" — seven watches, fixed or green with PLAN-41.
+
+Closed: 8 entries relocated earlier, each named in history.md:3778-3933; closed with PLAN-40 on 2026-12-22 (landings/PLAN-40.md): the check in `land-pr.sh` (the documentation minors M-1 to M-6 of the closed epic stay unplanned, history.md:3896-3901), the forced-colours sentence, PLAN-24's minors.
+
+### Decisions
+
+The decisions stand in `epic.md`, _Decisions_, which is frozen with this tree, and in the condensed sections above.
+
+### START HERE at the close
+
+**Resume anchor**: RESTART POINT 2026-12-24, after the landing of PLAN-22 (#234, main at 31463abf) was analysed (landings/PLAN-22.md).
+STATE: the queue is empty; every plan of the epic is archived. No plan is in flight. Both end-to-end targets on main are green (run 51569563348).
+DONE on the operator's word "analyze, cleanup, condense, land and emit" of 2026-12-24 (second time): analyze, cleanup and condense; the land carries this anchor; there was nothing to emit.
+OPEN FOR THE OPERATOR: (1) whether to create the successor epic configurable-content-implementation (asked on 2026-12-23 and 2026-12-24, not answered); (2) the residue of PLAN-22 (one major, nine minors) and of PLAN-42 has no plan (epic.md), proposed for the first plan of the successor epic; (3) the plan tags-on-documents (PLAN-08) still stands in 6-finalize and is closed in its own session; (4) two findings for plan-marshall from #230 are not routed yet (review-gate reads a quoted learning as a concern; resolve --spec does not see project skills).
+NEXT ACTION: the operator answers (1). With a yes: init and decompose the successor epic, then close this one. Nothing else is left to run here.
+EMIT FORM: none, the queue is empty. The next plans run /land-spec on Fable until further notice.
+A SECOND orchestrator session writes investigations/ in the shared ledger worktree: check git status there and commit only your own paths.
+ONLY ON THE OPERATOR'S WORD: init and decompose of the successor epic configurable-content-implementation (configuration-format implementation with the content-language refusal, administration views, incident contract follow-ups, the validation of a missing categories entry, the test that no query string is logged, with the handler that logs the path of a failed request).
+HANDED OVER, none acted on: the operator's capture session with /audit-notary-design (the open catalog picker, a held retired entry, the open person picker, the tag field in a document form, the Catalogs lens); the library (R1 to R7, the points of PLAN-07 on PUT /me and tags); the owner's reading of the German SAMM texts.
+**Phase**: orchestrating
+**Plan profile**: default
+**Inbox (derived)**: 0 queued, 338 archived
+**Archived**: 27 rows in queue/archive/, 27 files in plans/archive/ and 11 charters in workstreams/archive/
+**Queue** (staged, in order):
+- (empty)
+
+### Ordered Queue at the close
+
+| # | Plan | Workstream | Status | Surface (expected) | Lane |
+|---|------|------------|--------|--------------------|------|
+| — | (empty) | — | — | — | — |

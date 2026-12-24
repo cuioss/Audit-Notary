@@ -753,6 +753,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 
 ## Open Defects
 
+> The epic is closed. Every entry below was carried to `configurable-content-implementation` on 2026-12-24; the table is in history.md § "Epic closed
+> (2026-12-24)".
+
 - **Three of PLAN-07's screenshot critiques are not done**: the open list of a catalog picker (options with name, icon, colour, description), a held retired entry in a field, and the open person picker. The profile's tags and the persons table were captured and read with #222 (`screenshot-critique.adoc:404`); #234 corrected the rows of the same page that listed both as not seen. The captures are one `/audit-notary-design` session of the operator, together with the Catalogs lens (see Watches). (history.md:3768-3770; landings/PLAN-41.md, L2-2)
   - [decided: handle-open 2026-12-21 — the captures are the operator's; PLAN-40 corrected the two stale sentences and listed the five pickers and tag views as not seen]
   - [keep: open_item — hand-over: the operator's capture session]
@@ -770,6 +773,9 @@ and the library requirements sent to `libraries-iteration-2` are either in its p
 Closed: 6 entries relocated earlier, each named in history.md:3744-3776; closed with PLAN-40 on 2026-12-22 (landings/PLAN-40.md): the place of the catalog declarations, the carrier of the warnings and the owner, the profile catalog lists.
 
 ## Watches
+
+> The epic is closed. Every entry below was carried to `configurable-content-implementation` on 2026-12-24; the table is in history.md § "Epic closed
+> (2026-12-24)".
 
 - **PLAN-07's points toward the library and the register**: (a) the persons filter stays in GET query parameters and no query string is logged; (b) "PLAN-18" for "PLAN-19" in the person tags rows; (c) owed to the library: a version precondition on `PUT /me`, a request that changes the tags of an existing entry, whether an unbound entry's tags carry over at the first-login binding, that a held retired tag is accepted on save, the pointers `/tags/n` and `/persons/r/tags/n` with `MAX_ITEMS`. (history.md:3780-3782)
   - [decided: handle-open 2026-12-22, operator "1" on (a); Decisions, item 13(a). (a) goes to PLAN-40 deliverable 4, (b) to PLAN-40 deliverable 2, (c) to the library]

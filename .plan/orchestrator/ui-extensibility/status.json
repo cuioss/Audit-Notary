@@ -1,7 +1,7 @@
 {
   "kind": "orchestrator",
   "title": "UI extensibility: dialog keys, configurable content, catalog-backed choices, tags, person combobox",
-  "phase": "orchestrating",
+  "phase": "closed",
   "workstreams": [
     {
       "id": "WS-01",
