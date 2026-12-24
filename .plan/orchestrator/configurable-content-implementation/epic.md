@@ -1,0 +1,113 @@
+# Epic: Configurable content: implementation, administration views, placement and the leftovers of ui-extensibility
+
+slug: configurable-content-implementation
+
+> Hand-written narrative for one epic under `.plan/orchestrator/configurable-content-implementation/`. The layout and
+> authority contract live in the central standard — see
+> `persona-plan-orchestrator/standards/orchestration-model.md`. The ledger JSON files
+> (`status.json`, the `queue/{PLAN-ID}.json` rows) and `resume_anchor.md` are the machine
+> authority; any statement here that conflicts with them is stale prose.
+>
+> START HERE and the Ordered Queue are not in this file. They live in the generated,
+> git-tracked `queue-view.md` next to it (see the Persist / Stop-Resume Contract in that
+> standard). `queue-view.md` is never hand-edited. A merge conflict in it is never merged by
+> hand: merge the source files, run
+> `python3 .plan/execute-script.py plan-marshall:plan-orchestrator:orchestrator regenerate-view --slug configurable-content-implementation`
+> on the merged tree, and `git add` the result.
+
+## Vision
+
+The epic `ui-extensibility` designed how an installation configures its content: which modules and document categories it uses, their
+order in the rail, their parts, settings and catalogs, and where the data lies. This epic builds it. It is done when a configuration
+administrator sets all of that in the administration views of AUN-WEB-13, the web app takes its lenses and its addresses from the
+configuration, the server validates the format, and the data is placed by the map of ADR-0008. It is too large for one plan because
+each step changes the mock, the web app, the server or all three, and because two parts wait for others: the SAMM tailoring for the
+owner's answers, the later parts of the placement for the library's R6 and R7.
+
+The design is in the documents, not here: `doc/concepts/configurable-content.adoc` (_Implementation Order_), ADR-0006 to ADR-0009,
+`doc/specification/configuration.adoc`, `rest-api.adoc` and `web-app.adoc`.
+
+## Queue annotations
+
+- **PLAN-01 and PLAN-02** may run at the same time: PLAN-01 changes documents, the web app and tests, PLAN-02 the server.
+- **PLAN-04** changes the server and two tests of the mock. It may run beside a plan of the web app when the cross-check at its emit allows it.
+- **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
+- **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
+- **PLAN-10** starts only on the owner's word, because ADR-0008 is _Proposed_ (its spec, _Owner's Choices_).
+- **Lane.** Every plan runs as `/land-spec … effort=high` in a session on Fable until further notice (operator, 2026-12-22). The spec is read
+  from `main`: the ledger is landed before a plan starts.
+
+Work that is known and not staged, each with what it waits for:
+
+| Work | Waits for |
+|------|-----------|
+| SAMM tailoring, five steps (`category-samm.adoc`, _Implementation Order_), WS-05 | the owner's answers to the register's points 172, 173, 176, 177 and 178; then PLAN-08 |
+| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 and PLAN-10, and the acceptance of ADR-0008 |
+| ADR-0008 part 3: links in the form `<element>/<type>/<id>` | the library's R7 (its PLAN-24) |
+| ADR-0008 part 4: the path-scoped signer and the frozen repository | the library's R6 (its PLAN-23) |
+| ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4 |
+| The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004) |
+
+## Decisions
+
+- 2026-12-24 — The epic is created and its plans are staged on the operator's word: "yes. Add all open issues / watches, so this epic can be
+  closed". It takes every open defect, watch and hand-over of `ui-extensibility`; none was dropped.
+- 2026-12-24 — `parallelization_scope` 2 and `plan_profile` `default` are carried over from `ui-extensibility`, not asked again. The
+  operator can change both at any time.
+- 2026-12-24 — Ten plans in six workstreams. The leftovers run first, because every later plan changes the same pages. The rail comes
+  before the addresses and the addresses before the views, so that no view is built at an address that moves. Rejected: the addresses
+  together with the placement map, as one change of all fixtures, because it cannot be cut into green parts.
+- 2026-12-24 — The document categories and the modules' addresses move in PLAN-06; the links stored in documents wait for R7.
+- 2026-12-24 — SAMM tailoring is a workstream without a plan: the ledger of `ui-extensibility` says that its plans are cut after the owner's answers.
+- 2026-12-24 — An object the person may not read is named by its id in the crumb (PLAN-01). The id is in the address already.
+- Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
+  off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
+  everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
+
+## Open Defects
+
+None without a plan or a hand-over. The four open defects of `ui-extensibility` went here:
+
+| Defect | Now in |
+|--------|--------|
+| Two pages cite ADR-0006 for a layout it no longer states (major) | PLAN-01, deliverable 1 |
+| Quarkus's error handler logs the query string (major) | PLAN-02 |
+| `review-gate` does not count CodeRabbit's new layout, and reads a quoted learning as a concern | Watches, _Tooling, plan-marshall_ |
+| Three screenshot critiques of PLAN-07 are missing | Watches, _Screenshot critiques_ |
+
+## Watches
+
+Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not read as plans of this epic. Its entries are frozen in its
+`history.md`.
+
+- **Screenshot critiques owed by the operator** (UX-05, UX-07 and UX-08): the open list of a catalog picker, a held retired entry in a field, the
+  open person picker, the tag field in a document form, and the Catalogs lens (list columns, read-only catalog reference, a retired entry
+  chosen in a picker). One `/audit-notary-design` session. — Re-check when the view of a module is built; its critique can take the Catalogs lens.
+- **The library's contract for tags, the catalog listing and the person search** (R1 to R5; three plans of `libraries-iteration-2`): the REST rows stay
+  `PROVISIONAL` until it lands. The keyword name `x-catalog` is the library owner's; the places that change with another name are in
+  `ui-extensibility/history.md:3784-3800`. — Re-check at each landing of the library.
+- **Points owed to the library from UX-07**: a version precondition on `PUT /me`; a request that changes the tags of an existing entry; whether the
+  tags of an unbound entry carry over at the first-login binding; that a held retired tag is accepted on save; the pointers `/tags/n` and
+  `/persons/r/tags/n` with `MAX_ITEMS`. — Re-check when the library's catalog listing lands.
+- **Library requirements R6 and R7**: path-scoped allowed signers; the link grammar, the rollover by date and the assessment link by ULID.
+  Both taken, neither decided. — They unblock parts 3 and 4 of ADR-0008.
+- **The owner reads the German SAMM texts**: the glossary and samples of `samm-model-v2.2.0.de.json` and the German terms UX-19 listed; an
+  official upstream translation replaces it. — Before the first release.
+- **The owner's answers on the SAMM tailoring**: points 172, 173, 176, 177 and 178 of `rest-api.adoc`. — They let WS-05 be cut.
+- **The owner's open choice on AUN-IR-2**: whether the deadline paths lie at the root of `document.yaml` or in the parts (`[#_decided_incidents]`, point 1).
+  The leftovers plan states the difference and does not settle it. — The owner's word.
+- **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
+  closed in its own session. A landing message or a lesson it still sends goes to the inbox of the closed epic. — Retire when the worktree is gone.
+- **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
+  cuioss/plan-marshall#2174; not yet seen working here); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
+  `runbook_lane resolve --spec` does not see project skills. (b) and (c) are not routed yet. Until all three are gone, read the review bodies by
+  hand at each landing. — Re-check at the first landing.
+- **The merge queue drops a round on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. Accepted: enqueue again. A longer wait belongs to
+  `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet. — Re-check when it happens again.
+- **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
+  text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
+- **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
+
+Folded into plans, from the watches of `ui-extensibility`: the validation of `content-language` and `ConfigurationAdminTest` against the model
+variants (PLAN-04; the migration is not staged, see above); the incident contract of the register, `repository` and the year rows (PLAN-03),
+`baseStatus` and `OVERTAKEN` (PLAN-07), `HEAD_NOT_APPLIED` (PLAN-09); the residue of UX-22 and UX-42 (PLAN-01).

@@ -1,0 +1,117 @@
+# PLAN-07: The overview of the content elements at `/settings/content`
+
+epic: configurable-content-implementation
+workstream: WS-04
+
+> Staged plan spec, one shippable unit of work, ready for `/land-spec` (`.claude/skills/land-spec/SKILL.md`). The orchestrator emits
+> the command below; it never launches the plan. The spec is self-sufficient, and the run has no outline phase: "verify" in a
+> HYPOTHESIS means before the run builds on it.
+
+## Objective
+
+The switches of the content elements and the rail are edited in the raw configuration form today. AUN-WEB-13 gives them a page: one row per module and
+document category with its switch, and the groups and the order of the rail. It is the first of the administration views, so it also builds what all
+of them share: the save with `base` and `baseStatus`, the head that is not applied, the overtaken save, the warnings and the owner.
+
+## Deliverables
+
+1. **The mock's answers.** `GET` and `PUT /api/v1/admin/configuration/content` as their rows state (`rest-api.adoc:1405-1427`, _The Administration Views of
+   the Content Elements_), with the states: saved, a module switched on for the first time (its file, its place in `rail`, its placement entry), step-up, a
+   validation error, no change, `409 OVERTAKEN` for each of the two rules, a head that is `REJECTED` and one that is `SKIPPED`, warnings, an owner and none.
+   - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
+   - Persona: implementer
+2. **The save the views share.** One module of the web app that holds `base` and `baseStatus`, sends them, and on `409 OVERTAKEN` reads the view again, says the status
+   of the new head and offers the person's value on the new state. It says before the save that the head is not applied. The configuration page
+   uses the parts that are the same.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
+   - Persona: implementer
+3. **The overview.** A `DashboardPage` with one sheet as the wireframe `admin-content-overview.svg` draws it: the row of an element with display, kind, state in
+   words, switch, owner and link; the rail's groups with their names in both languages and the order of the elements, by keyboard and by pointer;
+   the warnings; the file, the history and _Save for everyone_ in the margin.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
+   - Persona: implementer
+4. **The boundary.** `/settings/configuration` holds neither the switches nor the rail nor the list of categories below its form (`CategoryOverview.svelte`); it links the overview.
+   Its request still carries both sections, unchanged.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
+   - Persona: implementer
+5. **The tests and the pages.** Unit tests of the shared save for every state above; end-to-end tests of a switch, an order change, an overtaken save and a head that is not
+   applied; the sweeps' rows of the page; AUN-WEB-13, UC-KND-5, UC-OPS-6, the concept and the READMEs state what is built.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: module-tester
+
+## Standing Constraints
+
+- No dependency is added, and `.github/project.yml` is not touched.
+- The documents carry no history (`doc/development/README.adoc`, _No History in the Documents_): a page states the state that holds,
+  and the marks "not built yet" go with the part this plan builds.
+- The names of the kinds of content are those of `doc/concepts/terms.adoc`.
+- At most 100 files per pull request. When the count passes it, the cut is the one _Size_ names, one part merged after the other.
+- Builds as `/land-spec` states, _Builds_; the review bots stay on; the merge condition is the one of `AGENTS.md`, step 6.
+- Every change to the look or the interaction goes through `/audit-notary-design`: its rules, its accessibility checklist and its
+  screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
+- Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
+  until the application answers it.
+- **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
+  owner. A failed read is `unknown`, never `0`, and blocks the merge.
+- **Size:** about 85 files. Above 100: the mock with its rows first, then the web app.
+
+## Owner's Choices
+
+1. The rules of the save are those of `rest-api.adoc`, _The Head of `main`_; the run changes none of them.
+
+## Done when
+
+- The page saves a switch, a name of a group and an order in one commit of the mock, and the rail follows without a reload.
+- Each rule of _The Head of `main`_ that concerns the overview has a test: a head the view did not show, a changed `status` of `base`, a changed file.
+- The configuration page offers no switch and no rail, and a save of it leaves both as they were.
+- The order can be changed with the keyboard alone, and each step is announced.
+- The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
+- Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
+
+## Claim Labels
+
+- OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
+- OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
+- HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
+
+## Expected Surface
+
+- OBSERVED: `web-mock/src/main/`
+- OBSERVED: `web-mock/src/test/`
+- OBSERVED: `web-mock/README.adoc`
+- OBSERVED: `web-app/src/lib/configuration/`
+- OBSERVED: `web-app/src/lib/views/configuration/`
+- OBSERVED: `web-app/src/lib/api/`
+- OBSERVED: `web-app/src/lib/routes.ts`
+- OBSERVED: `web-app/src/main/resources/`
+- HYPOTHESIS: `web-app/src/lib/views/content/` (new or to be confirmed before the edit)
+- OBSERVED: `web-e2e/tests/`
+- OBSERVED: `doc/specification/rest-api.adoc`
+- OBSERVED: `doc/specification/web-app.adoc`
+- OBSERVED: `doc/concepts/configurable-content.adoc`
+- OBSERVED: `doc/use-cases/09-categories.adoc`
+- OBSERVED: `doc/use-cases/10-operations.adoc`
+- OBSERVED: `doc/development/screenshot-critique.adoc`
+
+## Dependencies and Sequencing
+
+- Depends on: PLAN-05, PLAN-06
+- Overlaps with: PLAN-08 and PLAN-09, which build on its save.
+- Adjacent to: the views of the single elements: PLAN-08 and PLAN-09.
+
+## Hand-Off Command
+
+The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+
+```text
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-07-overview-of-the-content.md effort=high
+```
+
+## Write-Boundary
+
+The plan implementing this spec touches only its own repository source and tests. It creates
+and edits NO file under `.plan/orchestrator/` other than its own
+`inbox/{sender}-{seq}` message — the orchestrator owns every other ledger write — and reports
+its outcome through its PR and its inbox message. The inbox exception's qualifiers and the
+sole sanctioned write mechanism are stated in
+`persona-plan-orchestrator/standards/orchestration-model.md` § Ledger Write-Boundary.
