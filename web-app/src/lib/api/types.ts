@@ -24,8 +24,8 @@ export interface Session {
   csrfToken: string;
   firstLoginRequired: boolean;
   /**
-   * PROVISIONAL: the own directory entry is due for its confirmation (rest-api.adoc, Decided Provisionally with the
-   * directory, point 13). Absent reads `false`. The shell then shows a notice with a link to `/settings/profile`; it is
+   * PROVISIONAL: the own directory entry is due for its confirmation (rest-api.adoc, Decided provisionally for the
+   * directory and the catalogs, point 13). Absent reads `false`. The shell then shows a notice with a link to `/settings/profile`; it is
    * never a gate.
    */
   directoryConfirmationDue?: boolean;

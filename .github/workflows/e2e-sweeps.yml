@@ -4,8 +4,9 @@
 # own job: the sweeps job, and the default job, which collects the flake rate of the default target (counts.flaky of its
 # sweep-result.json) merge by merge.
 #
-# It does NOT gate anything: it must never be a required check, it does not run on pull_request, merge_group or
-# schedule, and no merge and no release reads its status. A sweeps finding turns the run red: the last step fails the
+# It does NOT gate a merge: it must never be a required check, and it does not run on pull_request, merge_group or
+# schedule. A release reads the results of both targets, never the colour of the run, and is made only when both say
+# passed (.claude/skills/release, Step 0). A sweeps finding turns the run red: the last step fails the
 # job when the result says failed or infrastructure_error, so the latest commit status of main and the badge in
 # README.md stay red until the finding is fixed. The default job on a push ends its last step the same way, but it
 # carries continue-on-error (see the job), so it never changes the conclusion of the run, the latest commit status of
@@ -14,11 +15,11 @@
 # written in every case. infrastructure_error means a failure of the workflow's own machinery (checkout, Java, the
 # library install, no Playwright report at all), not a sweep finding.
 #
-# CONTRACT, read by the project skills e2e-sweep-findings (.claude/skills/e2e-sweep-findings) and release
-# (.claude/skills/release): every job uploads the artifact `e2e-sweeps-<target>` (on a push: `e2e-sweeps-sweeps` and
-# `e2e-sweeps-default`; the two skills read `e2e-sweeps-sweeps` only), which holds `sweep-result.json` (written by
-# web-e2e/scripts/sweep-report.js; its fields are documented there) at its root next to the Playwright output. Rename
-# neither without changing both skills.
+# CONTRACT, read by the project skills e2e-sweep-findings (.claude/skills/e2e-sweep-findings), release
+# (.claude/skills/release) and land-spec (.claude/skills/land-spec): every job uploads the artifact
+# `e2e-sweeps-<target>` (on a push: `e2e-sweeps-sweeps` and `e2e-sweeps-default`; the three skills read both), which
+# holds `sweep-result.json` (written by web-e2e/scripts/sweep-report.js; its fields are documented there) at its root
+# next to the Playwright output. Rename neither without changing the three skills.
 #
 # A manual run (workflow_dispatch) chooses the target (default -Pe2e, sweeps -Pe2e-sweeps, or both, each in its own job)
 # and the shard count; it reports and ends the same way, and a manual default job fails the run like a sweeps job.

@@ -33,7 +33,7 @@ designed for large-scale production use"
 
 === What Quarkus Provides
 
-Checked against Quarkus 3.40.1.
+Checked against Quarkus 4.0.2.1.
 
 [cols="2,3,2"]
 |===
@@ -42,7 +42,7 @@ Checked against Quarkus 3.40.1.
 |*Properties-file realm*, extension `quarkus-elytron-security-properties-file`, file variant
 (`quarkus.security.users.file.*`)
 |Users and roles in two properties files; a path is read from the file system when it exists, otherwise from the
-class path (`ElytronPropertiesFileRecorder` in the 3.40.1 source). Passwords are plain text or
+class path (`ElytronPropertiesFileRecorder` in the 4.0.2.1 source). Passwords are plain text or
 `HEX( MD5( username ":" realm ":" password ) )`. The files are read once at boot. Quarkus: "intended for development
 and testing purposes"
 (https://quarkus.io/guides/security-properties[Quarkus, Using security with .properties file])
@@ -52,7 +52,7 @@ switched on by configuration
 |*Properties-file realm*, embedded variant (`quarkus.security.users.embedded.*`)
 |Users and roles as keys of `application.properties`; the hash is one of `digest-md5`, `digest-sha`,
 `digest-sha-256`, `digest-sha-384`, `digest-sha-512` (the default) or `digest-sha-512-256` of
-`username:realm:password` (`DigestAlgorithm` in the 3.40.1 source)
+`username:realm:password` (`DigestAlgorithm` in the 4.0.2.1 source)
 |Used: its users, roles and password format are runtime configuration (`MPRealmRuntimeConfig`, `ConfigPhase.RUN_TIME`);
 the application feeds them from the users file, never from `application.properties`, which AUN-CONF-1 keeps free of
 secrets
@@ -84,7 +84,7 @@ and are announced, not repaired.
 Two facts of Quarkus and Token Sheriff shape the decision:
 
 * Only the switches of the realms and of form and Basic authentication are fixed at build time
-  (`ConfigPhase.BUILD_AND_RUN_TIME_FIXED` of `SecurityUsersConfig` and `VertxHttpBuildTimeConfig` in the 3.40.1
+  (`ConfigPhase.BUILD_AND_RUN_TIME_FIXED` of `SecurityUsersConfig` and `VertxHttpBuildTimeConfig` in the 4.0.2.1
   source). The embedded realm's users and roles, the form settings and the path permissions are runtime configuration.
 * Token Sheriff's planned session layer is built for OIDC: its session record holds `iss`, `sub`, `sid`, `acr`, `amr`,
   `auth_time`, the groups "and the tokens", and the only planned way to create a session is the OIDC callback. All

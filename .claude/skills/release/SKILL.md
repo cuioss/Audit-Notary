@@ -89,18 +89,23 @@ git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
   || { echo "STOP: the sweep run is not on the history of the release commit" >&2; exit 1; }
 CHANGED=$(git diff --name-only "$RUN_SHA..$RELEASE_SHA" -- web-app web-e2e web-mock)
 test -z "$CHANGED" || { echo "STOP: web code changed after the sweep run:" >&2; echo "$CHANGED" >&2; exit 1; }
+NOT_PASSED=""
 for TARGET in sweeps default; do
   gh run download "$RUN_ID" --repo cuioss/Audit-Notary --name "e2e-sweeps-$TARGET" --dir ".plan/temp/sweep-$RUN_ID/$TARGET" \
     || { echo "STOP: no artifact e2e-sweeps-$TARGET in run $RUN_ID" >&2; exit 1; }
-  python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); print(sys.argv[2], r["status"], "flaky:", r["counts"]["flaky"])' \
-    ".plan/temp/sweep-$RUN_ID/$TARGET/sweep-result.json" "$TARGET" \
+  RESULT=$(python3 -I -c 'import json, sys; r = json.load(open(sys.argv[1])); print(r["status"], "flaky:", r["counts"]["flaky"])' \
+    ".plan/temp/sweep-$RUN_ID/$TARGET/sweep-result.json") \
     || { echo "STOP: no readable sweep-result.json of the target $TARGET" >&2; exit 1; }
+  echo "$TARGET $RESULT"
+  case "$RESULT" in "passed "*) ;; *) NOT_PASSED="$NOT_PASSED $TARGET" ;; esac
 done
+test -z "$NOT_PASSED" || { echo "STOP: the status is not passed in:$NOT_PASSED" >&2; exit 1; }
 ```
 
 The release may go on only when all three hold: the run exists, `git diff --name-only <run sha>..<release sha> -- web-app
 web-e2e web-mock` is empty (the run's commit is the release commit or an ancestor with no web change after it), and the
-`status` of both targets is `passed`. A test that failed and passed on its retry is counted in `counts.flaky` and leaves
+`status` of both targets is `passed`. The block prints both results and then ends with an error when one of them is not
+`passed`. A test that failed and passed on its retry is counted in `counts.flaky` and leaves
 the `status` at `passed`: it does not stop the release; name the count of each target in the report. Otherwise:
 
 - **No run, or a run with one of the two artifacts only** (a manual run for one target): dispatch one for both targets
@@ -114,7 +119,7 @@ the `status` at `passed`: it does not stop the release; name the count of each t
   A verdict `sweeps: BLOCKED` for a broken run is the next case.
 - **`infrastructure_error` in either target** (or no `sweep-result.json`), **or a verdict line
   `sweeps: BLOCKED` for a broken run** (a shard that wrote no report makes the `status` `failed`, with no finding to
-  fix): it is neither a pass nor a finding. Report it and stop. The next attempt of the release needs no fix pull
+  fix; the skill gives this verdict when the run it dispatched in its place is broken as well): it is neither a pass nor a finding. Report it and stop. The next attempt of the release needs no fix pull
   request: it dispatches a new run for both targets as above, waits for it and repeats this step with its results.
 
 No flag, option or sentence lets a release skip this step. A release that cannot get a `passed` result of both targets

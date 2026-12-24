@@ -452,7 +452,8 @@ in <<_form_kit_requests>>. The administration page `/directory/persons` reads th
 `tagNone`) narrows the list further, together with `q` and `team`. The query string of the request, the typed name in
 `q` and the tags alike, is never logged, by the application or by a reverse proxy in front of it
 (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]). The mock serves the
-member and the filter; the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
+member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons whatever the query; the
+server waits for the libraries' PLAN-19 of `libraries-iteration-2`
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
 filter (pointer `/tagAll/0`), never an empty list
@@ -4706,8 +4707,9 @@ repository, and the address of that year answers its list and not `404`.
 === The Deadlines
 
 The deadlines are computed from the data of the parts and the clock, never stored (AUN-IR-2: computed from the in-memory
-index). Each row of AUN-IR-2 is one rule of `workflow.yaml`; the shipped rules, with the field paths of the parts (the
-layout in parts, in which the paths of AUN-IR-2 lie, is <<_decided_incidents>>, point 1):
+index). Each row of AUN-IR-2 is one rule of `workflow.yaml`; the shipped rules, with the field paths of the parts.
+AUN-IR-2 names its paths at the root of `document.yaml`; the layout in parts, in which the paths of this table lie, is
+provisional (<<_decided_incidents>>, point 1), and which of the two holds is the owner's open decision:
 
 [cols="2,3,3,3"]
 |===
@@ -6345,7 +6347,10 @@ document types that exist, so that the form offers only those (the file below sh
 `categories` carries no `exclude-kinds`: its document types are parts switched in its file `modules/<id>.yaml`
 (xref:configuration.adoc#_module_files[Configuration, Module Files]), and the schema refuses the member on the ids of the
 modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
-does not switch it off. The bound `maxItems` of `categories` is generated with them: the
+does not switch it off. `directory.persons.repository` is no key of the configuration of
+xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1], where the `persons` entry of `placement` names the repository: only the
+schema the mock serves has it, until `placement` is built, and a server refuses it as an unknown key. The
+bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
 `category.configuration.audit-notary.field.<path>` (the form kit given the category `configuration` and the document type
@@ -6781,7 +6786,7 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |`error`
 
 |`REFERENCE_NOT_FOUND`
-|A `rights` row or `directory.persons.repository` names an alias that is not in `repositories`
+|A `rights` row names an alias that is not in `repositories`
 |`error`
 
 |`PLACEHOLDER`
@@ -6958,7 +6963,8 @@ The save of a view checks the head in this order, and the first rule that applie
   the head, which is a change of the configuration as a whole and not of `categories/` (the repair of a head that is not
   applied, <<_configuration_save>>). A caller who holds `administer-categories` and not `administer-configuration` is
   therefore refused with `403 FORBIDDEN` and the member `reason` `HEAD_NOT_APPLIED`, and the answer carries `head`; the
-  recovery of the head is left to a configuration administrator, who saves as before. The read already carries `head`
+  recovery of the head is left to a configuration administrator, whose save this rule does not refuse.
+  The read already carries `head`
   with its `status`, from which the web app says so before the save. The rule applies to the save of every document
   category's view; the overview and the view of a module are refused to this caller already.
 
@@ -7698,8 +7704,10 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
 . *The pages of the directory in the web app* (`web-app/src/lib/views/directory/`) decide these details, none of which
   a row of the register fixes:
   ** *The persons page* reads `GET /api/v1/directory/persons` for every user with a right and asks again with `q` once the
-  typing has paused for 300 ms; it narrows the received list by the typed text at once, because the mock ignores `q`
-  and a complete answer may be narrowed by the client. The search is state of the page; the address admits no query.
+  typing has paused for 300 ms; it narrows the received list by the typed text at once, before the answer to `q` is there,
+  because a complete answer may be narrowed by the client; the mock
+  filters by `q` as the row of the request says, except in `catalog-admin`, whose fixed answer holds the same persons
+  whatever the query. The search is state of the page; the address admits no query.
   ** *The entry of persons* is one form of rows, each a name and one to five memberships (team and role, retired entries
   offered only where a row holds them). A row nothing was typed into is not sent, a name that is in the table already is
   a note and no refusal, and a refusal at `/persons/<n>/…` is placed at the row the person `<n>` was sent from. The erasure
@@ -9302,20 +9310,17 @@ one glossary (*Freigeben*, *Entwurf*, *Stand*, *Dienst*, *Version*, *aufbewahrt*
 
 . *The two heavy unit test files ask cheap queries, and the limit of a test is 15 s.* The time of a slow test of
 `views/configuration/configuration.test.ts` and `views/threats/editors.test.ts` is no wait but work: a label
-query over the whole configuration form (7 to 9 s in jsdom) and a role query over a table of 200 rows. The tests find a field by
+query over the whole configuration form and a role query over a table of 200 rows. The tests find a field by
 its label inside the holder of its property and the act that adds a threat inside the table's place for it, with the same
-assertions; in the median of three full runs, the slowest test of each file takes 22.5 and 19.2 s with the queries over the whole
-view and 3.1 and 7.5 s with the queries inside the holder, and the
-limit (`testTimeout`, `vite.config.ts`) is 15 s. Neither a higher limit nor smaller files: the measurements are in
-`doc/development/README.adoc`, _The slowest Vitest files_.
+assertions, and the limit (`testTimeout`, `vite.config.ts`) is 15 s. Neither a higher limit nor smaller files: the measurements,
+with their commits and conditions, are in xref:../development/README.adoc[Development], _The slowest Vitest files_.
 
 . *The accessibility sweep is one table of views and runs in a target of its own.* It is not part of the default end-to-end run: the
-sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, and
-takes 28 min 46 s of shard wall time at two shards on CI (push run `48094361024`; the span of the job is
-30 min 29 s; the other push runs are in `doc/development/README.adoc`, _End-to-end suite_, _Measured on CI_). `a11y-sweep.spec.js` goes
-through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs
-(347 tests in the listing of the `sweeps` project, `npx playwright test --list --project=sweeps` in `web-e2e`: a
-count that moves with every row of the table of views). Its phone pass runs in the `sweeps` project with a viewport of 390 px and touch emulation (`hasTouch` and `isMobile`,
+sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code. Its
+durations and its test counts, with their runs, commits and conditions, are in
+xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end suite_]. `a11y-sweep.spec.js` goes
+through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs.
+Its phone pass runs in the `sweeps` project with a viewport of 390 px and touch emulation (`hasTouch` and `isMobile`,
 `web-e2e/tests/a11y-sweep.spec.js`); the touch-emulated phone project (Pixel 7) runs `mobile.spec.js` only, and the phone pass stays in
 `sweeps`. Decided provisionally; the owner may want the German-light pass dropped from the sweep target (about a quarter of its time).
 

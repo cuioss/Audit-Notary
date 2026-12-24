@@ -247,7 +247,7 @@ With the login provider `local`
   as every `401` must carry a challenge
   (link:https://www.rfc-editor.org/rfc/rfc9110#section-15.5.2[RFC 9110, §15.5.2]); the protected resource metadata of
   <<AUN-MCP-2>> must not be served. Quarkus runs Basic in silent mode beside form authentication and then challenges
-  only a request that sent credentials (`AuthConfig` and `BasicAuthenticationMechanism` in the Quarkus 3.40.1
+  only a request that sent credentials (`AuthConfig` and `BasicAuthenticationMechanism` in the Quarkus 4.0.2.1
   source), so the application adds the challenge to a `401` of `/mcp` that has none. A test covers both a missing and a wrong
   credential.
 * As at the web login, the answer must not tell an unknown user from a wrong password

@@ -179,9 +179,9 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
     );
     // The lens reads the order of the server and offers no other: the control of the report is not here.
     await expect(page.getByTestId('threat-evaluation-sort')).toHaveCount(0);
-    expect(await rowIds(page, 'threat-evaluation-table', 'threat-row-')).toEqual(
-      MODELS.map((model) => `${model.service}-${model.model}`),
-    );
+    await expect
+      .poll(() => rowIds(page, 'threat-evaluation-table', 'threat-row-'))
+      .toEqual(MODELS.map((model) => `${model.service}-${model.model}`));
     for (const model of MODELS) {
       const row = page.getByTestId(`threat-row-${model.service}-${model.model}`);
       await expect(row.getByRole('link')).toHaveAttribute('href', model.address);
@@ -190,15 +190,17 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
       );
       await expect(row).toContainText(model.need);
     }
-    expect(await rowsOf(page, 'threat-evaluation-without-table')).toEqual(
-      WITHOUT_MODEL.map((entry) => [
-        entry.name,
-        entry.owner,
-        'Normal',
-        entry.state,
-        'New threat model',
-      ]),
-    );
+    await expect
+      .poll(() => rowsOf(page, 'threat-evaluation-without-table'))
+      .toEqual(
+        WITHOUT_MODEL.map((entry) => [
+          entry.name,
+          entry.owner,
+          'Normal',
+          entry.state,
+          'New threat model',
+        ]),
+      );
     await expectNoSeriousViolations(page, 'threat models: the evaluation');
   });
 
@@ -228,9 +230,9 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
     await useScenario(request, 'read-only');
     await loginToThreats(page);
     await expect(page.getByTestId('threat-evaluation-table')).toBeVisible();
-    expect(await rowsOf(page, 'threat-evaluation-without-table')).toEqual(
-      WITHOUT_MODEL.map((entry) => [entry.name, entry.owner, 'Normal', entry.state]),
-    );
+    await expect
+      .poll(() => rowsOf(page, 'threat-evaluation-without-table'))
+      .toEqual(WITHOUT_MODEL.map((entry) => [entry.name, entry.owner, 'Normal', entry.state]));
     await expect(page.getByTestId('threat-new-report-scheduler')).toHaveCount(0);
     await expect(page.getByTestId('threat-new-notification-gateway')).toHaveCount(0);
   });
@@ -254,9 +256,9 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
       'No service has a threat model yet.',
     );
     await expect(page.getByTestId('threat-evaluation-table')).toHaveCount(0);
-    expect(await rowIds(page, 'threat-evaluation-without-table', 'threat-without-')).toEqual(
-      WITHOUT_ALL,
-    );
+    await expect
+      .poll(() => rowIds(page, 'threat-evaluation-without-table', 'threat-without-'))
+      .toEqual(WITHOUT_ALL);
     for (const service of WITHOUT_ALL) {
       await expect(page.getByTestId(`threat-new-${service}`)).toHaveAttribute(
         'href',
@@ -536,7 +538,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     await expect(page.getByTestId('threat-counts')).toHaveText(
       '9 threats: 3 open, 2 untreated, 1 transferred.',
     );
-    expect(await threatStatuses(page)).toEqual(THREATS.map((threat) => threat.status));
+    await expect.poll(() => threatStatuses(page)).toEqual(THREATS.map((threat) => threat.status));
     for (const threat of THREATS) {
       await expect(page.getByTestId(`threat-untreated-${threat.id}`)).toHaveCount(
         threat.untreated ? 1 : 0,

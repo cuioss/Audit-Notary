@@ -69,10 +69,9 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
     await loginToIsms(page, ISMS_ADDRESS);
     await expect(page.getByTestId('view-title')).toHaveText('ISMS');
     await expect(page.getByTestId('type-list')).toBeVisible();
-    expect(await rowIds(page.getByTestId('type-list'), 'type-')).toEqual([
-      'all',
-      ...KINDS.map((kind) => kind.id),
-    ]);
+    await expect
+      .poll(() => rowIds(page.getByTestId('type-list'), 'type-'))
+      .toEqual(['all', ...KINDS.map((kind) => kind.id)]);
     await expect(page.getByTestId('type-all')).toContainText('All documents');
     await expect(page.getByTestId('type-all')).toContainText('8 documents');
     await expect(page.getByTestId('type-policy')).toContainText('Policy');
@@ -107,7 +106,9 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
     await expect(page.getByTestId('documents-column')).toContainText('Document type');
     await expect(page.getByTestId('documents-column')).toContainText('3 documents');
     // Newest change first: the policy in review, the released one, the older one.
-    expect(await listedIds(page)).toEqual([SECURE_DEVELOPMENT.id, POLICY.id, ACCESS_POLICY.id]);
+    await expect
+      .poll(() => listedIds(page))
+      .toEqual([SECURE_DEVELOPMENT.id, POLICY.id, ACCESS_POLICY.id]);
     const review = page.getByTestId(`document-${SECURE_DEVELOPMENT.id}`);
     await expect(review).toContainText('In review');
     await expect(review).toContainText('Last release v1, Feb 12, 2026');
@@ -122,7 +123,7 @@ test.describe('the types of the ISMS documents (UC-ISMS-1)', () => {
     await page.reload();
     await expect(page).toHaveURL(documentsAddress('policy'));
     await expect(page.getByTestId('document-list')).toBeVisible();
-    expect(await listedIds(page)).toHaveLength(3);
+    await expect.poll(() => listedIds(page)).toHaveLength(3);
     await expect(page.getByTestId('type-policy')).toHaveAttribute('aria-current', 'page');
     await expectNoSeriousViolations(page, 'isms documents of a type');
   });
@@ -660,7 +661,7 @@ test.describe('a new ISMS document (UC-ISMS-1)', () => {
     await page.getByRole('link', { name: 'Up to Policy' }).click();
     await expect(page).toHaveURL(documentsAddress('policy'));
     await expect(page.getByTestId(`document-${CREATED.id}`)).toBeVisible();
-    expect(await listedIds(page)).toHaveLength(4);
+    await expect.poll(() => listedIds(page)).toHaveLength(4);
   });
 
   test('the form without a type offers the four types, and a type opens its form', async ({

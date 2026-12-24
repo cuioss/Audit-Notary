@@ -203,7 +203,9 @@ although every step succeeded, and the command after it is then not run: read th
      failed read is `unknown`, never `0`, and blocks the merge.
    - One exception, for a pull request of documents only. The count is not owed when both hold: CI itself skipped the
      check `build / sonar-build` (`ci checks status --pr-number <N>` lists it as `SKIPPED`), and every changed file of
-     the pull request ends in `.adoc` or `.md` (`git diff --name-only origin/main...HEAD`). No analysis exists then, so
+     the pull request ends in `.adoc` or `.md`, read with `git -C <worktree> diff --no-renames --name-only
+     origin/main...HEAD`, which also lists the old path of a renamed file; an empty list does not meet the condition: it
+     says that the command read another tree. No analysis exists then, so
      the merge may go on, and the landing says `sonar_open_new_issues=skipped, documentation only`. One condition alone
      is no exception: with a file of another kind in the diff, or with a check that ran, was cancelled or is missing,
      the count is owed, and a failed or `undecidable` read stays `unknown` and blocks the merge. Every other gate and
@@ -276,7 +278,7 @@ although every step succeeded, and the command after it is then not run: read th
      the counts, `counts.flaky` included.
    - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
      then read the run at that merge commit as well. A failure with another cause, a broken run
-     (`infrastructure_error`, a missing artifact) included, is named in the landing with its evidence: the test, its
+     (_A Broken Run_ in `.claude/skills/e2e-sweep-findings/SKILL.md`) included, is named in the landing with its evidence: the test, its
      error, and what shows that the change did not cause it. No test, row or assertion is removed or weakened for it.
 3. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
    starts with this block, then short sections: Deliverables (with every pull request of the plan), Hypotheses,

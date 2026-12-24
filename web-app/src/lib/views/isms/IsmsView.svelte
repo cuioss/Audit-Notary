@@ -22,6 +22,7 @@
     releaseAddress,
   } from '../../isms/model';
   import { reviewFacts } from '../../isms/review';
+  import { focusAfter } from '../../focus';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -82,6 +83,8 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'schema' | 'document';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The document of the address has no title to wait for: its read failed or was refused. */
+  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
   // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
   // count out and is not told here (the register lens tells it, in its own column). The order is that of the retries below,
   // so the notice offers the retry of the failure it names.
@@ -96,6 +99,22 @@
     const rest = { ...failures };
     delete rest[load];
     failures = rest;
+  }
+
+  /** The notice of the failure above the page, and the refusal in the place of the object. */
+  let failureEl: HTMLElement | undefined = $state();
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /**
+   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
+   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
+   * a person who went elsewhere, keep it.
+   */
+  function refuse(load: Load) {
+    const named = failures.schema ? 'schema' : failures.document ? 'document' : null;
+    const onRetry = named === load && (failureEl?.contains(document.activeElement) ?? false);
+    succeed(load);
+    if (onRetry) void focusAfter(() => refusalEl);
   }
 
   let rights = $derived(actionsOn($session, DOCUMENTS_REPOSITORY));
@@ -145,6 +164,7 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
+        refuse('document');
       } else {
         fail('document', error);
       }
@@ -264,9 +284,10 @@
         key: `document:${documentId}`,
         kind: 'document',
         kindLabel: $t('kind.document'),
-        // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? documentId : loading),
-        pending: !doc && !failures.document,
+        // A document whose read failed or was refused is named by its id: no title follows, and the page says that it was
+        // chosen, never "Loading…".
+        title: doc?.title ?? (documentUnreadable ? documentId : loading),
+        pending: !doc && !documentUnreadable,
         href: documentAddress(documentId),
       });
     }
@@ -294,7 +315,7 @@
   <NotFoundView />
 {:else}
   {#if failure}
-    <div class="isms__failure">
+    <div class="isms__failure" bind:this={failureEl}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
           {#if failures.schema}
@@ -377,7 +398,9 @@
           />
         {/key}
       {:else if documentForbidden}
-        {@render blocked(true)}
+        <div tabindex="-1" bind:this={refusalEl}>
+          {@render blocked(true)}
+        </div>
       {:else if doc && schema && docKey === sheetKey}
         <!-- The document read for another address is never drawn under this one: its sheet would take the choices meant
              for the sheet of the answer (the revision a picker was asked for). -->

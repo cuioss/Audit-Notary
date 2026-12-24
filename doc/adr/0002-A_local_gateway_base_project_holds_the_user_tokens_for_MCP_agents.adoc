@@ -26,8 +26,8 @@ is delegated to a *local gateway*:
   libraries, with its own repository and release.
 * It is a Quarkus native application that uses Token Sheriff for the OAuth flows. It is a public client: authorization
   code with PKCE on a `127.0.0.1` loopback redirect, in the system browser.
-* It keeps the refresh token in a vault: the token file is encrypted under a key generated on first launch, and the key is
-  held by the operating system's store. Without such a store it runs in a named reduced mode and never silently.
+* It keeps the refresh token in a vault: the token file is encrypted under a key generated on the first and on every
+  updated launch, and the key is held by the operating system's store. Without such a store it runs in a named reduced mode and never silently.
 * It exposes the user's connection three ways: a credential helper, a STDIO bridge to a remote MCP endpoint, and a STDIO
   MCP server that maps declared tools to REST routes.
 * A *descendant* project declares the connection (issuer, client id, resource, scopes) and the tools. It contains no OAuth

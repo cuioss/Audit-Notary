@@ -2139,7 +2139,7 @@ the generic list and the search index (`q=vpn`). The event `document-created`
 
 |`incident-year-missing`
 |`GET /api/v1/incidents` lists 2025 only (`current: false`); `GET /api/v1/incidents/2026`, every incident of 2026 with its report, its revisions and its diff,
-the generic list of the year and the create answer `404 NOT_FOUND`; the incidents of 2025 read as before
+the generic list of the year and the create answer `404 NOT_FOUND`; the incidents of 2025 read as in the base
 |===
 
 *The report* is built by one template from the data of the read (a test checks the order of the headings): `= <title>`, `== Summary` (a

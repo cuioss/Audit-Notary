@@ -21,8 +21,8 @@
  * failing tests to the job summary and prints one warning annotation per failing test, at most 50.
  *
  * It exits 0 whenever it wrote a result, a failed one included, and 1 when it could read no report (the result then
- * says infrastructure_error, when it can be written). The reports of a local run without `clean` may include shard
- * directories of an earlier run with more shards.
+ * says infrastructure_error, when it can be written). The reports are those of the last run:
+ * run-shards.js removes what an earlier run with more shards left behind (shard-output.js).
  */
 import fs from 'node:fs';
 import path from 'node:path';

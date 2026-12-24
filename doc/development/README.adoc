@@ -201,7 +201,7 @@ One search finds a violation. It is documentation: no CI job runs it.
 ----
 git grep -n -I -i -E \
   -e 'PLAN-[0-9]+|decisions? \([a-z]{1,2}\)|decided \([a-z]{1,2}\)' \
-  -e '(^|[^a-z_-])[s]ince([^a-z_-]|$)|no [l]onger|[c]orrected|[a]mend|[f]ormerly|first [v]ersion' \
+  -e '(^|[^a-z_-])[s]ince([^a-z_-]|$)|no [l]onger|[c]orrected|[a]mend|[f]ormerly|first [v]ersion|[a]s before' \
   -e '(^|[ (])[0-9]{4}-[0-9]{2}-[0-9]{2}([ ,.;:)]|$)' \
   -- doc README.md '*/README.adoc'
 ----
@@ -255,6 +255,10 @@ xref:../use-cases/08-agents.adoc[UC-AGT]
 `web-mock/README.adoc`
 |The day in a sample of a configuration or of an answer, the days of the mock's data, and the mock's pinned day
 |A date that is data
+
+|xref:screenshot-critique.adoc[Screenshot critique]
+|What a capture shows compared with the capture before a change
+|One of the four pages above
 |===
 
 == Continuous Integration
@@ -398,8 +402,9 @@ itself (native image and Keycloak): 7:02 min, the median of five pull requests t
 |===
 
 The medians are of green runs. Under more load Vitest took 99.5 s in a quality gate against about 58 s, and "refuses
-nothing on the form before the check" of `src/lib/views/configuration/configuration.test.ts` ran longer than 20 s, in a
-`clean verify` and in a quality gate: the suite is sensitive to the load of the machine (_The slowest Vitest files_).
+nothing on the form before the check" of `src/lib/views/configuration/configuration.test.ts` ran longer than 20 s, the
+limit of a test at that commit, in a `clean verify` and in a quality gate: the suite is sensitive to the load of the
+machine. Today the limit is 15 s (_The slowest Vitest files_).
 
 === Per module and per plugin execution
 
@@ -542,8 +547,8 @@ So a test finds a field by its label inside the holder of its property (`[data-p
 end-to-end tests do. The assertions and the components are the same with either query.
 
 The two ways of querying compared: three full Vitest runs each (`run test:ci` with the JSON reporter, through the build
-server, 132 files and 2962 tests each), medians. With the queries over the whole view (commit `94f6354`) every run was
-red.
+server, 132 files and 2962 tests each), medians. The limit of a test was 20 s in the runs over the whole view and 15 s,
+as today, in the runs inside the holder. With the queries over the whole view (commit `94f6354`) every run was red.
 
 [cols="3,2,2,3"]
 |===
@@ -875,42 +880,8 @@ project `sweeps`), meant for CI and run locally on demand. The alternative they 
 every test in one Playwright process with one worker against one shared mock (`workers: 1`, `fullyParallel: false`, the
 projects `desktop` and `phone`).
 
-The timings of this section are those of a suite of 2,239 tests in 26 files: the test counts of
-`npx playwright test --list` in `web-e2e/` at commit `78206a0`, with the serial configuration. The list is a listing
-only: no browser, no server, no run. The counts of the suite as it is are <<e2e-test-counts,below>>.
-
-[cols="3,1"]
-|===
-|Spec file |Tests
-
-|`theme-readability.spec.js` (generated sweep) |893
-|`a11y-sweep.spec.js` (generated sweep) |341
-|`mobile.spec.js` (project `phone`) |112
-|`incidents.spec.js` |82
-|`configuration.spec.js` |79
-|`isms-risks.spec.js` |79
-|`samm-completion.spec.js` |70
-|`navigation.spec.js` |67
-|`categories.spec.js` |64
-|`reports.spec.js` |62
-|`threat-models.spec.js` |52
-|`directory.spec.js` |50
-|`documents.spec.js` |47
-|`isms.spec.js` |46
-|`catalogs.spec.js` |45
-|`threat-model-wizard.spec.js` |42
-|`incidents-release.spec.js` |35
-|`documents-release.spec.js` |26
-|`access.spec.js` |23
-|`samm.spec.js` |9
-|`login.spec.js` |4
-|`csrf.spec.js` |3
-|`live.spec.js` |3
-|`first-login.spec.js` |2
-|`i18n.spec.js` |2
-|`fonts.spec.js` |1
-|All 26 files (2,127 in `desktop`, 112 in `phone`) |2,239
-|===
+The timings of this section are those of the suite at commit `78206a0`, 2,239 tests: 1,005 in the default target and 1,234
+in the sweep target. The counts of the suite as it is are <<e2e-test-counts,below>>.
 
 The serial wall time was measured while a second suite ran on the same machine, so the figures are upper values: the
 full suite took about 66 minutes; in one run the first 1,752 tests took 3,865 s, of which `theme-readability.spec.js`
@@ -923,23 +894,18 @@ every other test.
 
 The target: the default run takes less than 10 minutes, and the aim is less than 5 minutes.
 
-The split of that suite, read with `npx playwright test --list` in `web-e2e/`: the bare list holds 2,239 tests in 26
-files, every file with the count of the table above; the default target
-(`--project=desktop --project=phone`) holds 1,005 tests in 24 files (893 in `desktop`, 112 in `phone`), the sweep target
-(`--project=sweeps`) 1,234 tests in 2 files (`a11y-sweep.spec.js` 341, `theme-readability.spec.js` 893). No file is in
-both, and 1,005 + 1,234 = 2,239. Playwright cuts a list of fully parallel tests into contiguous blocks in file order, so
-of four sweep shards (`--shard=i/4`) the first holds `a11y-sweep.spec.js` only (309 tests), the second both files (32
-and 277), the third and the fourth `theme-readability.spec.js` only (308 each); `--shuffle` reorders inside a shard
-only.
+Playwright cuts a list of fully parallel tests into contiguous blocks in file order, so a shard of the sweep target
+(`--shard=i/N`) can hold one of its two files only; `--shuffle` reorders inside a shard only.
 
 [[e2e-test-counts]]
-The test counts of the suite as it is, read at commit `c667312` in `web-e2e/` with
+The test counts of the suite, read at commit `f1d2ea78` in `web-e2e/` with
 `npx playwright test --list --project=desktop --project=phone` for the default target,
 `npx playwright test --list --project=sweeps` for the sweep target and the bare `npx playwright test --list` for the
-whole suite: the default target holds 1,040 tests in 26 files (922 in `desktop`, 118 in `phone`), the sweep target 1,250
-tests in 2 files (`a11y-sweep.spec.js` 353, `theme-readability.spec.js` 897), and the bare list 2,290 tests in 28
-files; 1,040 + 1,250 = 2,290. These are the figures that `web-e2e/README.adoc` refers to; a later listing replaces this
-paragraph, with its own commit.
+whole suite. The list is a listing only: no browser, no server, no run. The default target holds 1,083 tests in 26 files
+(955 in `desktop`, 128 in `phone`), the sweep target 1,300 tests in 2 files (`a11y-sweep.spec.js` 403,
+`theme-readability.spec.js` 897), and the bare list 2,383 tests in 28 files; 1,083 + 1,300 = 2,383. No file is in both
+targets. These are the figures that `web-e2e/README.adoc` refers to; a later listing replaces this paragraph, with its
+own commit.
 
 The failure limit of the runner, checked directly (`node scripts/run-shards.js`, own base ports) with two spec files
 made for the check, which are not part of the repository: with 2 shards and a failure limit of 1, shard 2 stops at the

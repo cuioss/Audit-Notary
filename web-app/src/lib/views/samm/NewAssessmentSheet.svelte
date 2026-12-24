@@ -33,7 +33,7 @@
    * At most one assessment of a scope is open: while one is, the sheet says which and offers no act; an assessment that
    * was opened meanwhile is the server's `ASSESSMENT_OPEN` and is named the same way. The model version is that of the
    * scope's newest assessment (the one a frozen sheet was left from) when it is still pinned, else the scope's, else the
-   * default (rest-api.adoc, Decided Provisionally with the SAMM completion, point 9).
+   * default (rest-api.adoc, Decided provisionally for the SAMM lens, point 9).
    */
   interface Props {
     /** The scope, or `null` while it is read. */

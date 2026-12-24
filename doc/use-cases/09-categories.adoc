@@ -452,7 +452,7 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
 [#open-points]
 == Open Points
 
-. *Durable state outside Git.* There is none (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]): the document categories live under `categories/` of the
+. *Durable state outside Git.* Settled: there is none (xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]): the document categories live under `categories/` of the
   configuration area; their activations are signed commits with the administrator in the trailers, and its
   history is the history of the category.
 . *Schema evolution.* Documents saved under an earlier version of their schema, released ones above all, which are
@@ -465,7 +465,7 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   resolves to that schema. The library has no notion of either: Audit Notary proposes to the libraries' iteration
   `libraries-iteration-2` that a save records the revision of the configuration it was made under and the release of
   the application that saved it. The point stays open until the libraries' answer is read.
-. *Where a document category is shown.* Stated in
+. *Where a document category is shown.* Settled in
   xref:../concepts/configurable-content.adoc[Configurable Content]: each switched-on document category has an entry of
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of
   `audit-notary.yaml` gives it, by default at the end of the group *Documents*; every such entry opens the generic
@@ -489,7 +489,7 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
-. *Switching in the application.* A configuration administrator switches categories and document types on and off in
+. *Switching in the application.* Settled: a configuration administrator switches categories and document types on and off in
   the application; a category administrator does not (<<UC-KND-5>>;
   xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 

@@ -24,6 +24,7 @@
     repositoryOf,
     yearAddress,
   } from '../../incidents/model';
+  import { focusAfter } from '../../focus';
   import { t } from '../../i18n';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -87,6 +88,8 @@
   /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'years' | 'year' | 'incident' | 'schema';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The incident of the address has no title to wait for: its read failed or was refused. */
+  let incidentUnreadable = $derived(incidentForbidden || Boolean(failures.incident));
   /** The load whose failure the notice names, in a fixed order, so that its retry is the one offered. */
   let failed = $derived(
     (['schema', 'incident', 'year', 'years'] as const).find((load) => failures[load]) ?? null,
@@ -102,6 +105,35 @@
     const rest = { ...failures };
     delete rest[load];
     failures = rest;
+  }
+
+  /** The notice of the failure above the page, and the refusal in the place of the object. */
+  let failureEl: HTMLElement | undefined = $state();
+  let refusalEl: HTMLElement | undefined = $state();
+  let yearRefusalEl: HTMLElement | undefined = $state();
+
+  /**
+   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
+   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
+   * a person who went elsewhere, keep it.
+   * The column of the year may be hidden beside an open incident: the focus then goes to the incident.
+   */
+  function refuse(load: 'year' | 'incident') {
+    const onRetry = failed === load && (failureEl?.contains(document.activeElement) ?? false);
+    succeed(load);
+    if (!onRetry) return;
+    void focusAfter(
+      load === 'year' ? [() => yearRefusalEl, () => refusalEl] : () => refusalEl,
+      openIncident,
+    );
+  }
+
+  /** @returns the heading of the open incident, or its column while it is read, ready to take the focus */
+  function openIncident(): HTMLElement | null {
+    const column = document.querySelector<HTMLElement>('[data-object-column]');
+    const target = column?.querySelector<HTMLElement>('h1') ?? column;
+    if (target) target.tabIndex = -1;
+    return target;
   }
 
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === INCIDENT_KIND)?.schema ?? null);
@@ -155,8 +187,10 @@
     } catch (error) {
       if (read !== latestYear) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') yearMissing = true;
-      else if (isApiError(error) && error.outcome === 'FORBIDDEN') yearForbidden = true;
-      else fail('year', error);
+      else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
+        yearForbidden = true;
+        refuse('year');
+      } else fail('year', error);
     }
   }
 
@@ -182,6 +216,7 @@
         incidentMissing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         incidentForbidden = true;
+        refuse('incident');
       } else {
         fail('incident', error);
       }
@@ -336,9 +371,10 @@
         key: `incident:${incidentId}`,
         kind: 'incident',
         kindLabel: $t('incidents.kind.incident'),
-        // An incident whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: incident?.title ?? (failures.incident ? incidentId : loading),
-        pending: !incident && !failures.incident,
+        // An incident whose read failed or was refused is named by its id: no title follows, and the page says that it
+        // was chosen, never "Loading…".
+        title: incident?.title ?? (incidentUnreadable ? incidentId : loading),
+        pending: !incident && !incidentUnreadable,
         href: incidentAddress(yearId, incidentId),
       });
     }
@@ -366,7 +402,7 @@
 {:else}
   {#if failure && failed}
     {@const load = failed}
-    <div class="incidents__failure">
+    <div class="incidents__failure" bind:this={failureEl}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
           <Button onclick={() => retry(load)} data-testid="{load}-retry">
@@ -401,7 +437,9 @@
         <YearsColumn {years} selected={yearId ?? null} />
       {:else if level.key.startsWith('year:')}
         {#if yearForbidden}
-          {@render blocked(false)}
+          <div tabindex="-1" bind:this={yearRefusalEl}>
+            {@render blocked(false)}
+          </div>
         {:else}
           <YearColumn {list} year={yearId ?? ''} selected={incidentId ?? null} {canCreate} />
         {/if}
@@ -420,7 +458,9 @@
           />
         {/key}
       {:else if incidentForbidden}
-        {@render blocked(true)}
+        <div tabindex="-1" bind:this={refusalEl}>
+          {@render blocked(true)}
+        </div>
       {:else if incident && schema && incidentKey === sheetKey}
         <!-- The incident read for another address is never drawn under this one: its sheet would take the choices meant
              for the sheet of the answer (the revision a picker was asked for). -->

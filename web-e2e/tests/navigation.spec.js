@@ -45,7 +45,7 @@ const ADDRESSES = [
     'Incidents',
   ],
   ['/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1', 'incidents-view', 'Incidents', 'Incidents'],
-  // Part B of the lens (the new incident and the release) shows the placeholder until it is built.
+  // The form of a new incident.
   ['/incidents/2026/new', 'incidents-view', 'Incidents', 'Incidents'],
   // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
   // release and the comparison of two releases.
@@ -302,16 +302,21 @@ test.describe('the shell at 1024 px', () => {
     await login(page, '/');
     const rail = page.getByRole('navigation', { name: 'Main navigation' });
     await expect(rail).toBeVisible();
-    const sizes = await page.evaluate(() => ({
-      window: innerHeight,
-      shell: document.querySelector('.app-shell').getBoundingClientRect().height,
-      rail: document.querySelector('nav.rail').getBoundingClientRect().height,
-      bar: document.querySelector('.top-bar').getBoundingClientRect().height,
-    }));
-    expect(sizes.window).toBe(768);
-    expect(sizes.shell).toBeGreaterThanOrEqual(sizes.window - 0.5);
-    expect(Math.round(sizes.rail)).toBe(sizes.window);
-    expect(Math.round(sizes.bar)).toBe(56);
+    // The sizes are read again until the layout has settled: under load the first read can come before the last style.
+    const sizes = () =>
+      page.evaluate(() => {
+        const height = (selector) =>
+          document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+        return {
+          window: innerHeight,
+          shellFillsTheWindow: height('.app-shell') >= innerHeight - 0.5,
+          rail: Math.round(height('nav.rail')),
+          bar: Math.round(height('.top-bar')),
+        };
+      });
+    await expect
+      .poll(sizes)
+      .toEqual({ window: 768, shellFillsTheWindow: true, rail: 768, bar: 56 });
   });
 
   /*
@@ -453,8 +458,9 @@ for (const [width, height] of [
         await expect(column).toBeVisible();
         const controls = column.locator('a[href], button');
         await expect(controls.first()).toBeVisible();
+        // The act of the column can stand before the rows of its read.
+        await expect.poll(() => controls.count()).toBeGreaterThan(1);
         const count = Math.min(await controls.count(), 6);
-        expect(count).toBeGreaterThan(1);
         for (let index = 0; index < count; index += 1) {
           await expectRingWhole(page, controls.nth(index));
         }

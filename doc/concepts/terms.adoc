@@ -264,7 +264,7 @@ definition*, where it means the files the release carries for it
 |*document category*
 
 |_kind_
-|Stays the library's term and the file name `kinds.yaml`. New prose about the application says *document type*; the
+|Stays the library's term, the file name `kinds.yaml` and the JSON key `kind` of the REST API. New prose about the application says *document type*; the
 existing pages are not changed for it, because most of them describe the library's format
 
 |_tag_, for a Git version
@@ -273,7 +273,8 @@ existing pages are not changed for it, because most of them describe the library
 quoted output. A _tag_ is an entry of a tag catalog (<<_the_terms>>)
 |===
 
-A page under `doc/` uses none of the retired words.
+A page under `doc/` uses none of the retired words, with the one exception its row states: _kind_ stays where it is the
+library's term, the file name `kinds.yaml` or the JSON key `kind` of the REST API.
 
 == Clashes Checked
 

@@ -18,8 +18,8 @@ Proposed
 
 == Context
 
-Nothing of this record is built yet. The layout the application is built on cuts its data into a `configuration`
-repository, a `directory` repository with the person entries and the catalogs
+The owner's review of this record is open: the decision below is a proposal. Nothing of it is built yet. The
+layout the application is built on cuts its data into a `configuration` repository, a `directory` repository with the person entries and the catalogs
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
 retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository
 (xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); the requirements state the target of this record

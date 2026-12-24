@@ -93,7 +93,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
       await expect(listOf(page, caption)).toBeVisible();
     }
     const repositories = tableOf(page, 'repositories');
-    expect(await rowsOf(repositories)).toBe(REPOSITORIES.length);
+    await expect.poll(() => rowsOf(repositories)).toBe(REPOSITORIES.length);
     for (const [index, alias] of REPOSITORIES.entries()) {
       await expect(repositories.getByRole('row').nth(index + 1)).toContainText(alias);
     }
@@ -109,7 +109,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     await expect(repositories.getByRole('row').nth(8)).toContainText(
       'Public inside the organisation',
     );
-    expect(await rowsOf(tableOf(page, 'rights'))).toBe(RIGHTS_ROWS);
+    await expect.poll(() => rowsOf(tableOf(page, 'rights'))).toBe(RIGHTS_ROWS);
     // A right is its words, never its name; a person with no right to read the groups finds them as the identity provider gives them.
     const rights = tableOf(page, 'rights');
     await expect(rights.getByRole('row').nth(2)).toContainText('threat-modelers');
@@ -122,7 +122,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     );
     await expect(rights.getByRole('row').nth(12)).toContainText('Administer the categories');
     await expect(rights).not.toContainText('administer-categories');
-    expect(await rowsOf(tableOf(page, 'categories'))).toBe(CATEGORY_ROWS);
+    await expect.poll(() => rowsOf(tableOf(page, 'categories'))).toBe(CATEGORY_ROWS);
     await expect(tableOf(page, 'categories').getByRole('row').nth(1)).toContainText('OWASP SAMM');
     // The sections of the form are headings of the sheet, in the words of the domain.
     for (const heading of [
@@ -335,7 +335,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       .selectOption({ label: 'Restricted' });
     await added.getByRole('textbox', { name: /^Retention/ }).fill('P3Y');
     await added.getByRole('button', { name: 'Add to the list' }).click();
-    expect(await rowsOf(table)).toBe(REPOSITORIES.length + 1);
+    await expect.poll(() => rowsOf(table)).toBe(REPOSITORIES.length + 1);
     await expect(table.getByRole('row').nth(14)).toContainText('audit-evidence');
     // Move the new row up and remove the one it passes, after the question.
     await table.getByRole('button', { name: 'Move up, row 14 of Repositories' }).click();
@@ -343,7 +343,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     await table.getByRole('button', { name: 'Remove row 14 of Repositories' }).click();
     await expect(page.getByRole('dialog')).toContainText('Remove row 14 of Repositories?');
     await page.getByRole('dialog').getByRole('button', { name: 'Remove row' }).click();
-    expect(await rowsOf(table)).toBe(REPOSITORIES.length);
+    await expect.poll(() => rowsOf(table)).toBe(REPOSITORIES.length);
     await expect(table).not.toContainText('pilot-notes');
     await expectNoSeriousViolations(page, 'configuration: the lists');
   });
@@ -363,7 +363,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
     const actions = row.getByTestId('table--actions');
     await expect(actions).toContainText('Read');
     await expect(actions).toContainText('Approve and release');
-    expect(await rowsOf(actions.getByRole('table'))).toBe(3);
+    await expect.poll(() => rowsOf(actions.getByRole('table'))).toBe(3);
     await expectNoSeriousViolations(page, 'configuration: a right');
     // The second dialog opens over the first; both stay in the document, and Escape closes the inner one only.
     await actions.getByRole('button', { name: 'Add right' }).click();
@@ -385,7 +385,7 @@ test.describe('the lists of the form are edited in dialogs over a copy (UC-OPS-2
       .getByRole('button', { name: 'Add to the list' })
       .click();
     await expect(page.locator('dialog[open]')).toHaveCount(1);
-    expect(await rowsOf(actions.getByRole('table'))).toBe(4);
+    await expect.poll(() => rowsOf(actions.getByRole('table'))).toBe(4);
     // The table of the page behind has not changed, nor has the form: the row is a copy.
     await expect(page.getByTestId('configuration-save')).toBeDisabled();
     await row.getByRole('button', { name: 'Cancel' }).click();
@@ -555,7 +555,7 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
     const history = page.getByTestId('configuration-history');
     await expect(history).toContainText('Every change, newest first, with what became of it.');
     const table = page.getByTestId('history-table');
-    expect(await rowsOf(table)).toBe(COMMITS.length);
+    await expect.poll(() => rowsOf(table)).toBe(COMMITS.length);
     for (const [index, entry] of COMMITS.entries()) {
       const row = page.getByTestId(`history-${entry.commit}`);
       await expect(table.getByRole('row').nth(index + 1)).toHaveAttribute(

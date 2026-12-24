@@ -38,6 +38,7 @@
     riskReleaseAddress,
     tryNewRiskAddress,
   } from '../../isms/risks';
+  import { focusAfter } from '../../focus';
   import { currentLocale, t } from '../../i18n';
   import { linkTarget } from '../../reports/reports';
   import { session } from '../../stores/app';
@@ -110,6 +111,8 @@
 
   type Load = 'schema' | 'document' | 'draft';
   let failures = $state<Partial<Record<Load, string>>>({});
+  /** The risk of the address has no title to wait for: its read failed or was refused. */
+  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
   // The register's own failure stands in its column, with its retry; the others stand above the page.
   let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
 
@@ -122,6 +125,22 @@
     const rest = { ...failures };
     delete rest[load];
     failures = rest;
+  }
+
+  /** The notice of the failure above the page, and the refusal in the place of the object. */
+  let failureEl: HTMLElement | undefined = $state();
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /**
+   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
+   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
+   * a person who went elsewhere, keep it.
+   */
+  function refuse(load: Load) {
+    const named = failures.schema ? 'schema' : failures.document ? 'document' : null;
+    const onRetry = named === load && (failureEl?.contains(document.activeElement) ?? false);
+    succeed(load);
+    if (onRetry) void focusAfter(() => refusalEl);
   }
 
   let rights = $derived(actionsOn($session, REGISTER_REPOSITORY));
@@ -157,6 +176,7 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
+        refuse('document');
       } else {
         fail('document', error);
       }
@@ -308,9 +328,10 @@
         key: `risk:${riskId}`,
         kind: 'document',
         kindLabel: $t('isms.risk.kind'),
-        // A risk whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? riskId : loading),
-        pending: !doc && !failures.document,
+        // A risk whose read failed or was refused is named by its id: no title follows, and the page says that it was
+        // chosen, never "Loading…".
+        title: doc?.title ?? (documentUnreadable ? riskId : loading),
+        pending: !doc && !documentUnreadable,
         href: riskAddress(riskId),
       });
     }
@@ -348,7 +369,7 @@
   <NotFoundView />
 {:else}
   {#if failure}
-    <div class="risks__failure">
+    <div class="risks__failure" bind:this={failureEl}>
       <Notice tone="danger" title={$t(failure)} live>
         {#snippet actions()}
           {#if failures.schema}
@@ -470,7 +491,9 @@
           {/key}
         {/if}
       {:else if documentForbidden}
-        {@render blocked(true)}
+        <div tabindex="-1" bind:this={refusalEl}>
+          {@render blocked(true)}
+        </div>
       {:else if doc && schema && docKey === sheetKey}
         <!-- The risk read for another address is never drawn under this one: its sheet would take the choices meant for the
              sheet of the answer (the revision a picker was asked for). -->

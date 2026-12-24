@@ -45,6 +45,27 @@ export async function expectScenario(request, reference) {
   expectInScenario(await control(request, 'GET', '/mock/state'), reference);
 }
 
+/**
+ * Waits until the mock is in the profile and the state that a reference names, for a state an act of the page moves the
+ * mock to: the page can show the outcome of the act before its last request has reached the mock.
+ *
+ * @param request the request fixture
+ * @param reference `name` or `name#state`; without a state only the profile is compared
+ */
+export async function expectScenarioReached(request, reference) {
+  await expect
+    .poll(
+      async () => {
+        const { scenario, state } = await control(request, 'GET', '/mock/state');
+        return reference.includes('#') ? `${scenario}#${state}` : scenario;
+      },
+      {
+        message: `the mock comes to ${reference}; another run that uses it can keep it from there`,
+      },
+    )
+    .toBe(reference);
+}
+
 /** Moves the current profile to a state. */
 export function gotoState(request, state) {
   return control(request, 'POST', `/mock/goto/${state}`);

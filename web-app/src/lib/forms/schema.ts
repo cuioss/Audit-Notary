@@ -249,7 +249,8 @@ export function enumMembers(schema: JsonSchema): (string | number | boolean)[] |
 
 /**
  * The catalogs a reference field takes: `x-catalog` is a catalog id or, for a field that names several (the
- * `dependsOn` of a service: services and external parties), an array of them (rest-api.adoc, Decided Provisionally with the directory, point 7).
+ * `dependsOn` of a service: services and external parties), an array of them (rest-api.adoc,
+ * Decided provisionally for the directory and the catalogs, point 7).
  *
  * @param schema a resolved schema
  * @returns the catalog ids in the order the schema names them; none for a schema without a usable `x-catalog`

@@ -272,7 +272,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page);
-    expect(await rowIds(page, 'year-list', 'year-')).toEqual(['2026', '2025']);
+    await expect.poll(() => rowIds(page, 'year-list', 'year-')).toEqual(['2026', '2025']);
     const current = page.getByTestId('year-2026');
     await expect(current).toContainText('Current year');
     await expect(current).toContainText('One incident with a missed deadline');
@@ -297,9 +297,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2026.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2026.map((incident) => incident.id));
     for (const incident of YEAR_2026) {
       const row = page.getByTestId(`incident-${incident.id}`);
       await expect(row).toContainText(incident.title);
@@ -334,9 +334,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'workshop');
     await loginToIncidents(page, yearAddress(2025));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2025.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2025.map((incident) => incident.id));
     await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toContainText('Released as v1');
     await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toContainText(
       'One deadline missed',
@@ -380,9 +380,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
   }) => {
     await useScenario(request, 'read-only');
     await loginToIncidents(page, yearAddress(2026));
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual(
-      YEAR_2026.map((incident) => incident.id),
-    );
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual(YEAR_2026.map((incident) => incident.id));
     await expect(page.getByTestId('new-incident-link')).toHaveCount(0);
     await expect(page.getByTestId('year-2025')).toBeVisible();
   });
@@ -443,7 +443,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await expect(page.getByTestId('year-missing')).toContainText(
       'The repository of 2026 is not set up',
     );
-    expect(await rowIds(page, 'year-list', 'year-')).toEqual(['2025']);
+    await expect.poll(() => rowIds(page, 'year-list', 'year-')).toEqual(['2025']);
     await page.getByTestId('year-2025').click();
     await expect(page.getByTestId('incident-list')).toBeVisible();
     // The year of the address that has no repository is not found.
@@ -503,7 +503,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
     // The tabs stand in the order of the declaration: on this incident two of them are open, so the statuses alone would
     // not show two that changed places.
     expect(await tabIds(page)).toEqual(STAGES);
-    expect(await tabStatuses(page)).toEqual(statusesOf(CARD_DATA.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CARD_DATA.stages));
     for (const [index, stage] of STAGES.entries()) {
       await expect(tab(page, stage)).toContainText(STAGE_NAMES[stage].en);
       await expect(tab(page, stage)).toContainText(
@@ -591,7 +591,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, CREDENTIAL_STUFFING);
-    expect(await tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     const privacy = tab(page, 'privacy-assessment');
     await expect(privacy).toHaveAttribute('data-status', 'not-applicable');
     await expect(privacy).toHaveClass(/stage-tab--na/);
@@ -616,7 +616,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, SUSPICIOUS);
-    expect(await tabStatuses(page)).toEqual(statusesOf(SUSPICIOUS.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(SUSPICIOUS.stages));
     await expect(tab(page, 'privacy-assessment')).toContainText(
       'Not answered yet: applies when personal data is affected',
     );
@@ -633,7 +633,7 @@ test.describe('the stages as tabs (UC-IR-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, WRONG_RECIPIENT);
-    expect(await tabStatuses(page)).toEqual(statusesOf(WRONG_RECIPIENT.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(WRONG_RECIPIENT.stages));
     const marker = 'Signed off before an earlier stage was reopened';
     for (const stage of ['privacy-assessment', 'response', 'notifications']) {
       await expect(tab(page, stage), stage).toContainText(marker);
@@ -1234,10 +1234,12 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await clearActs(request);
     await loginToSheet(page, PHISHING, 'privacy-assessment');
     await expect(page.getByTestId('stage-step-up-note')).toHaveCount(0);
-    expect(await tabStatuses(page)).toEqual(statusesOf(PHISHING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(PHISHING.stages));
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'privacy-assessment')).toHaveAttribute('data-status', 'completed');
-    expect(await tabStatuses(page)).toEqual(['completed', 'completed', 'open', 'open', 'open']);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'completed', 'open', 'open', 'open']);
     const sent = sentTo(await acts(request), completePath(PHISHING, 'privacy-assessment'), 'POST');
     expect(sent).toHaveLength(1);
     // The completion names the part as it was read, so nobody signs off what they did not see.
@@ -1314,13 +1316,9 @@ test.describe('completing a stage (UC-IR-1, UC-IR-3)', () => {
     await page.getByTestId('stage-complete').click();
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'completed');
     await expect(page.locator('.stage-tab__marker')).toHaveCount(0);
-    expect(await tabStatuses(page)).toEqual([
-      'completed',
-      'completed',
-      'completed',
-      'completed',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'completed', 'completed', 'completed', 'open']);
   });
 });
 
@@ -1334,13 +1332,9 @@ test.describe('reopening a stage (UC-IR-1)', () => {
     await loginToSheet(page, CREDENTIAL_STUFFING, 'triage');
     await page.getByTestId('stage-reopen').click();
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'open');
-    expect(await tabStatuses(page)).toEqual([
-      'open',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['open', 'not-applicable', 'completed', 'not-applicable', 'open']);
     expect(
       sentTo(await acts(request), reopenPath(CREDENTIAL_STUFFING, 'triage'), 'POST'),
     ).toHaveLength(1);
@@ -1538,7 +1532,7 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     await submit.click();
     await expect(page.getByTestId('document-state')).toHaveText('In review');
     expect(sentTo(await acts(request), submitPath(CREDENTIAL_STUFFING), 'POST')).toHaveLength(1);
-    // The release is a page of its own, reached by the step the sheet offers; part B of the lens builds that page.
+    // The release is a page of its own, reached by the step the sheet offers.
     const release = page.getByTestId('transition-incident.release');
     await expect(release).toHaveText('Release');
     await expect(release).toHaveAttribute(
@@ -1561,13 +1555,9 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
   }) => {
     await useScenario(request, 'workshop#incident-review-completed');
     await loginToSheet(page, CREDENTIAL_STUFFING);
-    expect(await tabStatuses(page)).toEqual([
-      'completed',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'completed',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['completed', 'not-applicable', 'completed', 'not-applicable', 'completed']);
     await expect(page.getByTestId('transition-incident.submit')).not.toHaveAttribute(
       'aria-disabled',
       'true',
@@ -2017,17 +2007,13 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToSheet(page, CREDENTIAL_STUFFING, 'review');
-    expect(await tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
+    await expect.poll(() => tabStatuses(page)).toEqual(statusesOf(CREDENTIAL_STUFFING.stages));
     // The state where Alex reopened the triage plays the event `document-saved`.
     await gotoState(request, 'incident-triage-reopened');
     await expect(tab(page, 'triage')).toHaveAttribute('data-status', 'open');
-    expect(await tabStatuses(page)).toEqual([
-      'open',
-      'not-applicable',
-      'completed',
-      'not-applicable',
-      'open',
-    ]);
+    await expect
+      .poll(() => tabStatuses(page))
+      .toEqual(['open', 'not-applicable', 'completed', 'not-applicable', 'open']);
     await expect(tab(page, 'response')).toContainText(
       'Signed off before an earlier stage was reopened',
     );
@@ -2078,10 +2064,9 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toHaveCount(0);
     await gotoState(request, 'incident-created');
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toBeVisible();
-    expect(await rowIds(page, 'incident-list', 'incident-')).toEqual([
-      CREATED.id,
-      ...YEAR_2026.map((incident) => incident.id),
-    ]);
+    await expect
+      .poll(() => rowIds(page, 'incident-list', 'incident-'))
+      .toEqual([CREATED.id, ...YEAR_2026.map((incident) => incident.id)]);
     await expect(page.getByTestId('year-2026')).toContainText('8 incidents, 7 not released');
     await expect(page.getByTestId(`incident-${CREATED.id}`)).toContainText(CREATED.title);
   });

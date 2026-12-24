@@ -30,8 +30,8 @@
    * version it is taken with and, if wanted, its targets. Nothing is stored before the person creates the scope
    * (`POST /api/v1/samm/scopes`); then the page moves to the address of the scope. Until then leaving the page asks.
    *
-   * The title and the subject cannot be changed afterwards, only the targets can (rest-api.adoc, Decided Provisionally
-   * with the SAMM completion, point 4); the sheet says so before the person creates the scope.
+   * The title and the subject cannot be changed afterwards, only the targets can (rest-api.adoc, Decided provisionally
+   * for the SAMM lens, point 4); the sheet says so before the person creates the scope.
    */
   interface Props {
     /** The pinned model versions; `null` while they are read. */

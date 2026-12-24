@@ -120,6 +120,9 @@ whose authorization request cannot be sent (PAR refused) frees its place at once
   configuration by a user outside the configuration administrators' groups, must be refused (deny by default).
 * No right may be derived from a directory role.
 
+Rights are granted per repository: that is the state. Rights per content element are the target of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] and not built yet.
+
 Input with the login provider `local`: the user's roles in the users file (<<AUN-AUTH-6>>).
 
 Input with the login provider `oidc`: the `groups` claim (or the claim configured as group source) of the session or
@@ -288,7 +291,7 @@ no own password hashing.
 === Configuration at Runtime
 
 Quarkus fixes only the switches of its mechanisms at build time (`ConfigPhase.BUILD_AND_RUN_TIME_FIXED` of
-`SecurityUsersConfig` and `VertxHttpBuildTimeConfig` in the Quarkus 3.40.1 source); the users, roles and password
+`SecurityUsersConfig` and `VertxHttpBuildTimeConfig` in the Quarkus 4.0.2.1 source); the users, roles and password
 format of the embedded realm are runtime configuration (`MPRealmRuntimeConfig`, `ConfigPhase.RUN_TIME`). The one build
 therefore sets in `application.properties`:
 
@@ -335,7 +338,7 @@ quarkus.security.users.embedded.roles.bob=isms-readers
   configuration.
 * The password is Quarkus' default, the hex digest `digest-sha-512` of `username:realm:password` with the realm name
   `Quarkus`; Quarkus' own example computes it as `echo -n "alice:Quarkus:<password>" | sha512sum`
-  (`MPRealmRuntimeConfig` in the Quarkus 3.40.1 source). `plain-text=true` is accepted, as Quarkus accepts it, and
+  (`MPRealmRuntimeConfig` in the Quarkus 4.0.2.1 source). `plain-text=true` is accepted, as Quarkus accepts it, and
   the start warning then says that the passwords are in clear text. There is no command of the application for it.
 * The roles are the groups and map to rights through `rights` exactly as identity-provider groups (<<AUN-AUTH-2>>).
 * To withdraw a user, the operator removes the user's lines and restarts.
@@ -389,14 +392,14 @@ login provider `oidc` only).
 |Login
 |Quarkus' `POST /j_security_check` with `j_username` and `j_password` as a form. `login-page`, `landing-page` and
 `error-page` of `quarkus.http.auth.form` are empty, so Quarkus answers `200` on success and `401` on failure instead of
-redirecting (`FormAuthenticationMechanism` in the Quarkus 3.40.1 source); an unknown user and a wrong password get the
+redirecting (`FormAuthenticationMechanism` in the Quarkus 4.0.2.1 source); an unknown user and a wrong password get the
 same answer
 
 |Login cookie
 |`quarkus-credential`, encrypted with `quarkus.http.auth.session.encryption-key`, which the config source derives from
 the secret `audit-notary.login.local.cookie-key-ref`, never from the users file (without it Quarkus uses a temporary key and logs a
 warning, so a restart ends every login). On every request Quarkus looks the user up in the realm again
-(`ElytronTrustedIdentityProvider` in the Quarkus 3.40.1 source): after a restart a removed user's cookie is refused
+(`ElytronTrustedIdentityProvider` in the Quarkus 4.0.2.1 source): after a restart a removed user's cookie is refused
 and changed roles apply; a changed password leaves existing cookies valid. `http-only-cookie` `true`, `SameSite`
 `Strict` (the default), idle timeout `web.session.idle-timeout` (default `PT30M`). There is no absolute lifetime: the
 cookie is renewed while it is used

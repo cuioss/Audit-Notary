@@ -53,8 +53,8 @@
    * form generated from the catalog's schema, the signed history in the margin, and for a service the protection needs
    * its dependencies come to.
    *
-   * A catalog entry has no draft and no blob: the last save wins (rest-api.adoc, Decided Provisionally with the
-   * directory, point 4). What the person types lives in the page until the first save, so leaving asks. Without the
+   * A catalog entry has no draft and no blob: the last save wins (rest-api.adoc, Decided provisionally for the
+   * directory and the catalogs, point 4). What the person types lives in the page until the first save, so leaving asks. Without the
    * right, for a retired entry and for an entry of a catalog the server declares read-only, the same sheet reads; in a
    * read-only catalog *Save* and *Retire* stay and say why they cannot be taken. A save or a retirement the server refuses
    * as read-only names the module whose configuration tailors the catalog and leads there. The fields of the descriptor

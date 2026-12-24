@@ -1,3 +1,4 @@
+import { tick } from 'svelte';
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -416,7 +417,55 @@ describe('the document in the chain', () => {
     clearAnnouncements();
   });
 
-  it('says the refusal of a document the person chose, which no title will follow', async () => {
+  it('moves the focus from the retry of a failed read to the refusal that answers it', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getDocument')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('FORBIDDEN', 403));
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('document-retry');
+    retry.focus();
+    await fireEvent.click(retry);
+    const refusal = await screen.findByTestId('isms-forbidden');
+    // The failure of the read before is gone with its button, and the focus stands on what took its place.
+    await vi.waitFor(() => {
+      expect(document.body).not.toHaveFocus();
+      expect(document.activeElement).toContainElement(refusal);
+    });
+    expect(screen.queryByTestId('document-retry')).toBeNull();
+  });
+
+  it('leaves the focus on the retry of another load when a read is refused meanwhile', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
+    let refuse: (error: Error) => void = () => undefined;
+    vi.spyOn(apiClient, 'getDocument').mockReturnValue(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const retry = await screen.findByTestId('schema-retry');
+    retry.focus();
+    refuse(new ApiError('FORBIDDEN', 403));
+    await screen.findByTestId('isms-forbidden');
+    await tick();
+    expect(retry).toHaveFocus();
+  });
+
+  it('names a refused document by its id, in the crumb and when it is announced', async () => {
     clearAnnouncements();
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('FORBIDDEN', 403));
@@ -429,12 +478,18 @@ describe('the document in the chain', () => {
     await screen.findByTestId('document-list');
     await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
     expect(await screen.findByTestId('isms-forbidden')).toBeInTheDocument();
-    await vi.waitFor(() =>
-      expect(announcements.polite).toEqual([
-        'You may not read the ISMS documents',
-        'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
-      ]),
-    );
+    // The announcement waits while the level is `pending`: that the id is said shows that it is not.
+    await vi.waitFor(() => {
+      expect(announcements.polite).toHaveLength(3);
+      expect(announcements.polite).toEqual(
+        expect.arrayContaining([
+          `Document ${POLICY} opened`,
+          'You may not read the ISMS documents',
+          'Reading them needs the right to read in the repository of the ISMS documents. Ask the person who grants rights.',
+        ]),
+      );
+    });
+    expect(get(breadcrumb).at(-1)?.label).toBe(POLICY);
     clearAnnouncements();
   });
 

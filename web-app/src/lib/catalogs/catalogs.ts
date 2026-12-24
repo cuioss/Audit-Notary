@@ -22,7 +22,7 @@ import { formatAgo, formatDateTime } from '../format';
 import { humanizeKey, LOCALES } from '../i18n';
 import { uiIconUrl, type IconName } from '../icons/uiIcons';
 
-/** The repository whose rights govern the catalogs (rest-api.adoc, Decided Provisionally with the directory, point 10). */
+/** The repository whose rights govern the catalogs (rest-api.adoc, Decided provisionally for the directory and the catalogs, point 10). */
 export const CATALOG_REPOSITORY = 'directory';
 
 /** The category the form kit is given for the form of an entry; the kind is the catalog's id. */

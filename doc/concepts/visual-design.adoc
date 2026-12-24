@@ -679,10 +679,10 @@ refusal, the count of what a search found or that it found nothing. A state in b
 * a page that moves the focus to the heading of an object for an act of the person announces nothing besides: the heading says it.
 * an object the person chose whose title is still read, and whose heading is not drawn yet, is announced once, when its
   title is there, never by the words of the loading state (`pending` of a level of `TriagePage`). An object whose read
-  failed is named by its id, in every lens, and announced by it, so a choice always has a spoken result beside the notice
-  of the failure. The exception is an object the person may not read in the ISMS, risk and incident lenses: its crumb
-  keeps the loading text, and the notice of the refusal is what is said, because no title of the object follows. An
-  object the person left before its title was read is not announced.
+  failed or was refused is named by its id, in every lens, and announced by it, so a choice always has a spoken result
+  beside the notice of the failure or of the refusal. An assessment or a practice of an address that does not exist has
+  no title to wait for: the not-found view takes the place of the lens and is announced by its title. An object the
+  person left before its title was read is not announced.
 * an object that the page opens by itself, not for an act of the person (a lens that opens its first object on a visit), takes neither the
   focus nor an announcement (`openingByPage` in `focus.ts`): on a fresh page the Tab key starts at the skip link.
 
@@ -809,8 +809,8 @@ off.
 |A document sheet
 |Cmd/Ctrl+S
 |"Save for everyone" is the act of every session of work. The key saves only when the sheet holds changes; without changes
-it moves the focus to the save act, which says why it is not available. It never runs a status act. The binding is set,
-not weighed: the web app takes the browser's save key over on purpose (_The Rules_).
+it moves the focus to the save act, which says why it is not available. It never runs a status act. Why the web app takes the
+browser's save key over is stated in _The Rules_.
 
 |Save in a dialog
 |A dialog with a save act
@@ -881,8 +881,8 @@ it.
   with `[` or `]`. They were read at the keyboard shortcuts of Chrome
   (link:https://support.google.com/chrome/answer/157179[Chrome keyboard shortcuts], Windows, Linux and Mac) and of macOS
   (link:https://support.apple.com/en-us/102650[Mac keyboard shortcuts]). Cmd/Ctrl+K and Cmd/Ctrl+S are browser shortcuts
-  too (search from anywhere, save the page, the same Chrome page); the web app takes these two over on purpose, the first
-  for the command palette, the second for the save act (_The Assessment_).
+  too (search from anywhere, save the page, the same Chrome page). The web app takes these two over: the first for the
+  command palette, the second for the save act, because the owner requires that the save key saves the sheet.
 
 * A key is matched by `KeyboardEvent.key` first, the character the key produces under the current layout, so a binding
   follows the letter printed on the key on every Latin layout. Only when a modifier is held and `key` is not a Latin letter

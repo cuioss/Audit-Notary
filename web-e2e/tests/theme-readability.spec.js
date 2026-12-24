@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations, useTheme } from './helpers/a11y.js';
-import { expectScenario, gotoState, useScenario } from './helpers/mock.js';
+import { expectScenario, expectScenarioReached, gotoState, useScenario } from './helpers/mock.js';
 import { login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
 import { NOTES, field, noteAddress } from './helpers/documents.js';
@@ -1202,7 +1202,7 @@ async function shownInScenario(page, request, reference, testId) {
     await expectScenario(request, reference);
     throw error;
   }
-  await expectScenario(request, reference);
+  await expectScenarioReached(request, reference);
 }
 
 for (const theme of ['light', 'dark']) {

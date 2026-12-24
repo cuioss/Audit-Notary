@@ -17,8 +17,10 @@
   import { findPractice } from '../../samm/scores';
   import { session } from '../../stores/app';
   import { loadModel, modelGeneration } from '../../samm/store';
+  import { announceOwned } from '../../shell/announcer.svelte';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
+  import NotFoundView from '../NotFoundView.svelte';
   import AssessmentListColumn from './AssessmentListColumn.svelte';
   import AssessmentSheet from './AssessmentSheet.svelte';
   import NewAssessmentSheet from './NewAssessmentSheet.svelte';
@@ -90,6 +92,30 @@
    */
   let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
 
+  let assessmentAddress = $derived(`${params.scope ?? ''}/${params.assessment ?? ''}`);
+  /** The visit of the address: another object for every change of it, so the same address opened again is another visit. */
+  let visit = $derived({ address: assessmentAddress });
+  /**
+   * The visit in which the read of the scope shown began. Only a read of this visit can say that the scope does not have
+   * the assessment: an earlier one does not know an assessment created meanwhile, here or by someone else.
+   */
+  let scopeReadIn = $state.raw<{ address: string } | null>(null);
+  /** The scope of the address was read and does not list the assessment of the address, as far as it is known. */
+  let unlisted = $derived(
+    scope !== null && scope.id === params.scope && Boolean(params.assessment) && !summary,
+  );
+  /**
+   * The address leads nowhere: the scope does not have its assessment, or the model of the assessment does not have its
+   * practice. Neither has a name to wait for. A failed read of the scope is said first, with its retry. An assessment
+   * keeps its model version, so an earlier read of the scope is enough to say that the practice does not exist.
+   */
+  let missing = $derived.by(() => {
+    if (failures.scope) return false;
+    if (unlisted) return scopeReadIn === visit;
+    if (!summary || !params.practice || scope?.id !== params.scope) return false;
+    return model?.version === summary.modelVersion && !practiceEntry;
+  });
+
   /** The number of the latest read of the scopes; the answer of an older read is dropped. */
   let latestScopesRead = 0;
 
@@ -116,10 +142,12 @@
     const id = params.scope;
     if (!id) return;
     const read = ++latestScopeRead;
+    const readIn = visit;
     try {
       const loaded = await apiClient.getSammScope(id);
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
+        scopeReadIn = readIn;
         succeed('scope');
       }
     } catch (error) {
@@ -183,11 +211,13 @@
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
     const read = ++latestScopeRead;
+    const readIn = untrack(() => visit);
     apiClient
       .getSammScope(id)
       .then((loaded) => {
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
+        scopeReadIn = readIn;
         succeed('scope');
       })
       .catch((error) => {
@@ -196,6 +226,13 @@
     return () => {
       current = false;
     };
+  });
+
+  // An assessment the scope shown does not list may be newer than the scope: the scope is read once more for its address
+  // before the address is said to lead nowhere.
+  $effect(() => {
+    const current = visit;
+    if (unlisted && untrack(() => scopeReadIn) !== current) void untrack(() => reloadScope());
   });
 
   /** The generation of the models the shown model was read in: a newer one means it is read again. */
@@ -353,7 +390,21 @@
     return chain;
   });
 
+  // An address that leads nowhere is said as what the page then shows, for each such address. The page that is left takes
+  // the sentence with it.
   $effect(() => {
+    void params.assessment;
+    void params.practice;
+    if (!missing) return;
+    return untrack(() => announceOwned($t('error.not-found.title')));
+  });
+
+  $effect(() => {
+    // An address that leads nowhere has no chain: the crumb must not stay at "Loading…".
+    if (missing) {
+      breadcrumb.set([]);
+      return;
+    }
     breadcrumb.set(
       levels
         .slice(1)
@@ -375,72 +426,81 @@
   );
 </script>
 
-{#if failure}
-  <div class="samm__failure">
-    <Notice tone="danger" title={$t(failure)} live />
-  </div>
-{/if}
-<TriagePage
-  {levels}
-  {objectMin}
-  stripLabel={$t('triage.strip')}
-  returnLabel={$t('triage.return')}
-  upLabel={(parent) => $t('triage.up', { title: parent.title })}
-  announce={(object) => $t('triage.announce', { kind: object.kindLabel, title: object.title })}
-  testId="samm-view"
->
-  {#snippet column(level, { object })}
-    {#if level.key === 'samm'}
-      <ScopeListColumn {scopes} selected={params.scope ?? null} {canCreate} />
-    {:else if level.key === 'overview'}
-      <SammOverview {scopes} {models} {canCreate} />
-    {:else if level.key === 'new-scope'}
-      <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={reloadScopes} />
-    {:else if level.key === 'new-assessment'}
-      <NewAssessmentSheet
-        {scope}
-        {models}
-        {canCreate}
-        {onnavigate}
-        oncreated={() => {
-          reloadScopes();
-          void reloadScope();
-        }}
-      />
-    {:else if level.kind === 'scope'}
-      {#if object}
-        <ScopeSheet
+{#if missing}
+  <NotFoundView />
+{:else}
+  {#if failure}
+    <div class="samm__failure">
+      <Notice tone="danger" title={$t(failure)} live />
+    </div>
+  {/if}
+  <TriagePage
+    {levels}
+    {objectMin}
+    stripLabel={$t('triage.strip')}
+    returnLabel={$t('triage.return')}
+    upLabel={(parent) => $t('triage.up', { title: parent.title })}
+    announce={(object) => $t('triage.announce', { kind: object.kindLabel, title: object.title })}
+    testId="samm-view"
+  >
+    {#snippet column(level, { object })}
+      {#if level.key === 'samm'}
+        <ScopeListColumn {scopes} selected={params.scope ?? null} {canCreate} />
+      {:else if level.key === 'overview'}
+        <SammOverview {scopes} {models} {canCreate} />
+      {:else if level.key === 'new-scope'}
+        <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={reloadScopes} />
+      {:else if level.key === 'new-assessment'}
+        <NewAssessmentSheet
           {scope}
           {models}
-          onsaved={() => void reloadScope()}
-          onrefresh={() => void reloadScope()}
+          {canCreate}
+          {onnavigate}
+          oncreated={() => {
+            reloadScopes();
+            void reloadScope();
+          }}
         />
-      {:else}
-        <AssessmentListColumn {scope} selected={params.assessment ?? null} />
+      {:else if level.kind === 'scope'}
+        {#if object}
+          <ScopeSheet
+            {scope}
+            {models}
+            onsaved={() => void reloadScope()}
+            onrefresh={() => void reloadScope()}
+          />
+        {:else}
+          <AssessmentListColumn {scope} selected={params.assessment ?? null} />
+        {/if}
+      {:else if level.kind === 'assessment'}
+        {#if object}
+          <AssessmentSheet
+            {scope}
+            {assessment}
+            {model}
+            onchanged={() => void reloadAfterChange()}
+          />
+        {:else}
+          <PracticeListColumn {scope} {assessment} {model} selected={params.practice ?? null} />
+        {/if}
+      {:else if level.kind === 'practice'}
+        <PracticeSheet
+          {scope}
+          {assessment}
+          {model}
+          practiceId={params.practice}
+          onsaved={() => {
+            if (assessment) void reloadAssessment(assessment.id);
+          }}
+          onrefresh={() => {
+            // A refusal that names a release (`DOCUMENT_RELEASED`) changed the scope's open assessment too.
+            void reloadAfterChange();
+          }}
+        />
       {/if}
-    {:else if level.kind === 'assessment'}
-      {#if object}
-        <AssessmentSheet {scope} {assessment} {model} onchanged={() => void reloadAfterChange()} />
-      {:else}
-        <PracticeListColumn {scope} {assessment} {model} selected={params.practice ?? null} />
-      {/if}
-    {:else if level.kind === 'practice'}
-      <PracticeSheet
-        {scope}
-        {assessment}
-        {model}
-        practiceId={params.practice}
-        onsaved={() => {
-          if (assessment) void reloadAssessment(assessment.id);
-        }}
-        onrefresh={() => {
-          // A refusal that names a release (`DOCUMENT_RELEASED`) changed the scope's open assessment too.
-          void reloadAfterChange();
-        }}
-      />
-    {/if}
-  {/snippet}
-</TriagePage>
+    {/snippet}
+  </TriagePage>
+{/if}
 
 <style>
   .samm__failure {

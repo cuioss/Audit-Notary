@@ -346,17 +346,19 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     await login(page, '/samm/payments/2026-q4');
     await expect(page.locator('.app-shell')).toHaveAttribute('data-stream', 'connected');
     const cookieBefore = (await page.context().cookies())[0].value;
+    // Every read that is refused leads to the login: the one of the session, or one of the page that was still under way.
     const refused = page.waitForResponse(
-      (response) => response.url().endsWith('/api/v1/session') && response.status() === 401,
+      (response) =>
+        new URL(response.url()).pathname.startsWith('/api/v1/') && response.status() === 401,
     );
     await gotoState(request, 'session-ended');
     await refused;
     // The mock's login signs in again at once; the tab is back at its address with another session.
-    await expect(page).toHaveURL('/samm/payments/2026-q4');
-    await expect(page.getByTestId('assessment-sheet')).toBeVisible();
     await expect
       .poll(async () => (await page.context().cookies()).map((cookie) => cookie.value))
       .not.toContain(cookieBefore);
+    await expect(page).toHaveURL('/samm/payments/2026-q4');
+    await expect(page.getByTestId('assessment-sheet')).toBeVisible();
   });
 });
 

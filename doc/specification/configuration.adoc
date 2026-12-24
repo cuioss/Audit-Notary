@@ -24,9 +24,9 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 Not built yet: the placement map, the configuration area at a path, the start settings for its remote and path, rights
 per content element, the module files and `rail` with their validation
 (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]), the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
-before a configuration is saved or applied (ADR-0008). Until they are, the application follows the layout of ADR-0006: a
-repository of its own for the configuration and rights per repository, and it loads `audit-notary.yaml` from the
-mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
+before a configuration is saved or applied (ADR-0008). Until they are, the application follows the
+layout it is built on: a repository of its own for the configuration and rights per repository, and it loads
+`audit-notary.yaml` from the mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
 ====
 
 [#AUN-CONF-1]
