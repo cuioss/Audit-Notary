@@ -271,14 +271,22 @@ that no list of addresses has to be kept:
   (https://vertx.io/docs/vertx-core/java/#_request_uri[Vert.x Core, Request URI] and
   https://vertx.io/docs/vertx-core/java/#_request_path[Request path]).
 
-* An unhandled exception is answered by the application itself, which logs the path of the request only. Left to
-  Quarkus, it is logged with the query string: the error handler of Quarkus logs a request that failed with an exception
-  as `HTTP Request to %s failed, error id: %s`, at `ERROR`, and a failure it takes for a closed connection at `DEBUG`,
-  both with the URI of the request
+* An unhandled exception is answered by the application itself (`FailureHandler`), on the port of the application and on
+  the management port: with the outcome `UNEXPECTED` and an id
+  (xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]). One `ERROR` record names the method, the path
+  and that id, with the types and the stack traces of the exception and its causes and without their texts, because the
+  text of an exception can repeat a value of the query. A connection the client closed is logged at `DEBUG`. Left to
+  Quarkus, the exception would be logged with the query string: the error handler of Quarkus logs a request that failed
+  with an exception as `HTTP Request to %s failed, error id: %s`, at `ERROR`, and a failure it takes for a closed
+  connection at `DEBUG`, both with the URI of the request
   (https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/vertx-http/runtime/src/main/java/io/quarkus/vertx/http/runtime/QuarkusErrorHandler.java#L174-L179[`QuarkusErrorHandler`,
   lines 174 to 179, in Quarkus 4.0.2.1, the version the build resolves]), of which the query string is a part (Vert.x
-  Core, Request URI, above). Not built yet: the application has no handler of its own for an unhandled exception, so
-  such a failure of a request with a query string is logged with it.
+  Core, Request URI, above).
+
+* The loggers of Quarkus and Vert.x that write the address of a request, or the text of an exception, at `DEBUG` keep the
+  level `INFO` when an administrator lowers the level of the log: `application.properties` names each with
+  `quarkus.log.category."<category>".level` and with `min-level`, which is fixed at build time
+  (https://quarkus.io/guides/logging#logging-categories[Quarkus, Logging, Logging Categories]).
 
 * A reverse proxy in front of the application logs the path without the query string as well; how that is set is the
   matter of the proxy's own documentation.

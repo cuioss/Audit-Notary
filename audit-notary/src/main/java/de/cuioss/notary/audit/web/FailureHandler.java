@@ -1,0 +1,108 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.web;
+
+import de.cuioss.tools.logging.CuiLogger;
+import io.quarkus.security.AuthenticationException;
+import io.quarkus.security.ForbiddenException;
+import io.quarkus.security.UnauthorizedException;
+import io.quarkus.vertx.http.ManagementInterface;
+import io.vertx.core.http.HttpClosedException;
+import io.vertx.core.http.StreamResetException;
+import io.vertx.ext.web.Router;
+import io.vertx.ext.web.RoutingContext;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+
+import java.io.IOException;
+import java.util.UUID;
+import java.util.concurrent.RejectedExecutionException;
+
+import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
+
+/**
+ * Answers a request that ended with an exception nothing else handled (AUN-WEB-9), and logs it by its path, never with
+ * its query string (AUN-DP-5).
+ * <p>
+ * One failure route on each router is enough: Quarkus REST hands an exception that no mapper takes to the routing
+ * context, as a route or a filter that throws does
+ * (<a href="https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/resteasy-reactive/rest/runtime/src/main/java/io/quarkus/resteasy/reactive/server/runtime/QuarkusResteasyReactiveRequestContext.java#L80-L116">
+ * {@code QuarkusResteasyReactiveRequestContext}, lines 80 to 116</a>). The route runs before the error handler of
+ * Quarkus, which is the last one and logs the whole address.
+ */
+@ApplicationScoped
+public class FailureHandler {
+
+    private static final CuiLogger LOGGER = new CuiLogger(FailureHandler.class);
+
+    /**
+     * Before the last two failure routes: the one of Quarkus REST for security exceptions and the error handler of
+     * Quarkus.
+     */
+    private static final int ORDER = Integer.MAX_VALUE - 2;
+
+    void register(@Observes Router router) {
+        router.route().order(ORDER).failureHandler(this::handle);
+    }
+
+    void registerManagement(@Observes ManagementInterface management) {
+        register(management.router());
+    }
+
+    void handle(RoutingContext context) {
+        var failure = context.failure();
+        if (failure == null || isSecurityDecision(failure)) {
+            // A status without an exception, and a 401 or 403 of Quarkus Security: Quarkus answers and logs no address.
+            context.next();
+            return;
+        }
+        var id = UUID.randomUUID().toString();
+        var method = context.request().method();
+        var path = context.normalizedPath();
+        if (isClosedByClient(context, failure)) {
+            LOGGER.debug("The client closed the connection of %s %s, id %s", method, path, id);
+        } else {
+            LOGGER.error(new LoggedFailure(failure), ERROR.REQUEST_FAILED, method, path, id);
+        }
+        answer(context, failure, id);
+    }
+
+    private static boolean isSecurityDecision(Throwable failure) {
+        return failure instanceof UnauthorizedException || failure instanceof ForbiddenException
+                || failure instanceof AuthenticationException;
+    }
+
+    /** An {@link IOException} alone does not tell a closed connection from a failed read of the application. */
+    private static boolean isClosedByClient(RoutingContext context, Throwable failure) {
+        return failure instanceof HttpClosedException || failure instanceof StreamResetException
+                || failure instanceof IOException && context.response().closed();
+    }
+
+    private static void answer(RoutingContext context, Throwable failure, String id) {
+        var response = context.response();
+        if (response.ended() || response.closed()) {
+            return;
+        }
+        if (response.headWritten()) {
+            response.end();
+            return;
+        }
+        response.setStatusCode(status(context, failure)).putHeader("Content-Type", "application/json")
+                .putHeader("Cache-Control", "no-store").end(ApiAnswers.unexpected(id));
+    }
+
+    private static int status(RoutingContext context, Throwable failure) {
+        if (failure instanceof RejectedExecutionException) {
+            return 503;
+        }
+        return context.statusCode() >= 400 ? context.statusCode() : 500;
+    }
+}

@@ -1,0 +1,149 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.web;
+
+import de.cuioss.notary.audit.security.LoginIdentity;
+import de.cuioss.notary.audit.security.SessionStore;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+import io.restassured.response.ExtractableResponse;
+import io.restassured.response.Response;
+import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.ConfigProvider;
+import org.jboss.logmanager.Level;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.IOException;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@QuarkusTest
+@DisplayName("No log line holds the query string of a request (AUN-DP-5)")
+class QueryStringLogTest {
+
+    private static final String MARKER = "typed-name-marker";
+    private static final String QUERY = "?q=" + MARKER;
+
+    @Inject
+    SessionStore sessions;
+
+    private String sessionId;
+    private RecordedLog log;
+
+    @BeforeEach
+    void record() {
+        sessionId = sessions.open(new LoginIdentity("https://idp.example.org", "s", "Alex", List.of(), null, null)).id();
+        log = RecordedLog.open(Level.DEBUG);
+    }
+
+    @AfterEach
+    void stop() {
+        log.close();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {FailingRequests.RESOURCE, FailingRequests.RESOURCE + "/io", FailingRequests.ROUTE})
+    @DisplayName("a request that fails in a resource or in a route is answered with an id and logged by its path")
+    void failure(String path) {
+        var answer = get(path + QUERY);
+
+        assertUnexpected(answer, path);
+    }
+
+    @Test
+    @DisplayName("a failure on the management interface is answered and logged the same way")
+    void managementFailure() {
+        var port = Integer.parseInt(System.getProperty("quarkus.management.test-port", "9001"));
+
+        var answer = given().port(port).get(FailingRequests.ROUTE + QUERY).then().extract();
+
+        assertUnexpected(answer, FailingRequests.ROUTE);
+    }
+
+    @Test
+    @DisplayName("the text of an exception that repeats a value of the query is not logged")
+    void exceptionText() {
+        var answer = get(FailingRequests.RESOURCE + "/echo" + QUERY);
+
+        assertUnexpected(answer, FailingRequests.RESOURCE + "/echo");
+        var entry = log.holding("AUDIT-NOTARY-202").getFirst();
+        assertTrue(entry.contains(IllegalArgumentException.class.getName()), entry);
+        assertTrue(entry.contains("Caused by: ") && entry.contains(IllegalStateException.class.getName()), entry);
+        assertTrue(entry.contains(FailingRequests.class.getName() + ".echo("), entry);
+    }
+
+    @Test
+    @DisplayName("a query that cannot be decoded is refused and not logged")
+    void malformedQuery() throws IOException {
+        var answer = raw("GET /api/v1/messages" + QUERY + "% HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+
+        assertTrue(answer.startsWith("HTTP/1.1 400 "), answer);
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    @Test
+    @DisplayName("a refused request is not logged with its query")
+    void refused() {
+        given().get("/api/v1/due" + QUERY).then().statusCode(401);
+        given().cookie(Cookies.SESSION, sessionId).post("/api/v1/auth/logout" + QUERY).then().statusCode(403);
+        given().cookie(Cookies.SESSION, sessionId).get("/api/v1/nothing" + QUERY).then().statusCode(404);
+        given().cookie(Cookies.SESSION, sessionId).get(FailingRequests.RESOURCE + "/number" + QUERY).then()
+                .statusCode(404);
+
+        assertEquals(1, log.holding("AUDIT-NOTARY-102").size());
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    @Test
+    @DisplayName("the access log is off")
+    void accessLog() {
+        assertFalse(ConfigProvider.getConfig().getValue("quarkus.http.access-log.enabled", Boolean.class));
+    }
+
+    private ExtractableResponse<Response> get(String address) {
+        return given().cookie(Cookies.SESSION, sessionId).get(address).then().extract();
+    }
+
+    /** A request an HTTP client refuses to send. */
+    private static String raw(String request) throws IOException {
+        try (var socket = new Socket("localhost", RestAssured.port)) {
+            socket.getOutputStream().write(request.getBytes(StandardCharsets.US_ASCII));
+            return new String(socket.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private void assertUnexpected(ExtractableResponse<Response> answer, String path) {
+        assertEquals(List.of(), log.holding(MARKER));
+        assertEquals(500, answer.statusCode());
+        assertEquals("application/json", answer.contentType());
+        assertEquals("no-store", answer.header("Cache-Control"));
+        assertEquals(Set.of("outcome", "id"), answer.jsonPath().getMap("").keySet());
+        assertEquals("UNEXPECTED", answer.path("outcome"));
+        var records = log.holding("AUDIT-NOTARY-202");
+        assertEquals(1, records.size(), records.toString());
+        assertTrue(records.getFirst().startsWith("SEVERE "), records.getFirst());
+        assertTrue(records.getFirst().contains("GET " + path + " "), records.getFirst());
+        assertTrue(records.getFirst().contains(answer.<String>path("id")), records.getFirst());
+        assertFalse(records.getFirst().contains(FailingRequests.TEXT), records.getFirst());
+    }
+}
