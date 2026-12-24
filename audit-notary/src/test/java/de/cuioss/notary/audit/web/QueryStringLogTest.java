@@ -143,7 +143,9 @@ class QueryStringLogTest {
         try (var socket = new Socket("localhost", RestAssured.port)) {
             socket.getOutputStream().write(("POST " + FailingRequests.UPLOAD + QUERY
                     + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc").getBytes(StandardCharsets.US_ASCII));
-            assertEquals('H', socket.getInputStream().read());
+            // Read to the end: bytes left unread would turn the orderly close into a reset.
+            var proceed = "HTTP/1.1 100 Continue\r\n\r\n";
+            assertEquals(proceed, new String(socket.getInputStream().readNBytes(proceed.length()), StandardCharsets.US_ASCII));
             // A linger time of zero closes with a TCP reset (java.net.Socket#setSoLinger).
             socket.setSoLinger(reset, 0);
         }
