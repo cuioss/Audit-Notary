@@ -940,8 +940,8 @@ export interface PersonSummary {
   state: PersonState;
   memberships: Membership[];
   /**
-   * The initials of the name, `ZM` (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/directory/persons`); `null`
-   * where the name is unknown, and absent from an older server, where the web app derives them from the name
+   * The initials the directory keeps for the person, `ZM`, unique among its members (PROVISIONAL, rest-api.adoc, the
+   * row of `GET /api/v1/directory/persons`); `null` where the name is unknown, and absent from an older server, where the web app derives them from the name
    * (`personInitials` of `directory.ts`).
    */
   initials?: string | null;
@@ -2093,8 +2093,7 @@ export interface ConfigurationSaved {
 }
 
 /*
- * Tags on documents (rest-api.adoc, The Tag Filter; PROVISIONAL, first used by PLAN-08 and waiting for the libraries'
- * PLAN-18 and PLAN-20 of `libraries-iteration-2`).
+ * Tags on documents (rest-api.adoc, The Tag Filter; PROVISIONAL).
  *
  * A tag is a catalog reference (`topic:retention`, `company:gip`) of a catalog whose `tag.appliesTo` names documents. The
  * rows of the document lists, the search, the threat models of a service, the incidents of a year and the risk register

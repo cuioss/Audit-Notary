@@ -205,8 +205,8 @@ function foldedKey(text: string): string {
 
 /**
  * @param name a name
- * @returns its initials by the server's rule (rest-api.adoc, the row of `GET /api/v1/directory/persons`): the first
- * letter of the first and of the last word, upper case; one letter for a one-word name; empty for a blank name
+ * @returns initials to show for a person whose row carries none: the first letter of the first and of the last word,
+ * upper case; one letter for a one-word name; empty for a blank name
  */
 function initialsOfName(name: string): string {
   const words = name.trim().split(/\s+/);
@@ -218,8 +218,8 @@ function initialsOfName(name: string): string {
 
 /**
  * @param person a person of the directory
- * @returns the initials the row carries; for a row of an older server without them, the initials derived from the name
- * by the server's rule; empty for a former member
+ * @returns the initials the row carries; for a row of an older server without them, the initials derived from the name;
+ * empty for a former member
  */
 export function personInitials(person: PersonSummary): string {
   if (typeof person.initials === 'string' && person.initials !== '') return person.initials;
@@ -229,23 +229,22 @@ export function personInitials(person: PersonSummary): string {
 /**
  * @param person a person of the directory
  * @param typed what was typed
- * @returns whether the name contains it or the initials start with it, upper and lower case and diacritics alike, as the
- * server matches `q` (rest-api.adoc, the row of `GET /api/v1/directory/persons`); nothing typed matches every person
+ * @returns whether the name or the initials contain it, upper and lower case and diacritics alike, as the server
+ * matches `q` (rest-api.adoc, the row of `GET /api/v1/directory/persons`); nothing typed matches every person
  */
 export function personMatches(person: PersonSummary, typed: string): boolean {
   const needle = foldedKey(typed);
   if (needle === '') return true;
   return (
     foldedKey(person.name ?? '').includes(needle) ||
-    foldedKey(personInitials(person)).startsWith(needle)
+    foldedKey(personInitials(person)).includes(needle)
   );
 }
 
 /**
  * @param persons the persons of the directory
  * @param typed what was typed in the search
- * @returns the persons {@link personMatches} keeps: the name contains it or the initials start with it; the server's
- * filter is the same, a complete answer is narrowed here as well (rest-api.adoc, the row of
+ * @returns the persons {@link personMatches} keeps: the name or the initials contain it; the server's filter is the same, a complete answer is narrowed here as well (rest-api.adoc, the row of
  * `GET /api/v1/directory/persons` with `q`)
  */
 export function narrowPersons(persons: PersonSummary[], typed: string): PersonSummary[] {

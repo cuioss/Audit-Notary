@@ -64,8 +64,9 @@ kind names its repository in the `kinds.yaml` of its category, and the mock and 
 
 * A save containing a reference to a document or a catalog entry must be rejected when the target does not exist.
 * A save containing a catalog reference must be rejected when the target is no entry of the catalog the field names
-  (`x-catalog`). The application checks this until the library implements the check, which Audit Notary has asked of
-  the libraries; from then on the library checks it and the application relies on the library's verdict.
+  (`gdr-catalogs`). In a document the library checks it
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]),
+  and the application relies on its verdict.
 * A reference must name the content element, never the repository: `<element>/<type>/<id>`, nested by further
   `/<type>/<id>` pairs only where one thing lives inside another, the first segment resolved through the placement map
   (xref:configuration.adoc#_placement[Configuration, Placement]). A move or a rollover of an element keeps every
@@ -92,10 +93,15 @@ One Form for Links and Addresses]). Until it is answered, the reference forms ar
 
 Schema markers: every reference field carries the library's `"format": "gdr-link"`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]); a field holding a catalog reference carries in
-addition `"x-catalog": "<catalog>"`, naming the catalog its target must belong to (for example
-`"x-catalog": "service"`). There is no other reference marker. On save every reference field is resolved, a document
-reference against the index and a catalog reference against the catalog the field names; an unresolved reference, and
-a reference to an entry of another catalog, is a field error `REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
+addition the library's `"gdr-catalogs": ["<catalog>", …]`, naming the catalogs its target must belong to (for example
+`"gdr-catalogs": ["service"]`;
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]).
+A tag field carries `"format": "gdr-tag"` and the application's `"x-catalog": "<catalog>"`, its tag catalog
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+There is no other reference marker. On save every reference field is resolved, a document
+reference against the index and a catalog reference against the catalogs the field names; an unresolved reference, a
+reference to an entry of another catalog, and a retired entry the document does not already hold, is a field error
+`REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
 
 [#AUN-DP-3]
 == AUN-DP-3: Erasure

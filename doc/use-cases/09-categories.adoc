@@ -84,8 +84,9 @@ categories/                       in the configuration area, beside
                                   its display descriptor (display)
     <kind>/schema.json            JSON Schema of the document type, with
                                   the markers the form knows: x-person,
-                                  x-catalog, x-asciidoc, x-free-text, and
-                                  format gdr-link for references
+                                  x-asciidoc, x-free-text, format gdr-link
+                                  with gdr-catalogs for references, and
+                                  format gdr-tag with x-catalog for tags
     <kind>/workflow.yaml          states, transitions, step-up, deadlines
     <kind>/template.adoc          the template of the generated output;
                                   optional for a numbered document type

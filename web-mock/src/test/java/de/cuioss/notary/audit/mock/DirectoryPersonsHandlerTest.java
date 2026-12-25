@@ -110,11 +110,27 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
-    @DisplayName("keeps the persons whose initials start with q, in any case")
+    @DisplayName("keeps the persons whose initials, as their row carries them, contain q, in any case")
     void shouldMatchByInitials() {
         assertAll(
                 () -> assertEquals(List.of("Zara Meyer", "Zoë Müller"), names("?q=zm")),
-                () -> assertEquals(List.of("Zara Meyer", "Zoë Müller"), names("?q=Zm")));
+                () -> assertEquals(List.of("Zara Meyer", "Zoë Müller"), names("?q=Zm")),
+                () -> assertEquals(List.of("Zara Meyer"), names("?q=zmr")),
+                () -> assertEquals(List.of("José Álvarez"), names("?q=lz")));
+    }
+
+    @Test
+    @DisplayName("refuses a q of more than 128 characters with MAX_LENGTH, the blanks at its ends not counted")
+    void shouldRefuseAnOverLongText() {
+        var refused = client.get(PERSONS + "?q=" + "a".repeat(129));
+        var error = json(refused).path("errors").path(0);
+        assertAll(
+                () -> assertEquals(422, refused.statusCode()),
+                () -> assertEquals("VALIDATION", json(refused).path("outcome").asText()),
+                () -> assertEquals("/q", error.path("pointer").asText()),
+                () -> assertEquals("MAX_LENGTH", error.path("code").asText()),
+                () -> assertEquals(List.of(), names("?q=" + "a".repeat(128))),
+                () -> assertEquals(List.of(), names("?q=%20" + "a".repeat(128) + "%20")));
     }
 
     @Test

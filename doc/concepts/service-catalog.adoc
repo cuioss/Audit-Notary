@@ -102,7 +102,7 @@ xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Q
   updated and left out with a reason for each.
 
 Register: points 1 to 25 of xref:../specification/rest-api.adoc#_decided_directory[REST API Register, Open Questions]. For the owner: `POST`
-for creating and `PUT` for changing (4); reactivating a retired entry (5); `x-catalog` naming several catalogs (7); whether a retired
+for creating and `PUT` for changing (4); reactivating a retired entry (5); whether a retired
 service counts for the effective protection needs (8).
 
 == Related

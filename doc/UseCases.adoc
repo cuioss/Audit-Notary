@@ -231,7 +231,7 @@ it as its releases arrive (xref:use-cases/01-access.adoc#change-session[Access, 
 |UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-7, UC-DOC-10, UC-DOC-11
 |Persons, teams, roles and services are the references every category picks from. Tagging a document and filtering by
 tags (UC-DOC-10, UC-DOC-11) belong to the document use cases but come here, not in M2, because they need the tag
-catalogs of UC-CAT-6; the tags on persons and on documents wait for the libraries' tags as well.
+catalogs of UC-CAT-6.
 
 |M4 SAMM
 |UC-SAMM-1 to UC-SAMM-5, UC-SAMM-7, UC-SAMM-8

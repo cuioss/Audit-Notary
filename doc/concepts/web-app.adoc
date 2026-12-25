@@ -294,8 +294,8 @@ bodies in xref:../specification/rest-api.adoc#_decided_directory[REST API Regist
   so a sheet with unsaved changes offers "Save for everyone, then <step>"; the person's own draft comes back only into a
   sheet they can edit; a conflict is decided per field in one panel above the form.
 
-For the owner (directory and catalogs): `POST` for creating and `PUT` for changing (4); reactivating a retired entry (5); several
-catalogs in `x-catalog` (7); a retired service in the effective needs (8); the reconfirmation as a gate (13); several memberships (14);
+For the owner (directory and catalogs): `POST` for creating and `PUT` for changing (4); reactivating a retired entry
+(5); a retired service in the effective needs (8); the reconfirmation as a gate (13); several memberships (14);
 the erasure with step-up; `/directory/*` as the home of the administration (1); the status `409` of `BINDING_CANDIDATES`; a user without
 the right changing their own entry; confirming an entry with unsaved changes.
 

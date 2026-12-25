@@ -101,16 +101,19 @@ confirmation date.
   the application's icon set, `color` from the closed set of colour names -- and a catalog its declared order of the
   entries (xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
   Descriptor]).
-* A tag catalog must carry its `tag` block, which states what may carry its tags (`applies-to`: persons, documents) and
-  whether a carrier holds one or many of them (`cardinality`); tag catalogs are organisation catalogs, maintained with
+* A tag catalog must carry its `tag` block, which states what may carry its tags (`applies-to`: persons, documents,
+  entries of other catalogs) and whether a carrier holds one or many of them (`cardinality`); tag catalogs are
+  organisation catalogs, maintained with
   *administer catalogs* (<<AUN-DIR-9>>).
 * Besides these, the application must keep the organisation catalogs of data classes (`data-class:`, <<AUN-DIR-5>>) and
   of the types of an external party (`external-party-type:`), and the incident-report module the module catalogs
   `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`
   (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]).
 
-The descriptor's localised names and the declared order depend on the requirement for them that Audit Notary sent to
-the libraries' iteration `libraries-iteration-2`; until it is implemented an entry shows its plain name in id order. A
+The library holds the descriptor beside the plain name of an entry, each part of it optional
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]):
+an entry without names per language shows its plain name, and a catalog without a declared order is in id order. A
 reference keeps the stored form `<catalog>:<id>`; the target form `catalogs/<catalog>/<id>` waits for the libraries'
 logical references (R7,
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
@@ -168,8 +171,8 @@ per field (`service.lifecycle`, `service.protection-needs.confidentiality`, `ser
 
 An entry of the catalog of external parties (`external:`) has the fields `id`, `name`, `description` and `kind`. Its
 `kind` is a reference into the organisation catalog of the types of an external party, `external-party-type:<id>`
-(`x-catalog: external-party-type`), not an `enum`: an organisation extends the set, and neither the logic nor a method
-fixes it
+(`gdr-catalogs: [external-party-type]`), not an `enum`: an organisation extends the set, and neither the logic nor a
+method fixes it
 (xref:../concepts/choices-and-catalogs.adoc#_the_catalogs_own_fields[Choices, Catalogs and Tags, The Catalogs' Own
 Fields]). The catalog `external-party-type` is maintained with *administer catalogs* in the Catalogs lens, like every
 organisation catalog (<<AUN-DIR-4>>).
@@ -246,13 +249,16 @@ entry, in the repository of `persons`. The reasoning is in
 xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags].
 
 The requests of this requirement are rows of the register: the member `tags` of the own entry and of the person
-entries, the tag filter `tagAll`, `tagAny` and `tagNone` of the persons list and the four tag refusals
-(xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests] and
-xref:rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]). The mock serves them and the web app reads and
+entries, the tag filter `tagAll`, `tagAny` and `tagNone` of the persons list and the refusals of a tag
+(xref:rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog Requests],
+xref:rest-api.adoc#_the_tag_filter[The Tag Filter] and
+xref:rest-api.adoc#_the_refusals_of_a_tag[The Refusals of a Tag]). The mock serves them and the web app reads and
 sends them: a user sets and removes the own tags on the own entry, an administrator tags a prefilled person, the persons
-table shows the tags as chips and filters by them, and the person picker narrows by a tag. The rows are `PROVISIONAL`:
-the library side, the field `tags` of a person entry and the search by tags of the person directory
-(the libraries' PLAN-19 of `libraries-iteration-2`), has not landed, so the server does not answer them yet.
+table shows the tags as chips and filters by them, and the person picker narrows by a tag. The rows are `PROVISIONAL`,
+because the server does not answer them yet; the library holds the field `tags` of a person entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12])
+and searches the person directory by tags
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-13[GDR-DIR-13]).
 
 [#_open_questions]
 == Open Questions

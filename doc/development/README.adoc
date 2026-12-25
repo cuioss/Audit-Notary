@@ -233,11 +233,6 @@ xref:../concepts/local-mcp-gateway.adoc[Local MCP Gateway]
 |The plans of Token Sheriff's epic `client-framework-aspects`
 |A plan id of another project, cited as Token Sheriff's: the design depends on what those plans deliver
 
-|xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags],
-xref:../specification/directory.adoc[Directory], xref:../specification/rest-api.adoc[REST API Register]
-|The two plans of the libraries' iteration `libraries-iteration-2` that implement the tags on persons and on documents
-|A plan id of another project, cited as the libraries': the rows that wait for them are `PROVISIONAL` until they land
-
 |ADR-0004,
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008], Authentication and
 Identity, Local MCP Gateway, xref:../concepts/category-threat-models.adoc[Threat Models],

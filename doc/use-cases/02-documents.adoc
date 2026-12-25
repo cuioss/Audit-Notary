@@ -480,8 +480,8 @@ Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and 
 xref:../specification/web-app.adoc#AUN-WEB-12[Web App, AUN-WEB-12] (the tag field, `PROVISIONAL`); the tags are saved
 with the document's save request, and the field reads the tags of its catalog from `GET /api/v1/catalogs/{catalog}`
 (xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
-Requests]), waiting for the libraries' tags on documents.
-Built, as the mock serves it while the libraries' tags on documents are still to come: the tag field of the form kit
+Requests]).
+Built, as the mock serves it: the tag field of the form kit
 (`TagField`), a `Combobox` that offers the tags of its catalog that are not retired and holds the chosen ones as chips;
 a retired tag the document holds is kept with the mark *retired* and a note that it cannot be set again, and a tag that
 names no entry is kept with the mark *not found*. The refusals of the save stand at the field or its item, in words for a
@@ -525,8 +525,8 @@ xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2] (only readable 
 Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and Tags, Tags]; the tag filter (`tagAll`,
 `tagAny`, `tagNone`) of the document list `GET /api/v1/documents/{repository}` and of the search
 `GET /api/v1/search` (xref:../specification/rest-api.adoc#_the_tag_filter[REST API Register, The Tag Filter]), both
-`PROVISIONAL` and waiting for the libraries' tags on documents.
-Built, as the mock serves it while the libraries' tags on documents are still to come: the rows of the list of a
+`PROVISIONAL`.
+Built, as the mock serves it: the rows of the list of a
 category, of the ISMS documents and risks, of the threat models of a service and of the incidents of a year show their
 tags as chips (`TagChips`), and each list has a tag filter (`TagFilter`) with the three fields *all of*, *any of* and
 *none of*, retired tags offered and marked. A list filters in the browser while it is complete; the list of a category

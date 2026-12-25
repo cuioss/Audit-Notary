@@ -147,6 +147,12 @@ public final class MockEngine implements AutoCloseable {
     private static final int SEARCH_LIMIT = 20;
     /** The most persons the person list answers (doc/specification/rest-api.adoc). */
     private static final int PERSONS_LIMIT = 100;
+
+    /**
+     * The most characters {@code q} of the person list may hold, the bound of the library's person search
+     * (https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13).
+     */
+    private static final int PERSONS_QUERY_MAX = 128;
     private static final String TEAM_PREFIX = "team:";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
     /**
@@ -395,8 +401,9 @@ public final class MockEngine implements AutoCloseable {
      * {@code GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>} over its data
      * file {@code {"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo", "entries": [{"id",
      * "retired"}]}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of the request and its section
-     * <em>The Tag Filter</em>): {@code q} keeps the persons whose name contains the text or whose initials start with
-     * it, upper and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in
+     * <em>The Tag Filter</em>): {@code q} keeps the persons whose name or initials contain the text, upper and
+     * lower case alike and regardless of diacritics, and is refused with {@code 422 VALIDATION} and {@code MAX_LENGTH}
+     * above {@value #PERSONS_QUERY_MAX} characters; {@code team} keeps the persons with a membership in
      * that team or in a team below it, and an unknown or retired team answers an empty list. {@code tagAll},
      * {@code tagAny} and {@code tagNone} are read as often as they are given and keep the persons whose {@code tags}
      * hold every, at least one or none of the tags named. All filters narrow together, and an empty value counts as
@@ -407,8 +414,11 @@ public final class MockEngine implements AutoCloseable {
      * {@value #PERSONS_LIMIT} persons and says with {@code truncated} whether more matched. No tag is logged.
      */
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
-        String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
-                .orElse(null);
+        String typed = request.queryParameter("q").map(MockEngine::blanksTrimmed).orElse("");
+        if (typed.length() > PERSONS_QUERY_MAX) {
+            return invalid("/q", "MAX_LENGTH");
+        }
+        String text = folded(typed);
         String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
                 .orElse(null);
         var tagFilter = TagFilter.of(request);
@@ -419,9 +429,8 @@ public final class MockEngine implements AutoCloseable {
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
         for (var person : data.path(PERSONS)) {
-            String name = person.path("name").asText();
-            boolean textMatches = text == null || folded(name).contains(text)
-                    || folded(initials(name)).startsWith(text);
+            boolean textMatches = folded(person.path("name").asText()).contains(text)
+                    || folded(person.path("initials").asText()).contains(text);
             boolean teamMatches = team == null || memberOf(person, teams);
             if (textMatches && teamMatches && tagFilter.keeps(person.path("tags"))) {
                 hits.add(person);
@@ -495,26 +504,6 @@ public final class MockEngine implements AutoCloseable {
             }
         }
         return false;
-    }
-
-    /**
-     * The initials of a name as the server derives them: the first letter of the first and of the last word, upper
-     * case; a one-word name gives one letter.
-     *
-     * @param name the name
-     * @return the initials, empty for a blank name
-     */
-    static String initials(String name) {
-        String[] words = blanksCollapsed(name).split(" ");
-        if (words[0].isEmpty()) {
-            return "";
-        }
-        String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
-        if (words.length == 1) {
-            return first.toUpperCase(Locale.ROOT);
-        }
-        String last = words[words.length - 1];
-        return (first + last.substring(0, last.offsetByCodePoints(0, 1))).toUpperCase(Locale.ROOT);
     }
 
     /**

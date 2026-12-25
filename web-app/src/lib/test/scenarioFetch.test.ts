@@ -1133,9 +1133,23 @@ describe('scenarioFetch', () => {
       expect(await names('?q=%C2%A0haas%C2%A0')).toEqual(['Mira Haas']);
     });
 
-    it('keeps the persons whose initials start with q', async () => {
+    it('keeps the persons whose initials, as their row carries them, contain q', async () => {
       expect(await names('?q=zm')).toEqual(['Zara Meyer', 'Zoë Müller']);
       expect(await names('?q=Zm')).toEqual(['Zara Meyer', 'Zoë Müller']);
+      expect(await names('?q=zmr')).toEqual(['Zara Meyer']);
+      expect(await names('?q=lz')).toEqual(['José Álvarez']);
+    });
+
+    it('refuses a q of more than 128 characters, the blanks at its ends not counted', async () => {
+      const refused = await scenarioFetch(LARGE).fetch(
+        `/api/v1/directory/persons?q=${'a'.repeat(129)}`,
+      );
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toEqual({
+        outcome: 'VALIDATION',
+        errors: [{ pointer: '/q', code: 'MAX_LENGTH' }],
+      });
+      expect(await names(`?q=%20${'a'.repeat(128)}%20`)).toEqual([]);
     });
 
     it('orders the answer by the folded name', async () => {

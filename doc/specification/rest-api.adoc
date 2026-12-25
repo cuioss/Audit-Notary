@@ -268,8 +268,9 @@ login is required and, once the entry is saved, the own entry `{"pseudonym", "na
 references (`team:payments`); `confirmedAt` is a date; `confirmationDue` is `true` when `confirmedAt` is older than
 `directory.confirmation-interval` (<<_decided_directory>>, point 13). The own entry carries `tags` (PROVISIONAL), the
 list of tag references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`.
-The mock serves the member `tags` and answers the request in every profile with a signed-in user; the server waits for
-the libraries' PLAN-19 of `libraries-iteration-2`
+The library reads them with the entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]).
+The mock serves the member `tags` and answers the request in every profile with a signed-in user
 |none
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
 xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
@@ -280,12 +281,17 @@ xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 `role` are catalog ids without the prefix. Own entry (PROVISIONAL): `{"name", "memberships": [{"team", "role"}]}`, one
 to five memberships, the references with their prefix. Both forms are accepted; a user who has an entry sends the
 second. The own entry's body may carry `tags` (PROVISIONAL), the whole list of tag references, from tag catalogs whose
-`appliesTo` names `persons`; absent leaves the tags unchanged. The mock serves the member and the four tag refusals;
-the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
-|`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation
+`appliesTo` names `persons`; absent leaves the tags unchanged, and an empty list removes them. The list replaces the
+stored one and the request carries no version: the last save wins, as for a catalog entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]).
+The mock serves the member and four of the tag refusals
+|`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation, and the
+tags are written with it
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-5[GDR-DIR-5])
 |`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
-`TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons) or
-`MAX_ITEMS` (more tags of one catalog than its `cardinality`); `BINDING_CANDIDATES` (`409`, PROVISIONAL) with
+`TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons),
+`MAX_ITEMS` (a second tag of a catalog of the `cardinality` `one`) or `UNIQUE_ITEMS` (a tag the list names twice), each
+at `/tags/<n>` (<<_the_refusals_of_a_tag>>); `GIT_UNAVAILABLE`; `BINDING_CANDIDATES` (`409`, PROVISIONAL) with
 `candidates`, each `{"pseudonym", "name", "memberships"}`; `NOT_BINDABLE` (`409`, PROVISIONAL). Bodies in
 <<_directory_and_catalog_requests>>
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-3[AUN-DIR-3],
@@ -309,22 +315,28 @@ PROVISIONAL). `{catalog}` is any catalog of `GET /api/v1/catalogs`; an id the de
 `name` and `description` are objects from language to text (`{"en", "de"}`), `icon` is a name of the application's icon
 set and `color` a colour name of
 xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]; `retired` is a boolean
-and absent means `false`. The entries come in the catalog's declared order, and the web app keeps that order. The
+and absent means `false`. The entries come in the catalog's declared order, those the order does not name after them in
+id order (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-14[GDR-DIR-14]),
+and the web app keeps that order. The
 entries of `team` carry the member `parent` as well (PROVISIONAL): the team reference of the team above it
 (`team:payments`), absent for a top-level team; the form kit's `PersonPicker` builds the team hierarchy from it
 (<<_form_kit_requests>>). The list holds the retired entries too, so that a reference to one resolves
 (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its schemas name
-(<<_form_kit_requests>>). There is no cut-off. The descriptor waits for the libraries' PLAN-19 of
-`libraries-iteration-2` and for the requirement Audit Notary sent to that iteration: until the library delivers it, `name` is the plain name as a
-string, `description`, `icon` and `color` are absent and the order is the id order. The web app reads both shapes. The
-mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all fourteen declared catalogs, and
-in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the other lists they route
-(`service`, `company` and `topic` in `category-admin`; `company` and `skill` in `degraded`, `empty`, `local` and
-`release`; `incident-severity`, `response-action`, `root-cause-category` and `external-party-type` in each of the
-six). `degraded`, `empty`, `first-login`, `local` and
-`release` answer the lists of `team` and `role` in the plain shape, entries of `{id, name}` only, and `empty` answers
-`service`, `system` and `external` as empty lists without a descriptor. Checked against the profile files `degraded.json`, `empty.json`, `first-login.json`, `local.json`, `release.json` and
-`category-admin.json` under `web-mock/src/main/resources/scenarios/` (<<_declared_catalogs>>)
+(<<_form_kit_requests>>). There is no cut-off. The library holds the names and
+descriptions per language and the order
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9])
+and the colour and the icon (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]),
+each optional beside the plain name: an entry without names per language has `name` as the plain name, a string; a
+`description`, `icon` or `color` it does not hold is absent; and a catalog without a declared order is in id order. The
+web app reads both shapes. The mock answers the descriptor shape in `workshop`, `read-only` and `catalog-admin` for all
+fourteen declared catalogs, and in `category-admin`, `degraded`, `empty`, `first-login`, `local` and `release` for the
+other lists they route (`service`, `company` and `topic` in `category-admin`; `company` and `skill` in `degraded`,
+`empty`, `local` and `release`; `incident-severity`, `response-action`, `root-cause-category` and `external-party-type`
+in each of the six). `degraded`, `empty`, `first-login`, `local` and `release` answer the lists of `team` and `role` in
+the plain shape, entries of `{id, name}` only, and `empty` answers `service`, `system` and `external` as empty lists
+without a descriptor. Checked against the profile files `degraded.json`, `empty.json`, `first-login.json`,
+`local.json`, `release.json` and `category-admin.json` under `web-mock/src/main/resources/scenarios/`
+(<<_declared_catalogs>>)
 |`404 NOT_FOUND`
 |xref:directory.adoc#AUN-DIR-2[AUN-DIR-2], xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]
 |`SPECIFIED` for `team` and `role`; the other catalogs, the member `retired`, the member `parent` of `team`, the
@@ -338,9 +350,9 @@ read; the web app holds no list of catalogs of its own and reads this one once p
 `git-directory`) or `category:<id>` for a catalog a category definition delivers; `readOnly` is `true` for a delivered
 catalog the category fixes and for a module catalog the installation tailors in a configuration view; `tailoredIn` names the module whose configuration view edits a tailorable module catalog,
 otherwise `null`; `tag` is the `tag` block of a tag catalog, `{"appliesTo", "cardinality"}` with `appliesTo` a list of
-`persons` and `documents` and `cardinality` `one` or `many`, otherwise `null`. Ordered by the catalogs' declared order. The descriptor and the `tag`
-block wait for the libraries' PLAN-19 of `libraries-iteration-2`. The exact body is in
-<<_declared_catalogs>>
+one or more of `persons`, `documents` and `entries` (the entries of other catalogs) and `cardinality` `one` or `many`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]),
+otherwise `null`. Ordered by the catalogs' declared order. The exact body is in <<_declared_catalogs>>
 |`403 FORBIDDEN` for a user without a mapped right
 |xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]
 |`PROVISIONAL`, answered by the mock and read by the web app
@@ -413,14 +425,16 @@ for text that is no YAML); `413 TOO_LARGE` with `limit`
 five memberships (catalog references) and optionally `tags` (PROVISIONAL), the tag references (`<catalog>:<id>`) of tag
 catalogs whose `appliesTo` names `persons`; absent sets no tag
 |`201 {"outcome": "CREATED", "persons": [{"pseudonym", "name", "initials", "state", "memberships", "tags"}]}`: the
-saved, unbound entries, in the order sent, in one commit; `initials` (PROVISIONAL) is derived from the name as in the
-list `GET /api/v1/directory/persons`
+saved, unbound entries, in the order sent, in one commit; `initials` (PROVISIONAL) are the ones the library assigned, as
+in the list `GET /api/v1/directory/persons`
 |Right `administer-catalogs`; `422 VALIDATION`, pointers such as `/persons/1/memberships/0/team`
 (`REFERENCE_NOT_FOUND`), `/persons/0/name` (`REQUIRED`, `MAX_LENGTH`), `/persons/0/memberships` (`MIN_ITEMS`),
-`/persons` (`TOO_MANY`), and for a tag `/persons/0/tags/0` with the four tag codes of `PUT /api/v1/directory/me`:
-`REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`; a person directory that is not `git` answers
-`409 MANAGED_BY_SOURCE`; `REJECTED`; `GIT_UNAVAILABLE`. The mock serves the member `tags` and its refusal; the server
-waits for the libraries' PLAN-19 of `libraries-iteration-2`
+`/persons` (`TOO_MANY`), and for a tag `/persons/0/tags/0` with the tag codes of `PUT /api/v1/directory/me`:
+`REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE`, `MAX_ITEMS` or `UNIQUE_ITEMS`
+(<<_the_refusals_of_a_tag>>); a person directory that is not `git` answers
+`409 MANAGED_BY_SOURCE`; `REJECTED`; `GIT_UNAVAILABLE`. The mock serves the member `tags` and its
+refusal; the library takes the tags of an unbound entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12])
 |xref:directory.adoc#AUN-DIR-8[AUN-DIR-8], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 |`SPECIFIED`; body and answer `PROVISIONAL`, the members `initials` and `tags` and the tag codes included
 
@@ -440,25 +454,31 @@ the requirement; the answer names no person); `404 NOT_FOUND` for a pseudonym wi
 the person
 entries a document may reference, the bound ones (`state` `bound`) and the prefilled, unbound ones (`unbound`), ordered
 by name, at most 100; `truncated` is `true` when more entries matched. `team` and `role` are catalog references
-(`team:payments`). The erased are not listed. `initials` (PROVISIONAL) is derived by the server from the name, not
-stored: the first letter of the first and of the last word of the name, upper case; a one-word name gives one letter.
-`q` keeps the entries whose name contains the text or whose initials start with it, upper and lower case alike and
-regardless of diacritics (`zoe` finds "Zoë Müller", `zm` as well). `team` (PROVISIONAL), a team id without the prefix,
-keeps the entries with a membership in that team or in a team below it (`parent` of the team list,
-`GET /api/v1/catalogs/{catalog}`); an unknown or retired team id answers an empty list. Both together narrow by both;
-an empty value counts as absent. A client filters the entries it received by the typed text as well, which covers only
-a complete answer: with `truncated` `true` the answer is incomplete, and the client asks again with `q` and `team` and
-does not present its local filter as the full set of matches. The server filters by `q` and `team`. The exact body is
-in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. Every entry carries `tags`
-(PROVISIONAL), the tag references set on the person, and the tag filter of <<_the_tag_filter>> (`tagAll`, `tagAny`,
-`tagNone`) narrows the list further, together with `q` and `team`. The query string of the request, the typed name in
-`q` and the tags alike, is never logged, by the application or by a reverse proxy in front of it
-(xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]). The mock serves the
-member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons whatever the query; the
-server waits for the libraries' PLAN-19 of `libraries-iteration-2`
+(`team:payments`). The erased are not listed. `initials` (PROVISIONAL) are those the library keeps
+with the entry, 2 to 6 letters `A` to `Z` that no other member holds: the first letters of the first and of the last
+word of the name, or others of its letters when a member has these already
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-18[GDR-DIR-18]).
+`q` keeps the entries whose name or initials contain the text, upper and lower case alike and
+regardless of diacritics (`zoe` finds "Zoë Müller", `zm` as well), and holds at most 128 characters
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-13[GDR-DIR-13]).
+`team` (PROVISIONAL), a team id without the prefix, keeps the entries with a membership in that team or in a team below
+it (`parent` of the team list, `GET /api/v1/catalogs/{catalog}`); an unknown or retired team id answers an empty list.
+The library asks for a membership as a pair of team and role and orders its matches by the pseudonym: the application
+names the team with every role of the catalog `role`, the teams below included, and orders and cuts the answer itself.
+Both together narrow by both; an empty value counts as absent. A client filters the entries it received by the typed
+text as well, which covers only a complete answer: with `truncated` `true` the answer is incomplete, and the client
+asks again with `q` and `team` and does not present its local filter as the full set of matches. The server filters by
+`q` and `team`. The exact body is in <<_form_kit_requests>>. The administration page `/directory/persons` reads the
+same list. Every entry carries `tags` (PROVISIONAL), the tag references set on the person, and the tag filter of
+<<_the_tag_filter>> (`tagAll`, `tagAny`, `tagNone`) narrows the list further, together with `q` and `team`. The query
+string of the request, the typed name in `q` and the tags alike, is never logged, by the application or by a reverse
+proxy in front of it (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]).
+The mock serves the member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons
+whatever the query
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
-filter (pointer `/tagAll/0`), never an empty list
+filter (pointer `/tagAll/0`), never an empty list, and with `/q` and `MAX_LENGTH` for a `q` above its bound;
+`503 GIT_UNAVAILABLE` (<<_the_tag_filter>>)
 |xref:data-protection.adoc#AUN-DP-5[AUN-DP-5], xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4],
 xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12], xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]
 |`PROVISIONAL`, the member `initials`, the initials of `q`, the diacritics-insensitive match, the filter `team`, the
@@ -470,7 +490,8 @@ member `tags` and the tag filter included; answered by the mock and read by the 
 `unbound` or `former`. A former member, an erased person, has `name: null`, the memberships recorded at the
 erasure and `erasedOn`, the date of the erasure; the other states have `erasedOn: null`. A bound or unbound person
 carries `tags` (PROVISIONAL), the same as its row of the list; a former member has none, because the erasure dropped
-them. The mock serves the member; the server waits for the libraries' PLAN-19 of `libraries-iteration-2`
+them (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]).
+The mock serves the member
 |`404 NOT_FOUND` for a pseudonym that resolves to no entry and to no erasure; `403 FORBIDDEN` as above
 |xref:data-protection.adoc#AUN-DP-3[AUN-DP-3], xref:data-protection.adoc#AUN-DP-5[AUN-DP-5],
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]
@@ -570,9 +591,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 "requested", "address"}], "truncated"}`: the documents of the repository, newest change first, at most 500; `truncated`
 is `true` when more matched. A client filters by kind and state itself, which is complete only while `truncated` is
 `false`; with `true` it asks again with the query and the server filters. The exact body is in
-<<_document_lifecycle_requests>>. PROVISIONAL, waiting for the libraries' PLAN-20 of
-`libraries-iteration-2`: every row carries `tags`, the tag references of its `gdr-tag` fields, and the tag filter of
-<<_the_tag_filter>> narrows the list. A client filters by tags itself as by kind and state while `truncated` is
+<<_document_lifecycle_requests>>. PROVISIONAL: every row carries `tags`, the tag references of its `gdr-tag` fields, and
+the tag filter of <<_the_tag_filter>> narrows the list
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]).
+A `kind` or a `state` that no document type of the repository has answers an empty list; the application does not pass
+it to the library's search, which refuses it. A client filters by tags itself as by kind and state while `truncated` is
 `false`, and sends the tag filter with `true`; `state` takes the ids of `GET /api/v1/categories/{category}/states`
 |`403 FORBIDDEN` for a repository the user may not read; `404 NOT_FOUND` for an unknown alias; `422 VALIDATION` with
 `REFERENCE_NOT_FOUND` for an unknown tag of the filter. Served from the last fetched state while the Git server is
@@ -586,9 +609,11 @@ xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 |`{"query", "results": [{"repository", "id", "category", "kind", "title", "state", "address"}], "truncated"}`: the
 documents of every category whose title or id contains the text, upper and lower case alike, ordered by title, at most
 20, only from repositories the user may read. Served from the index, also while the Git server is unreachable. The
-exact body is in <<_document_lifecycle_requests>>. PROVISIONAL, waiting for the
-libraries' PLAN-20 of `libraries-iteration-2`: every result carries `tags`, the tag filter of <<_the_tag_filter>> narrows
-the results, and with a tag filter `q` may be absent; `q` never matches a tag
+exact body is in <<_document_lifecycle_requests>>. PROVISIONAL: every result carries `tags`, the tag filter of
+<<_the_tag_filter>> narrows the results, and with a tag filter `q` may be absent; `q` never matches a tag. The
+library's search answers for one repository and has no criterion for a text
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]):
+the application asks it per repository and matches `q` itself
 |`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing, without a tag filter), `MIN_LENGTH` (fewer than
 2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter
 |xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`search`),
@@ -654,7 +679,11 @@ released more than once also answers `"state": "draft"` and the new `"version"`
 <<_document_lifecycle_requests>>. A `gdr-tag` field is refused at the pointer of the field or of its item with
 `REFERENCE_NOT_FOUND` (a tag that is in no catalog), `TAG_NOT_APPLICABLE` (a tag of a catalog whose `appliesTo` does not
 name documents), `MAX_ITEMS` (more tags of one catalog than its cardinality) or `TAG_RETIRED` (a retired tag newly set;
-one the document already carries stays); PROVISIONAL, waiting for the libraries' PLAN-20 of `libraries-iteration-2`
+one the document already carries stays), as <<_the_refusals_of_a_tag>> states; PROVISIONAL
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+A reference field that names its catalogs is refused with `REFERENCE_NOT_FOUND` for a reference of another catalog and
+for a retired entry newly set; one the document already holds stays
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12])
 |xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5], xref:architecture-and-modules.adoc#operation-outcomes[AUN-GEN, Operation Outcomes]
 |`SPECIFIED`; body and answer `PROVISIONAL`
 
@@ -858,8 +887,8 @@ xref:category-samm.adoc#AUN-SAMM-7[AUN-SAMM-7]
 review intervals of the kind and the person's own unfinished recipe drafts, each with the title of its recipe in the
 language of the request. The first column of the lens is the answer of
 `GET /api/v1/reports/threat-evaluation`, which this request does not repeat. The exact body is in <<_threat_model_service>>.
-PROVISIONAL, waiting for the libraries' PLAN-20 of `libraries-iteration-2`: every model carries `tags`, the tag
-references of its `gdr-tag` fields
+PROVISIONAL: every model carries `tags`, the tag references of its `gdr-tag` fields
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11])
 |`404 NOT_FOUND` for a service that is in no catalog; `403 FORBIDDEN` without `read` on `threat-models`. Served from the
 last fetched state while the Git server is unreachable
 |xref:category-threat-models.adoc#AUN-TM-4[AUN-TM-4], xref:../use-cases/05-threat-models.adoc#UC-TM-4[UC-TM-4]
@@ -997,9 +1026,9 @@ is not configured), no year is marked `current`, which the page says (UC-OPS-2).
 "title", "address", "state", "version", "frozen", "severity", "categories", "personalDataAffected", "nis2Significant",
 "awareAt", "resolvedAt", "stages": [{"id", "status"}], "deadlines": {"open", "met", "missed", "next"}, "requested",
 "updatedAt", "updatedBy", "release"}], "truncated"}`, newest awareness first, at most 500. The stage statuses and the
-deadline figures are the index of the use case (<<_incident_list>>). PROVISIONAL,
-waiting for the libraries' PLAN-20 of `libraries-iteration-2`: every incident carries `tags`, the tag references of its
-`gdr-tag` fields
+deadline figures are the index of the use case (<<_incident_list>>). PROVISIONAL:
+every incident carries `tags`, the tag references of its `gdr-tag` fields
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11])
 |`404 NOT_FOUND` for a year that is not in the list of the years (no incident of the year that the user may read, and neither
 the current year nor the year before it); `403 FORBIDDEN` is `404` (AUN-DP-2, PROVISIONAL)
 |xref:category-incident-reports.adoc#AUN-IR-2[AUN-IR-2], xref:../use-cases/06-incidents.adoc#UC-IR-2[UC-IR-2],
@@ -1144,8 +1173,9 @@ commit that is not indexed yet
 |The risk register as it is worked on, the first column of the lens *ISMS*: every entry in every state, ordered by the running
 number: `{"today", "risks": [{"id", "entry", "title", "state", "version", "rating", "treatment", "owner", "reviewDue",
 "reviewStatus", "origin", "requested", "updatedAt", "updatedBy", "release", "address"}], "truncated"}`, at most 500. The exact
-body is in <<_isms_register>>. PROVISIONAL, waiting for the libraries' PLAN-20 of
-`libraries-iteration-2`: every entry carries `tags`, the tag references of its `gdr-tag` fields
+body is in <<_isms_register>>. PROVISIONAL: every entry carries `tags`, the tag references
+of its `gdr-tag` fields
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11])
 |`403 FORBIDDEN` without `read` on `isms-register`. Served from the last fetched state while the Git server is unreachable
 |xref:category-isms.adoc#AUN-ISMS-2[AUN-ISMS-2], xref:../use-cases/07-isms.adoc#UC-ISMS-2[UC-ISMS-2]
 |`PROVISIONAL`; the register as of a date stays the row above
@@ -1502,7 +1532,7 @@ The values are those of the resources-only test category `test-note`
           "noted":   { "type": "string", "format": "date-time" },
           "status":  { "type": "string", "enum": ["open", "agreed", "dropped"] },
           "pinned":  { "type": "boolean" },
-          "service": { "type": "string", "format": "gdr-link", "x-catalog": "service" },
+          "service": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["service"] },
           "owner":   { "type": "string", "x-person": true },
           "related": { "type": "string", "format": "gdr-link" },
           "summary": { "type": "string", "maxLength": 500, "x-free-text": true },
@@ -2047,8 +2077,8 @@ value of the part named by `part`, so it is the pointer of the form (<<_decided_
     { "part": "data", "pointer": "/actions/1/what", "code": "MAX_LENGTH" } ] }
 ----
 
-The refusals of a `gdr-tag` field (PROVISIONAL, waiting for the libraries' PLAN-20 of `libraries-iteration-2`) take the
-same shape, at the pointer of the tag or of the field: the mock's state `note-tags-invalid` answers
+The refusals of a `gdr-tag` field (PROVISIONAL, <<_the_refusals_of_a_tag>>) take the same shape, at the pointer of the
+tag: the mock's state `note-tags-invalid` answers
 
 [source,json]
 ----
@@ -2056,7 +2086,7 @@ same shape, at the pointer of the tag or of the field: the mock's state `note-ta
     { "part": "data", "pointer": "/tags/0", "code": "REFERENCE_NOT_FOUND" },
     { "part": "data", "pointer": "/tags/1", "code": "TAG_NOT_APPLICABLE" },
     { "part": "data", "pointer": "/tags/2", "code": "TAG_RETIRED" },
-    { "part": "data", "pointer": "/tags", "code": "MAX_ITEMS" } ] }
+    { "part": "data", "pointer": "/tags/3", "code": "MAX_ITEMS" } ] }
 ----
 
 *A conflict*, `409`, per part with the blob id now current (the blob of the next save) and per field the own and the
@@ -2241,14 +2271,14 @@ reserved segments `new` and `schema`:
       "id":          { "type": "string", "pattern": "^(?!(?:new|schema)$)[a-z0-9][a-z0-9-]{0,63}$" },
       "name":        { "type": "string", "maxLength": 120 },
       "description": { "type": "string", "maxLength": 500, "x-free-text": true },
-      "system":      { "type": "string", "format": "gdr-link", "x-catalog": "system" },
+      "system":      { "type": "string", "format": "gdr-link", "gdr-catalogs": ["system"] },
       "lifecycle":   { "type": "string", "enum": ["planned", "active", "deprecated"] },
       "owner": {
         "type": "object",
         "required": ["team", "role"],
         "properties": {
-          "team": { "type": "string", "format": "gdr-link", "x-catalog": "team" },
-          "role": { "type": "string", "format": "gdr-link", "x-catalog": "role" }
+          "team": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["team"] },
+          "role": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["role"] }
         }
       },
       "repositories": {
@@ -2257,7 +2287,7 @@ reserved segments `new` and `schema`:
       },
       "dependsOn": {
         "type": "array", "maxItems": 50, "uniqueItems": true,
-        "items": { "type": "string", "format": "gdr-link", "x-catalog": ["service", "external"] }
+        "items": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["service", "external"] }
       },
       "protection-needs": {
         "type": "object",
@@ -2270,7 +2300,7 @@ reserved segments `new` and `schema`:
       },
       "data-classes": {
         "type": "array", "maxItems": 20,
-        "items": { "type": "string", "format": "gdr-link", "x-catalog": "data-class" }
+        "items": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["data-class"] }
       }
     }
   }
@@ -2284,7 +2314,7 @@ The other four, with the same `id` pattern and the same `name` (required) and `d
 |Catalog |Further properties
 
 |`team`
-|`parent`: `gdr-link` with `x-catalog: team` (Backstage `spec.parent`, AUN-DIR-6)
+|`parent`: `gdr-link` with `gdr-catalogs: [team]` (Backstage `spec.parent`, AUN-DIR-6)
 
 |`role`
 |none
@@ -2293,8 +2323,8 @@ The other four, with the same `id` pattern and the same `name` (required) and `d
 |none
 
 |`external`
-|`kind`: `gdr-link` with `x-catalog: external-party-type`, a reference into the organisation catalog of the kinds of an
-external party (`external-party-type:supplier`), delivered with the entries `supplier`, `provider` and `other`
+|`kind`: `gdr-link` with `gdr-catalogs: [external-party-type]`, a reference into the organisation catalog of the kinds
+of an external party (`external-party-type:supplier`), delivered with the entries `supplier`, `provider` and `other`
 |===
 
 A further declared catalog has the same `id` pattern, `name` and `description`, and the fields of the entry's display
@@ -2305,7 +2335,9 @@ the application's icon set written with `-`. The mock declares seven such catalo
 `incident-severity`, `response-action`, `notification-channel` and `root-cause-category` (read-only in the Catalogs lens,
 tailored in the module's configuration view, <<_declared_catalogs>>).
 
-`x-catalog` takes a catalog id or, for `dependsOn`, an array of them (<<_decided_directory>>, point 7). The data classes
+`gdr-catalogs` is the library's keyword for the catalogs of a reference field, a list of catalog ids
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]),
+which for `dependsOn` holds two (<<_decided_directory>>, point 7). The data classes
 of a service are references, not free text: each item of `data-classes` must belong to the organisation catalog
 `data-class` and names one of its entries (`data-class:personal`). `retired` is not
 a property of the form: the entry has it beside its `value`. The texts of the form are the catalogue keys
@@ -2316,8 +2348,8 @@ then, and the path decides.
 [#_catalog_entries]
 === The Entries
 
-`GET /api/v1/catalogs/service`, in the shape before the library delivers the descriptor (the shape with the descriptor
-is in <<_declared_catalogs>>):
+`GET /api/v1/catalogs/service`, with entries that hold a plain name only (the shape with the descriptor is in
+<<_declared_catalogs>>):
 
 [source,json]
 ----
@@ -2544,10 +2576,12 @@ sheet that someone saved, created or retired an entry; the web app reads the lis
 [#_declared_catalogs]
 === Declared Catalogs and Their Display
 
-PROVISIONAL; the descriptor waits for the libraries' PLAN-19 of `libraries-iteration-2` and for the requirement Audit
-Notary sent to that iteration, the `tag` block for the same plan
-(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4],
-xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags]).
+PROVISIONAL (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4],
+xref:../concepts/choices-and-catalogs.adoc#_declared_and_delivered_catalogs[Choices, Catalogs and Tags]; library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]
+and
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]).
 `GET /api/v1/catalogs`, cut to four catalogs:
 
 [source,json]
@@ -2586,13 +2620,16 @@ marks the catalog.
       "retired": false } ] }
 ----
 
-Until the library delivers the descriptor, `name` is the plain name as a string, the other members are absent and the
-entries come in id order; the web app reads both shapes. The mock answers the descriptor shape: every profile that
-serves a catalog list serves `GET /api/v1/catalogs` with fourteen catalogs in declared order (`team`, `role`, `service`,
-`system`, `external`, `external-party-type`, `company`, `skill`, `topic`, `data-class`, `incident-severity`,
-`response-action`, `notification-channel`, `root-cause-category`), and the profiles `workshop`, `read-only` and
-`catalog-admin` serve the entries of all fourteen (web-mock `README.adoc`; checked against `workshop.json`,
-`read-only.json`, `catalog-admin.json` and `data/catalogs-declared.json` under
+The library holds each part of the descriptor beside the plain name, and each is optional: an entry without names per
+language has `name` as the plain name, a string, the other members it does not hold are absent, and the entries of a
+catalog without a declared order come in id order; the web app reads both shapes. The library's colour is a code, which
+the application answers as the name of the colour
+(xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]). The mock answers
+the descriptor shape: every profile that serves a catalog list serves `GET /api/v1/catalogs` with fourteen catalogs in
+declared order (`team`, `role`, `service`, `system`, `external`, `external-party-type`, `company`, `skill`, `topic`,
+`data-class`, `incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), and the profiles
+`workshop`, `read-only` and `catalog-admin` serve the entries of all fourteen (web-mock `README.adoc`; checked against
+`workshop.json`, `read-only.json`, `catalog-admin.json` and `data/catalogs-declared.json` under
 `web-mock/src/main/resources/scenarios/`). Three of them are tag catalogs: `company`
 applies to persons and documents with one tag each, `skill` to persons only with several tags each, the second holding
 the retired entry `trainee`, and `topic` to documents only with several tags each. The four module catalogs of the
@@ -2603,9 +2640,10 @@ has `"source": "application"` and `"readOnly": false`.
 [#_the_tag_filter]
 === The Tag Filter
 
-PROVISIONAL, waiting for the libraries' PLAN-19 (the persons) and PLAN-20 (the document lists and the search) of
-`libraries-iteration-2`
-(xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]). The persons request, the document lists and the
+PROVISIONAL (xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]; library:
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-13[GDR-DIR-13]
+for the persons and https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]
+for the document lists and the search). The persons request, the document lists and the
 search take three optional query parameters, each repeated once per tag and each value a tag reference
 (`<catalog>:<id>`, URL-encoded):
 
@@ -2625,7 +2663,10 @@ search take three optional query parameters, each repeated once per tag and each
 
 The three are combined with "and"; an empty value counts as absent. A tag that is in no tag catalog, or in one whose
 `appliesTo` does not name what the list holds, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of
-the value (`/tagAny/1`), never an empty list. A retired tag is accepted in a filter. For example
+the value (`/tagAny/1`), never an empty list. A retired tag is accepted in a filter. While the library cannot read the
+directory, the index of the documents or the catalog a tag names, it answers that it is unavailable, never with a
+partial list: the request answers `503 GIT_UNAVAILABLE`. A document that cannot be decoded ends the library's search of
+its repository as a whole: the request answers `500 UNEXPECTED`, and the log record names the document. For example
 `GET /api/v1/directory/persons?tagAll=skill%3Athreat-modelling&tagNone=skill%3Atrainee`, or, with the tag catalogs of
 documents the mock declares (`company` and `topic`),
 `GET /api/v1/documents/test-notes?tagAll=company%3Agip&tagNone=topic%3Apaper-archive` and
@@ -2635,6 +2676,49 @@ The tags a person holds never appear in an address: the filter names tags, not a
 carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). The query string of a request, the filter
 included, is never logged (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a
 request]).
+
+[#_the_refusals_of_a_tag]
+=== The Refusals of a Tag
+
+PROVISIONAL. The library checks the tags of a person
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12])
+and of a document (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10])
+on every save. For a person it names the first tag it refuses by its position in the list, `tags[<n>]`; the application
+answers that position as the pointer `/tags/<n>` of `PUT /api/v1/directory/me` and, for the person at the position
+`<r>` of `POST /api/v1/directory/persons`, as `/persons/<r>/tags/<n>`. For a document it names every refused tag by the
+pointer of its field or item, which the application answers as it is. The application answers each refusal of the
+library with a code:
+
+[cols="3,1"]
+|===
+|The library refuses |Code
+
+|A reference that is not of the form of one, one into a catalog that is not declared, and one that names no entry of its
+catalog
+|`REFERENCE_NOT_FOUND`
+
+|A tag of a declared catalog that is no tag catalog or does not apply to persons, or to documents
+|`TAG_NOT_APPLICABLE`
+
+|A retired tag that the person or the document does not already hold
+|`TAG_RETIRED`
+
+|A second tag of a catalog of the cardinality `one`, at the position of the second; in a document counted over all its
+tag fields
+|`MAX_ITEMS`
+
+|A tag the list of a person names twice, at the position of the second
+|`UNIQUE_ITEMS`
+
+|The tags of a person as a whole, without a position, because a tag catalog changed between the check and the commit
+|`REFERENCE_NOT_FOUND` at `/tags` or `/persons/<r>/tags`
+|===
+
+The library gives one refusal for a catalog that is not declared and for one that does not apply; the application tells
+them apart by the declared catalogs. When the library cannot read the tag catalogs, it refuses the save and names no tag
+as wrong: the request answers `503 GIT_UNAVAILABLE` and nothing is written. The states `entry-tags-invalid` and
+`note-tags-invalid` of the mock answer one of each of four refusals at once, so that the text of each can be seen; the
+server's answer to a save of the own entry names one refused tag.
 
 
 [#_samm_requests]
@@ -3577,8 +3661,8 @@ xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the bounds are PROVISIONAL, <<_decided_t
         "type": "object",
         "required": ["service", "owner", "last-review", "model"],
         "properties": {
-          "service":     { "type": "string", "format": "gdr-link", "x-catalog": "service" },
-          "owner":       { "type": "string", "format": "gdr-link", "x-catalog": "role" },
+          "service":     { "type": "string", "format": "gdr-link", "gdr-catalogs": ["service"] },
+          "owner":       { "type": "string", "format": "gdr-link", "gdr-catalogs": ["role"] },
           "last-review": { "type": "string", "format": "date" },
           "recipe":      { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$", "readOnly": true },
           "tags":        { "type": "array", "items": { "type": "string", "format": "gdr-tag", "x-catalog": "topic" } },
@@ -4136,7 +4220,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "items": {"type": "string", "enum": ["security-incident", "personal-data-breach"]}
               },
               "tags": {"type": "array", "items": {"type": "string", "format": "gdr-tag", "x-catalog": "topic"}},
-              "severity": {"type": "string", "format": "gdr-link", "x-catalog": "incident-severity"},
+              "severity": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["incident-severity"]},
               "occurred-at": {"type": "string", "format": "date-time"},
               "detected-at": {"type": "string", "format": "date-time"},
               "aware-at": {"type": "string", "format": "date-time"},
@@ -4146,7 +4230,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "array",
                 "maxItems": 50,
                 "uniqueItems": true,
-                "items": {"type": "string", "format": "gdr-link", "x-catalog": "service"}
+                "items": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["service"]}
               },
               "tickets": {
                 "type": "array",
@@ -4205,9 +4289,9 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                   "type": "object",
                   "required": ["kind", "what"],
                   "properties": {
-                    "kind": {"type": "string", "format": "gdr-link", "x-catalog": "response-action"},
+                    "kind": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["response-action"]},
                     "what": {"type": "string", "maxLength": 200},
-                    "role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+                    "role": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
                     "issues": {
                       "type": "array",
                       "maxItems": 20,
@@ -4249,8 +4333,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4259,8 +4343,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4269,8 +4353,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4279,8 +4363,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4292,8 +4376,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                   "required": ["due", "sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                    "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                    "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                    "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "due": {"type": "string", "format": "date-time"}
                   }
@@ -4304,8 +4388,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4314,8 +4398,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "required": ["sent-at", "recipient", "channel"],
                 "properties": {
                   "sent-at": {"type": "string", "format": "date-time"},
-                  "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                  "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                  "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                  "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                   "reference": {"type": "string", "maxLength": 100}
                 }
               },
@@ -4327,8 +4411,8 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                   "required": ["sent-at", "recipient", "channel"],
                   "properties": {
                     "sent-at": {"type": "string", "format": "date-time"},
-                    "recipient": {"type": "string", "format": "gdr-link", "x-catalog": "external"},
-                    "channel": {"type": "string", "format": "gdr-link", "x-catalog": "notification-channel"},
+                    "recipient": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["external"]},
+                    "channel": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["notification-channel"]},
                     "reference": {"type": "string", "maxLength": 100},
                     "comment": {"type": "string", "maxLength": 500, "x-free-text": true}
                   }
@@ -4354,7 +4438,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                   "type": "object",
                   "required": ["category", "description"],
                   "properties": {
-                    "category": {"type": "string", "format": "gdr-link", "x-catalog": "root-cause-category"},
+                    "category": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["root-cause-category"]},
                     "description": {"type": "string", "maxLength": 500, "x-free-text": true}
                   }
                 }
@@ -4367,7 +4451,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                   "required": ["what"],
                   "properties": {
                     "what": {"type": "string", "maxLength": 200},
-                    "role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+                    "role": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
                     "issues": {
                       "type": "array",
                       "maxItems": 20,
@@ -5245,7 +5329,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
         "required": ["title", "owner", "statements"],
         "properties": {
           "title": {"type": "string", "maxLength": 200},
-          "owner": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+          "owner": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
           "purpose": {"type": "string", "x-asciidoc": true},
           "statements": {"type": "string", "x-asciidoc": true},
           "applies-to": {
@@ -5274,7 +5358,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
         "required": ["title", "owner", "boundaries"],
         "properties": {
           "title": {"type": "string", "maxLength": 200},
-          "owner": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+          "owner": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
           "boundaries": {"type": "string", "x-asciidoc": true},
           "exclusions": {
             "type": "array",
@@ -5373,7 +5457,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
               "required": ["what"],
               "properties": {
                 "what": {"type": "string", "maxLength": 500},
-                "role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+                "role": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
                 "due": {"type": "string", "format": "date"},
                 "issues": {
                   "type": "array",
@@ -5408,8 +5492,8 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
           "rating": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
           "treatment": {"type": "string", "enum": ["mitigate", "accept", "transfer", "avoid"]},
           "treatment-notes": {"type": "string", "x-asciidoc": true},
-          "owner": {"type": "string", "format": "gdr-link", "x-catalog": "team"},
-          "owner-role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+          "owner": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["team"]},
+          "owner-role": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
           "review-due": {"type": "string", "format": "date"},
           "issues": {
             "type": "array",
@@ -6542,7 +6626,7 @@ a repository may be added in the same edit, and the server decides.
             "defaults": {
               "type": "object",
               "properties": {
-                "owner-role": {"type": "string", "format": "gdr-link", "x-catalog": "role"},
+                "owner-role": {"type": "string", "format": "gdr-link", "gdr-catalogs": ["role"]},
                 "protection-needs": {
                   "type": "object",
                   "properties": {
@@ -7396,7 +7480,7 @@ of the category with its repository alias and its schema file unchanged. A categ
 
 . *The component is chosen by an ordered rule list* (AUN-WEB-4, Choosing the Component). The additions to the
 specified constructs are `format: date`, numbers, arrays of scalars (a `DataTable` of one column), sections of objects,
-`format: gdr-link` without `x-catalog` as `DocumentRefField`, `x-free-text` as a text area, and `readOnly`. A
+`format: gdr-link` without `gdr-catalogs` as `DocumentRefField`, `x-free-text` as a text area, and `readOnly`. A
 construct the form does not know is shown as plain data and kept unchanged.
 
 . *The browser validates without Ajv,* with a hand-written check of the constraints its components can offer.
@@ -7417,7 +7501,7 @@ another code.
 `GET /api/v1/directory/persons` is capped at 100 with `truncated`; the client filters locally as well, which is
 complete only while `truncated` is `false` (with `true` it asks the server with `q` and `team`; the server filters by
 both). `q` matches the name and the initials, case- and diacritics-insensitive; each person row carries the
-`initials` the server derives from the name, and `team` keeps the members of a team and of the teams below it
+`initials` the library keeps for the person, and `team` keeps the members of a team and of the teams below it
 (PROVISIONAL). A single pseudonym resolves with `GET /api/v1/directory/persons/{pseudonym}` to `bound`, `unbound` or
 `former`.
 
@@ -7667,8 +7751,8 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   per entry `{id, name, description, icon, color, retired}`, the display descriptor in the catalog's declared order,
   with `name` and `description` per language, and for the catalog its `descriptor` and `readOnly`. The list of `team`
   has one member more: `parent`, the team above (PROVISIONAL), because the person picker needs the hierarchy of every
-  team for its path labels and would otherwise read each team entry on its own. Until the library delivers the
-  descriptor an entry is `{id, name, retired}` with a plain name in id order; the web app reads both shapes.
+  team for its path labels and would otherwise read each team entry on its own. An entry that holds a plain name
+  only is `{id, name, retired}` with that name as a string; the web app reads both shapes.
   `GET …/{id}` carries the `value`, the `effective` members of a service and the history; the schema of each catalog is
   served by `GET /api/v1/catalogs/{catalog}/schema` and read by the form kit with the category `catalog` and the kind
   `<catalog>`, so the texts are `category.catalog.<catalog>.field.<path>`.
@@ -7680,12 +7764,15 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
 . *Retiring is `POST …/{id}/retirement`,* asked for after a confirmation that says documents keep their reference. A
   retired entry is read-only (`409 RETIRED` on a change), and the web app offers no way back.
 
-. *A reference to a retired entry is not refused* when a value is saved: the pickers do not offer it, and a value that
-  holds it stays valid, as in the documents (AUN-DIR-4).
+. *A reference to a retired entry is not refused* when a catalog entry is saved: the pickers do not offer it, and a
+  value that holds it stays valid (AUN-DIR-4). In a document a value that holds it stays valid as well, and the library
+  refuses one newly set
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]).
 
-. *`x-catalog` may be an array of catalog ids.* `dependsOn` names services and external parties (AUN-DIR-5); the
-  `CatalogPicker` of the field lists both, grouped by catalog, and stores the reference with its prefix. This extends the
-  specified construct `x-catalog: <catalog>` of AUN-WEB-4.
+. *A reference field may name several catalogs.* `gdr-catalogs` is a list
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]),
+  and `dependsOn` names services and external parties (AUN-DIR-5); the `CatalogPicker` of the field lists both, grouped
+  by catalog, and stores the reference with its prefix.
 
 . *The effective protection needs are read, not stored:* the maximum per dimension over the service and every
   dependency that counts; a retired service is shown with the mark and does not count, an external party has no needs
@@ -7790,7 +7877,7 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   `client-framework-aspects`" (ADR-0004).
 
 For the owner: whether `POST` for creation and a `PUT` that only changes is right (4); whether a retired entry may be
-reactivated (5); whether `x-catalog` may name several catalogs (7); whether a retired service counts for the effective
+reactivated (5); whether a retired service counts for the effective
 protection needs (8); whether the reconfirmation should be a gate, as AUN-DIR-3 reads (13); whether the erasure should
 ask for step-up; whether a user with an entry may have several memberships in the web app (14); whether `/directory/*`
 and the route ids `catalogs.import` and `catalogs.persons` are the wanted home of the administration (1); whether
@@ -8362,7 +8449,7 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   `high`, `critical` and with `containment`, `recovery`, `other`; the channel of a notification is the module catalog `notification-channel`, delivered with
   `reporting-portal`, `email`, `phone`, `post`, `other`; the category of a root cause is the module catalog
   `root-cause-category`, delivered with `configuration`, `software-defect`, `process`, `access-control`, `third-party`,
-  `other`; a field of the schema names its catalog (`format: gdr-link`, `x-catalog`) and a value is the reference
+  `other`; a field of the schema names its catalog (`format: gdr-link`, `gdr-catalogs`) and a value is the reference
   `<catalog>:<id>` (`incident-severity:high`); the classification (`security-incident`,
   `personal-data-breach`) stays the schema's `enum`, because the privacy assessment counts only for a personal data breach. The
   bounds are those of the schema above.

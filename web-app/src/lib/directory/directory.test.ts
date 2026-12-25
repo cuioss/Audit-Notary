@@ -254,7 +254,7 @@ describe('persons', () => {
     expect(narrowPersons(persons, 'nobody')).toEqual([]);
   });
 
-  it('matches a person by a part of the name or by the start of the initials, case and diacritics alike', () => {
+  it('matches a person by a part of the name or of the initials, case and diacritics alike', () => {
     const zoe = PERSON('Zoë Müller', 'p-4');
     for (const typed of ['zoe', 'müll', 'ZM', 'Zoë', 'MULLER', 'z', ' zoe ', '']) {
       expect(personMatches(zoe, typed), typed).toBe(true);
@@ -275,6 +275,7 @@ describe('persons', () => {
     expect(personInitials(PERSON('  madonna '))).toBe('M');
     expect(personInitials(PERSON(null))).toBe('');
     expect(personMatches({ ...PERSON('Jordan Weber'), initials: 'JX' }, 'jx')).toBe(true);
+    expect(personMatches({ ...PERSON('Zara Meyer'), initials: 'ZMR' }, 'mr')).toBe(true);
   });
 
   it('knows a former member by the missing name, and words every state', () => {

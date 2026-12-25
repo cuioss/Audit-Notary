@@ -445,6 +445,27 @@ describe('the descriptors of the declared catalogs', () => {
     expect(screen.queryByTestId('catalog-team-tag')).toBeNull();
   });
 
+  it('names the entries of other catalogs a tag catalog applies to in the language of the page', async () => {
+    await useProfile('catalog-admin', 'de', {
+      'GET /api/v1/catalogs': {
+        catalogs: [
+          {
+            id: 'criticality',
+            descriptor: { name: { en: 'Criticality', de: 'Kritikalität' } },
+            readOnly: false,
+            source: 'application',
+            tailoredIn: null,
+            tag: { appliesTo: ['documents', 'entries'], cardinality: 'one' },
+          },
+        ],
+      },
+    });
+    render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });
+    expect(await screen.findByTestId('catalog-criticality-tag')).toHaveTextContent(
+      'Dokumente und Katalogeinträge',
+    );
+  });
+
   it('says it in German', async () => {
     await useProfile('workshop', 'de');
     render(CatalogsView, { route: 'catalogs', params: {}, onnavigate: vi.fn() });

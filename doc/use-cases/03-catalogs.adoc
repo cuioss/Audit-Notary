@@ -256,8 +256,8 @@ Variations::
   catalog administrator maintains its entries only
   (xref:../concepts/choices-and-catalogs.adoc#_where_the_catalogs_live[Choices, Catalogs and Tags, Where the Catalogs
   Live]).
-* *Before the libraries deliver it*: until the descriptor and the `tag` block are implemented, a tag shows its plain
-  name in id order, with no colour and no icon.
+* *A tag without a descriptor* shows its plain name, with no colour and no icon; a catalog without a declared order is
+  in id order.
 * *Every user* reads the tag catalogs; a colour is always shown beside the name, never alone.
 Outcome:: the tag catalog holds the tag, or marks it retired; the persons and documents that hold a retired tag keep it.
 Requirements:: xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (the catalogs, the display descriptor, the
@@ -326,10 +326,9 @@ Design:: xref:../concepts/choices-and-catalogs.adoc#_tags[Choices, Catalogs and 
 `GET` and `PUT /api/v1/directory/me`, the member `tags` and the tag filter of `GET /api/v1/directory/persons`, and the
 member `tags` of `GET /api/v1/directory/persons/{pseudonym}`
 (xref:../specification/rest-api.adoc#_directory_and_catalog_requests[REST API Register, Directory and Catalog
-Requests]; xref:../specification/rest-api.adoc#_the_tag_filter[The Tag Filter]), all `PROVISIONAL` and waiting for the
-libraries' tags on persons.
+Requests]; xref:../specification/rest-api.adoc#_the_tag_filter[The Tag Filter]), all `PROVISIONAL`.
 Built in the mock: the tag fields of `ProfileView` at `/settings/profile` (one field per tag catalog that applies to
 persons) and of the prefill in `PersonsView`, the tags as chips in the table of `PersonsView` with the filter *all of*,
-*any of*, *none of*, and the narrowing of `PersonPicker` by a tag. The server waits for the libraries' tags on persons.
+*any of*, *none of*, and the narrowing of `PersonPicker` by a tag. The server does not answer these requests yet.
 Mock: `company` and `skill` are the tag catalogs; `workshop` (`entry-tags-invalid`, the four refusals at the field) and
 `catalog-admin` (`persons-tags-invalid`, `persons-added`, `person-erased`: the erasure leaves no tag).

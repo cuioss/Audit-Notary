@@ -923,6 +923,9 @@ function catalogEntryAnswer(context: HandlerContext): Response {
 /** The most persons the person list answers, as the mock's. */
 const PERSONS_LIMIT = 100;
 
+/** The most characters `q` of the person list may hold, as the mock's. */
+const PERSONS_QUERY_MAX = 128;
+
 /** The prefix of the catalog reference of a team, as the mock's. */
 const TEAM_PREFIX = 'team:';
 
@@ -938,20 +941,6 @@ function folded(text: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
-}
-
-/**
- * @param name a name
- * @returns its initials as the mock's `initials` derives them: the first letter of the first and of the last word,
- * upper case; one letter for a one-word name; empty for a blank name
- */
-function initialsOf(name: string): string {
-  // `\s` reads the no-break space and the em space as blanks, as the mock's `initials` does.
-  const words = name.trim().split(/\s+/);
-  if (words[0] === '') return '';
-  const first = [...words[0]][0];
-  if (words.length === 1) return first.toUpperCase();
-  return (first + [...words[words.length - 1]][0]).toUpperCase();
 }
 
 /**
@@ -1003,8 +992,8 @@ function personTags(
  * The answer of `GET /api/v1/directory/persons?q=&team=&tagAll=&tagAny=&tagNone=` by the rules of the mock's
  * `directory-persons` handler (`MockEngine.directoryPersons`, rest-api.adoc, the row of the request and its section The
  * Tag Filter), over its data file `{"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo",
- * "entries": [{"id", "retired"}]}], "persons": [...]}`: `q` keeps the persons whose name contains the text or whose
- * initials (derived from the name) start with it, compared folded; `team` keeps the persons with a membership in that
+ * "entries": [{"id", "retired"}]}], "persons": [...]}`: `q` keeps the persons whose name or initials contain the
+ * text, compared folded, and is refused with `422 VALIDATION` and `MAX_LENGTH` above 128 characters; `team` keeps the persons with a membership in that
  * team or in a team below it, and an unknown or retired team answers an empty list. `tagAll`, `tagAny` and `tagNone` are
  * read as often as they are given and keep the persons whose `tags` hold every, at least one or none of the tags named.
  * All filters narrow together, and an empty value counts as absent. A tag that is in no tag catalog of the data, or in
@@ -1019,24 +1008,33 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
   const data = context.data as {
     teams?: { id: string; parent?: string; retired?: boolean }[];
     tagCatalogs?: { id: string; appliesTo?: string[]; entries?: { id: string }[] }[];
-    persons?: { name: string; memberships?: { team: string }[]; tags?: string[] }[];
+    persons?: {
+      name: string;
+      initials?: string;
+      memberships?: { team: string }[];
+      tags?: string[];
+    }[];
   };
   const present = (name: string): string | null => {
     const value = context.url.searchParams.get(name)?.trim() ?? '';
     return value === '' ? null : value;
   };
+  const query = present('q') ?? '';
+  if (query.length > PERSONS_QUERY_MAX) {
+    return answer({
+      status: 422,
+      body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'MAX_LENGTH' }] },
+    });
+  }
+  const text = folded(query);
   const tagFilter = tagFilterOf(context.url);
   const refusal = unknownTags(tagFilter, () => personTags(data.tagCatalogs ?? []));
   if (refusal) return refusal;
-  const query = present('q');
-  const text = query === null ? null : folded(query);
   const team = present('team');
   const teams = team === null ? new Set<string>() : teamAndBelow(data.teams ?? [], team);
   const hits = (data.persons ?? []).filter((person) => {
     const textMatches =
-      text === null ||
-      folded(person.name).includes(text) ||
-      folded(initialsOf(person.name)).startsWith(text);
+      folded(person.name).includes(text) || folded(person.initials ?? '').includes(text);
     const teamMatches =
       team === null || (person.memberships ?? []).some((membership) => teams.has(membership.team));
     return textMatches && teamMatches && keeps(tagFilter, person.tags);

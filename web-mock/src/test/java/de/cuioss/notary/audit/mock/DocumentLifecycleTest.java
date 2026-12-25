@@ -325,6 +325,8 @@ class DocumentLifecycleTest {
                                 listed(client, "?tagAny=" + GIP + "&tagAny=" + GOOGLE + "&tagNone=" + RETENTION)),
                         () -> assertEquals(List.of(N1), listed(client, "?state=released&tagAny=" + GIP)),
                         () -> assertEquals(List.of(), listed(client, "?state=draft&tagAny=" + GIP)),
+                        () -> assertEquals(List.of(), listed(client, "?kind=no-such-type")),
+                        () -> assertEquals(List.of(), listed(client, "?state=no-such-state")),
                         () -> assertEquals(9, listed(client, "?kind=&state=&tagAll=&tagAny=&tagNone=").size()),
                         () -> assertEquals(List.of(N1), listed(client, "?tagAll=&tagAll=" + GIP)),
                         () -> assertEquals(List.of(N1), listed(client, "?tagAll=%20&tagAll=%20" + GIP + "%20"),
@@ -368,7 +370,7 @@ class DocumentLifecycleTest {
         @DisplayName("refuses a save, a draft and a create for their tags in note-tags-invalid, with the four codes")
         void shouldRefuseTheTagsOfTheWrites() {
             var expected = List.of("/tags/0:REFERENCE_NOT_FOUND", "/tags/1:TAG_NOT_APPLICABLE", "/tags/2:TAG_RETIRED",
-                    "/tags:MAX_ITEMS");
+                    "/tags/3:MAX_ITEMS");
             try (var client = MockClient.start("workshop").login()) {
                 goTo(client, "note-tags-invalid");
                 for (var write : List.of(List.of("POST", save(N2)), List.of("PUT", draft(N2)), List.of("POST", DOCS))) {
