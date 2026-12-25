@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
@@ -207,6 +207,24 @@ describe('the create', () => {
     await fireEvent.click(screen.getByTestId('create-incident'));
     expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
     expect(screen.getByLabelText(/^Title/)).toHaveValue('Card data exposed');
+  });
+
+  it.each([
+    ['left', 0],
+    ['open', 1],
+  ])('confirms at the provider only while the form is open (%s)', async (form, leaves) => {
+    await open();
+    let refuse: (error: ApiError) => void = () => {};
+    vi.spyOn(apiClient, 'createDocument').mockReturnValueOnce(
+      new Promise((_, reject) => (refuse = reject)),
+    );
+    const leave = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    await typeTitle('Card data exposed');
+    await fireEvent.click(screen.getByTestId('create-incident'));
+    if (form === 'left') cleanup();
+    refuse(new ApiError('STEP_UP_REQUIRED', 403, [], { stepUp: '/api/v1/auth/login?step-up=mfa' }));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(leave).toHaveBeenCalledTimes(leaves);
   });
 
   it('asks the local user for the password when the server asks, and sends the same create with it', async () => {

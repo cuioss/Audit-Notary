@@ -100,7 +100,10 @@
    */
   const labels = servedLabels(() => (category.generic ? null : category.id));
 
-  const stepUp = new StepUpHandler();
+  /** A form that is gone does not leave for the provider: the person may be writing on the page they went to. */
+  const stepUp = new StepUpHandler(apiClient, undefined, () =>
+    destroyed ? Promise.reject(new Error('The form is gone')) : Promise.resolve(),
+  );
   const stepUpState = stepUp.state;
   let errors = $state<FieldError[] | null>(null);
   let failure = $state<string | null>(null);

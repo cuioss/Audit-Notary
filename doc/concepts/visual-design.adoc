@@ -565,8 +565,8 @@ do not block the release.
 
 *A new incident* is a sheet in the last column (`NewIncidentSheet`, `/incidents/{year}/new`): the title and the time the organisation
 became aware as two forms of the form kit, the primary act *Create incident* with the reason it waits (the title), and the leave guard
-of the unsaved. A person without the right, a year older than the one before the current year, and the year before while no
-repository is set up for the current year get a sentence and the way back to the year; the current year itself is then not found.
+of the unsaved. A person without the right, a year older than the one before the current year, and a listed year while
+no repository is set up for the current year get a sentence and the way back to the year; a year that is not listed is not found.
 
 == The ISMS Documents
 

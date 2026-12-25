@@ -56,7 +56,10 @@
 
   let { year, access, repository, schema, onnavigate, oncreated }: Props = $props();
 
-  const stepUp = new StepUpHandler();
+  /** A form that is gone does not leave for the provider: the person may be writing on the page they went to. */
+  const stepUp = new StepUpHandler(apiClient, undefined, () =>
+    destroyed ? Promise.reject(new Error('The form is gone')) : Promise.resolve(),
+  );
   const stepUpState = stepUp.state;
 
   let title = $state<JsonObject>({});
