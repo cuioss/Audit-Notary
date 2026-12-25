@@ -140,7 +140,8 @@ record PolicyReader(YamlNode root) {
                 .report(ViolationCode.REFERENCE_NOT_FOUND, "names no configured repository"));
         var actions = EnumSet.noneOf(Action.class);
         for (YamlNode node : filledList(entry.child("actions"))) {
-            node.text().ifPresent(name -> Action.fromWireName(name).ifPresentOrElse(actions::add,
+            // The name counts as it is written: a grant is never read from a text that only resembles it.
+            node.text().ifPresent(_ -> Action.fromWireName(String.valueOf(node.value())).ifPresentOrElse(actions::add,
                     () -> node.report(ViolationCode.ENUM, "must be read, edit, approve or administer-catalogs")));
         }
         return repository.map(alias -> new RightSettings(alias, actions));

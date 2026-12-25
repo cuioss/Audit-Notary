@@ -174,6 +174,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
     private static void functions(YamlNode node, Map<String, List<String>> functions) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode function : node.entries()) {
+            function.allowKeys(FUNCTION_KEYS);
             var id = uniqueId(function, listed);
             if (!id.isEmpty()) {
                 function(function, functions.get(id));
@@ -185,7 +186,6 @@ record ModuleFileReader(DescriptorReader descriptors) {
     }
 
     private static void function(YamlNode node, @Nullable List<String> practices) {
-        node.allowKeys(FUNCTION_KEYS);
         node.child(DescriptorReader.NAME).text();
         if (practices == null) {
             node.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no business function of the version");

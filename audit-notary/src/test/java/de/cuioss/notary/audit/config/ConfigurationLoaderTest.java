@@ -159,6 +159,7 @@ class ConfigurationLoaderTest {
                 "a secret value instead of a reference|credential-ref: file:/run/secrets/git/token|credential-ref: hunter2|/repositories/0/credential-ref|PATTERN",
                 "a right on an unknown repository|- repository: samm-assessments|- repository: nowhere|/rights/assessors/0/repository|REFERENCE_NOT_FOUND",
                 "an unknown action|actions: [read, edit]|actions: [read, delete]|/rights/assessors/0/actions/1|ENUM",
+                "an action with a space|actions: [read, edit]|actions: [read, \" edit\"]|/rights/assessors/0/actions/1|ENUM",
                 "an issuer that is no https URI|issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}|issuer: http://idp|/oidc/issuer|PATTERN",
                 "an origin with a path|origin: https://audit-notary.example.org|origin: https://audit-notary.example.org/app|/web/origin|PATTERN",
                 "a vault reference before the Vault adapter|client-credential-ref: file:/run/secrets/oidc/client-secret|client-credential-ref: vault:secret/audit-notary/oidc|/oidc/client-credential-ref|PATTERN",

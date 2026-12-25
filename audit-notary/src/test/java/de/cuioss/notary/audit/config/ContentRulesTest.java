@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -112,8 +113,12 @@ class ContentRulesTest {
         assertEquals(4, content.parts().size());
     }
 
+    static List<String> modules() {
+        return ModuleRegistry.MODULES.stream().map(ModuleDeclaration::id).toList();
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"samm", "threat-models", "incident-reports", "isms"})
+    @MethodSource("modules")
     @DisplayName("the module files of the tests are the examples of the concept")
     void examples(String module) throws Exception {
         var concept = Files.readString(Path.of("../doc/concepts/configurable-content.adoc"));
@@ -183,6 +188,7 @@ class ContentRulesTest {
             "a security practice that is missing|            - {id: sm, name: Strategy and Metrics}~|``|/settings/tailoring/0/functions/0/practices ENTRY_MISSING",
             "an unknown security practice|- {id: sm,|- {id: xx, name: Other}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/0/id ENUM",
             "a business function under another id|- id: governance|- id: government|/settings/tailoring/0/functions/0/id ENUM;/settings/tailoring/0/functions ENTRY_MISSING",
+            "a business function that is no mapping|        - id: governance~|        - junk~        - id: governance~|/settings/tailoring/0/functions/0 TYPE",
             "a business function listed twice|- id: design|- id: governance|/settings/tailoring/0/functions/1/id DUPLICATE_ENTRY;/settings/tailoring/0/functions ENTRY_MISSING",
             "a security practice listed twice|- {id: sm,|- {id: pc, name: Policy}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/2/id DUPLICATE_ENTRY",
             "an unknown key of a security practice|- {id: sm,|- {id: sm, weight: 1,|/settings/tailoring/0/functions/0/practices/0/weight UNKNOWN_PROPERTY",
@@ -290,7 +296,7 @@ class ContentRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"samm", "catalogs", "persons", "due", "reports", "settings", "categories", "directory",
+    @ValueSource(strings = {"samm", "threat-models", "incident-reports", "isms", "catalogs", "persons", "due", "reports", "settings", "categories", "directory",
             "welcome", "api", "login", "signed-out", "login-problem"})
     @DisplayName("a document category with a reserved id is refused")
     void reservedId(String id) throws Exception {

@@ -35,7 +35,7 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
     Optional<Set<String>> read(String id) {
         var descriptors = new DescriptorReader(shared.icons());
         var directory = ConfigurationFiles.CATEGORIES + "/" + id;
-        if (ModuleRegistry.RESERVED_IDS.contains(id)) {
+        if (ModuleRegistry.RESERVED_IDS.contains(id) || shared.outsideShell().contains(id)) {
             files.report(directory, ViolationCode.RESERVED_ID, "the id is reserved, choose another one");
         } else if (!shared.segment().matcher(id).matches()) {
             files.report(directory, ViolationCode.ID_PATTERN, "the id must match " + shared.segment());

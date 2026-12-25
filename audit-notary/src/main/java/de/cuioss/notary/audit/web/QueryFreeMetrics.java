@@ -13,7 +13,7 @@ package de.cuioss.notary.audit.web;
 import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.Tag;
 import io.micrometer.core.instrument.config.MeterFilter;
-import jakarta.inject.Singleton;
+import jakarta.enterprise.context.ApplicationScoped;
 
 import java.util.ArrayList;
 
@@ -27,7 +27,7 @@ import java.util.ArrayList;
  * for a request the client reset. Quarkus applies every {@code MeterFilter} bean to its registries
  * (https://quarkus.io/guides/telemetry-micrometer#meter-filter).
  */
-@Singleton
+@ApplicationScoped
 public class QueryFreeMetrics implements MeterFilter {
 
     private static final String URI = "uri";

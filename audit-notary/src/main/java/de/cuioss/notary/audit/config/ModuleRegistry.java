@@ -98,11 +98,11 @@ public class ModuleRegistry {
 
     /**
      * The first segments of a link or an address that no document category can have as its id
-     * ({@code doc/concepts/configurable-content.adoc}, The Document Category's Entry).
+     * ({@code doc/concepts/configurable-content.adoc}, The Document Category's Entry). The addresses
+     * outside the shell are reserved as well, {@link SharedNames#outsideShell()}.
      */
     static final Set<String> RESERVED_IDS = Stream.concat(MODULES.stream().map(ModuleDeclaration::id),
-            Stream.of("catalogs", "persons", "due", "reports", "settings", "categories", "directory", "welcome", "api",
-                    "login", "signed-out", "login-problem"))
+            Stream.of("catalogs", "persons", "due", "reports", "settings", "categories", "directory", "welcome", "api"))
             .collect(Collectors.toUnmodifiableSet());
 
     /**

@@ -25,17 +25,21 @@ import java.util.stream.StreamSupport;
  * holds a copy.
  *
  * @param segment the pattern of one segment of an address ({@code canonical-addresses.json})
+ * @param outsideShell the first segments of the addresses outside the shell ({@code canonical-addresses.json})
  * @param icons   the names of the closed icon set as a descriptor writes them, with {@code -} for {@code .}
  *                ({@code icon-names.json})
  */
-record SharedNames(Pattern segment, Set<String> icons) {
+record SharedNames(Pattern segment, Set<String> outsideShell, Set<String> icons) {
 
     private static final String DIRECTORY = "META-INF/audit-notary/";
 
     static SharedNames fromClassPath() {
         var icons = StreamSupport.stream(resource("icon-names.json").path("icons").spliterator(), false)
                 .map(name -> name.asText().replace('.', '-')).collect(Collectors.toUnmodifiableSet());
-        return new SharedNames(Pattern.compile(resource("canonical-addresses.json").path("segment").asText()), icons);
+        var addresses = resource("canonical-addresses.json");
+        var outsideShell = StreamSupport.stream(addresses.path("outsideShell").spliterator(), false)
+                .map(address -> address.path("pattern").asText().split("/")[1]).collect(Collectors.toUnmodifiableSet());
+        return new SharedNames(Pattern.compile(addresses.path("segment").asText()), outsideShell, icons);
     }
 
     private static JsonNode resource(String name) {

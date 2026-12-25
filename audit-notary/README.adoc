@@ -88,7 +88,8 @@ Strict cookie is sent from there on). A failed login answers `400` with a page t
 Two places, as `doc/specification/configuration.adoc` specifies: `application.properties` (Quarkus: ports, TLS paths,
 management interface, the native build) and the policy `audit-notary.yaml` in `audit-notary.config.dir`. Beside the
 policy that directory holds one file `modules/<id>.yaml` per module that is switched on, and `categories/<id>/` per
-document category. The smallest policy names its content language and every module:
+document category. Of the policy, the part on the content
+names the content language and every module; it is no complete policy:
 
 [source,yaml]
 ----
@@ -103,7 +104,8 @@ categories:
     off: true
 ----
 
-Beside them stand `repositories`, `rights`, `oidc` and `web`, as in `src/test/resources/config/audit-notary.yaml`. The
+A complete policy also holds `repositories`, `rights`, `oidc` and `web`; `src/test/resources/config/audit-notary.yaml` is
+one. The
 module files there are the examples of `doc/concepts/configurable-content.adoc`, _Per Module_, which `ContentRulesTest`
 compares.
 
