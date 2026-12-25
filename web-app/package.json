@@ -50,5 +50,8 @@
     "typescript-eslint": "^8.71.2",
     "vite": "^8.0.12",
     "vitest": "^5.0.4"
+  },
+  "overrides": {
+    "htmlparser2": "^12.0.0"
   }
 }
