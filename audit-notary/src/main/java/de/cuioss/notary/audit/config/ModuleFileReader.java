@@ -12,11 +12,13 @@ package de.cuioss.notary.audit.config;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -36,6 +38,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
     private static final String VERSION = "version";
     private static final String FUNCTIONS_KEY = "functions";
     private static final String PRACTICES_KEY = "practices";
+    private static final String SWITCHED_OFF = "an entry is switched off and not removed";
     private static final Set<String> KEYS = Set.of(MODULE_KEY, DescriptorReader.DISPLAY_KEY, PARTS_KEY, SETTINGS_KEY, CATALOGS_KEY, LABELS_KEY,
             DescriptorReader.OWNER_KEY);
     private static final Set<String> PART_KEYS = Set.of(DescriptorReader.ID, STATE, DescriptorReader.NAME);
@@ -67,7 +70,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
         var states = parts(module, file.child(PARTS_KEY));
         settings(module, file.child(SETTINGS_KEY));
         catalogs(module, file.child(CATALOGS_KEY));
-        labels(file.child(LABELS_KEY));
+        labels(module, file.child(LABELS_KEY));
         return states;
     }
 
@@ -89,7 +92,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
                     state -> states.put(id, state),
                     () -> part.child(STATE).report(ViolationCode.ENUM, "must be used, shown or off")));
         }
-        if (node.isPresent()) {
+        if (node.isList()) {
             declared.keySet().stream().filter(id -> !listed.containsKey(id)).forEach(id -> node
                     .report(ViolationCode.PART_MISSING, "must list the part " + id + ", with the state off to leave it out"));
         }
@@ -127,11 +130,12 @@ record ModuleFileReader(DescriptorReader descriptors) {
     private static void settings(ModuleDeclaration module, YamlNode node) {
         node.allowKeys(module.settings());
         if (node.isMapping() && ModuleRegistry.SAMM.equals(module.id())) {
-            tailoring(node.child(ModuleRegistry.TAILORING), models(node.child(ModuleRegistry.MODELS)));
+            tailoring(node.child(ModuleRegistry.TAILORING), models(node.child(ModuleRegistry.MODELS)).orElse(null));
         }
     }
 
-    private static Set<String> models(YamlNode node) {
+    /** The versions the list pins; empty, with a violation, when there is no list. */
+    private static Optional<Set<String>> models(YamlNode node) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode model : node.entries()) {
             model.allowKeys(MODEL_KEYS);
@@ -147,10 +151,11 @@ record ModuleFileReader(DescriptorReader descriptors) {
             model.child("default").flag();
             model.child("variants").entries().forEach(YamlNode::text);
         }
-        return listed.keySet();
+        return node.isList() ? Optional.of(listed.keySet()) : Optional.empty();
     }
 
-    private static void tailoring(YamlNode node, Set<String> pinned) {
+    /** Checks the tailoring; {@code pinned} is {@code null} when {@code models} is no list. */
+    private static void tailoring(YamlNode node, @Nullable Set<String> pinned) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode tailoring : node.entries()) {
             tailoring.allowKeys(Set.of(VERSION, FUNCTIONS_KEY));
@@ -158,7 +163,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
             if (version.isEmpty()) {
                 continue;
             }
-            if (!pinned.contains(version)) {
+            if (pinned != null && !pinned.contains(version)) {
                 tailoring.child(VERSION).report(ViolationCode.REFERENCE_NOT_FOUND, "names no version of models");
             }
             var functions = ModuleRegistry.SAMM_VERSIONS.get(version);
@@ -166,8 +171,8 @@ record ModuleFileReader(DescriptorReader descriptors) {
                 functions(tailoring.child(FUNCTIONS_KEY), functions);
             }
         }
-        if (node.isPresent()) {
-            requireEntries(node, pinned, listed.keySet());
+        if (pinned != null) {
+            requireEntries(node, pinned, listed.keySet(), SWITCHED_OFF);
         }
     }
 
@@ -180,9 +185,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
                 function(function, functions.get(id));
             }
         }
-        if (node.isPresent()) {
-            requireEntries(node, functions.keySet(), listed.keySet());
-        }
+        requireEntries(node, functions.keySet(), listed.keySet(), SWITCHED_OFF);
     }
 
     private static void function(YamlNode node, @Nullable List<String> practices) {
@@ -217,9 +220,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
                 used.add(id);
             }
         }
-        if (node.isPresent()) {
-            requireEntries(node, practices, listed.keySet());
-        }
+        requireEntries(node, practices, listed.keySet(), SWITCHED_OFF);
         return !listed.isEmpty() && used.isEmpty();
     }
 
@@ -234,18 +235,28 @@ record ModuleFileReader(DescriptorReader descriptors) {
         }
         module.catalogs().forEach((catalog, offered) -> {
             var entries = node.child(catalog);
-            var listed = descriptorList(entries, ENTRY_KEYS);
-            if (entries.isPresent()) {
-                requireEntries(entries, offered, listed);
-            }
+            requireEntries(entries, offered, descriptorList(entries, ENTRY_KEYS).keySet(), SWITCHED_OFF);
         });
     }
 
-    private void labels(YamlNode node) {
-        node.keys().forEach(field -> descriptorList(node.child(field), VALUE_KEYS));
+    private void labels(ModuleDeclaration module, YamlNode node) {
+        node.allowKeys(module.labels().keySet());
+        if (!node.isMapping()) {
+            return;
+        }
+        module.labels().forEach((field, values) -> {
+            var entries = node.child(field);
+            var listed = descriptorList(entries, VALUE_KEYS);
+            listed.forEach((id, entry) -> {
+                if (!values.contains(id)) {
+                    entry.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no value of the field");
+                }
+            });
+            requireEntries(entries, values, listed.keySet(), "a value of the field");
+        });
     }
 
-    private Set<String> descriptorList(YamlNode node, Set<String> keys) {
+    private Map<String, YamlNode> descriptorList(YamlNode node, Set<String> keys) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode entry : node.entries()) {
             entry.allowKeys(keys);
@@ -256,14 +267,14 @@ record ModuleFileReader(DescriptorReader descriptors) {
                 }
             }
         }
-        return listed.keySet();
+        return listed;
     }
 
-    private static void requireEntries(YamlNode node, Iterable<String> offered, Set<String> listed) {
-        for (String id : offered) {
-            if (!listed.contains(id)) {
-                node.report(ViolationCode.ENTRY_MISSING, "must list " + id + ", an entry is switched off and not removed");
-            }
+    /** Names every entry a list lacks; a value that is no list has its own violation. */
+    private static void requireEntries(YamlNode node, Collection<String> offered, Set<String> listed, String reason) {
+        if (node.isList()) {
+            offered.stream().filter(id -> !listed.contains(id))
+                    .forEach(id -> node.report(ViolationCode.ENTRY_MISSING, "must list " + id + ", " + reason));
         }
     }
 }

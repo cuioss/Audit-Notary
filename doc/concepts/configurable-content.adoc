@@ -398,7 +398,7 @@ part relies on is code and is not written
 
 |`labels`
 |The display descriptors of the values the module's logic turns on, per field (`<document type>.<path of the field>`), in
-the declared order
+the declared order. The list is complete: it holds every field the module declares and every value of each, and no other
 
 |`owner`
 |Optional: who answers for the module's configuration, a team or a role, as a catalog reference `team:<id>` or

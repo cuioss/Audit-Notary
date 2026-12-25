@@ -76,16 +76,6 @@ submitted for review and released only when every stage that applies is complete
 `privacy-assessment` count only for a personal data breach, a condition the schema alone could not express
 (xref:staged-documents.adoc#_stage_status[Staged Documents, Stage Status]).
 
-[NOTE]
-====
-The specification does not follow the stages yet:
-xref:../specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1] to
-xref:../specification/category-incident-reports.adoc#AUN-IR-3[AUN-IR-3] still describe one `document.yaml` with
-`aware-at`, `personal-data-affected` and `nis2-significant` at its root, and the deadline rules of AUN-IR-2 read them
-there. They are deferred until this layout is agreed. The change that aligns them moves the field paths and the
-deadline inputs into the parts (`/triage/aware-at`) in one step.
-====
-
 == What a Form Gains over Confluence
 
 . *Mandatory fields and deadlines are enforced.* Security incidents carry hard notification deadlines (see
@@ -129,14 +119,14 @@ BSIG] are at least 50 employees, or an annual turnover and a balance sheet total
 entity types of Anlagen 1 and 2.
 
 The first deadlines start at a point the report records: the time the organisation became aware of the incident
-(`aware-at`). The final NIS2 report runs from the notification that was sent, or, for an incident still ongoing then,
-from its resolution (`resolved-at`). From these times and the classification (personal data affected, significant
-incident under NIS2) the application computes the due times and shows them in the form and on the dashboard. The rules
-are data of the category's workflow, so another period (a trust service provider, a transposition that differs) is a
-change of configuration, not of code. The report also records when the incident began (`occurred-at`) and when it was
-detected (`detected-at`); neither starts a deadline. Deadlines are computed from the in-memory index; reminders are
-runtime state of the application, not persistence. A notification that was sent is a field with its time and its
-recipient; a missed deadline stays visible in the released report.
+(`/triage/aware-at`). The final NIS2 report runs from the notification that was sent, or, for an incident still ongoing
+then, from its resolution (`/response/resolved-at`). From these times and the classification (personal data affected,
+significant incident under NIS2) the application computes the due times and shows them in the form and on the dashboard.
+The rules are data of the category's workflow, so another period (a trust service provider, a transposition that
+differs) is a change of configuration, not of code. The report also records when the incident began
+(`/triage/occurred-at`) and when it was detected (`/triage/detected-at`); neither starts a deadline. Deadlines are
+computed from the in-memory index; reminders are runtime state of the application, not persistence. A notification that
+was sent is a field with its time and its recipient; a missed deadline stays visible in the released report.
 
 The affected services come from the xref:service-catalog.adoc[service catalog]; the protection needs of the incident
 are the maximum over their effective protection needs, which already include what the services depend on.
@@ -239,8 +229,8 @@ them to the ISMS, the threat models and the notification duties. The gap is the 
 
 == Open Questions
 
-. Draft the schema of incident response reports with the notification deadlines (GDPR Art. 33; NIS2 where it
-  applies), one part per stage of <<_stages_of_an_incident>>.
+. Confirm the bounds and the lists of values of the schema of incident response reports, and its notification deadlines
+  (GDPR Art. 33; NIS2 where it applies).
 . Confirm the delivered stages and whether a deadline rule for the triage itself (completed within a period after
   `aware-at`) ships by default.
 . Deferred: import of the timeline from the ticket system or the chat.
@@ -250,10 +240,8 @@ them to the ISMS, the threat models and the notification duties. The gap is the 
 Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
-. The stages are parts of the document (the layout of <<_asciidoc_is_the_output_not_the_truth>>), and the deadline rules read
-  their field paths there (`/triage/aware-at`, `/notifications/supervisory-authority`); the specification (AUN-IR-1 to
-  AUN-IR-3) does not follow yet, which is the change the note above defers. This settles the first two open questions for
-  now: the schema has one object per stage, with the mandatory fields of the concept, and the delivered stages are the five.
+. The bounds of the schema are those the register shows, and the delivered stages are the five. This settles the first
+  two open questions for now.
 . A deadline is computed, never stored, at the time of the read, and at the time of the release for a released incident; a
   notification sent after its due time leaves the deadline `MISSED` and records when it was sent. The Due lens lists a
   deadline that is open or missed and not sent, not one that was sent late.
@@ -266,18 +254,20 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   recorded in the release commit, so that the report stays reproducible when the catalog changes; the
   report is generated from the saved state as a preview and committed with the release.
 
-Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the incident reports]. The
-vocabularies of the points 20 to 22 are decided: the severity and the kind of a response action are the module catalogs
-`incident-severity` and `response-action`, tailored by the installation
-(xref:choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices, Catalogs and Tags, The Schemas of the Modules and Categories]). For the owner: whether the
-specification follows the layout of the stages as parts, which moves AUN-IR-1 to AUN-IR-3 (1); a kind bound to a repository per year (4);
-`STAGES_OPEN` in place of `MANDATORY_FIELDS_MISSING` for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10);
-a right of its own for completing a stage (11); a deadline sent late as `MISSED` (15); the clock stopping at the release and a release
-refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a report with a correction as the next
-version of the same incident (18); the protection needs recorded at the release or the catalog revision pinned (19); switching `gdpr-art33` off for an assessment that finds a risk unlikely,
-which Art. 33(1) says (21); an awareness outside the year of the incident (24); the year before today for a new incident (51); the render
-limit of a generated report, whose language is decided (25, <<_the_language_of_the_report>>); and the two statements of the sources section that were not checked against EUR-Lex
-(GDPR Art. 33, NIS2 Art. 23(4)), which the owner should verify before the rules are called `SPECIFIED`.
+Register: points 1 to 31 of xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the
+incident reports]. The vocabularies of the points 20 to 22 are decided: the severity and the kind of a response action
+are the module catalogs `incident-severity` and `response-action`, tailored by the installation
+(xref:choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices, Catalogs and Tags, The Schemas of
+the Modules and Categories]). For the owner: a kind bound to a repository per year (4); `STAGES_OPEN` in place of
+`MANDATORY_FIELDS_MISSING` for a staged document (9); step-up for reopening a stage, which undoes a sign-off (10); a
+right of its own for completing a stage (11); a deadline sent late as `MISSED` (15); the clock stopping at the release
+and a release refused while a deadline is open (16); the Due list of the deadlines and of an incident in review (17); a
+report with a correction as the next version of the same incident (18); the protection needs recorded at the release or
+the catalog revision pinned (19); switching `gdpr-art33` off for an assessment that finds a risk unlikely, which Art.
+33(1) says (21); an awareness outside the year of the incident (24); the year before today for a new incident (51); the
+render limit of a generated report, whose language is decided (25, <<_the_language_of_the_report>>); and the two
+statements of the sources section that were not checked against EUR-Lex (GDPR Art. 33, NIS2 Art. 23(4)), which the owner
+should verify before the rules are called `SPECIFIED`.
 
 Decided provisionally for the screens of the lens *Incidents* (years, year, sheet, stages, clock, notices, report),
 recorded in xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions], points 32 to 45; the

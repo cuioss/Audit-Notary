@@ -23,9 +23,11 @@ import java.util.stream.Collectors;
  * @param parts    the module parts in the module's order
  * @param settings the ids of the module settings
  * @param catalogs the module catalogs offered for tailoring, each with the ids of the entries the release offers
+ * @param labels   the fields whose values the module's logic turns on ({@code <document type>.<path of the field>}),
+ *                 each with its values in the declared order
  */
 public record ModuleDeclaration(String id, List<ModulePart> parts, Set<String> settings,
-Map<String, List<String>> catalogs) {
+Map<String, List<String>> catalogs, Map<String, List<String>> labels) {
 
     /**
      * Copies the collections.
@@ -34,11 +36,13 @@ Map<String, List<String>> catalogs) {
      * @param parts    the parts
      * @param settings the settings
      * @param catalogs the catalogs
+     * @param labels   the label fields
      */
     public ModuleDeclaration {
         parts = List.copyOf(parts);
         settings = Set.copyOf(settings);
         catalogs = Map.copyOf(catalogs);
+        labels = Map.copyOf(labels);
     }
 
     /**

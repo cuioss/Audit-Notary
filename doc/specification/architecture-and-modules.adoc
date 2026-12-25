@@ -250,23 +250,23 @@ xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]) and `FIRST_LOGIN_REQUIRED`
 xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]); `GIT_UNAVAILABLE` (<<AUN-GEN-6>>); `STEP_UP_REQUIRED` when the
 workflow requires step-up for the transition (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]); `REPOSITORY_FROZEN`
 when the element is placed in a frozen repository (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen
-Repository]; not built yet, it depends on the library requirement R6)
+Repository]; not built yet)
 
 |Transition into review
 |—
 |The new state; `MANDATORY_FIELDS_MISSING` with the JSON Pointers of the missing fields
 (xref:category-incident-reports.adoc#AUN-IR-3[AUN-IR-3]); `STEP_UP_REQUIRED` when the workflow requires step-up for
-the transition
+the transition; `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Release
 |—
 |`RELEASED`; `STEP_UP_REQUIRED` with the step-up address (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]);
-`MANDATORY_FIELDS_MISSING`; `REJECTED`; `GIT_UNAVAILABLE`
+`MANDATORY_FIELDS_MISSING`; `REJECTED`; `GIT_UNAVAILABLE`; `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Request a release
 |`request_release`
 |`RELEASE_REQUESTED` with the request id; `REJECTED`; `GIT_UNAVAILABLE` (an open request is a document saved in Git,
-<<AUN-GEN-3>>)
+<<AUN-GEN-3>>); `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Read, list, search, diff
 |`read_document`, `list_documents`, `search`, `diff`, `list_due`, `read_catalog`, `read_recipe`

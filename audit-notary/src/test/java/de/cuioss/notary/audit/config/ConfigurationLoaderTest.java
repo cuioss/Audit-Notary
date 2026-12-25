@@ -25,6 +25,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Period;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -201,6 +202,22 @@ class ConfigurationLoaderTest {
         void noMapping() throws Exception {
             assertTrue(hasViolation(validate("- just\n- a list\n"), "", ViolationCode.TYPE));
             assertTrue(hasViolation(validate("# nothing\n"), "", ViolationCode.TYPE));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource(delimiter = '|', value = {
+                "no list of repositories|repositories:|ignored:|/repositories REQUIRED",
+                "repositories that are no list|repositories:|repositories: none~ignored:|/repositories TYPE",
+                "a repository that is left out|confidentiality: restricted|confidentiality: secret|/repositories/0/confidentiality ENUM"})
+        @DisplayName("once what cannot be read, and not the rights that name it")
+        void rightsOfUnreadableRepositories(String name, String original, String replacement, String expected)
+                throws Exception {
+            assertTrue(VALID.contains(original), name);
+
+            var result = validate(VALID.replace(original, replacement.replace('~', '\n')));
+
+            assertEquals(List.of(expected), result.violations().stream()
+                    .map(violation -> violation.pointer() + " " + violation.code()).toList(), name);
         }
 
         @Test

@@ -43,6 +43,10 @@ record YamlNode(String file, String pointer, @Nullable Object value, Consumer<Vi
         return value instanceof Map<?, ?>;
     }
 
+    boolean isList() {
+        return value instanceof List<?>;
+    }
+
     YamlNode child(String key) {
         var child = value instanceof Map<?, ?> map ? map.get(key) : null;
         // RFC 6901, section 3: ~ and / are written ~0 and ~1 in a pointer.

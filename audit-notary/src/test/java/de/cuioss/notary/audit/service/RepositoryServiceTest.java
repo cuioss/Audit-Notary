@@ -59,6 +59,7 @@ class RepositoryServiceTest {
         assertTrue(service.allPresent());
         assertFalse(service.degraded());
         assertTrue(Files.isDirectory(service.gitDirectory("samm").orElseThrow()));
+        assertTrue(service.gitDirectory("other").isEmpty(), "an alias that is not configured has no directory");
         LogAsserts.assertLogMessagePresentContaining(TestLogLevel.INFO, "AUDIT-NOTARY-2");
 
         deleteTree(remoteDir);

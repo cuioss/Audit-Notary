@@ -48,13 +48,14 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
             descriptors.display(category.child(DescriptorReader.DISPLAY_KEY));
             DescriptorReader.owner(category.child(DescriptorReader.OWNER_KEY));
         });
-        return files.read(directory + "/kinds.yaml").map(definition -> documentTypes(definition, descriptors));
+        return files.read(directory + "/kinds.yaml").flatMap(definition -> documentTypes(definition, descriptors));
     }
 
-    private static Set<String> documentTypes(YamlNode definition, DescriptorReader descriptors) {
+    private static Optional<Set<String>> documentTypes(YamlNode definition, DescriptorReader descriptors) {
         definition.allowKeys(Set.of(KINDS));
         var ids = new LinkedHashSet<String>();
-        for (YamlNode kind : definition.child(KINDS).entries()) {
+        var kinds = definition.child(KINDS);
+        for (YamlNode kind : kinds.entries()) {
             if (kind.isMapping()) {
                 var id = kind.child(DescriptorReader.ID);
                 id.text().filter(name -> !ids.add(name))
@@ -64,6 +65,6 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
                 kind.report(ViolationCode.TYPE, "must be a mapping");
             }
         }
-        return ids;
+        return kinds.isList() ? Optional.of(ids) : Optional.empty();
     }
 }
