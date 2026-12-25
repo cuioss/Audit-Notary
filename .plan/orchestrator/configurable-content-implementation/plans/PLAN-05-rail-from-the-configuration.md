@@ -39,6 +39,12 @@ that a module that is switched off has no entry and each document category has i
    design skill and the READMEs of the three modules. The catalogue keys `lens.*` of the modules go when nothing reads them.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+6. **The failures of a lens.** Three behaviours of the lenses change (owner, 2026-12-25). A lens shows every read that failed, each with its own sentence and
+   the name or id of what it could not read; today seven views collect their failures and show the first or a chosen one (`CatalogsView`, `DocumentsView`, `IncidentsView`,
+   `IsmsView`, `RisksView`, `SammView`, `ThreatModelsView`). One *Try again* repeats the reads that failed. A retry that fails again with the same text is announced again, as
+   `CatalogsView` and `ProfileView` do already. `TagsUnread` gets the place the focus goes to from the column that draws it, and no longer looks for its list in the DOM.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css, pm-dev-frontend:jest-testing
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -54,7 +60,8 @@ that a module that is switched off has no entry and each document category has i
   until the application answers it.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
-- **Size:** about 80 files. Above 100: the mock with its rows first, then the web app.
+- **Size:** about 100 files: 80 for deliverables 1 to 5 and 20 for deliverable 6. Count before the first commit. Above 100, deliverable 6 is a pull request of its own and
+  is merged first; it shares no file with the mock. If the rest is still above 100: the mock with its rows, then the web app.
 
 ## Owner's Choices
 
@@ -67,6 +74,9 @@ that a module that is switched off has no entry and each document category has i
 - Each generic document category has an entry of its own; the entry *Documents* is gone.
 - Neither `LENSES` nor `RAIL_GROUPS` names a module.
 - After `configuration-applied` the four places show the new order without a reload.
+- With two reads of one lens failing, both failures are on the page, in each of the seven views; a read that succeeds takes its own sentence away and no other.
+- A second failure with the same text reaches the live region again, in each of the seven views, and the focus stays on the act.
+- `TagsUnread.svelte` holds no `querySelector` and no walk over `parentElement`; after a retry that succeeds the focus goes where it goes at `cd9ad125`.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
 
@@ -78,6 +88,8 @@ that a module that is switched off has no entry and each document category has i
   - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rail is in the schema of admin-configuration.json and not among the 12 keys of its value; the four module-*.json hold module, display, parts, settings, catalogs, labels
 - OBSERVED: the lens of the incident reports has the id `incidents`, and the module the id `incident-reports`; the registry maps them until PLAN-06.
   - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:15 and types.ts:77 name incidents; the module file is module-incident-reports.json
+- OBSERVED: seven lens views keep `failures` per read and derive one `failure` from it, and `TagsUnread.svelte` finds its list with `parentElement` and `querySelector`, read at `cd9ad125`.
+- OBSERVED: `TagsUnread` is drawn by five columns: `DocumentListColumn`, `YearColumn`, `DocumentsColumn`, `RiskListColumn` and `ServiceColumn`, read at `cd9ad125`.
 
 ## Expected Surface
 
@@ -89,6 +101,15 @@ that a module that is switched off has no entry and each document category has i
 - OBSERVED: `web-app/src/lib/api/`
 - OBSERVED: `web-app/src/lib/test/`
 - OBSERVED: `web-app/src/main/resources/`
+- OBSERVED: `web-app/src/lib/components/TagsUnread.svelte`
+- OBSERVED: `web-app/src/lib/components/TagsUnread.test.ts`
+- OBSERVED: `web-app/src/lib/views/catalogs/CatalogsView.svelte`
+- OBSERVED: `web-app/src/lib/views/documents/`
+- OBSERVED: `web-app/src/lib/views/incidents/`
+- OBSERVED: `web-app/src/lib/views/isms/`
+- OBSERVED: `web-app/src/lib/views/samm/SammView.svelte`
+- OBSERVED: `web-app/src/lib/views/threats/`
+- OBSERVED: `doc/development/screenshot-critique.adoc`
 - OBSERVED: `web-app/README.adoc`
 - HYPOTHESIS: `web-app/src/lib/modules/` (new or to be confirmed before the edit)
 - OBSERVED: `web-e2e/tests/`

@@ -32,6 +32,11 @@
       "id": "WS-06",
       "slug": "placement",
       "status": "active"
+    },
+    {
+      "id": "WS-07",
+      "slug": "library-contract",
+      "status": "active"
     }
   ],
   "metadata": {

@@ -11,8 +11,8 @@ workstream: WS-04
 
 Each module has parts, settings, catalogs and a display that an installation sets. AUN-WEB-13 gives each module one view, the only place where they
 are edited; the Catalogs lens already shows a module catalog read-only and links to the configuration page for want of it. This plan builds the frame
-of an element's view and the generic view of a module, for all four modules. SAMM's tailoring is a section of its own that waits for the owner's
-answers (WS-05); until then SAMM's view shows it read-only.
+of an element's view and the generic view of a module, for all four modules. SAMM's tailoring is edited by the plans of WS-05,
+which follow this one; until then SAMM's view shows it read-only.
 
 ## Deliverables
 
@@ -38,6 +38,13 @@ answers (WS-05); until then SAMM's view shows it read-only.
    renamed in both languages and an overtaken save; the sweeps' rows; the pages state what is built.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
+6. **The owed screenshot critiques.** `doc/development/screenshot-critique.adoc` names three parts of the pickers as not seen, and two more parts have no critique (owner,
+   2026-12-25). Two sweep rows come first, because no row opens these lists: the grouped list of a catalog picker over several catalogs (_Depends on_ of the service catalog) and the open
+   person picker. Then one run captures and judges: the open list of a catalog picker, of one catalog and grouped; a field that holds a retired entry; the open person picker,
+   also narrowed by a tag; the tag field in a document form; the Catalogs lens with the link of deliverable 4. A defect the run finds is fixed here when it is small, and handed on
+   by the landing message otherwise.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -53,11 +60,12 @@ answers (WS-05); until then SAMM's view shows it read-only.
   until the application answers it.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
-- **Size:** about 90 files. Above 100: the mock with its rows and the frame first, then the module views.
+- **Size:** about 95 files, the critiques included. Above 100: the mock with its rows and the frame first, then the module views with the critiques.
 
 ## Owner's Choices
 
-1. SAMM's tailoring is shown read-only until the owner has answered the points 172, 173 and 176 to 178 of the register (WS-05).
+1. SAMM's tailoring is shown read-only here; its switches are PLAN-14. The save of this view is the request PLAN-13 extends, so `settings.tailoring` is part of `value` and is listed in
+   `readOnly` until then.
 2. The review intervals of a threat model are no setting (concept, _Open Questions_).
 
 ## Done when
@@ -66,6 +74,7 @@ answers (WS-05); until then SAMM's view shows it read-only.
 - A part that another part in use relies on cannot be switched off in the view, and the mock refuses the same change with the code of the register.
 - The history of each view lists the commits of its file only.
 - Without `administer-configuration` the views and their links are not offered, and the address gives the answer of the register.
+- `screenshot-critique.adoc` holds a capture and an answer for each of the five owed parts, at 1440, 1024 and 390 px, light and dark, English and German; none of its rows says _Not seen_ for them.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
 
@@ -77,6 +86,8 @@ answers (WS-05); until then SAMM's view shows it read-only.
   - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the four module-*.json hold display, parts, settings, catalogs and labels
 - HYPOTHESIS: the schema form of the web app draws the parts and the catalog entries without a new kind of field — confirm at `web-app/src/lib/forms/schema.ts`.
   - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: not settled by reading; the run confirms it at forms/schema.ts
+- OBSERVED: the open catalog picker, the held retired entry and the person picker are marked _Not seen_ in `screenshot-critique.adoc`, _The Pickers and the Person Tags_, and
+  `sweep-views.js` opens the list of the owner team only, read at `cd9ad125`.
 
 ## Expected Surface
 
@@ -88,6 +99,7 @@ answers (WS-05); until then SAMM's view shows it read-only.
 - OBSERVED: `web-app/src/lib/configuration/`
 - OBSERVED: `web-app/src/lib/views/catalogs/EntryListColumn.svelte`
 - OBSERVED: `web-app/src/lib/api/`
+- HYPOTHESIS: `web-app/src/lib/forms/` (only for a defect the critique finds)
 - OBSERVED: `web-app/src/main/resources/`
 - OBSERVED: `web-e2e/tests/`
 - OBSERVED: `doc/specification/rest-api.adoc`
