@@ -4879,7 +4879,7 @@ shortened):
 
 [source,json]
 ----
-{ "kind": "incident",
+{ "kind": "incident", "year": 2026,
   "parts": {
     "data":   { "fields": { "/title": "Suspicious logins from the VPN gateway" } },
     "triage": { "fields": { "/categories": ["security-incident"], "/detected-at": "2026-11-26T08:05:00Z",
@@ -8412,8 +8412,8 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
   arrives, because a right was withdrawn while the page was open, is a notice in place of the column.
 
 . *`New incident` is offered on the year column* of today (`current: true`) and of the year before it (point 51), to a
-  person with `edit` on the `repository` of the current year, which is the repository a new incident is written in. The addresses `incidents.new` and `incidents.release` are
-  points 46 to 50.
+  person with `edit` on the `repository` of the current year, which is the repository a new incident is written in. The
+  addresses `incidents.new` and `incidents.release` are points 46 to 50.
 
 . *The Due item of a deadline is worded by the web app:* the rule is read from the member `deadline`, and the title of the incident is
   the server's `title` without its ending `: <rule>`; a title that does not end so is shown as it is.
@@ -8448,9 +8448,9 @@ incident, so that no screen is blocked; the owner may change each one (the numbe
   generalisation of <<_the_step_up_handler>>) and goes through the step-up handler, although the shipped workflows declare none for
   a create. The form asks for the title (mandatory) and the time the organisation became aware (optional, `OUT_OF_YEAR` is the text
   *This time is not in the year of the incident* at that field); a new incident is offered in the current year and in the
-  year before it to a person with `edit` on the repository of the entry in force today (point 51); for an older year the sheet says
-  that a new incident is made in one of these two, and while no repository is set up for today it says so. The page lands on the incident
-  with `replace`, and the year and the years are read again.
+  year before it to a person with `edit` on the repository of the entry in force today (point 51); for an older
+  year the sheet says that a new incident is made in one of these two, and while no repository is set up for today it says
+  so. The page lands on the incident with `replace`, and the year and the years are read again.
 
 . *The mock has one release refusal for the stages and none for the deadlines.* The state `incident-release-stages-open` answers the
   release with `STAGES_OPEN` for the review (reopened meanwhile) and then reads with the review reopened; no incident of the mock is in review with an open deadline, so the

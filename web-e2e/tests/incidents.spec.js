@@ -2122,10 +2122,12 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
 
   test('reads again for an event of an incident repository only', async ({ page, request }) => {
     await useScenario(request, 'workshop');
+    // Until both lists are read, the page cannot say that an event is not its own; beside the sheet they may be folded.
+    const listsRead = [YEARS_PATH, yearPath(2026)].map((path) =>
+      page.waitForResponse((answer) => new URL(answer.url()).pathname === path),
+    );
     await loginToSheet(page, CREDENTIAL_STUFFING);
-    // Until both lists are read, the page cannot say that an event is not its own.
-    await expect(page.getByTestId('year-list')).toBeAttached();
-    await expect(page.getByTestId('incident-list')).toBeAttached();
+    await Promise.all(listsRead);
     const reads = { incident: 0, year: 0, years: 0 };
     page.on('request', (sent) => {
       if (sent.method() !== 'GET') return;
