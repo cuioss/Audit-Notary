@@ -68,8 +68,9 @@ Language of the Report].
 |Path |Content
 
 |`incidents/<ulid>/document.yaml`
-|`/title`; beside it `report-language`, the content language recorded at the first generation of `report.adoc`, which is
-no field of the schema
+|`/title`. Beside it lie two values the application records and that are no fields of the schema: `report-language`, the
+content language recorded at the first generation of `report.adoc`, and `year`, the year of awareness the incident is
+listed under (provisional, xref:rest-api.adoc#_decided_incidents[REST API Register, Open Questions], point 4)
 
 |`incidents/<ulid>/triage.yaml`
 |`/triage/occurred-at`, `/triage/detected-at`, `/triage/aware-at`, `/triage/categories`, `/triage/severity`,
@@ -101,8 +102,8 @@ and `/review/lessons` of the part `review`
 |Generated; never edited
 |===
 
-A field is named by its JSON Pointer in the document, whose first segment is the part; the part files hold the fields
-without it. Each part also holds the `completion` of its stage. The schema is in
+A field is named by its JSON Pointer in the document. For a field of a stage the first segment is the part, and the part
+file holds the field without that segment; `/title` belongs to no stage. Each part also holds the `completion` of its stage. The schema is in
 xref:rest-api.adoc#_incident_data[REST API Register, The Data Shape of an Incident]. The
 protection needs are no field of the schema (<<AUN-IR-4>>).
 

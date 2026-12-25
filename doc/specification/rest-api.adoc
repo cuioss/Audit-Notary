@@ -77,10 +77,11 @@ reports a reference into a content element the user may not read as not found; t
 
 |`409`
 |`REPOSITORY_FROZEN`
-|PROVISIONAL: a save or a release of an element placed in a frozen repository, the configuration editor's save included:
-the library holds its `main` before a commit that a configuration administrator's key signed and that changes a path
-outside the configuration area's path, or before one above 16 MiB. Nothing is written, a draft stays and may still be
-written, and the stop ends once a commit signed with a key without restriction has restored the files. Not built yet
+|PROVISIONAL: a save, a transition, a release or the request of a release of an element placed in a frozen repository,
+the configuration editor's save included: the library holds its `main` before a commit that a configuration
+administrator's key signed and that changes a path outside the configuration area's path, or, while a key is restricted,
+before one above 16 MiB that changes a file. Nothing is written, a draft stays and may still be written, and the stop
+ends once a commit signed with a key without restriction has restored the files. Not built yet
 (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008])
 

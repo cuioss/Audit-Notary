@@ -864,9 +864,10 @@ until it has one (xref:deployment.adoc#AUN-OPS-2[AUN-OPS-2]).
 
 _Not built yet (ADR-0008)._ A repository is frozen while the library holds its `main` before a commit
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]):
-a commit that is signed with a key restricted to paths and changes a path outside them, or, while an entry of the allowed
-signers is restricted, a commit above 16 MiB that changes a file, whoever signed it. Every other unverified commit is
-only listed by the verification and freezes nothing. While a repository is frozen:
+a commit that is signed with a key restricted to paths and changes a path outside them, or, while an entry of the
+allowed signers is restricted, a commit above 16 MiB that changes a file, whoever signed it; every path such a commit
+changes counts as outside. Every other unverified commit is only listed by the verification and freezes nothing. While a
+repository is frozen:
 
 * reads of every element placed in it serve the last commit before the held one;
 * every save to an element placed in it, a save in the configuration editor included, and every release is refused with
@@ -878,10 +879,11 @@ only listed by the verification and freezes nothing. While a repository is froze
 * the configuration page shows the configuration administrators the stop and the offending commit.
 
 The stop ends once a later commit has restored every file the offending commit changed outside its paths, as its parent
-holds it; the library states the cases of a merge and of several offending commits. The restoring commit must be signed
-with a key that is valid and without restriction at its time. A configuration administrator's own key is restricted and
-cannot end the stop, nor can a save in the editor, which is refused. An installation therefore needs a key without
-restriction that is a different key from the configuration administrator's; who holds it is open
+holds it, or absent when the parent lacks it or the commit has no parent; the library states the cases of a merge and of
+several offending commits. The restoring commit must be signed with a key that is valid and without restriction at its
+time. A configuration administrator's own key is restricted and cannot end the stop, nor can a save in the editor, which
+is refused. An installation therefore needs a key without restriction that is a different key from the configuration
+administrator's; who holds it is open
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_open_points[ADR-0008, Open
 Points]).
 

@@ -296,7 +296,7 @@ restriction
 * *A commit outside the path holds the branch.* The library holds the branch before a commit that is signed with a
   restricted key and changes a path outside its paths. While an entry of the allowed signers is restricted, it does the
   same for a commit above 16 MiB that changes a file, whoever signed it, because it does not verify the signature of
-  such a commit.
+  such a commit; every path the commit changes counts as outside.
 
 * *Every other unverified commit holds nothing.* An unsigned commit, or one signed with a key the allowed signers do not
   list, is only listed by the verification. What it changed outside the path is read, a risk <<_risks>> names.
@@ -324,10 +324,10 @@ in that repository, documents included:
 *The end of the stop.* The library reads the branch on once a later commit has restored every file the offending commit
 changed outside its paths, and that commit is signed with a key that is valid and without restriction at its time. After
 an offending commit with one parent, a file is restored when it is as that parent holds it, and absent when the parent
-lacks it; GDR-STORE-26 states the cases of a merge and of several offending commits. A configuration administrator's own
-key cannot end the stop, because it is the restricted one, and a save in the application cannot either, because it is
-refused. An installation therefore needs a key without restriction that is a different key from the configuration
-administrator's; who holds it is an open point (<<_open_points>>).
+lacks it; after one without a parent, only when it is absent. GDR-STORE-26 states the cases of a merge and of several
+offending commits. A configuration administrator's own key cannot end the stop, because it is the restricted one, and a
+save in the application cannot either, because it is refused. An installation therefore needs a key without restriction
+that is a different key from the configuration administrator's; who holds it is an open point (<<_open_points>>).
 
 A repository that holds no configuration area knows no human signer, and an unsigned or invalid commit inside the path
 is treated as AUN-CONF-4 states.
