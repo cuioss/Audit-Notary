@@ -63,6 +63,8 @@ class IncidentStatesTest {
     private static final String CARD = IDS.get("card-data");
     private static final String PHISHING = IDS.get("phishing-link");
     private static final String NEW = "01JZA8F0H2K4M6P8R0T2W4Y6A8";
+    /** The incident of 2025 that was reported in 2026 and lies in the repository of 2026. */
+    private static final String YEAR_BEFORE = "01JZA9G1J3M5P7R9T1V3X5Z7B9";
     private static final String REPOSITORY = "/api/v1/documents/isms-incidents-2026";
     private static final ClassLoader CLASS_LOADER = IncidentStatesTest.class.getClassLoader();
     private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
@@ -182,26 +184,31 @@ class IncidentStatesTest {
         void shouldKeepTheInvariants() {
             var schema = data("categories-incident-reports-schema.json");
             for (var variant : VARIANTS) {
-                var read = data(variant.getFirst());
-                var derived = IncidentFixtures.derive(read.path("parts"), schema);
-                var expected = IncidentFixtures.deadlines(read.path("parts"), Instant.parse(read.path("asOf").asText()));
-                assertEquals(expected, IncidentFixtures.deadlinesOf(read), variant.getFirst());
-                for (int i = 0; i < derived.size(); i++) {
-                    var want = derived.get(i);
-                    var stage = read.path("stages").get(i);
-                    var value = read.path("parts").path(stage.path("part").asText()).path("value");
-                    assertAll(variant.getFirst() + " " + want.id(),
-                            () -> assertEquals(want.status(), stage.path("status").asText()),
-                            () -> assertEquals(want.unanswered(), stage.path("unanswered").asBoolean()),
-                            () -> assertEquals(want.missing(), texts(stage.path("missing"))),
-                            () -> assertEquals(want.blockedBy(), texts(stage.path("blockedBy"))),
-                            () -> assertEquals(want.predecessorReopened(), stage.path("predecessorReopened").asBoolean()),
-                            () -> assertEquals("completed".equals(want.status()), value.has("completion")),
-                            () -> assertEquals("completed".equals(want.status()), !stage.path("completion").isNull()));
-                }
-                assertEquals(MockClient.MAPPER.valueToTree(IncidentFixtures.protection(read.path("parts").path("triage").path("value"),
-                        data("catalog-service-entries.json"))), read.path("protection"), variant.getFirst());
+                assertDerived(variant.getFirst(), schema);
             }
+            assertDerived("incident-revoked-account.json", schema);
+        }
+
+        private static void assertDerived(String file, JsonNode schema) {
+            var read = data(file);
+            var derived = IncidentFixtures.derive(read.path("parts"), schema);
+            var expected = IncidentFixtures.deadlines(read.path("parts"), Instant.parse(read.path("asOf").asText()));
+            assertEquals(expected, IncidentFixtures.deadlinesOf(read), file);
+            for (int i = 0; i < derived.size(); i++) {
+                var want = derived.get(i);
+                var stage = read.path("stages").get(i);
+                var value = read.path("parts").path(stage.path("part").asText()).path("value");
+                assertAll(file + " " + want.id(),
+                        () -> assertEquals(want.status(), stage.path("status").asText()),
+                        () -> assertEquals(want.unanswered(), stage.path("unanswered").asBoolean()),
+                        () -> assertEquals(want.missing(), texts(stage.path("missing"))),
+                        () -> assertEquals(want.blockedBy(), texts(stage.path("blockedBy"))),
+                        () -> assertEquals(want.predecessorReopened(), stage.path("predecessorReopened").asBoolean()),
+                        () -> assertEquals("completed".equals(want.status()), value.has("completion")),
+                        () -> assertEquals("completed".equals(want.status()), !stage.path("completion").isNull()));
+            }
+            assertEquals(MockClient.MAPPER.valueToTree(IncidentFixtures.protection(read.path("parts").path("triage").path("value"),
+                    data("catalog-service-entries.json"))), read.path("protection"), file);
         }
 
         @Test
@@ -678,6 +685,78 @@ class IncidentStatesTest {
                             get(client, doc("suspicious-logins") + "/revisions")),
                     () -> assertEquals(8, get(client, REPOSITORY).path("documents").size()),
                     () -> assertEquals(NEW, get(client, REPOSITORY).path("documents").get(0).path("id").asText()));
+        }
+    }
+
+    @Test
+    @DisplayName("the create for the year before is written in the repository of today and listed under 2025, beside the incidents of the repository of 2025")
+    void shouldCreateAnIncidentOfTheYearBefore() {
+        try (var client = start()) {
+            goTo(client, "incident-create-year-before");
+            var created = post(client, REPOSITORY, 201, "CREATED");
+            var read = get(client, "/api/v1/incidents/2025/" + YEAR_BEFORE);
+            var years = get(client, "/api/v1/incidents").path("years");
+            var list = get(client, "/api/v1/incidents/2025");
+            var generic = get(client, REPOSITORY).path("documents");
+            assertAll(
+                    () -> assertEquals("incident-year-two-repositories", stateOf(client)),
+                    () -> assertEquals(YEAR_BEFORE, created.path("id").asText()),
+                    () -> assertEquals("isms-incidents-2026", created.path("repository").asText()),
+                    () -> assertEquals("/incidents/2025/" + YEAR_BEFORE, created.path("address").asText()),
+                    () -> assertEquals(created.path("parts").path("triage").path("blob"), read.path("parts").path("triage").path("blob")),
+                    () -> assertEquals(created.path("parts").path("data").path("blob"), read.path("parts").path("data").path("blob")),
+                    () -> assertEquals(2025, read.path("year").asInt()),
+                    () -> assertEquals("isms-incidents-2026", read.path("repository").asText()),
+                    () -> assertEquals(read, get(client, REPOSITORY + "/" + YEAR_BEFORE)),
+                    () -> assertEquals(1, get(client, REPOSITORY + "/" + YEAR_BEFORE + "/revisions").path("revisions").size()),
+                    () -> IncidentFixtures.assertRow(rowOf(list, YEAR_BEFORE), read),
+                    () -> assertEquals("isms-incidents-2025", list.path("repository").asText()),
+                    () -> assertEquals(List.of("isms-incidents-2026", "isms-incidents-2025", "isms-incidents-2025"),
+                            repositoriesOf(list)),
+                    () -> assertEquals(3, years.get(1).path("incidents").asInt()),
+                    () -> assertEquals(1, years.get(1).path("open").asInt()),
+                    () -> assertEquals(data("incidents-years.json").path("years").get(0), years.get(0)),
+                    () -> assertEquals(8, generic.size()),
+                    () -> assertEquals(YEAR_BEFORE, generic.get(0).path("id").asText()));
+            post(client, REPOSITORY + "/" + YEAR_BEFORE + "/save", 200, "SAVED");
+            assertEquals(200, client.change("PUT", "/api/v1/drafts/isms-incidents-2026/" + YEAR_BEFORE, "{}").statusCode());
+        }
+    }
+
+    private static List<String> repositoriesOf(JsonNode list) {
+        List<String> repositories = new ArrayList<>();
+        list.path("incidents").forEach(row -> repositories.add(row.path("repository").asText()));
+        return repositories;
+    }
+
+    @Test
+    @DisplayName("a year without an entry in force names neither a repository nor a retention end, and its incidents keep theirs")
+    void shouldServeAYearWithoutARepository() {
+        try (var client = start()) {
+            goTo(client, "incident-year-no-entry");
+            var years = get(client, "/api/v1/incidents").path("years");
+            var list = get(client, "/api/v1/incidents/2025");
+            assertAll(
+                    () -> assertTrue(years.get(1).path("repository").isNull()),
+                    () -> assertTrue(years.get(1).path("retentionEnd").isNull()),
+                    () -> assertEquals("/incidents/2025", years.get(1).path("address").asText()),
+                    () -> assertEquals(data("incidents-years.json").path("years").get(0), years.get(0)),
+                    () -> assertTrue(list.path("repository").isNull()),
+                    () -> assertEquals(data("incidents-year-2025.json").path("incidents"), list.path("incidents")),
+                    () -> assertEquals(read("lost-laptop"), get(client, dom("lost-laptop"))));
+        }
+    }
+
+    @Test
+    @DisplayName("a repository with an unlimited retention is named, without a retention end")
+    void shouldServeAnUnlimitedRetention() {
+        try (var client = start()) {
+            goTo(client, "incident-retention-unlimited");
+            var years = get(client, "/api/v1/incidents").path("years");
+            assertAll(
+                    () -> assertEquals("isms-incidents-2026", years.get(0).path("repository").asText()),
+                    () -> assertTrue(years.get(0).path("retentionEnd").isNull()),
+                    () -> assertEquals("2030-12-31", years.get(1).path("retentionEnd").asText()));
         }
     }
 

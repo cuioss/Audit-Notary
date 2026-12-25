@@ -43,6 +43,7 @@ import static de.cuioss.notary.audit.mock.IncidentFixtures.SLUGS;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.STAGES;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.TEMPLATE_HEADINGS;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.data;
+import static de.cuioss.notary.audit.mock.IncidentFixtures.members;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.read;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.repositoryOf;
 import static de.cuioss.notary.audit.mock.IncidentFixtures.texts;
@@ -528,6 +529,49 @@ class IncidentsTest {
             for (String slug : List.of("credential-stuffing", "phishing-link")) {
                 assertFalse(rowOf(data("incidents-year-" + yearOf(slug) + ".json"), IDS.get(slug)).path("tags").isEmpty(),
                         slug + " carries its tags");
+            }
+        }
+
+        @Test
+        @DisplayName("every list of a year has the members of the register, and every incident of it names the repository that holds it")
+        void shouldNameTheRepositoryOfEveryIncident() {
+            var example = IncidentFixtures.registerExample("_incident_list");
+            var listMembers = members(example);
+            var rowMembers = members(example.path("incidents").get(0));
+            var files = IncidentFixtures.dataFiles("incidents-year-");
+            assertAll(
+                    () -> assertTrue(rowMembers.contains("repository"), rowMembers.toString()),
+                    () -> assertTrue(files.size() >= 12, files.toString()));
+            for (String file : files) {
+                var list = data(file);
+                assertEquals(listMembers, members(list), file);
+                for (var row : list.path("incidents")) {
+                    // The tag references are the one member the example leaves out: a row without a tag carries none.
+                    var found = members(row);
+                    found.remove("tags");
+                    assertAll(file + " " + row.path("id").asText(),
+                            () -> assertEquals(rowMembers, found),
+                            () -> assertTrue(row.path("repository").isTextual()));
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("every list of the years has the members of the register; without a repository no retention end is named")
+        void shouldHaveTheMembersOfTheYears() {
+            var example = IncidentFixtures.registerExample("_incident_years");
+            var yearMembers = members(example.path("years").get(0));
+            for (String file : IncidentFixtures.dataFiles("incidents-years")) {
+                var years = data(file);
+                assertEquals(members(example), members(years), file);
+                for (var year : years.path("years")) {
+                    assertAll(file + " " + year.path("year").asInt(),
+                            () -> assertEquals(yearMembers, members(year)),
+                            () -> assertTrue(!year.path("repository").isNull() || year.path("retentionEnd").isNull(),
+                                    "a year without a repository names no retention end"),
+                            () -> assertFalse(year.path("current").asBoolean() && year.path("repository").isNull(),
+                                    "the current year names the repository a new incident is written in"));
+                }
             }
         }
 

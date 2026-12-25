@@ -6,6 +6,7 @@
   "incidents": [
     {
       "id": "01JZA6D8F0H2K4M6P8R0T2W4Y6",
+      "repository": "isms-incidents-2026",
       "title": "Suspicious logins from an unknown network",
       "address": "/incidents/2026/01JZA6D8F0H2K4M6P8R0T2W4Y6",
       "state": "draft",
@@ -57,6 +58,7 @@
     },
     {
       "id": "01JZA2B4D6F8H0K2N4Q6S8V0X2",
+      "repository": "isms-incidents-2026",
       "title": "Phishing mail with a forged payment link",
       "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2",
       "state": "draft",
@@ -115,6 +117,7 @@
     },
     {
       "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K",
+      "repository": "isms-incidents-2026",
       "title": "Card data exposed in the checkout log",
       "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K",
       "state": "draft",
@@ -170,6 +173,7 @@
     },
     {
       "id": "01JZ9V7P9S1T3W5Y7A9C1E3G5J",
+      "repository": "isms-incidents-2026",
       "title": "Credential stuffing against the login form",
       "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
       "state": "released",
@@ -227,6 +231,7 @@
     },
     {
       "id": "01JZ8M3N5P7R9T1V3X5Z7B9D1F",
+      "repository": "isms-incidents-2026",
       "title": "Notification service down after a failed deployment",
       "address": "/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F",
       "state": "released",
@@ -281,6 +286,7 @@
     },
     {
       "id": "01JZ8K1M3P5R7T9V1X3Z5B7D9F",
+      "repository": "isms-incidents-2026",
       "title": "Unauthorised access to the report archive",
       "address": "/incidents/2026/01JZ8K1M3P5R7T9V1X3Z5B7D9F",
       "state": "draft",
@@ -332,6 +338,7 @@
     },
     {
       "id": "01JZ6Q8S0V2X4B6D8F0H2K4M6P",
+      "repository": "isms-incidents-2026",
       "title": "Customer export sent to the wrong recipient",
       "address": "/incidents/2026/01JZ6Q8S0V2X4B6D8F0H2K4M6P",
       "state": "draft",
