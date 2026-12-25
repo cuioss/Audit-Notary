@@ -105,7 +105,7 @@ which have landed since the rows were written.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-11
-- Overlaps with: every plan that changes the mock's data or `rest-api.adoc` (PLAN-03, PLAN-05 to PLAN-10, PLAN-13); it runs beside none of them.
+- Overlaps with: every plan that changes the mock's data or `rest-api.adoc` (PLAN-03, PLAN-05 to PLAN-10, PLAN-13); it runs beside none of them except PLAN-03, whose finished pull request #247 shares three files and no line of the keyword (owner, 2026-12-25).
 - Adjacent to: PLAN-19, which follows and changes the values of the same fields; the check of the references on the server, which comes with the documents.
 
 ## Hand-Off Command

@@ -115,6 +115,8 @@ Work that is known and not staged, each with what it waits for:
   - PLAN-12 keeps its scope; PLAN-10 follows the library's rules on paths and dates.
   - The texts of the violation codes are a sixth deliverable of PLAN-07, and `KIND_REQUIRED` with `requires` a fifth of PLAN-09. PLAN-07 stays whole: the sixth is two message files and a test, and its save is the first that shows the codes.
 - 2026-12-25 — **The epic is cleaned up and condensed before PLAN-03 has landed** (owner: "after that cleanup, condense, land and emit", expecting PLAN-03 to be landed; #247 was open and waited for its last local gate). Its analysis follows when it lands.
+- 2026-12-25 — **PLAN-12 is emitted beside PLAN-03 and PLAN-18** (owner: "emit a third plan"). The declared folders overlap; the files do not: the finished #247 shares three files with the places of the keyword (`rest-api.adoc`, `web-mock/README.adoc`, `IncidentsTest.java`),
+  changes no line with `x-catalog`, and its sections of `rest-api.adoc` are others. PLAN-05 is compared with PLAN-12 before it is emitted.
 
 ## Open Defects
 
