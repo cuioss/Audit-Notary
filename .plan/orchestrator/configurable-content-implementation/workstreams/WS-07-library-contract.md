@@ -6,18 +6,19 @@ epic: configurable-content-implementation
 
 ## Charter
 
-The schemas and the register follow what the library has built for the requirements R1 to R5.
+The schemas and the register follow what the library has built for the requirements R1 to R5 and R7.
 
 ## Scope
 
-- In scope: the keyword of a restricted link field; the provisional rows for tags, catalogs and persons
-- Out of scope: R6 (WS-06) and R7 (the library's PLAN-24)
+- In scope: the keyword of a restricted link field; the provisional rows for tags, catalogs and persons; the path form of a reference to a catalog entry and of a tag
+- Out of scope: R6 (WS-06); the links to documents (PLAN-06); the placement by logical aliases (WS-06)
 
 ## Plans
 
 | Plan | Status | Notes |
 |------|--------|-------|
 | PLAN-12-catalog-keyword-of-the-library | staged | runs beside no plan that changes the mock's data |
+| PLAN-19-catalog-references-in-the-path-form | staged | after PLAN-12, before PLAN-06; about 300 files in four parts |
 
 ## Sequencing and Surface Notes
 

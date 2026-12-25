@@ -15,7 +15,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 
 ## Deliverables
 
-1. **The mock's answers.** `GET` and `PUT /api/v1/admin/configuration/content` as their rows state (`rest-api.adoc:1405-1427`, _The Administration Views of
+1. **The mock's answers.** `GET` and `PUT /api/v1/admin/configuration/content` as their rows state (`rest-api.adoc`, _The Administration Views of
    the Content Elements_), with the states: saved, a module switched on for the first time (its file, its place in `rail`, its placement entry), step-up, a
    validation error, no change, `409 OVERTAKEN` for each of the two rules, a head that is `REJECTED` and one that is `SKIPPED`, warnings, an owner and none.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
@@ -38,6 +38,10 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
    applied; the sweeps' rows of the page; AUN-WEB-13, UC-KND-5, UC-OPS-6, the concept and the READMEs state what is built.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
+6. **A text for every code.** Every code of the table in `rest-api.adoc`, _The Codes of a Violation_, has a text of its own in English and German in place of the general `form.error.invalid`; `FILE_NOT_FOUND` and `ID_MISMATCH` are worded for each of their uses. A test reads the
+   table's codes and fails for one without a text.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -64,6 +68,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 - The page saves a switch, a name of a group and an order in one commit of the mock, and the rail follows without a reload.
 - Each rule of _The Head of `main`_ that concerns the overview has a test: a head the view did not show, a changed `status` of `base`, a changed file.
 - The configuration page offers no switch and no rail, and a save of it leaves both as they were.
+- No code of the register's table is shown with the general text.
 - The order can be changed with the keyboard alone, and each step is announced.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
@@ -71,11 +76,13 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Claim Labels
 
 - OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 0 files name baseStatus or settings/content
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep for baseStatus and settings/content over the three trees finds nothing
 - OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: editor.svelte.ts and activation.ts, beside client.ts, errors.ts and ActivationView.svelte
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: editor.svelte.ts:236 and categories/activation.ts:64, beside client.ts, errors.ts and ActivationView.svelte
 - HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
-  - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
+  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
+- OBSERVED: 14 codes the server reports have no text in the web app: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`, `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`,
+  `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`.
 
 ## Expected Surface
 
@@ -85,6 +92,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 - OBSERVED: `web-app/src/lib/configuration/`
 - OBSERVED: `web-app/src/lib/views/configuration/`
 - OBSERVED: `web-app/src/lib/api/`
+- OBSERVED: `web-app/src/lib/forms/`
 - OBSERVED: `web-app/src/lib/routes.ts`
 - OBSERVED: `web-app/src/main/resources/`
 - HYPOTHESIS: `web-app/src/lib/views/content/` (new or to be confirmed before the edit)

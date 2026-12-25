@@ -50,6 +50,7 @@ which have landed since the rows were written.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - The look and the interaction do not change; a picture that changes is a defect.
+- The values keep their form (`team:payments`); PLAN-19 moves them to the library's path form. A test this plan adds judges the keyword, not the value.
 - A statement about the library cites its requirement by absolute address, read at the library's `main`, not from this spec.
 - **Size:** about 65 files. Above 100: the keyword first, then the rows.
 
@@ -70,10 +71,15 @@ which have landed since the rows were written.
 ## Claim Labels
 
 - OBSERVED: `x-catalog` is in 56 files outside `.plan`, 31 of them data of the mock, where it stands beside `gdr-link` 54 times and beside `gdr-tag` 6 times, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 56 files, 31 data of the mock, 54 beside gdr-link and 6 beside gdr-tag
 - OBSERVED: the library refuses a schema whose `gdr-catalogs` is no non-empty array of unique names or stands beside another format than `gdr-link` (`git-forms/doc/design.adoc`, GDR-FORMS-12), read at the library's `95fb718`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 3bba92e, git-forms/doc/design.adoc:260-261 and :2523, SchemaChecks.java:88
 - OBSERVED: the library's refusals of a tag are listed with their positions in `git-directory/doc/design.adoc`, GDR-DIR-12, read at the library's `95fb718`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 3bba92e, git-directory/doc/design.adoc, GDR-DIR-12, :1116-1123
 - OBSERVED: `GitPersonDirectory.saveTags(Caller, Attestation, String, List)` takes no version, read at the library's `95fb718`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 3bba92e, GitPersonDirectory.java:2617-2618, no version
 - OBSERVED: no file of `audit-notary` or `integration-tests` holds `x-catalog`, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep x-catalog over both finds nothing
 
 ## Expected Surface
 
@@ -100,7 +106,7 @@ which have landed since the rows were written.
 
 - Depends on: PLAN-11
 - Overlaps with: every plan that changes the mock's data or `rest-api.adoc` (PLAN-03, PLAN-05 to PLAN-10, PLAN-13); it runs beside none of them.
-- Adjacent to: the check of the references on the server, which comes with the documents.
+- Adjacent to: PLAN-19, which follows and changes the values of the same fields; the check of the references on the server, which comes with the documents.
 
 ## Hand-Off Command
 

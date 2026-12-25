@@ -83,13 +83,15 @@ that a module that is switched off has no entry and each document category has i
 ## Claim Labels
 
 - OBSERVED: the row `GET /api/v1/rail` is `PROVISIONAL` and "not answered by the mock or the application yet" (`rest-api.adoc:170-196`), read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:176-198, PROVISIONAL and not answered by the mock or the application yet
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:178-200, PROVISIONAL and not answered by the mock or the application; no /rail in web-mock/src or audit-notary/src/main
 - OBSERVED: `admin-configuration.json` has `rail` in its schema and not in its `value`; the four `module-*.json` hold `display`, `parts`, `settings`, `catalogs` and `labels`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rail is in the schema of admin-configuration.json and not among the 12 keys of its value; the four module-*.json hold module, display, parts, settings, catalogs, labels
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rail is in the schema and not among the 12 keys of the value; the four module-*.json hold module, display, parts, settings, catalogs, labels
 - OBSERVED: the lens of the incident reports has the id `incidents`, and the module the id `incident-reports`; the registry maps them until PLAN-06.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:15 and types.ts:77 name incidents; the module file is module-incident-reports.json
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:15 and api/types.ts:77 say incidents; module-incident-reports.json:2 says incident-reports
 - OBSERVED: seven lens views keep `failures` per read and derive one `failure` from it, and `TagsUnread.svelte` finds its list with `parentElement` and `querySelector`, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: failures and one derived failure in seven views; TagsUnread.svelte:41-60 walks the DOM
 - OBSERVED: `TagsUnread` is drawn by five columns: `DocumentListColumn`, `YearColumn`, `DocumentsColumn`, `RiskListColumn` and `ServiceColumn`, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: DocumentListColumn:227, YearColumn:147, DocumentsColumn:174, RiskListColumn:297, ServiceColumn:128
 
 ## Expected Surface
 

@@ -11,7 +11,7 @@ The incidents follow the register, and the data is placed by the map of ADR-0008
 ## Scope
 
 - In scope: the incident requests; the parts of ADR-0008, _Implementation Order_
-- Out of scope: the library's side of R6 and R7
+- Out of scope: the library's side of R6 and R7, both built
 
 ## Plans
 
@@ -23,4 +23,4 @@ The incidents follow the register, and the data is placed by the map of ADR-0008
 
 ## Sequencing and Surface Notes
 
-- Not staged: part 2 (the server's repository handling and the rights), part 3 after the library's R7, part 4 after part 2 (R6 is built), part 5 (the move) and part 6 (the rollover).
+- Not staged: part 2 (the server's repository handling and the rights), part 4 after part 2 (R6 is built), part 5 (the move) and part 6 (the rollover; R7 is built). Part 3, the links, is in PLAN-19 and PLAN-06.

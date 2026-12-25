@@ -69,10 +69,14 @@ something to draw.
 ## Claim Labels
 
 - OBSERVED: `module-samm.json` marks `ta` of `v2.2.0` with `"off": true`, and no file of the mock holds `tailoringDiffers`, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: settings.tailoring v2.2.0, practice ta off true; no tailoringDiffers in web-mock
 - OBSERVED: the points and the questions for the owner are in `rest-api.adoc`, _Decided provisionally for the SAMM tailoring_, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:9424-9468, points 172-178
 - OBSERVED: the server validates `settings.tailoring` of the module file (`ModuleFileReader.java`) and has no SAMM request, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:133 and :158; no SAMM request in audit-notary/src/main
 - OBSERVED: the server reads `off` of a function and of each practice apart from each other, so the format holds point 172 already; a function that is off, or whose practices are all off, gives the warning
   `FUNCTION_EMPTY` (`ModuleFileReader.function`), read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:197-202 and :219; ViolationCode.java:77
 
 ## Expected Surface
 
