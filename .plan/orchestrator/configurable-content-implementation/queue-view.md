@@ -5,8 +5,8 @@
 ## START HERE
 
 **Resume anchor**: RESTART POINT 2026-12-25: PLAN-01 (#239) and PLAN-02 (#238) and PLAN-04 are landed and archived; PLAN-03 is running. Java 27 is back in CI (#245).
-STATE: PLAN-04 (#246, fd41d6e1) is landed, analyzed and archived. PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs, open and reviewed by CodeRabbit. PLAN-11 runs since 2026-12-25 (operator). Eleven plans are staged. Scope 2, no free slot.
-NEXT ACTION: analyze PLAN-03 and PLAN-11 as each lands. Emit PLAN-05 when both have landed: it depends on PLAN-03 and shares rest-api.adoc with PLAN-11.
+STATE: PLAN-04 (#246, fd41d6e1) is landed, analyzed and archived. PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs, open and reviewed by CodeRabbit. PLAN-11 runs since 2026-12-25 (operator). PLAN-17 is staged for a third slot (scope 3 since 2026-12-25, operator); eleven more plans are staged and each waits for PLAN-03.
+NEXT ACTION: PLAN-17 is emitted; its row stays staged until the operator says that it runs. Analyze PLAN-03, PLAN-11 and PLAN-17 as each lands. Emit PLAN-05 when both have landed: it depends on PLAN-03 and shares rest-api.adoc with PLAN-11 and PLAN-17.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook, until further notice. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
 HANDLE-OPEN 2026-12-25 is complete: eight items decided by the orchestrator, six by the operator (epic.md, Decisions).
 FOLLOW-UPS of handle-open are written and staged (operator, 2026-12-25): deliverable 6 in PLAN-05 and in PLAN-08; PLAN-11 (documents), PLAN-12 (the library's keyword), PLAN-13 to PLAN-16 (SAMM tailoring, after PLAN-08).
@@ -15,7 +15,7 @@ OPEN FOR THE OPERATOR: whether the missing texts of the violation codes go into 
 NOT STAGED, with what each waits for: the table in epic.md, Queue annotations.
 A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.
 **Phase**: orchestrating
-**Archived**: 3 rows in queue/archive/, 3 files in plans/archive/ and 2 charters in workstreams/archive/
+**Archived**: 3 rows in queue/archive/, 3 files in plans/archive/ and 1 charters in workstreams/archive/
 **Running**:
 - PLAN-03 (WS-06) — plan=03-incidents-follow-the-contract
 - PLAN-11 (WS-06)
@@ -31,6 +31,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 9. PLAN-14 (WS-05)
 10. PLAN-15 (WS-05)
 11. PLAN-16 (WS-05)
+12. PLAN-17 (WS-02)
 
 ## Ordered Queue
 
@@ -49,3 +50,4 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 | 11 | PLAN-14 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/modules/; web-app/src/lib/samm/; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 12 | PLAN-15 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/samm/; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 13 | PLAN-16 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/reports/; web-app/src/lib/samm/; web-app/src/lib/views/reports/; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
+| 14 | PLAN-17 | WS-02 | staged | audit-notary/src/main/java/de/cuioss/notary/audit/config/; audit-notary/src/test/java/de/cuioss/notary/audit/config/; audit-notary/src/test/resources/config/modules/; doc/concepts/configurable-content.adoc; doc/specification/rest-api.adoc; integration-tests/src/main/docker/audit-notary-config/modules/ | runbook |

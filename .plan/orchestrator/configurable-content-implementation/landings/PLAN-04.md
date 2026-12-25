@@ -84,4 +84,5 @@ native image with the valid configuration is not shown by reading; the integrati
 Routing by the plan profile `default`, _Handling leftovers_:
 
 - 14 codes have no text of their own in the web app and `KIND_REQUIRED` is not built: a watch in `epic.md`, put to the owner for PLAN-07 and PLAN-09.
-- L2-1 to L2-4, L3-1 to L3-3 and the uncited comments stay in this record.
+- L2-1, L3-1 to L3-3 and the uncited comments: PLAN-17, on the owner's word of 2026-12-25.
+- L2-2 to L2-4 stay in this record.

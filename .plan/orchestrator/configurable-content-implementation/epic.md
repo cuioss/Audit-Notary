@@ -31,6 +31,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
+- **PLAN-17** runs beside PLAN-03 and PLAN-11. It shares one file with PLAN-11, `rest-api.adoc`, in another section (one row of the codes).
 - **PLAN-11** changes documents only and shares no file with PLAN-03. It may run beside PLAN-03, and is not emitted beside PLAN-05, with which it shares `rest-api.adoc`.
 - **PLAN-12** changes 31 data files of the mock and runs beside no plan that changes the mock. Any gap between two of them serves it.
 - **PLAN-13 to PLAN-16** run one after the other, after PLAN-08.
@@ -104,6 +105,8 @@ Work that is known and not staged, each with what it waits for:
   - PLAN-11 (documents: ADR-0008, AUN-IR-1 to -3), PLAN-12 (the library's keyword, the rows, the two tag points), PLAN-13 to PLAN-16 (SAMM tailoring; steps 3 and 4 of the concept are one plan, because the form and the live
     scores read one store).
 - 2026-12-25 — **PLAN-04 is landed and analyzed** (#246, `fd41d6e1`, `landings/PLAN-04.md`): six of six, no blocker and no major; the minors stay in the record. The ledger landed with #250 (`33e3ac3c`).
+- 2026-12-25 — **`parallelization_scope` is 3, and PLAN-17 is staged** (owner: "yes, stage it and raise the limit to three"). It takes L2-1, L3-1, L3-2, L3-3 and the uncited comments of PLAN-04's landing, which the profile would leave in the
+  record; every other staged plan waits for PLAN-03. L2-2 to L2-4 stay in the record.
 - 2026-12-25 — **What writing the specs found.** The library allows `gdr-catalogs` beside `gdr-link` only, so the 6 tag fields of the mock keep `x-catalog` (PLAN-12). A held repository is read on only after a commit signed with a key
   **without** a path restriction, so a configuration administrator cannot repair it with their own key, as ADR-0008 says; who holds that key is an open point the record lists (PLAN-11). ADR-0009 is still _Proposed_.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
