@@ -111,7 +111,7 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **Java 27 is back in CI** (#245, `50100c62`, 2026-12-25, on the owner's word). `api.adoptium.net` answers again and lists 27; no report of Adoptium on the
   incident was found, so nothing says that binaries were affected and nothing rules it out. `build / build (27)` was green in #245 on the code of `main`
   (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
-  nothing. The Release guard skipped, no tag. — Read `build / build (27)` at the next pull request that changes code. Retire when it is green on `main`.
+  nothing. The Release guard skipped, no tag. `build / build (27)` is green at the first two pull requests that change code, #246 and #247 (2026-12-25). — Read it on `main` after the first of the two merges. Retire when it is green there.
   [keep: open_item — no Java 27 build has run on main yet]
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
