@@ -32,7 +32,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 - **PLAN-03 and PLAN-04** may run at the same time: they share one file, `ConfigurationAdminTest`, and different tests in it.
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
-- **PLAN-10** starts only on the owner's word, because ADR-0008 is _Proposed_ (its spec, _Owner's Choices_).
+- **PLAN-10** has the owner's word: ADR-0008 is accepted (Decisions, 2026-12-25). It waits for PLAN-06 and PLAN-09.
 - **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the
   pull request of a plan does not (operator, 2026-12-25).
 - **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read
@@ -43,7 +43,7 @@ Work that is known and not staged, each with what it waits for:
 | Work | Waits for |
 |------|-----------|
 | SAMM tailoring, five steps (`category-samm.adoc`, _Implementation Order_), WS-05 | the owner's answers to the register's points 172, 173, 176, 177 and 178; then PLAN-08 |
-| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 and PLAN-10, and the acceptance of ADR-0008 |
+| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 and PLAN-10 |
 | ADR-0008 part 3: links in the form `<element>/<type>/<id>` | the library's R7 (its PLAN-24) |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2; the library's R6 is built (its PLAN-23), and the record has to follow it (Watches, R6 and R7) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4 |
@@ -72,6 +72,10 @@ Work that is known and not staged, each with what it waits for:
   - Of the five points owed from UX-07 three are answered by GDR-DIR-11 and GDR-DIR-12; two stay open (80%).
   - R6 has landed and differs from ADR-0008, which says that the record follows the answer (85%). Follow-up: the correction of the record; not staged.
   - Java 27, the German SAMM texts and UX-08 stay as they are, each with its trigger (90 to 95%).
+- 2026-12-25 — **ADR-0008 is accepted, with its section on the path-scoped signer corrected to R6 as the library built it** (owner, handle-open, proposal 1).
+  The record names as a risk that an unsigned commit in a shared repository is only listed and is read; an installation that does not accept it keeps its
+  configuration in a repository of its own. Rejected: a further requirement to the library, and accepting part 1 only. Follow-up: one documentation pull request that corrects
+  the record and sets its status to _Accepted_; not staged. PLAN-10 no longer waits for the owner's word, only for PLAN-06 and PLAN-09.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
