@@ -31,19 +31,7 @@ class TokenSheriffConfigSourceFactoryTest {
         var secret = directory.resolve("client-secret");
         ExampleConfiguration.copyTo(directory);
         Files.writeString(secret, "s3cret\n");
-        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), """
-                repositories:
-                  - {alias: directory, remote: "file:/srv/directory.git", confidentiality: restricted, retention: unlimited}
-                rights: {}
-                oidc:
-                  issuer: https://idp.example.org/realms/audit-notary/
-                  client-id: audit-notary-web
-                  client-credential-ref: file:%s
-                web:
-                  origin: https://audit-notary.example.org:8443
-                content-language: de
-                categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
-                """.formatted(secret));
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), ExampleConfiguration.LOGIN.formatted(secret));
 
         var keys = TokenSheriffConfigSourceFactory.derive(directory, name -> null);
 

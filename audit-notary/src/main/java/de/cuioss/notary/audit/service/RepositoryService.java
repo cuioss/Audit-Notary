@@ -26,6 +26,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.locks.ReentrantLock;
@@ -48,6 +49,8 @@ public class RepositoryService {
     /** The directory below the data directory that holds the bare repositories. */
     public static final String REPOSITORIES_DIR = "repositories";
 
+    private static final String HTTPS = "https://";
+    private static final int HTTPS_PORT = 443;
     private static final List<String> FETCH_SPECS = List.of("+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*",
             "+refs/notes/*:refs/notes/*");
     private static final List<String> PUSH_SPECS = List.of("refs/heads/main:refs/heads/main");
@@ -81,20 +84,56 @@ public class RepositoryService {
      * @return the service, or the library's refusal of the repositories as detail
      */
     public static ServiceResult<RepositoryService> create(List<RepositorySettings> settings, Path dataDirectory) {
-        var policy = remotePolicy(settings);
-        if (policy.isEmpty()) {
-            return ServiceResult.refused("the https remotes must share one origin");
+        var registered = register(settings);
+        var value = registered.value();
+        if (value == null) {
+            return ServiceResult.refused(String.valueOf(registered.detail()));
         }
-        var repositories = settings.stream()
-                .map(entry -> new StoreRepository(entry.alias(), libraryRemote(entry), entry.confidentiality(),
-                        entry.retention()))
-                .toList();
-        var registry = RepositoryRegistry.of(repositories, policy.get());
-        var value = registry.value();
-        if (!registry.isOk() || value == null) {
-            return ServiceResult.refused(String.valueOf(registry.detail()));
+        return ServiceResult.ok(new RepositoryService(value.registry(), new JGitRepositoryOperations(value.policy()),
+                dataDirectory));
+    }
+
+    /**
+     * Hands the repositories to the library, which contacts no remote for it.
+     *
+     * @param settings the repositories
+     * @return the registry and its policy, or the refusal as detail, which names no remote
+     */
+    static ServiceResult<Registration> register(List<RepositorySettings> settings) {
+        try {
+            var policy = remotePolicy(settings);
+            if (policy.isEmpty()) {
+                return ServiceResult.refused("the https remotes must share one origin");
+            }
+            var registry = RepositoryRegistry.of(settings.stream().map(RepositoryService::storeRepository).toList(),
+                    policy.get());
+            var value = registry.value();
+            if (!registry.isOk() || value == null) {
+                return ServiceResult.refused(String.valueOf(registry.detail()));
+            }
+            return ServiceResult.ok(new Registration(value, policy.get()));
+        } catch (IllegalArgumentException _) {
+            // Not handed on: the message of URI.create and of Path.of holds the text, which may carry a credential.
+            return ServiceResult.refused("a remote cannot be read");
         }
-        return ServiceResult.ok(new RepositoryService(value, new JGitRepositoryOperations(policy.get()), dataDirectory));
+    }
+
+    /**
+     * What the library made of the repositories.
+     *
+     * @param registry the registry
+     * @param policy   the policy every remote satisfies
+     */
+    record Registration(RepositoryRegistry registry, RemotePolicy policy) {
+    }
+
+    /**
+     * @param settings the repository
+     * @return the entry for the registry of the library
+     */
+    static StoreRepository storeRepository(RepositorySettings settings) {
+        return new StoreRepository(settings.alias(), libraryRemote(settings), settings.confidentiality(),
+                settings.retention());
     }
 
     /**
@@ -122,12 +161,37 @@ public class RepositoryService {
      * @return the policy, or empty when the HTTPS remotes name more than one origin
      */
     static Optional<RemotePolicy> remotePolicy(List<RepositorySettings> settings) {
-        var origins = settings.stream().filter(entry -> !entry.isLocal()).map(entry -> URI.create(entry.remote()))
-                .map(uri -> URI.create("https://" + uri.getRawAuthority())).distinct().toList();
+        var origins = settings.stream().map(RepositoryService::origin).flatMap(Optional::stream).distinct().toList();
         if (origins.isEmpty()) {
             return Optional.of(RemotePolicy.localOnly());
         }
         return origins.size() == 1 ? Optional.of(RemotePolicy.httpsOrigin(origins.getFirst())) : Optional.empty();
+    }
+
+    /**
+     * The origin of a remote in one spelling: the host in lower case, without the default port, as the policy of the
+     * library compares it. Only the authority is read, so the path may hold what {@link URI} refuses and the library
+     * takes, such as a space.
+     *
+     * @param settings the repository
+     * @return the origin; empty for a local repository
+     * @throws IllegalArgumentException if the remote names no host
+     */
+    static Optional<URI> origin(RepositorySettings settings) {
+        if (settings.isLocal()) {
+            return Optional.empty();
+        }
+        var remote = settings.remote();
+        var end = HTTPS.length();
+        while (end < remote.length() && "/?#".indexOf(remote.charAt(end)) < 0) {
+            end++;
+        }
+        var uri = URI.create(remote.substring(0, end));
+        if (uri.getHost() == null) {
+            throw new IllegalArgumentException("the remote names no host");
+        }
+        var port = uri.getPort() == -1 || uri.getPort() == HTTPS_PORT ? "" : ":" + uri.getPort();
+        return Optional.of(URI.create(HTTPS + uri.getHost().toLowerCase(Locale.ROOT) + port));
     }
 
     /**

@@ -39,6 +39,12 @@ public enum ViolationCode {
     PERIOD,
     /** Two repositories with one alias. */
     DUPLICATE_ALIAS,
+    /** An alias that is no name for a repository. */
+    RESERVED_ALIAS,
+    /** Two repositories with one remote. */
+    DUPLICATE_REMOTE,
+    /** A remote of another origin than the first one. */
+    REMOTE_ORIGIN,
     /** A reference to something the configuration does not hold. */
     REFERENCE_NOT_FOUND,
     /** An idle timeout longer than the lifetime of the session. */

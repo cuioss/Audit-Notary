@@ -32,26 +32,43 @@ import java.util.stream.Collectors;
  * Reads and checks {@code repositories}, {@code rights}, {@code oidc}, {@code web} and {@code fetch} of
  * {@code audit-notary.yaml} (AUN-CONF-1, AUN-CONF-2). A value that cannot be used is a violation and is left out.
  *
- * @param root the mapping of the file
+ * @param root  the mapping of the file
+ * @param rules the rules of the Git library on the repositories
  */
-record PolicyReader(YamlNode root) {
+record PolicyReader(YamlNode root, RepositoryRules rules) {
 
     private static final String REPOSITORIES = "repositories";
     private static final String ALIAS_KEY = "alias";
     private static final Pattern ALIAS = Pattern.compile("[a-z0-9-]+");
+    /**
+     * The first segment of a catalog link, which the library allows no repository
+     * (GDR-STORE-28, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
+     */
+    private static final String RESERVED_ALIAS = "catalogs";
     private static final Set<String> CONFIDENTIALITY = Set.of("public-internal", "restricted", "strongly-restricted");
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
     private static final List<String> REFERENCE_FORMS = List.of("file:");
     private static final String HTTPS = "https://";
 
     List<RepositorySettings> repositories() {
+        var found = new ArrayList<Violation>();
+        // Collected first, because the library is asked for the whole list only when no rule found anything.
+        var list = new YamlNode(root.file(), root.pointer(), root.value(), found::add).child(REPOSITORIES);
         var result = new ArrayList<RepositorySettings>();
         var seen = new HashSet<String>();
-        for (YamlNode entry : filledList(root.child(REPOSITORIES))) {
+        var remotes = new ArrayList<RepositoryRules.Remote>();
+        for (YamlNode entry : filledList(list)) {
             if (isMapping(entry)) {
-                repository(entry, seen).ifPresent(result::add);
+                repository(entry, seen, remotes).ifPresent(result::add);
             }
         }
+        rules.remotes(remotes).forEach(finding ->
+                found.add(new Violation(list.file(), finding.pointer(), finding.code(), finding.rule())));
+        if (found.isEmpty()) {
+            rules.refusal(result).ifPresent(reason ->
+                    list.report(ViolationCode.PATTERN, "is refused by the Git library: " + reason));
+        }
+        found.forEach(root.sink());
         return result;
     }
 
@@ -70,19 +87,12 @@ record PolicyReader(YamlNode root) {
         return node.isMapping();
     }
 
-    private static Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen) {
-        var aliasNode = entry.child(ALIAS_KEY);
-        var alias = aliasNode.text();
-        alias.ifPresent(name -> {
-            if (!ALIAS.matcher(name).matches()) {
-                aliasNode.report(ViolationCode.PATTERN, "must match [a-z0-9-]+");
-            } else if (!seen.add(name)) {
-                aliasNode.report(ViolationCode.DUPLICATE_ALIAS, "is used by another repository");
-            }
-        });
+    private static Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen,
+            List<RepositoryRules.Remote> remotes) {
+        var alias = entry.child(ALIAS_KEY).text();
+        alias.ifPresent(name -> alias(entry.child(ALIAS_KEY), name, seen));
         var remote = entry.child("remote").text();
-        remote.filter(url -> !url.startsWith(HTTPS) && !url.startsWith("file:")).ifPresent(_ -> entry.child("remote")
-                .report(ViolationCode.PATTERN, "must be an https or a file: URL"));
+        remote.ifPresent(url -> remote(entry.child("remote"), url, remotes));
         var confidentiality = entry.child("confidentiality").text();
         confidentiality.filter(value -> !CONFIDENTIALITY.contains(value)).ifPresent(_ -> entry.child("confidentiality")
                 .report(ViolationCode.ENUM, "must be public-internal, restricted or strongly-restricted"));
@@ -98,6 +108,24 @@ record PolicyReader(YamlNode root) {
         }
         return Optional.of(new RepositorySettings(alias.get(), remote.get(), confidentiality.get(),
                 retention.orElse(null), credentialRef.orElse(null)));
+    }
+
+    private static void alias(YamlNode node, String name, Set<String> seen) {
+        if (!ALIAS.matcher(name).matches()) {
+            node.report(ViolationCode.PATTERN, "must match [a-z0-9-]+");
+        } else if (RESERVED_ALIAS.equals(name)) {
+            node.report(ViolationCode.RESERVED_ALIAS, "is reserved for the links to catalog entries");
+        } else if (!seen.add(name)) {
+            node.report(ViolationCode.DUPLICATE_ALIAS, "is used by another repository");
+        }
+    }
+
+    private static void remote(YamlNode node, String url, List<RepositoryRules.Remote> remotes) {
+        if (url.startsWith(HTTPS) || url.startsWith("file:")) {
+            remotes.add(new RepositoryRules.Remote(node.pointer(), url));
+        } else {
+            node.report(ViolationCode.PATTERN, "must be an https or a file: URL");
+        }
     }
 
     /** The period; empty for {@code unlimited}. */

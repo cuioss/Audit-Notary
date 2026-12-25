@@ -26,6 +26,51 @@ public final class ExampleConfiguration {
     /** The directory. */
     public static final Path DIRECTORY = Path.of("src/test/resources/config");
 
+    /** An {@code audit-notary.yaml} with two {@code https} repositories, which needs the variable {@code CLIENT_ID}. */
+    public static final String VALID = """
+            repositories:
+              - alias: samm-assessments
+                remote: https://git.example.org/security/samm.git
+                confidentiality: restricted
+                retention: P10Y
+                credential-ref: file:/run/secrets/git/token
+              - alias: directory
+                remote: https://git.example.org/security/directory.git
+                confidentiality: strongly-restricted
+                retention: unlimited
+                credential-ref: file:/run/secrets/git/token
+            rights:
+              assessors:
+                - repository: samm-assessments
+                  actions: [read, edit]
+              catalog-admins:
+                - repository: directory
+                  actions: [administer-catalogs]
+            oidc:
+              issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}
+              client-id: ${CLIENT_ID}
+              client-credential-ref: file:/run/secrets/oidc/client-secret
+            web:
+              origin: https://audit-notary.example.org
+            content-language: en
+            categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
+            """;
+
+    /** An {@code audit-notary.yaml} with a local repository; {@code %s} is the file of the client secret. */
+    public static final String LOGIN = """
+            repositories:
+              - {alias: directory, remote: "file:/srv/directory.git", confidentiality: restricted, retention: unlimited}
+            rights: {}
+            oidc:
+              issuer: https://idp.example.org/realms/audit-notary/
+              client-id: audit-notary-web
+              client-credential-ref: file:%s
+            web:
+              origin: https://audit-notary.example.org:8443
+            content-language: de
+            categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
+            """;
+
     private ExampleConfiguration() {
         // utility
     }

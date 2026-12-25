@@ -6776,7 +6776,9 @@ file as a whole; a violation of a directory, as of the id of a document category
 
 |`REQUIRED`, `TYPE`, `ENUM`, `PATTERN`, `MIN_LENGTH`, `MAX_LENGTH`, `MINIMUM`, `MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`
 |A keyword of the schema. `REQUIRED` is also a scalar setting, a module setting or a module catalog that a configuration
-written completely lacks; `ENUM` also a SAMM model version, business function or security practice the release does not have
+written completely lacks; `ENUM` also a SAMM model version, business function or security practice the release does not have;
+`PATTERN` also a `remote` that cannot be read as the address of a Git repository or carries a user or a password, and, at
+`/repositories`, a list the Git library refuses for a reason no other code names
 |`error`
 
 |`UNKNOWN_PROPERTY`
@@ -6793,7 +6795,20 @@ module's entry included
 |`error`
 
 |`RESERVED_ALIAS`
-|The alias `configuration`, or a `rights` row on it with another action than `administer-categories`
+|The alias `configuration`, or a `rights` row on it with another action than `administer-categories`; the alias
+`catalogs`, the first segment of a link to a catalog entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28])
+|`error`
+
+|`DUPLICATE_REMOTE`
+|Two repositories whose `remote` names one repository, in whatever spelling
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]);
+the place is the `remote` of the later one (`detail.with`: the pointer of the first)
+|`error`
+
+|`REMOTE_ORIGIN`
+|The first `remote` of another origin than the first repository's: every `remote` has one HTTPS origin, or every `remote` is
+a `file:` URL (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-2[GDR-CORE-2])
 |`error`
 
 |`PERIOD`

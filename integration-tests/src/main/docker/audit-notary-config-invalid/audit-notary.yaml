@@ -4,6 +4,26 @@ repositories:
     remote: ssh://git@example.org/x.git
     confidentiality: secret
     retention: forever
+  - alias: catalogs
+    remote: https://git.example.org/a.git
+    confidentiality: restricted
+    retention: unlimited
+    credential-ref: file:/run/secrets/git/token
+  - alias: same-repository
+    remote: https://GIT.example.org/a
+    confidentiality: restricted
+    retention: unlimited
+    credential-ref: file:/run/secrets/git/token
+  - alias: other-origin
+    remote: https://other.example.org/b.git
+    confidentiality: restricted
+    retention: unlimited
+    credential-ref: file:/run/secrets/git/token
+  - alias: unreadable
+    remote: https://git.example.org/%zz.git
+    confidentiality: restricted
+    retention: unlimited
+    credential-ref: file:/run/secrets/git/token
 rights:
   assessors:
     - repository: nowhere

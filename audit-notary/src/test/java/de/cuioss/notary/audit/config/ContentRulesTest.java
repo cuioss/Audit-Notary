@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 import de.cuioss.test.juli.LogAsserts;
 import de.cuioss.test.juli.TestLogLevel;
 import de.cuioss.test.juli.junit5.EnableTestLogger;
@@ -46,7 +47,7 @@ class ContentRulesTest {
     private static final String CATEGORY = "categories/supplier-assessment/category.yaml";
     private static final String KINDS = "categories/supplier-assessment/kinds.yaml";
 
-    private final ConfigurationLoader loader = new ConfigurationLoader(_ -> null);
+    private final ConfigurationLoader loader = new ConfigurationLoader(_ -> null, new LibraryRepositoryRules());
 
     @TempDir
     private Path directory;

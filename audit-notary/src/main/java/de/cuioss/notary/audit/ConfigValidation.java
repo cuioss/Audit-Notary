@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit;
 
 import de.cuioss.notary.audit.config.ConfigurationLoader;
+import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -45,7 +46,7 @@ final class ConfigValidation {
             return 2;
         }
         ensureConsoleLogging();
-        var result = new ConfigurationLoader(environment).load(Path.of(args[index + 1]));
+        var result = new ConfigurationLoader(environment, new LibraryRepositoryRules()).load(Path.of(args[index + 1]));
         return result.isValid() ? 0 : 1;
     }
 

@@ -218,6 +218,9 @@ same libraries as every other repository. Its only adapters are the key source b
 `vault:` references. Outbound calls go to the Git server, the identity provider, the KMS or Vault and, with the anchor
 provider `rfc3161`, the timestamp authority; there is no other.
 
+The validation in `config` reports what the libraries refuse in `repositories` without a dependency on them: `config`
+declares the interface `RepositoryRules`, and `service` implements it.
+
 ArchUnit rules of the unit lane: no class outside `service` depends on a `git-document-repository` package;
 `web` and `mcp` do not depend on each other. Every MCP tool delegates to exactly one service method; for a tool with
 a web-app equivalent, a web resource calls the same method.

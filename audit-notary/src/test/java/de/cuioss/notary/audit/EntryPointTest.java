@@ -11,9 +11,14 @@
 package de.cuioss.notary.audit;
 
 import de.cuioss.notary.audit.config.ExampleConfiguration;
+import de.cuioss.test.juli.LogAsserts;
+import de.cuioss.test.juli.TestLogLevel;
+import de.cuioss.test.juli.junit5.EnableTestLogger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.net.ServerSocket;
 import java.nio.file.Files;
@@ -21,6 +26,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+@EnableTestLogger
 @DisplayName("The command-line modes of the binary (AUN-OPS-1, AUN-CONF-1)")
 class EntryPointTest {
 
@@ -42,6 +48,31 @@ class EntryPointTest {
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
         ExampleConfiguration.copyTo(directory);
         assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({"two entries with one remote,https://git.example.org/a.git,directory,https://git.example.org/a,remote,DUPLICATE_REMOTE",
+            "the alias catalogs,https://git.example.org/a.git,catalogs,https://git.example.org/b.git,alias,RESERVED_ALIAS",
+            "two https origins,https://git.example.org/a.git,directory,https://other.example.org/b.git,remote,REMOTE_ORIGIN"})
+    @DisplayName("--validate-config answers 1 for repositories the Git library refuses")
+    void validateRepositories(String name, String first, String alias, String remote, String key, String code,
+            @TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        ExampleConfiguration.replace(directory.resolve("audit-notary.yaml"),
+                "    remote: file:target/test-remotes/samm-assessments.git\n", """
+                            remote: %s
+                            credential-ref: file:/run/secrets/git/token
+                            confidentiality: restricted
+                            retention: unlimited
+                          - alias: %s
+                            remote: %s
+                            credential-ref: file:/run/secrets/git/token
+                        """.formatted(first, alias, remote));
+
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null), name);
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "#/repositories/1/" + key + ": ");
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
     }
 
     @Test
