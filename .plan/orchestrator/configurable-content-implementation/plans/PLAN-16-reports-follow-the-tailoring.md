@@ -57,7 +57,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Claim Labels
 
 - OBSERVED: the views are `SammCompareView.svelte`, `SammTrendView.svelte` and `GapsSection.svelte`, read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, views/reports/SammTrendView.svelte, views/samm/GapsSection.svelte
 - OBSERVED: only assessments of different model versions are refused by the comparison (`MODEL_VERSIONS_DIFFER`), read at `cd9ad125`.
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: specification/category-samm.adoc:160, rest-api.adoc:803-806
 
 ## Expected Surface
 

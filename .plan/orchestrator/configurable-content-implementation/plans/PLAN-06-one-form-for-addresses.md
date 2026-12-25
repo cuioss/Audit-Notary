@@ -12,7 +12,7 @@ workstream: WS-03
 The addresses built today differ by lens (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`, `/categories/{category}/{document}`). The
 concept gives them one form (`configurable-content.adoc`, _Addresses_; ADR-0008, _One Form for Links and Addresses_). No installation exists, so
 no bookmark breaks; each element that is built later would add another form. This plan moves every web address and its three readers: the web app, the
-return check of the login and the mock. The links stored in documents stay; they follow with the placement map.
+return check of the login and the mock. The links to documents move with it: the library has built the path form (GDR-STORE-28) and dropped the colon form, and this plan changes the ids those links name anyway.
 
 ## Deliverables
 
@@ -39,6 +39,11 @@ return check of the login and the mock. The links stored in documents stay; they
    Later Plans_: the row of the addresses keeps the reference forms only), `web-app.adoc` (both), the use cases and the READMEs name them.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles, pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
    - Persona: documenter
+6. **The links to documents.** `isms-register:risk/R-042` becomes `isms/risk/R-042`, and `samm-assessments:assessment/<slug>#sm` becomes `samm/scope/<scope>/assessment/<ulid>/practice/sm`: the first segment is the content element, never a repository, and a thing
+   inside a document is a further pair, not a fragment. Each part moves the links into its element, wherever they stand, with the web app's reading of them. After the last part the form kit refuses the colon form, the examples of the pages have the new one, and
+   ADR-0008, _Implementation Order_, says what of part 3 is built.
+   - Skills: pm-dev-frontend:javascript, pm-dev-java:java-core, pm-dev-java:junit-core, pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -54,6 +59,7 @@ return check of the login and the mock. The links stored in documents stay; they
   until the application answers it.
 - `ReturnAddresses` belongs to the login: it keeps its task, the check of the form, and gets no other (ADR-0004).
 - An address of the old form is not accepted and not redirected.
+- The validation of the configuration reads `canonical-addresses.json` as well (`config/SharedNames.java`: the segment rule and the names outside the shell); it keeps working with the new content of the file.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** above 100 files (139 mock files name an address of a lens). The cut is by element, each part with its mock, web app, tests and pages, and each part green: (1) the rule, the parser and the document categories; (2) SAMM; (3) the incident reports; (4) the threat models and the ISMS. Until the last part, the parser accepts the old form of the elements that are not moved.
@@ -68,6 +74,7 @@ return check of the login and the mock. The links stored in documents stay; they
 
 - `canonical-addresses.json` names no type of a module, and the three readers pass the same table of cases.
 - No fixture, test or page names an address of the old form, except the editor under `/categories`.
+- No fixture, test or page names a link to a document in the colon form, and `isGdrLink` refuses one.
 - Reloading every address of the end-to-end tests restores the same view (AUN-WEB-3).
 - The return check refuses every address outside the form, the old forms among them.
 - The default end-to-end target passes after each part, and both targets of `e2e-sweeps.yml` are `passed` at the last merge commit.
@@ -76,13 +83,14 @@ return check of the login and the mock. The links stored in documents stay; they
 ## Claim Labels
 
 - OBSERVED: 139 files of `web-mock/src` hold an `address` of a lens, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 140 files of web-mock/src with the member address, counted with git grep; 139 at staging with another pattern
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 139 files, git grep for the member address with a lens path
 - OBSERVED: the three readers are `web-app/src/lib/routes.ts`, `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java` and the mock, over one `canonical-addresses.json`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:5, routes.test.ts:2 and ReturnAddresses.java:29-53 name canonical-addresses.json
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:8, ReturnAddresses.java:35, mock CanonicalAddresses.java:40; config/SharedNames.java:39-42 reads the file as well, now in the surface
 - OBSERVED: the end-to-end tests open an assessment by a slug (`/samm/payments/2026-q4/sm`, `navigation.spec.js:328`), and AUN-WEB-3 and ADR-0008 `:341-346` give the ULIDs of the scope and the assessment.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:17 and :328; ADR-0008:341-346 names the ULIDs
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:17 and :328; ULIDs in web-app.adoc:91 and ADR-0008:363-369
 - HYPOTHESIS: the grammar of an incident's address below `/incident-reports`, with its year, follows from the specification of the incident reports — confirm there and at `rest-api.adoc`, _The Years_, before the first edit of part 3.
-  - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: web-app.adoc:118 states /incidents/<year>/<incident> today; the form below /incident-reports is written nowhere, the run confirms it first
+  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no page states a form below /incident-reports; web-app.adoc:96-98 leaves it to the module registry; the run settles it first
+- OBSERVED: 98 files of `web-mock`, `web-app` and `web-e2e` name a document as `<alias>:<kind>/<id>`, 67 of them data of the mock, counted with one pattern over the aliases at `f780bfa9`.
 
 ## Expected Surface
 
@@ -93,6 +101,8 @@ return check of the login and the mock. The links stored in documents stay; they
 - OBSERVED: `web-e2e/tests/`
 - OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java`
 - OBSERVED: `audit-notary/src/test/java/de/cuioss/notary/audit/security/`
+- OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/config/SharedNames.java`
+- OBSERVED: `audit-notary/src/test/java/de/cuioss/notary/audit/config/`
 - OBSERVED: `doc/adr/`
 - OBSERVED: `doc/concepts/`
 - OBSERVED: `doc/specification/`
@@ -100,9 +110,9 @@ return check of the login and the mock. The links stored in documents stay; they
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-03, PLAN-05
+- Depends on: PLAN-03, PLAN-05, PLAN-19
 - Overlaps with: every plan of the web app and the mock; nothing runs beside it except a plan of the server.
-- Adjacent to: the links stored in documents (`<alias>:<id>`), which wait for the library's R7.
+- Adjacent to: the references to catalog entries, which PLAN-19 moves; the parsing of a link on the server, which comes with the documents.
 
 ## Hand-Off Command
 

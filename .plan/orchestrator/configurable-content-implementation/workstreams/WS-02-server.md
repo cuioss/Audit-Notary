@@ -20,6 +20,7 @@ What the server needs of the content elements and can have before the repository
 | PLAN-02-no-query-string-in-a-log | shipped (#238) | the handler for an unhandled exception and its test |
 | PLAN-04-server-reads-the-configuration-format | shipped (#246) | categories, rail, content language and module files, validated; no query string in a metric |
 | PLAN-17-module-files-leave-no-gap | shipped (#256) | the minors of PLAN-04's landing in the code |
+| PLAN-18-validation-refuses-what-the-library-refuses | staged | what the library refuses since its #236, and the slow test of the persons view |
 
 ## Sequencing and Surface Notes
 
