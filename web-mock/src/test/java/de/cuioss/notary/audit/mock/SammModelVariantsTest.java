@@ -28,7 +28,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,8 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The structural check of the SAMM model variants (doc/specification/category-samm.adoc, <em>The Structural Rule</em>):
  * a language variant has exactly the ids and the structure of its official original, every text is non-empty, no text
  * equals the original's text at the same place unless it is on the named list of terms that stay untranslated, and
- * each file names its language. The configuration offers as {@code content-language} exactly the languages that have a
- * model file, so a language without a model variant cannot be chosen. The Due list that the state
+ * each file names its language. The configuration offers as {@code content-language} the fixed list {@code en},
+ * {@code de}, whatever variants the model has (doc/specification/configuration.adoc, AUN-CONF-1). The Due list that the state
  * {@code content-language-de} of {@code workshop} answers names the practice of a review by its German model name and
  * differs from the English fixture in that title only.
  */
@@ -64,6 +63,8 @@ class SammModelVariantsTest {
     private static final String CONFIGURATION_SCHEMA = "admin-configuration-schema.json";
     private static final String CONTENT_LANGUAGE = "content-language";
     private static final String SCHEMA = "schema";
+    /** The fixed list of the content languages (doc/specification/configuration.adoc, Validation). */
+    static final List<String> CONTENT_LANGUAGES = List.of("en", "de");
 
     private static JsonNode data(String name) {
         try {
@@ -235,25 +236,15 @@ class SammModelVariantsTest {
         }
     }
 
-    /**
-     * The languages that have a model file: the official original's and every variant's. Derived from the files, so a
-     * new variant file needs no test edit.
-     */
-    static Set<String> modelLanguages() {
-        Set<String> languages = new TreeSet<>();
-        modelFiles().forEach(file -> languages.add(data(file).path(LANGUAGE).asText()));
-        return languages;
-    }
-
     /** The read fixtures of the configuration that carry a schema, found by the member, not by a hand-kept list. */
     static List<String> configurationFixtures() {
         return dataFiles(CONFIGURATION_FIXTURE).stream().filter(name -> data(name).has(SCHEMA)).toList();
     }
 
-    private static Set<String> enumOf(JsonNode schema) {
+    private static List<String> enumOf(JsonNode schema) {
         var enumeration = schema.at("/properties/" + CONTENT_LANGUAGE + "/enum");
         assertTrue(enumeration.isArray(), "the schema lists no enum of " + CONTENT_LANGUAGE);
-        Set<String> languages = new TreeSet<>();
+        List<String> languages = new ArrayList<>();
         enumeration.forEach(language -> languages.add(language.asText()));
         return languages;
     }
@@ -263,13 +254,11 @@ class SammModelVariantsTest {
     class ContentLanguage {
 
         @Test
-        @DisplayName("the schema of the configuration offers exactly the languages that have a model file")
-        void shouldOfferTheModelLanguages() {
+        @DisplayName("the schema of the configuration offers the fixed list of languages")
+        void shouldOfferTheFixedList() {
             var schema = data(CONFIGURATION_SCHEMA);
             assertAll(
-                    () -> assertTrue(modelLanguages().contains(data(ORIGINAL).path(LANGUAGE).asText()),
-                            modelLanguages()::toString),
-                    () -> assertEquals(modelLanguages(), enumOf(schema)),
+                    () -> assertEquals(CONTENT_LANGUAGES, enumOf(schema)),
                     () -> assertEquals("string", schema.at("/properties/" + CONTENT_LANGUAGE + "/type").asText()));
         }
 
@@ -285,9 +274,9 @@ class SammModelVariantsTest {
 
         @ParameterizedTest(name = "{0}")
         @MethodSource("de.cuioss.notary.audit.mock.SammModelVariantsTest#configurationFixtures")
-        @DisplayName("the schema embedded in every read fixture offers exactly the languages that have a model file")
-        void shouldOfferTheModelLanguagesInEveryFixture(String fixture) {
-            assertEquals(modelLanguages(), enumOf(data(fixture).path(SCHEMA)), fixture);
+        @DisplayName("the schema embedded in every read fixture offers the fixed list of languages")
+        void shouldOfferTheFixedListInEveryFixture(String fixture) {
+            assertEquals(CONTENT_LANGUAGES, enumOf(data(fixture).path(SCHEMA)), fixture);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -299,7 +288,7 @@ class SammModelVariantsTest {
                 var language = value.path(CONTENT_LANGUAGE);
                 assertAll(fixture,
                         () -> assertTrue(language.isTextual(), "the value carries no " + CONTENT_LANGUAGE),
-                        () -> assertTrue(modelLanguages().contains(language.asText()), language::toString));
+                        () -> assertTrue(CONTENT_LANGUAGES.contains(language.asText()), language::toString));
             }
         }
 

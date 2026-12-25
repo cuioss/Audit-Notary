@@ -231,7 +231,8 @@ configuration administrator removes it.
   but in the ticket system.
 
 * The application must never log the query string of a request, the typed name in `q` of the persons list and the tags
-  of a filter alike: an address in a log line is the path of the request. An administrator must configure a reverse
+  of a filter alike: an address in a log line is the path of the request. No metric holds the query string either. An
+  administrator must configure a reverse
   proxy in front of the application the same way.
 
 A schema field with `"x-person": true` holds a pseudonym (`p-…`); validation refuses a value that is no known
@@ -288,6 +289,16 @@ that no list of addresses has to be kept:
   `application.properties` names each, by
   `quarkus.log.category."<category>".level` and with `min-level`, which is fixed at build time
   (https://quarkus.io/guides/logging#logging-categories[Quarkus, Logging, Logging Categories]).
+
+* The tag `uri` of a metric names the path of a request or its template and never the query string, whatever the status
+  of the answer. `QueryFreeMetrics` cuts it at the first `?`, as a `MeterFilter` that Quarkus applies to every registry
+  (https://quarkus.io/guides/telemetry-micrometer#meter-filter[Quarkus, Micrometer Metrics]). Left to Quarkus 4.0.2.1, the version
+  the build resolves, the tag is the URI of the request with its query wherever no path template matched, for an answer
+  below 300, for a status from 400 except 404, and for a request the client reset
+  (https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/micrometer/runtime/src/main/java/io/quarkus/micrometer/runtime/binder/vertx/HttpRequestMetric.java[`HttpRequestMetric`],
+  https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/micrometer/runtime/src/main/java/io/quarkus/micrometer/runtime/binder/HttpCommonTags.java[`HttpCommonTags`] and
+  https://github.com/quarkusio/quarkus/blob/4.0.2.1/extensions/micrometer/runtime/src/main/java/io/quarkus/micrometer/runtime/binder/vertx/VertxHttpServerMetrics.java[`VertxHttpServerMetrics`]):
+  a page of the web app, and an address below `/api/v1` that no resource serves.
 
 * A reverse proxy in front of the application logs the path without the query string as well; how that is set is the
   matter of the proxy's own documentation.

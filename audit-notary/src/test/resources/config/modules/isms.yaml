@@ -1,0 +1,29 @@
+module: isms
+display:
+  name: {en: ISMS, de: ISMS}
+  description: {en: "Policies, audits, reviews and the risk register", de: "Richtlinien, Audits, Bewertungen und das Risikoregister"}
+  icon: lens-isms
+  color: green
+parts:
+  - {id: policy, state: used, name: {en: Policies, de: Richtlinien}}
+  - {id: isms-scope, state: used, name: {en: Scope of the ISMS, de: Geltungsbereich des ISMS}}
+  - {id: audit-report, state: used, name: {en: Internal audit reports, de: Interne Auditberichte}}
+  - {id: management-review, state: used, name: {en: Management reviews, de: Managementbewertungen}}
+  - {id: risk, state: used, name: {en: Risk register, de: Risikoregister}}
+settings: {}                        # the module declares no setting
+catalogs: []                        # the module delivers no catalog (AUN-ISMS-2)
+labels:
+  risk.rating:
+    - {id: low, name: {en: Low, de: Niedrig}, description: {en: Low risk, de: Geringes Risiko}, icon: state-dot, color: grey}
+    - {id: medium, name: {en: Medium, de: Mittel}, description: {en: Medium risk, de: Mittleres Risiko}, icon: state-dot, color: yellow}
+    - {id: high, name: {en: High, de: Hoch}, description: {en: High risk, de: Hohes Risiko}, icon: state-alert, color: orange}
+    - {id: critical, name: {en: Critical, de: Kritisch}, description: {en: Critical risk, de: Kritisches Risiko}, icon: state-alert, color: pink}
+  risk.treatment:
+    - {id: mitigate, name: {en: Mitigate, de: Mindern}, description: {en: Reduce the risk, de: Das Risiko verringern}, icon: state-check, color: green}
+    - {id: accept, name: {en: Accept, de: Akzeptieren}, description: {en: Carry the risk, de: Das Risiko tragen}, icon: state-check, color: yellow}
+    - {id: transfer, name: {en: Transfer, de: Übertragen}, description: {en: Hand the risk to another party, de: Das Risiko an Dritte übertragen}, icon: act-next, color: blue}
+    - {id: avoid, name: {en: Avoid, de: Vermeiden}, description: {en: Stop what causes it, de: Die Ursache beenden}, icon: state-na, color: grey}
+  audit-report.findings.severity:
+    - {id: major, name: {en: Major, de: Hauptabweichung}, description: {en: A major nonconformity, de: Eine wesentliche Abweichung}, icon: state-alert, color: orange}
+    - {id: minor, name: {en: Minor, de: Nebenabweichung}, description: {en: A minor nonconformity, de: Eine geringfügige Abweichung}, icon: state-dot, color: yellow}
+    - {id: observation, name: {en: Observation, de: Beobachtung}, description: {en: A note without nonconformity, de: Ein Hinweis ohne Abweichung}, icon: state-dot, color: grey}

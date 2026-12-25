@@ -29,6 +29,7 @@ class TokenSheriffConfigSourceFactoryTest {
     @DisplayName("derives client and issuer keys and reads the client secret from its file")
     void derives(@TempDir Path directory) throws Exception {
         var secret = directory.resolve("client-secret");
+        ExampleConfiguration.copyTo(directory);
         Files.writeString(secret, "s3cret\n");
         Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), """
                 repositories:
@@ -40,6 +41,8 @@ class TokenSheriffConfigSourceFactoryTest {
                   client-credential-ref: file:%s
                 web:
                   origin: https://audit-notary.example.org:8443
+                content-language: de
+                categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
                 """.formatted(secret));
 
         var keys = TokenSheriffConfigSourceFactory.derive(directory, name -> null);

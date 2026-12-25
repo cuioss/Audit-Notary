@@ -10,8 +10,6 @@
  */
 package de.cuioss.notary.audit.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import de.cuioss.test.juli.LogAsserts;
 import de.cuioss.test.juli.TestLogLevel;
 import de.cuioss.test.juli.junit5.EnableTestLogger;
@@ -64,20 +62,28 @@ class ConfigurationLoaderTest {
               client-credential-ref: file:/run/secrets/oidc/client-secret
             web:
               origin: https://audit-notary.example.org
+            content-language: en
+            categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
             """;
 
     private final ConfigurationLoader loader = new ConfigurationLoader(Map.of("CLIENT_ID", "audit-notary-web")::get);
 
-    private static Object yaml(String text) throws IOException {
-        return new ObjectMapper(new YAMLFactory()).readValue(text, Object.class);
-    }
+    @TempDir
+    private Path directory;
 
     private ConfigurationResult validate(String text) throws IOException {
-        return loader.validate(yaml(text));
+        return validate(text, loader);
     }
 
-    private static boolean hasViolation(ConfigurationResult result, String key) {
-        return result.violations().stream().anyMatch(violation -> violation.key().equals(key));
+    private ConfigurationResult validate(String text, ConfigurationLoader reader) throws IOException {
+        ExampleConfiguration.copyTo(directory);
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), text);
+        return reader.read(directory);
+    }
+
+    private static boolean hasViolation(ConfigurationResult result, String pointer, ViolationCode code) {
+        return result.violations().stream().anyMatch(violation -> ConfigurationLoader.FILE_NAME.equals(violation.file())
+                && violation.pointer().equals(pointer) && violation.code() == code);
     }
 
     @Test
@@ -131,10 +137,11 @@ class ConfigurationLoaderTest {
     @Test
     @DisplayName("an unresolved placeholder without default is a violation")
     void unresolvedPlaceholder() throws Exception {
-        var result = new ConfigurationLoader(name -> null).validate(yaml(VALID));
+        var result = validate(VALID, new ConfigurationLoader(_ -> null));
 
         assertFalse(result.isValid());
-        assertTrue(hasViolation(result, "${CLIENT_ID}"));
+        assertTrue(hasViolation(result, "/oidc/client-id", ViolationCode.PLACEHOLDER));
+        assertTrue(result.violations().stream().anyMatch(violation -> violation.rule().contains("${CLIENT_ID}")));
     }
 
     @Nested
@@ -143,26 +150,29 @@ class ConfigurationLoaderTest {
 
         @ParameterizedTest(name = "{0}")
         @CsvSource(delimiter = '|', value = {
-                "an alias outside [a-z0-9-]|alias: samm-assessments|alias: Samm_Assessments|repositories[0].alias",
-                "a second repository with one alias|alias: directory|alias: samm-assessments|repositories[1].alias",
-                "an ssh remote|remote: https://git.example.org/security/samm.git|remote: ssh://git@x/y.git|repositories[0].remote",
-                "an unknown confidentiality|confidentiality: restricted|confidentiality: secret|repositories[0].confidentiality",
-                "a retention that is no period|retention: P10Y|retention: ten years|repositories[0].retention",
-                "an https remote without credential|credential-ref: file:/run/secrets/git/token|credential-ref:|repositories[0].credential-ref",
-                "a secret value instead of a reference|credential-ref: file:/run/secrets/git/token|credential-ref: hunter2|repositories[0].credential-ref",
-                "a right on an unknown repository|- repository: samm-assessments|- repository: nowhere|rights.assessors[0].repository",
-                "an unknown action|actions: [read, edit]|actions: [read, delete]|rights.assessors[0].actions",
-                "an issuer that is no https URI|issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}|issuer: http://idp|oidc.issuer",
-                "an origin with a path|origin: https://audit-notary.example.org|origin: https://audit-notary.example.org/app|web.origin",
-                "a vault reference before the Vault adapter|client-credential-ref: file:/run/secrets/oidc/client-secret|client-credential-ref: vault:secret/audit-notary/oidc|oidc.client-credential-ref",
-                "a placeholder that names no environment variable|client-id: ${CLIENT_ID}|client-id: ${client.id}|${client.id}"})
-        void rule(String name, String original, String replacement, String key) throws Exception {
+                "an alias outside [a-z0-9-]|alias: samm-assessments|alias: Samm_Assessments|/repositories/0/alias|PATTERN",
+                "a second repository with one alias|alias: directory|alias: samm-assessments|/repositories/1/alias|DUPLICATE_ALIAS",
+                "an ssh remote|remote: https://git.example.org/security/samm.git|remote: ssh://git@x/y.git|/repositories/0/remote|PATTERN",
+                "an unknown confidentiality|confidentiality: restricted|confidentiality: secret|/repositories/0/confidentiality|ENUM",
+                "a retention that is no period|retention: P10Y|retention: ten years|/repositories/0/retention|PERIOD",
+                "an https remote without credential|credential-ref: file:/run/secrets/git/token|credential-ref:|/repositories/0/credential-ref|REQUIRED",
+                "a secret value instead of a reference|credential-ref: file:/run/secrets/git/token|credential-ref: hunter2|/repositories/0/credential-ref|PATTERN",
+                "a right on an unknown repository|- repository: samm-assessments|- repository: nowhere|/rights/assessors/0/repository|REFERENCE_NOT_FOUND",
+                "an unknown action|actions: [read, edit]|actions: [read, delete]|/rights/assessors/0/actions/1|ENUM",
+                "an action with a space|actions: [read, edit]|actions: [read, \" edit\"]|/rights/assessors/0/actions/1|ENUM",
+                "an issuer that is no https URI|issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}|issuer: http://idp|/oidc/issuer|PATTERN",
+                "an origin with a path|origin: https://audit-notary.example.org|origin: https://audit-notary.example.org/app|/web/origin|PATTERN",
+                "a vault reference before the Vault adapter|client-credential-ref: file:/run/secrets/oidc/client-secret|client-credential-ref: vault:secret/audit-notary/oidc|/oidc/client-credential-ref|PATTERN",
+                "a placeholder that names no environment variable|client-id: ${CLIENT_ID}|client-id: ${client.id}|/oidc/client-id|PLACEHOLDER",
+                "a fetch interval that is no duration|web:|fetch: {interval: PT0S}~web:|/fetch/interval|PERIOD",
+                "a fetch that is no mapping|web:|fetch: soon~web:|/fetch|TYPE"})
+        void rule(String name, String original, String replacement, String pointer, ViolationCode code) throws Exception {
             assertTrue(VALID.contains(original), name);
 
-            var result = validate(VALID.replace(original, replacement));
+            var result = validate(VALID.replace(original, replacement.replace('~', '\n')));
 
             assertFalse(result.isValid(), name);
-            assertTrue(hasViolation(result, key), name + ": " + result.violations());
+            assertTrue(hasViolation(result, pointer, code), name + ": " + result.violations());
         }
 
         @Test
@@ -171,24 +181,38 @@ class ConfigurationLoaderTest {
             var result = validate("fetch:\n  interval: nonsense\n");
 
             assertFalse(result.isValid());
-            for (String key : new String[]{"repositories", "rights", "oidc", "web", "fetch.interval"}) {
-                assertTrue(hasViolation(result, key), key + ": " + result.violations());
+            for (String key : new String[]{"/repositories", "/rights", "/oidc", "/web", "/content-language"}) {
+                assertTrue(hasViolation(result, key, ViolationCode.REQUIRED), key + ": " + result.violations());
             }
+            assertTrue(hasViolation(result, "/fetch/interval", ViolationCode.PERIOD), result.violations().toString());
         }
 
         @Test
         @DisplayName("an idle timeout longer than the session lifetime")
         void idleLongerThanLifetime() throws Exception {
-            var result = validate(VALID + "  session:\n    idle-timeout: PT9H\n    max-lifetime: PT8H\n");
+            var result = validate(VALID.replace("content-language:",
+                    "  session:\n    idle-timeout: PT9H\n    max-lifetime: PT8H\ncontent-language:"));
 
-            assertTrue(hasViolation(result, "web.session.idle-timeout"));
+            assertTrue(hasViolation(result, "/web/session/idle-timeout", ViolationCode.SESSION_LIFETIME));
         }
 
         @Test
         @DisplayName("a document that is no mapping")
         void noMapping() throws Exception {
-            assertFalse(validate("- just\n- a list\n").isValid());
-            assertFalse(loader.validate(null).isValid());
+            assertTrue(hasViolation(validate("- just\n- a list\n"), "", ViolationCode.TYPE));
+            assertTrue(hasViolation(validate("# nothing\n"), "", ViolationCode.TYPE));
+        }
+
+        @Test
+        @DisplayName("lists that are empty or hold no mapping")
+        void lists() throws Exception {
+            var empty = validate("repositories: []\nrights: {a: [{repository: x, actions: []}]}\n");
+            assertTrue(hasViolation(empty, "/repositories", ViolationCode.MIN_ITEMS));
+            assertTrue(hasViolation(empty, "/rights/a/0/actions", ViolationCode.MIN_ITEMS));
+            var scalars = validate("repositories: [x]\nrights: {a: [x]}\noidc: x\nweb: x\n");
+            for (String pointer : new String[]{"/repositories/0", "/rights/a/0", "/oidc", "/web"}) {
+                assertTrue(hasViolation(scalars, pointer, ViolationCode.TYPE), pointer + ": " + scalars.violations());
+            }
         }
     }
 
@@ -198,26 +222,28 @@ class ConfigurationLoaderTest {
 
         @Test
         @DisplayName("and logs one ERROR record per violation")
-        void logsViolations(@TempDir Path directory) throws Exception {
+        void logsViolations() throws Exception {
             Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), "repositories: []\n");
 
             var result = loader.load(directory);
 
             assertFalse(result.isValid());
-            LogAsserts.assertLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
+            LogAsserts.assertLogMessagePresentContaining(TestLogLevel.ERROR,
+                    "AUDIT-NOTARY-200: Invalid configuration at audit-notary.yaml#/repositories: must be a non-empty list (MIN_ITEMS)");
         }
 
         @Test
         @DisplayName("reports a missing file and invalid YAML")
-        void missingAndBroken(@TempDir Path directory) throws Exception {
-            assertTrue(hasViolation(loader.load(directory), ConfigurationLoader.FILE_NAME));
+        void missingAndBroken() throws Exception {
+            assertTrue(hasViolation(loader.load(directory), "", ViolationCode.FILE_NOT_FOUND));
             Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), "a: [unclosed\n");
-            assertTrue(hasViolation(loader.load(directory), ConfigurationLoader.FILE_NAME));
+            assertTrue(hasViolation(loader.load(directory), "", ViolationCode.SYNTAX));
         }
 
         @Test
         @DisplayName("and logs the loaded configuration")
-        void logsSuccess(@TempDir Path directory) throws Exception {
+        void logsSuccess() throws Exception {
+            ExampleConfiguration.copyTo(directory);
             Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), VALID);
 
             assertTrue(loader.load(directory).isValid());

@@ -74,7 +74,8 @@ The ISMS is a module: an installation switches it on and sets the states of its 
 and never changes its schemas, its workflow or the values its logic turns on
 (xref:configuration.adoc#_module_files[Configuration, Module Files];
 xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
-Lets an Installation Set]). Each document type is a part; a part is `used`, `shown` or `off`. Not built yet.
+Lets an Installation Set]). Each document type is a part; a part is `used`, `shown` or `off`. The
+validation of the file is built; the states have no effect on a view yet.
 
 [cols="2,1,3,1"]
 |===

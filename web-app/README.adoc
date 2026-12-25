@@ -38,8 +38,9 @@ forced colours), `layers.ts`;
 `catalogue.test.ts` (_Texts and the Catalogue Tests_)
 
 |`src/main/resources/META-INF/audit-notary/`
-|Shared with the application and `web-mock`: the catalogue (`messages/messages_{en,de}.properties`) and the canonical
-addresses (`canonical-addresses.json`)
+|Shared with the application and `web-mock`: the catalogue (`messages/messages_{en,de}.properties`), the canonical
+addresses (`canonical-addresses.json`) and the names of the icon set (`icon-names.json`), which the application checks a
+configuration against; `uiIcons.test.ts` fails when they differ from `src/lib/icons/uiIcons.ts`
 
 |`src/lib/api/`
 |The one `ApiClient` (`client.ts`): same-origin `/api/v1`, anti-CSRF header, login on `401`, one shared event stream; the

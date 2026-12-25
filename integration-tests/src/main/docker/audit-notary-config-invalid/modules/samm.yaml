@@ -1,0 +1,5 @@
+# The SAMM module file with a part switched off that others rely on; every other key is missing.
+module: samm
+parts:
+  - {id: scope, state: off, name: {en: Scopes, de: Bereiche}}
+  - {id: assessment, state: used, name: {en: Assessments, de: Bewertungen}}

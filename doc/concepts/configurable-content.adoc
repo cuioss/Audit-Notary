@@ -38,8 +38,16 @@ Built in the mock only:
 * the query `element` of the history and the difference of the configuration, for SAMM and for one document category
   (`GET /api/v1/admin/configuration/history` and `GET /api/v1/admin/configuration/diff`).
 
+Built in the server only:
+
+* the module registry: the modules with their parts, what each part relies on, their settings and the catalogs they offer;
+* the validation of `categories`, `rail` and `content-language`, of the module files and of the display descriptors in
+  `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
+  (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
+
 Nothing else is built yet: the web app holds its lenses as constants, no request serves the rail, and the server reads
-none of these files (<<_implementation_order>>).
+these files and shows nothing of them. Of the first step of <<_implementation_order>> two parts are open: the migration
+that writes `content-language`, and the mock's part.
 
 == Three Kinds of Rail Item
 
@@ -599,7 +607,7 @@ catalogs:
     - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other cause, de: Jede andere Ursache}, icon: state-dot, color: grey}
 labels:
   incident.triage.categories:
-    - {id: security-incident, name: {en: Security incident, de: Sicherheitsvorfall}, description: {en: An incident that affects security, de: Ein Vorfall, der die Sicherheit betrifft}, icon: state-alert, color: orange}
+    - {id: security-incident, name: {en: Security incident, de: Sicherheitsvorfall}, description: {en: An incident that affects security, de: "Ein Vorfall, der die Sicherheit betrifft"}, icon: state-alert, color: orange}
     - {id: personal-data-breach, name: {en: Personal data breach, de: Datenschutzverletzung}, description: {en: A breach of the security of personal data, de: Eine Verletzung des Schutzes personenbezogener Daten}, icon: state-person, color: pink}
   incident.privacy-assessment.risk:
     - {id: unlikely, name: {en: Unlikely to result in a risk, de: Voraussichtlich kein Risiko}, description: {en: The breach is unlikely to put the persons at risk, de: Die Verletzung gefährdet die Personen voraussichtlich nicht}, icon: state-dot, color: grey}
@@ -618,7 +626,7 @@ structure. The deadlines are not in the file: they are data of the module's work
 module: isms
 display:
   name: {en: ISMS, de: ISMS}
-  description: {en: Policies, audits, reviews and the risk register, de: Richtlinien, Audits, Bewertungen und das Risikoregister}
+  description: {en: "Policies, audits, reviews and the risk register", de: "Richtlinien, Audits, Bewertungen und das Risikoregister"}
   icon: lens-isms
   color: green
 parts:
@@ -1028,12 +1036,16 @@ separate.
 
 . *The configuration format.* The key `rail`, the module files under `modules/`, the display block of `category.yaml` and
   `kinds.yaml`, their validation (unknown module, setting, part or icon; a part off that another relies on; the reserved
-  segments), the defaults a module writes when it is switched on, and the mock serving all of it as configuration data
+  segments), and the mock serving all of it as configuration data
   with the request that serves the rail's entries. This step also builds:
 ** the refusal of a `content-language` value outside `en`, `de`, the same with SAMM switched on and off
    (xref:../specification/configuration.adoc#_validation[Configuration, Validation]);
 ** the migration step that writes `content-language` into a configuration that lacks it
    (xref:../specification/configuration.adoc#_migration[Configuration, Migration]).
+
++
+Built are the format and its validation in the server, with the refusal of the `content-language`. Open are the
+migration step and the mock's part: the mock serving the configuration data and the request for the rail's entries.
 
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
   lenses, modules and document categories; the module registry in the web app; the address form of <<_addresses>> with
@@ -1043,8 +1055,8 @@ separate.
 
 . *The requests of the overview of content.* The mock's answers and the `PROVISIONAL` requests of the overview.
 
-. *The overview of content.* The screen `/settings/content` (<<_the_overview_of_content>>) with its switches and the
-  rail's groups and order, and the form of `/settings/configuration` without the switches, without `rail` and without
+. *The overview of content.* The screen `/settings/content` (<<_the_overview_of_content>>) with its switches, the
+  defaults a module's file is written with when the module is switched on, the rail's groups and order, and the form of `/settings/configuration` without the switches, without `rail` and without
   the list below that form (<<_the_boundary>>).
 
 . *The requests of an element's view.* The mock's answers and the `PROVISIONAL` requests of the view of one content

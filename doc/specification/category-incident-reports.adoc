@@ -239,7 +239,8 @@ module catalogs in `modules/incident-reports.yaml`, and never changes its schema
 turns on (xref:configuration.adoc#_module_files[Configuration, Module Files];
 xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
 Lets an Installation Set]). Its rail entry and its addresses take the module's id as their segment,
-`/incident-reports` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). Not built yet.
+`/incident-reports` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). The validation of the
+file is built; the rail entry, the addresses and the effect of the state are not built yet.
 
 [cols="2,2,3,1"]
 |===

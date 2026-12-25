@@ -14,3 +14,14 @@ oidc:
   client-credential-ref: hunter2
 web:
   origin: https://audit-notary.example.org/path
+content-language: fr
+categories:
+  - id: samm
+  - id: threat-models
+    off: true
+  - id: unknown
+rail:
+  groups:
+    - id: work
+      name: {en: Work}
+      entries: [unknown, nowhere]
