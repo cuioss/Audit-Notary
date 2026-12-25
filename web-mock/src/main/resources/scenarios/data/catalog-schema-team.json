@@ -24,7 +24,9 @@
       "parent": {
         "type": "string",
         "format": "gdr-link",
-        "x-catalog": "team"
+        "gdr-catalogs": [
+          "team"
+        ]
       }
     }
   }

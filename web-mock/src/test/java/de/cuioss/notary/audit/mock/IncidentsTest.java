@@ -299,7 +299,7 @@ class IncidentsTest {
                         assertAll(pointer,
                                 () -> assertFalse(property.has("enum"), "a fixed enum is left"),
                                 () -> assertEquals("gdr-link", property.path("format").asText()),
-                                () -> assertEquals(CATALOG_OF_FIELD.get(field), property.path("x-catalog").asText()));
+                                () -> assertEquals(List.of(CATALOG_OF_FIELD.get(field)), texts(property.path("gdr-catalogs"))));
                     }));
         }
 

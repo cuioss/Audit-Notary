@@ -23,7 +23,7 @@
    * *retired* and can be kept or replaced; a held value that names no entry is shown as the reference itself with the
    * mark *not found*. The value is `<catalog>:<id>`.
    *
-   * A field that names several catalogs (`x-catalog` as an array, PROVISIONAL) lists their entries grouped by catalog
+   * A field that names several catalogs (`gdr-catalogs` with several names) lists their entries grouped by catalog
    * and stores the reference with the prefix of the catalog it came from.
    *
    * The options keep the declared order of the catalog and show each entry with its display descriptor: the name in the

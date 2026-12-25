@@ -832,7 +832,7 @@ class ProfilesTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"workshop", "read-only"})
-        @DisplayName("serve the three fixture schemas with the x- markers of the vocabulary")
+        @DisplayName("serve the three fixture schemas with the markers of the vocabulary")
         void shouldServeTheSchemas(String profile) {
             try (var client = MockClient.start(profile).login()) {
                 var note = json(client.get("/api/v1/categories/test-note/schema"));
@@ -846,7 +846,8 @@ class ProfilesTest {
                         () -> assertEquals("test-notes", note.path("kinds").get(0).path("repository").asText()),
                         () -> assertEquals("https://json-schema.org/draft/2020-12/schema",
                                 noteSchema.path("$schema").asText()),
-                        () -> assertEquals("service", properties.path("service").path("x-catalog").asText()),
+                        () -> assertEquals(List.of("service"),
+                                IncidentFixtures.texts(properties.path("service").path("gdr-catalogs"))),
                         () -> assertEquals("gdr-link", properties.path("service").path("format").asText()),
                         () -> assertEquals("gdr-link", properties.path("related").path("format").asText()),
                         () -> assertTrue(properties.path("owner").path("x-person").asBoolean()),

@@ -727,7 +727,9 @@
                   "owner-role": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "role"
+                    "gdr-catalogs": [
+                      "role"
+                    ]
                   },
                   "protection-needs": {
                     "type": "object",

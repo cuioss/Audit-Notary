@@ -24,7 +24,9 @@
       "kind": {
         "type": "string",
         "format": "gdr-link",
-        "x-catalog": "external-party-type"
+        "gdr-catalogs": [
+          "external-party-type"
+        ]
       }
     }
   }

@@ -247,18 +247,29 @@ export function enumMembers(schema: JsonSchema): (string | number | boolean)[] |
   return scalar ? (members as (string | number | boolean)[]) : null;
 }
 
+/** The name of a catalog as the library's keyword `gdr-catalogs` spells it. */
+const CATALOG_NAME = /^[a-z0-9-]+$/;
+
 /**
- * The catalogs a reference field takes: `x-catalog` is a catalog id or, for a field that names several (the
- * `dependsOn` of a service: services and external parties), an array of them (rest-api.adoc,
- * Decided provisionally for the directory and the catalogs, point 7).
+ * The catalogs a link field takes: `gdr-catalogs` beside the format `gdr-link`, a list of one catalog or of several
+ * (the `dependsOn` of a service: services and external parties). A list the library refuses names no catalog here
+ * either: one that is empty, names a catalog twice or holds anything but catalog names
+ * (https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-12). `x-catalog`
+ * belongs to a tag field, so a link field that carries it has no usable catalog.
  *
  * @param schema a resolved schema
- * @returns the catalog ids in the order the schema names them; none for a schema without a usable `x-catalog`
+ * @returns the catalog ids in the order the schema names them; none for a schema that is no link field with a usable
+ * `gdr-catalogs`
  */
 export function catalogsOf(schema: JsonSchema): string[] {
-  const named = schema['x-catalog'];
-  const list = typeof named === 'string' ? [named] : Array.isArray(named) ? named : [];
-  return list.filter((entry): entry is string => typeof entry === 'string' && entry !== '');
+  if (stringKeyword(schema, 'format') !== 'gdr-link' || Object.hasOwn(schema, 'x-catalog'))
+    return [];
+  const named = schema['gdr-catalogs'];
+  if (!Array.isArray(named) || new Set(named).size !== named.length) return [];
+  const names = named.filter(
+    (entry): entry is string => typeof entry === 'string' && CATALOG_NAME.test(entry),
+  );
+  return names.length === named.length ? names : [];
 }
 
 /**

@@ -17,12 +17,16 @@
           "service": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "service"
+            "gdr-catalogs": [
+              "service"
+            ]
           },
           "owner": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "role"
+            "gdr-catalogs": [
+              "role"
+            ]
           },
           "last-review": {
             "type": "string",
