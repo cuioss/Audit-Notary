@@ -29,3 +29,17 @@ web:
   origin: https://localhost:10443
 fetch:
   interval: PT1M
+content-language: en
+categories:
+  - id: samm
+  - id: threat-models
+  - id: incident-reports
+  - id: isms
+rail:
+  groups:
+    - id: work
+      name: {en: Work, de: Arbeit}
+      entries: [samm, threat-models, incident-reports, isms]
+    - id: documents
+      name: {en: Documents, de: Dokumente}
+      entries: []

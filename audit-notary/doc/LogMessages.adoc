@@ -15,7 +15,7 @@ remote appears only without user information.
 |INFO
 |Configuration loaded from %s with %s repositories
 |directory, count
-|`audit-notary.yaml` passed the boot rules
+|The configuration directory passed the rules of the validation
 
 |`AUDIT-NOTARY-2`
 |INFO
@@ -67,15 +67,27 @@ remote appears only without user information.
 
 |`AUDIT-NOTARY-105`
 |WARN
-|Refresh of the repositories failed: %s
-|exception type and message
+|Refresh of the repositories failed: %s: %s
+|exception type, message
 |A refresh ended with an unexpected failure; the next refresh runs as planned
+
+|`AUDIT-NOTARY-106`
+|WARN
+|Logout without the identity provider, its metadata cannot be read: %s
+|exception type
+|The provider's metadata could not be read at a logout; the held tokens were not revoked
+
+|`AUDIT-NOTARY-107`
+|WARN
+|Configuration warning at %s: %s (%s)
+|place (the file, and the JSON Pointer into it after a `#`), rule, code
+|One violation of severity `warning` (AUN-CONF-1), at boot and with `--validate-config`; it refuses nothing
 
 |`AUDIT-NOTARY-200`
 |ERROR
-|Invalid configuration at %s: %s
-|key, rule
-|One violation of `audit-notary.yaml` (AUN-CONF-1), at boot and with `--validate-config`
+|Invalid configuration at %s: %s (%s)
+|place (the file, and the JSON Pointer into it after a `#`), rule, code
+|One violation of severity `error` (AUN-CONF-1), at boot and with `--validate-config`
 
 |`AUDIT-NOTARY-201`
 |ERROR

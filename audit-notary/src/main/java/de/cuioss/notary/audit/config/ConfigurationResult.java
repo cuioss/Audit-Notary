@@ -15,21 +15,25 @@ import org.jspecify.annotations.Nullable;
 import java.util.List;
 
 /**
- * The result of loading {@code audit-notary.yaml}: the configuration, or every violation.
+ * The result of loading the configuration directory: the configuration, or every violation, and the warnings.
  *
  * @param configuration the configuration; {@code null} when there is a violation
- * @param violations    the violations, empty for a valid configuration
+ * @param violations    the violations of severity {@code error}, empty for a valid configuration
+ * @param warnings      the violations of severity {@code warning}, which a valid configuration may have
  */
-public record ConfigurationResult(@Nullable AuditNotaryConfiguration configuration, List<Violation> violations) {
+public record ConfigurationResult(@Nullable AuditNotaryConfiguration configuration, List<Violation> violations,
+List<Violation> warnings) {
 
     /**
-     * Copies the violations.
+     * Copies the lists.
      *
      * @param configuration the configuration
      * @param violations    the violations
+     * @param warnings      the warnings
      */
     public ConfigurationResult {
         violations = List.copyOf(violations);
+        warnings = List.copyOf(warnings);
     }
 
     /**

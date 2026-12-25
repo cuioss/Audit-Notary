@@ -10,12 +10,12 @@
  */
 package de.cuioss.notary.audit;
 
+import de.cuioss.notary.audit.config.ExampleConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.net.ServerSocket;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,7 +39,18 @@ class EntryPointTest {
     void validateConfig(@TempDir Path directory) throws Exception {
         assertEquals(2, ConfigValidation.run(new String[]{ConfigValidation.FLAG}, name -> null));
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
-        Files.copy(Path.of("src/test/resources/config/audit-notary.yaml"), directory.resolve("audit-notary.yaml"));
+        ExampleConfiguration.copyTo(directory);
         assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+    }
+
+    @Test
+    @DisplayName("--validate-config answers 0 for a warning and 1 for an error of a module file")
+    void validateModuleFile(@TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var file = directory.resolve("modules/samm.yaml");
+        ExampleConfiguration.replace(file, "icon: lens-samm", "icon: nothing");
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        ExampleConfiguration.replace(file, "color: blue", "color: nothing");
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
     }
 }

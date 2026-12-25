@@ -1,0 +1,264 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.config;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Checks a module file {@code modules/<id>.yaml} against the declaration of its module
+ * ({@code doc/specification/configuration.adoc}, Module Files and Validation).
+ *
+ * @param descriptors checks the display descriptors
+ */
+record ModuleFileReader(DescriptorReader descriptors) {
+
+    private static final String PARTS = "parts";
+    private static final String SETTINGS = "settings";
+    private static final String CATALOGS = "catalogs";
+    private static final String LABELS = "labels";
+    private static final String STATE = "state";
+    private static final String VERSION = "version";
+    private static final String FUNCTIONS = "functions";
+    private static final String PRACTICES = "practices";
+    private static final Set<String> KEYS = Set.of("module", DescriptorReader.DISPLAY, PARTS, SETTINGS, CATALOGS, LABELS,
+            DescriptorReader.OWNER);
+    private static final Set<String> PART_KEYS = Set.of(DescriptorReader.ID, STATE, DescriptorReader.NAME);
+    private static final Set<String> MODEL_KEYS = Set.of(VERSION, "source", "checksum", "default", "variants");
+    private static final Set<String> FUNCTION_KEYS = Set.of(DescriptorReader.ID, DescriptorReader.NAME,
+            DescriptorReader.OFF, PRACTICES);
+    private static final Set<String> PRACTICE_KEYS = Set.of(DescriptorReader.ID, DescriptorReader.NAME,
+            DescriptorReader.OFF);
+    private static final Set<String> VALUE_KEYS = with(DescriptorReader.MEMBERS, DescriptorReader.ID);
+    private static final Set<String> ENTRY_KEYS = with(VALUE_KEYS, DescriptorReader.OFF);
+
+    private static Set<String> with(Set<String> keys, String key) {
+        var all = new HashSet<>(keys);
+        all.add(key);
+        return Set.copyOf(all);
+    }
+
+    /**
+     * @param module the declaration of the module
+     * @param file   the mapping of its file
+     * @return the states of its parts
+     */
+    Map<String, PartState> read(ModuleDeclaration module, YamlNode file) {
+        file.allowKeys(KEYS);
+        file.child("module").text().filter(id -> !id.equals(module.id())).ifPresent(_ -> file.child("module")
+                .report(ViolationCode.ID_MISMATCH, "must equal the name of the file"));
+        descriptors.display(file.child(DescriptorReader.DISPLAY));
+        DescriptorReader.owner(file.child(DescriptorReader.OWNER));
+        var states = parts(module, file.child(PARTS));
+        settings(module, file.child(SETTINGS));
+        catalogs(module, file.child(CATALOGS));
+        labels(file.child(LABELS));
+        return states;
+    }
+
+    private static Map<String, PartState> parts(ModuleDeclaration module, YamlNode node) {
+        var declared = module.partsById();
+        var listed = new LinkedHashMap<String, YamlNode>();
+        var states = new HashMap<String, PartState>();
+        for (YamlNode part : node.entries()) {
+            part.allowKeys(PART_KEYS);
+            var id = uniqueId(part, listed);
+            if (id.isEmpty()) {
+                continue;
+            }
+            if (!declared.containsKey(id)) {
+                part.child(DescriptorReader.ID).report(ViolationCode.UNKNOWN_PART, "is no part of the module");
+            }
+            DescriptorReader.texts(part.child(DescriptorReader.NAME));
+            part.child(STATE).text().ifPresent(text -> PartState.fromWireName(text).ifPresentOrElse(
+                    state -> states.put(id, state),
+                    () -> part.child(STATE).report(ViolationCode.ENUM, "must be used, shown or off")));
+        }
+        if (node.isPresent()) {
+            declared.keySet().stream().filter(id -> !listed.containsKey(id)).forEach(id -> node
+                    .report(ViolationCode.PART_MISSING, "must list the part " + id + ", with the state off to leave it out"));
+        }
+        declared.values().forEach(part -> refuseOffWhileReliedOn(part, listed, states));
+        return states;
+    }
+
+    private static void refuseOffWhileReliedOn(ModulePart part, Map<String, YamlNode> listed,
+            Map<String, PartState> states) {
+        if (states.getOrDefault(part.id(), PartState.OFF) == PartState.OFF) {
+            return;
+        }
+        part.relies().stream().sorted().filter(id -> states.get(id) == PartState.OFF)
+                .forEach(id -> listed.get(id).child(STATE).report(ViolationCode.PART_REQUIRED,
+                        "cannot be off while the part " + part.id() + " relies on it"));
+    }
+
+    /** The id of an entry of a list, or an empty text when there is none or another entry has it. */
+    private static String uniqueId(YamlNode entry, Map<String, YamlNode> listed) {
+        return uniqueText(entry, DescriptorReader.ID, listed);
+    }
+
+    private static String uniqueText(YamlNode entry, String key, Map<String, YamlNode> listed) {
+        if (!entry.isMapping()) {
+            return "";
+        }
+        var id = entry.child(key).text().orElse("");
+        if (!id.isEmpty() && listed.putIfAbsent(id, entry) != null) {
+            entry.child(key).report(ViolationCode.DUPLICATE_ENTRY, "is listed twice");
+            return "";
+        }
+        return id;
+    }
+
+    private static void settings(ModuleDeclaration module, YamlNode node) {
+        node.allowKeys(module.settings());
+        if (node.isMapping() && ModuleRegistry.SAMM.equals(module.id())) {
+            tailoring(node.child(ModuleRegistry.TAILORING), models(node.child(ModuleRegistry.MODELS)));
+        }
+    }
+
+    private static Set<String> models(YamlNode node) {
+        var listed = new LinkedHashMap<String, YamlNode>();
+        for (YamlNode model : node.entries()) {
+            model.allowKeys(MODEL_KEYS);
+            var version = uniqueText(model, VERSION, listed);
+            if (version.isEmpty()) {
+                continue;
+            }
+            if (!ModuleRegistry.SAMM_VERSIONS.containsKey(version)) {
+                model.child(VERSION).report(ViolationCode.ENUM, "is no SAMM model version of this release");
+            }
+            model.child("source").text();
+            model.child("checksum").text();
+            model.child("default").flag();
+            model.child("variants").entries().forEach(YamlNode::text);
+        }
+        return listed.keySet();
+    }
+
+    private static void tailoring(YamlNode node, Set<String> pinned) {
+        var listed = new LinkedHashMap<String, YamlNode>();
+        for (YamlNode tailoring : node.entries()) {
+            tailoring.allowKeys(Set.of(VERSION, FUNCTIONS));
+            var version = uniqueText(tailoring, VERSION, listed);
+            if (version.isEmpty()) {
+                continue;
+            }
+            if (!pinned.contains(version)) {
+                tailoring.child(VERSION).report(ViolationCode.REFERENCE_NOT_FOUND, "names no version of models");
+            }
+            var functions = ModuleRegistry.SAMM_VERSIONS.get(version);
+            if (functions != null) {
+                functions(tailoring.child(FUNCTIONS), functions);
+            }
+        }
+        if (node.isPresent()) {
+            requireEntries(node, pinned, listed.keySet());
+        }
+    }
+
+    private static void functions(YamlNode node, Map<String, List<String>> functions) {
+        var listed = new LinkedHashMap<String, YamlNode>();
+        for (YamlNode function : node.entries()) {
+            function.allowKeys(FUNCTION_KEYS);
+            var id = uniqueId(function, listed);
+            if (id.isEmpty()) {
+                continue;
+            }
+            function.child(DescriptorReader.NAME).text();
+            var practices = functions.get(id);
+            if (practices == null) {
+                function.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no business function of the version");
+                continue;
+            }
+            // Both are read, so that each reports its own violations.
+            var off = function.child(DescriptorReader.OFF).flag();
+            var practicesOff = practices(function.child(PRACTICES), practices);
+            if (off || practicesOff) {
+                function.report(ViolationCode.FUNCTION_EMPTY, "every security practice of the function is switched off");
+            }
+        }
+        if (node.isPresent()) {
+            requireEntries(node, functions.keySet(), listed.keySet());
+        }
+    }
+
+    /** Checks the security practices of a business function and answers whether each of them is switched off. */
+    private static boolean practices(YamlNode node, List<String> practices) {
+        var listed = new LinkedHashMap<String, YamlNode>();
+        var used = new HashSet<String>();
+        for (YamlNode practice : node.entries()) {
+            practice.allowKeys(PRACTICE_KEYS);
+            var id = uniqueId(practice, listed);
+            if (id.isEmpty()) {
+                continue;
+            }
+            practice.child(DescriptorReader.NAME).text();
+            if (!practices.contains(id)) {
+                practice.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no security practice of the function");
+            }
+            if (!practice.child(DescriptorReader.OFF).flag()) {
+                used.add(id);
+            }
+        }
+        if (node.isPresent()) {
+            requireEntries(node, practices, listed.keySet());
+        }
+        return !listed.isEmpty() && used.isEmpty();
+    }
+
+    private void catalogs(ModuleDeclaration module, YamlNode node) {
+        if (node.value() instanceof List<?> list && list.isEmpty() && module.catalogs().isEmpty()) {
+            // A module that offers no catalog may write an empty list.
+            return;
+        }
+        node.allowKeys(module.catalogs().keySet());
+        if (!node.isMapping()) {
+            return;
+        }
+        module.catalogs().forEach((catalog, offered) -> {
+            var entries = node.child(catalog);
+            var listed = descriptorList(entries, ENTRY_KEYS);
+            if (entries.isPresent()) {
+                requireEntries(entries, offered, listed);
+            }
+        });
+    }
+
+    private void labels(YamlNode node) {
+        node.keys().forEach(field -> descriptorList(node.child(field), VALUE_KEYS));
+    }
+
+    private Set<String> descriptorList(YamlNode node, Set<String> keys) {
+        var listed = new LinkedHashMap<String, YamlNode>();
+        for (YamlNode entry : node.entries()) {
+            entry.allowKeys(keys);
+            if (!uniqueId(entry, listed).isEmpty()) {
+                descriptors.descriptor(entry);
+                if (keys.contains(DescriptorReader.OFF)) {
+                    entry.child(DescriptorReader.OFF).flag();
+                }
+            }
+        }
+        return listed.keySet();
+    }
+
+    private static void requireEntries(YamlNode node, Iterable<String> offered, Set<String> listed) {
+        for (String id : offered) {
+            if (!listed.contains(id)) {
+                node.report(ViolationCode.ENTRY_MISSING, "must list " + id + ", an entry is switched off and not removed");
+            }
+        }
+    }
+}

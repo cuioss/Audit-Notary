@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.security;
 
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
+import de.cuioss.notary.audit.config.ContentSettings;
 import de.cuioss.notary.audit.config.OidcSettings;
 import de.cuioss.notary.audit.config.WebSettings;
 import de.cuioss.sheriff.token.client.auth.ClientAuthentication;
@@ -97,7 +98,8 @@ class LoginServiceTest {
     private LoginService service(LoginTransactions pending) {
         var configuration = new AuditNotaryConfiguration(List.of(), Map.of(),
                 new OidcSettings(ISSUER, "audit-notary-web", "file:/x", "groups"),
-                new WebSettings(URI.create(ORIGIN), Duration.ofMinutes(30), Duration.ofHours(8)), Duration.ofMinutes(5));
+                new WebSettings(URI.create(ORIGIN), Duration.ofMinutes(30), Duration.ofHours(8)), Duration.ofMinutes(5),
+                new ContentSettings("en", List.of(), List.of(), Map.of()));
         return new LoginService(discovery, flow, par, clientAuthentication, tokens, revocation, sessions, pending,
                 new ReturnAddresses(), configuration);
     }

@@ -15,16 +15,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The validated policy configuration of {@code audit-notary.yaml} (AUN-CONF-1), as far as the application uses it.
+ * The validated configuration (AUN-CONF-1): the keys of {@code audit-notary.yaml} the application reads, and the content
+ * elements with their files.
  *
  * @param repositories  the repositories in file order
  * @param rights        the rights per identity-provider group
  * @param oidc          the web login
  * @param web           the web app
  * @param fetchInterval the interval of the periodic fetch, default 5 minutes
+ * @param content       the content elements, the rail and the content language
  */
 public record AuditNotaryConfiguration(List<RepositorySettings> repositories, Map<String, List<RightSettings>> rights,
-OidcSettings oidc, WebSettings web, Duration fetchInterval) {
+OidcSettings oidc, WebSettings web, Duration fetchInterval, ContentSettings content) {
 
     /** The default of {@code fetch.interval}. */
     public static final Duration DEFAULT_FETCH_INTERVAL = Duration.ofMinutes(5);
@@ -37,6 +39,7 @@ OidcSettings oidc, WebSettings web, Duration fetchInterval) {
      * @param oidc          the web login
      * @param web           the web app
      * @param fetchInterval the fetch interval
+     * @param content       the content elements
      */
     public AuditNotaryConfiguration {
         repositories = List.copyOf(repositories);

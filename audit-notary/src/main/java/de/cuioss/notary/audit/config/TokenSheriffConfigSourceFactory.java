@@ -10,8 +10,6 @@
  */
 package de.cuioss.notary.audit.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import io.smallrye.config.ConfigSourceContext;
 import io.smallrye.config.ConfigSourceFactory;
 import io.smallrye.config.common.MapBackedConfigSource;
@@ -34,7 +32,7 @@ import java.util.function.UnaryOperator;
  * and the issuer {@code sheriff.token.issuers.auditnotary.*} that validates the tokens of the login.
  * <p>
  * The source has the ordinal {@value #ORDINAL}: above {@code application.properties}, below the environment. An
- * invalid {@code audit-notary.yaml} yields no values; the boot then stops in {@link ConfigurationProducer} with every
+ * invalid configuration yields no values; the boot then stops in {@link ConfigurationProducer} with every
  * violation logged. Transport settings that depend on the deployment (egress hosts, loopback) stay in the
  * environment.
  */
@@ -73,24 +71,11 @@ public class TokenSheriffConfigSourceFactory implements ConfigSourceFactory {
     /**
      * @param directory   the configuration directory
      * @param environment the environment of the placeholders
-     * @return the derived keys; empty when {@code audit-notary.yaml} is missing or invalid
+     * @return the derived keys; empty when the configuration is missing or invalid
      */
     static Map<String, String> derive(Path directory, UnaryOperator<String> environment) {
-        var file = directory.resolve(ConfigurationLoader.FILE_NAME);
-        if (!Files.isRegularFile(file)) {
-            return Map.of();
-        }
-        try {
-            var tree = new ObjectMapper(new YAMLFactory()).readValue(file.toFile(), Object.class);
-            var result = new ConfigurationLoader(environment).validate(tree);
-            var configuration = result.configuration();
-            if (!result.isValid() || configuration == null) {
-                return Map.of();
-            }
-            return derive(configuration);
-        } catch (IOException e) {
-            return Map.of();
-        }
+        var configuration = new ConfigurationLoader(environment).read(directory).configuration();
+        return configuration == null ? Map.of() : derive(configuration);
     }
 
     /**

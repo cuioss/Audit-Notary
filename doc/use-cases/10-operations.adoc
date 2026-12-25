@@ -53,7 +53,7 @@ Flow::
 ----
 Variations::
 * *Already built*: the bootstrap still reads a mounted `audit-notary.yaml` with `repositories`, `rights`, `oidc`,
-  `web` and `fetch`, resolves placeholders and `file:` references, and runs the native image in the integration tests
+  `web`, `fetch`, `content-language`, `categories` and `rail`, and the module files and category definitions beside it, resolves placeholders and `file:` references, and runs the native image in the integration tests
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 * *An unsigned or invalid head*: the newest signed, valid commit is applied, and the start reports that it is not
   the head (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4]).

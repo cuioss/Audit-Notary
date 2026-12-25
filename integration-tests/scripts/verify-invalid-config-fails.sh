@@ -36,7 +36,7 @@ case "$status" in
     "exited 0" | running* | "") echo "the boot with an invalid configuration did not fail: $status" >&2; exit 1 ;;
 esac
 # One record per violation: the boot must log exactly the violations --validate-config reports for the fixture, as a
-# multiset of "key: rule" records, so an added violation of the fixture is expected without a list here.
+# multiset of "place: rule (code)" records, so an added violation of the fixture is expected without a list here.
 records() { grep -o 'AUDIT-NOTARY-200: Invalid configuration at .*' "$1" | LC_ALL=C sort; }
 expected="$(records "$TARGET_DIR/invalid-config-validate.log")"
 actual="$(records "$TARGET_DIR/invalid-config-boot.log")"
@@ -46,11 +46,15 @@ if [ "$expected" != "$actual" ]; then
     diff <(echo "$expected") <(echo "$actual") >&2 || true
     exit 1
 fi
-# The fixture covers every rule group of the bootstrap; each of these keys must be among the records.
-for key in 'repositories[0].alias' 'repositories[0].remote' 'repositories[0].confidentiality' \
-        'repositories[0].retention' 'rights.assessors[0].repository' 'rights.assessors[0].actions' 'oidc.issuer' \
-        'oidc.client-credential-ref' 'web.origin'; do
-    grep -qF "Invalid configuration at $key: " <<< "$expected" \
-        || { echo "the fixture no longer produces a violation of $key" >&2; exit 1; }
+# The fixture covers every rule group of the bootstrap; each of these places must be among the records.
+for place in 'audit-notary.yaml#/repositories/0/alias' 'audit-notary.yaml#/repositories/0/remote' \
+        'audit-notary.yaml#/repositories/0/confidentiality' 'audit-notary.yaml#/repositories/0/retention' \
+        'audit-notary.yaml#/rights/assessors/0/repository' 'audit-notary.yaml#/rights/assessors/0/actions/0' \
+        'audit-notary.yaml#/oidc/issuer' 'audit-notary.yaml#/oidc/client-credential-ref' 'audit-notary.yaml#/web/origin' \
+        'audit-notary.yaml#/content-language' 'audit-notary.yaml#/categories' 'audit-notary.yaml#/categories/2/id' \
+        'audit-notary.yaml#/rail/groups/0/name/de' 'audit-notary.yaml#/rail/groups/0/entries/1' \
+        'modules/samm.yaml#/parts' 'modules/samm.yaml#/parts/0/state' 'modules/samm.yaml#/settings'; do
+    grep -qF "Invalid configuration at $place: " <<< "$expected" \
+        || { echo "the fixture no longer produces a violation of $place" >&2; exit 1; }
 done
 echo "an invalid configuration stops the boot ($status) and fails --validate-config"

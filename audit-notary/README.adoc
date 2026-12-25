@@ -19,8 +19,12 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 `--validate-config <dir>` (`ConfigValidation`) run before Quarkus boots; `AuditNotaryLogMessages`
 
 |`config`
-|`audit-notary.yaml`: `ConfigurationLoader` (with the `${NAME:-default}` placeholders of `Placeholders`) yields a
-`ConfigurationResult` with every `Violation`; `ConfigurationProducer` stops the boot on one.
+|The configuration directory: `ConfigurationLoader` (with the `${NAME:-default}` placeholders of `Placeholders` for
+`audit-notary.yaml`) yields a `ConfigurationResult` with every `Violation`, each with its file, JSON Pointer and
+`ViolationCode`; `ConfigurationProducer` stops the boot on one of severity `error`. `PolicyReader` checks
+`repositories`, `rights`, `oidc`, `web` and `fetch`; `ContentReader` checks `content-language`, `categories` and `rail`,
+with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
+`ModuleRegistry` is the one list of the modules with their parts, settings and catalogs.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
 
 |`security`
@@ -38,7 +42,8 @@ and gains no new capability (ADR-0004).
 |`web`
 |`RequestGate` in front of every request; `FailureHandler` behind every request that ended with an exception nothing
 handled (`500 UNEXPECTED` with the id of its log record, AUN-DP-5); the resources below `/api/v1`; `PagePolicy` (the
-Content Security Policy taken from the built `index.html`); `MessageCatalogue` (the catalogue of `web-app`); `EventStream`
+Content Security Policy taken from the built `index.html`); `MessageCatalogue` (the catalogue of `web-app`); `EventStream`;
+`QueryFreeMetrics` (no metric holds a query string, AUN-DP-5)
 |===
 
 `ArchitectureTest` (ArchUnit) keeps the layering: nothing uses JGit directly, only `service` uses the libraries, and
@@ -80,15 +85,35 @@ Strict cookie is sent from there on). A failed login answers `400` with a page t
 [#configuration]
 == Configuration
 
-Two files, as `doc/specification/configuration.adoc` specifies: `application.properties` (Quarkus: ports, TLS paths,
-management interface, the native build) and the policy `audit-notary.yaml` in `audit-notary.config.dir`.
+Two places, as `doc/specification/configuration.adoc` specifies: `application.properties` (Quarkus: ports, TLS paths,
+management interface, the native build) and the policy `audit-notary.yaml` in `audit-notary.config.dir`. Beside the
+policy that directory holds one file `modules/<id>.yaml` per module that is switched on, and `categories/<id>/` per
+document category. The smallest policy names its content language and every module:
+
+[source,yaml]
+----
+content-language: en
+categories:
+  - id: samm              # needs modules/samm.yaml
+  - id: threat-models
+    off: true
+  - id: incident-reports
+    off: true
+  - id: isms
+    off: true
+----
+
+Beside them stand `repositories`, `rights`, `oidc` and `web`, as in `src/test/resources/config/audit-notary.yaml`. The
+module files there are the examples of `doc/concepts/configurable-content.adoc`, _Per Module_, which `ContentRulesTest`
+compares.
+
 `TokenSheriffConfigSourceFactory` derives `sheriff.client.*` (issuer, client id, the secret from its `file:`
 reference, redirect address, scopes) and the issuer `sheriff.token.issuers.auditnotary.*` from `oidc` and `web.origin`,
 with an ordinal above `application.properties` and below the environment. Settings that depend on the deployment
 (egress hosts, a back-channel address of the provider, `AUDIT_NOTARY_OIDC_JWKS_URL`) come from the environment; the
 compose file of `integration-tests` shows them.
 
-The tests read `src/test/resources/config/audit-notary.yaml`, whose issuer is not reachable: they cover everything up to
+The tests read the directory `src/test/resources/config/`, whose issuer is not reachable: they cover everything up to
 the call to the provider. The full login runs in `integration-tests`.
 
 == Health
