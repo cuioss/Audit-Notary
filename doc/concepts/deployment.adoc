@@ -118,10 +118,12 @@ The integration tests use the same topology with additional variants.
   the configuration area accepts the pushes of the technical user and of the configuration administrators and of no one
   else; the application verifies the commits of the configuration administrators against
   `audit-notary.signing.allowed-signers`. The application, not the protection of `main`, keeps such a commit to the
-  configuration area's path: a commit that changes anything outside it freezes the repository
+  configuration area's path: a commit signed with such a key that changes a path outside it freezes the repository
   (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
-  xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). That path scope is not enforced yet, because the
-  library's allowed signers hold no path
+  xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]). The operator restricts the
+  key to that path in the allowed signers, and an installation needs a further key without restriction to end such a stop
+  (xref:../specification/configuration.adoc#_frozen_repository[Configuration, The Frozen Repository]). The application
+  does not enforce the path scope yet
   (xref:../specification/configuration.adoc#_second_writer[Configuration, The Second Writer]). The application cannot
   verify this setting
   (xref:authentication-and-identity.adoc#_the_git_credential[Authentication and Identity, The Git Credential]).

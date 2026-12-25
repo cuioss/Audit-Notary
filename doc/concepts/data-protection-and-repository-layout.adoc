@@ -84,8 +84,9 @@ setting, and by default it lies beside the documents. It is read only through th
 application, through the web app's editor, for the configuration administrators and, under `categories/` only, for the
 category administrators; and a configuration administrator who pushes a commit signed with a key of their own, only
 under the configuration area's path. Because the area shares its repository with the documents, a commit with such a key
-that changes anything outside the path freezes the repository at the last valid commit until the tree outside the path
-is restored
+that changes anything outside the path freezes the repository at the commit before it until a commit signed with a key
+without restriction has restored the files. What an unsigned commit changes there is read, a risk an installation avoids
+with a repository of its own for the configuration area
 (xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer];
 xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc#_two_writers[ADR-0007, Two Writers],
 and ADR-0008).

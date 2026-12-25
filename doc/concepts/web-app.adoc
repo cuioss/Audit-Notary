@@ -373,7 +373,7 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
 . A new incident is a sheet at `/incidents/<year>/new`. The release page shows the diff by stage, then section, and the
   generated report beside it.
 
-For the owner (incident reports, points 1 to 50): the layout of stages as parts (1); `STAGES_OPEN` for `MANDATORY_FIELDS_MISSING` (9);
+For the owner (incident reports, points 1 to 50): `STAGES_OPEN` for `MANDATORY_FIELDS_MISSING` (9);
 a right of its own for completing a stage (11); step-up for reopening a stage (10); a deadline sent late as `MISSED` and the clock at the
 release (15, 16); a release refused while a deadline is open (46); switching
 `gdpr-art33` off for an unlikely risk (21); the statements of the register's sources section that were not checked against EUR-Lex;

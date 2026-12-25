@@ -250,7 +250,7 @@ xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]) and `FIRST_LOGIN_REQUIRED`
 xref:authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]); `GIT_UNAVAILABLE` (<<AUN-GEN-6>>); `STEP_UP_REQUIRED` when the
 workflow requires step-up for the transition (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]); `REPOSITORY_FROZEN`
 when the element is placed in a frozen repository (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen
-Repository]; not built yet, it depends on the library requirement R6)
+Repository]; not built yet)
 
 |Transition into review
 |—
@@ -261,7 +261,7 @@ the transition
 |Release
 |—
 |`RELEASED`; `STEP_UP_REQUIRED` with the step-up address (xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]);
-`MANDATORY_FIELDS_MISSING`; `REJECTED`; `GIT_UNAVAILABLE`
+`MANDATORY_FIELDS_MISSING`; `REJECTED`; `GIT_UNAVAILABLE`; `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Request a release
 |`request_release`

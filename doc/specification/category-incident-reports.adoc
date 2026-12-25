@@ -22,7 +22,11 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
 
 * An incident report must be stored in the library's layout of a per-document kind
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]): `incidents/<ulid>/document.yaml`,
-  `incidents/<ulid>/narrative/*.adoc` and a generated `incidents/<ulid>/report.adoc`.
+  one part file per stage (`triage.yaml`, `privacy-assessment.yaml`, `response.yaml`, `notifications.yaml` and
+  `review.yaml`), `incidents/<ulid>/narrative/*.adoc` and a generated `incidents/<ulid>/report.adoc`.
+* A field must lie in the part of its stage
+  (xref:../concepts/category-incident-reports.adoc#_stages_of_an_incident[Incident Reports, Stages of an Incident]);
+  of the fields of the schema `/title` alone lies in `document.yaml`.
 * `report.adoc` must be generated reproducibly from the YAML and the fragments; a CI check must fail when the
   committed `report.adoc` differs from a fresh generation.
 * `report.adoc` must be generated in the content language
@@ -34,7 +38,7 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
   first generation, which language a draft whose report was never generated answers, and which language `?at=` answers
   for a revision from before the recording are questions for the owner
   (xref:rest-api.adoc#_incident_report_language[REST API Register, The Language of the Report]).
-* A text a user wrote (the `title`, the narrative fragments, the entries of the `timeline`, the notes) must stay as
+* A text a user wrote (`/title`, the narrative fragments, the entries of `/response/timeline`, the notes) must stay as
   written; only the generated parts follow the language.
 * A value of an `enum` of the schema must be shown with its label in the content language, and an entry of a catalog
   with its name in that language; the labels of the `enum`s and the entries of the module catalogs are structure in the
@@ -64,23 +68,47 @@ Language of the Report].
 |Path |Content
 
 |`incidents/<ulid>/document.yaml`
-|`report-language` (the content language recorded at the first generation of `report.adoc`), `title`, `occurred-at`, `detected-at`, `aware-at`, `resolved-at`, `category`, `severity`, `personal-data-affected`,
-`data-subjects` (categories and approximate numbers of data subjects and records, no person), `nis2-significant`,
-`affected-services`, `protection-needs`, `notifications`, `measures` (with issue ids), `timeline`, `tickets` (ids),
-`root-causes`
+|`/title`
+
+|`incidents/<ulid>/triage.yaml`
+|`/triage/occurred-at`, `/triage/detected-at`, `/triage/aware-at`, `/triage/categories`, `/triage/severity`,
+`/triage/personal-data-affected`, `/triage/nis2-significant`, `/triage/affected-services`, `/triage/tickets` (ids),
+`/triage/tags`
+
+|`incidents/<ulid>/privacy-assessment.yaml`
+|`/privacy-assessment/data-subjects` (categories and approximate numbers, no person),
+`/privacy-assessment/records-approximate`, `/privacy-assessment/risk`, `/privacy-assessment/risk-assessment`,
+`/privacy-assessment/notify-authority`, `/privacy-assessment/inform-data-subjects`,
+`/privacy-assessment/reasons-for-delay`
+
+|`incidents/<ulid>/response.yaml`
+|`/response/actions` (with issue ids), `/response/timeline`, `/response/resolved-at`
+
+|`incidents/<ulid>/notifications.yaml`
+|`/notifications/supervisory-authority`, `/notifications/data-subjects`, `/notifications/nis2-early-warning`,
+`/notifications/nis2-notification`, `/notifications/nis2-intermediate-reports`, `/notifications/nis2-progress-report`,
+`/notifications/nis2-final-report`, `/notifications/others`; each notice with its time (`sent-at`), recipient and channel
+
+|`incidents/<ulid>/review.yaml`
+|`/review/root-causes`, `/review/measures` (with issue ids), `/review/risks`
 
 |`incidents/<ulid>/narrative/*.adoc`
-|`course.adoc`, `root-cause-analysis.adoc`, `lessons.adoc`
+|`course.adoc`, `root-cause-analysis.adoc`, `lessons.adoc`: the fields `/review/course`, `/review/root-cause-analysis`
+and `/review/lessons` of the part `review`
 
 |`incidents/<ulid>/report.adoc`
 |Generated; never edited
 |===
 
-The `<ulid>` of an incident names its directory, the working branch `refs/heads/incidents/<ulid>`, the Git tag of
-its release and the link target; a readable label is the `title`. Times: `occurred-at` when the incident began, if known
-(optional); `detected-at` when it was detected; `aware-at` when
-the organisation became aware of it, the start of the GDPR and NIS2 deadlines (GDPR Art. 33(1), NIS2 Art. 23(4);
-sources in <<AUN-IR-2>>).
+A field is named by its JSON Pointer in the document, whose first segment is the part; the part files hold the fields
+without it. Each part also holds the `completion` of its stage. The schema is in
+xref:rest-api.adoc#_incident_data[REST API Register, The Data Shape of an Incident]. The language of the report and the
+protection needs (<<AUN-IR-4>>) are no fields of the schema.
+
+The `<ulid>` of an incident names its directory, the working branch `refs/heads/incidents/<ulid>`, the Git tag of its
+release and the link target; a readable label is the `/title`. Times: `/triage/occurred-at` when the incident began, if
+known (optional); `/triage/detected-at` when it was detected; `/triage/aware-at` when the organisation became aware of
+it, the start of the GDPR and NIS2 deadlines (GDPR Art. 33(1), NIS2 Art. 23(4); sources in <<AUN-IR-2>>).
 
 The value sets of a report, by the criterion of
 xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory] (the field names
@@ -90,36 +118,36 @@ are those of the mock's schema, `categories-incident-reports-schema.json`):
 |===
 |Field |Values |Source
 
-|The classification, `triage.categories`
+|The classification, `/triage/categories`
 |`security-incident`, `personal-data-breach`
 |The schema's `enum`, fixed by the module; its labels are structure in the configuration, under `labels` of the module
 file
 
-|The severity, `triage.severity`
+|The severity, `/triage/severity`
 |`low`, `medium`, `high`, `critical`
 |The module catalog `incident-severity`, tailored by the installation; delivered with these four ids; stored as a
 catalog reference `incident-severity:<id>` (`x-catalog: incident-severity`)
 
-|The risk to the persons affected, `privacy-assessment.risk`
+|The risk to the persons affected, `/privacy-assessment/risk`
 |`unlikely`, `risk`, `high-risk`
 |The schema's `enum`, fixed by the module (GDPR Art. 33(1), Art. 34(1)); its labels are structure in the
 configuration, under `labels` of the module file
 
-|The kind of a response action, `response.actions[].kind`
+|The kind of a response action, `/response/actions/*/kind`
 |`containment`, `recovery`, `other`
 |The module catalog `response-action`, tailored by the installation; delivered with these three ids; stored as a
 catalog reference `response-action:<id>` (`x-catalog: response-action`)
 
-|The channel of a notification, `channel` of each notice in `notifications`
+|The channel of a notification, `channel` of each notice in `/notifications`
 |`reporting-portal`, `email`, `phone`, `post`, `other`
 |The module catalog `notification-channel`, tailored by the installation; delivered with these five ids; stored as a
 catalog reference `notification-channel:<id>` (`x-catalog: notification-channel`)
 
-|The recipient of a notification, `recipient` of each notice in `notifications`
+|The recipient of a notification, `recipient` of each notice in `/notifications`
 |An entry of the catalog of external parties
 |A catalog reference `external:<id>` (`x-catalog: external`), no free text
 
-|The category of a root cause, `review.root-causes[].category`
+|The category of a root cause, `/review/root-causes/*/category`
 |`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
 |The module catalog `root-cause-category`, tailored by the installation; delivered with these six ids; stored as a
 catalog reference `root-cause-category:<id>` (`x-catalog: root-cause-category`)
@@ -130,63 +158,64 @@ A catalog reference is stored in the form `<catalog>:<id>` until the libraries b
 Live]).
 
 A module catalog of this module is edited only in the module's configuration view; the Catalogs lens lists it read-only
-and links that view (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]). The table above and the mock's schema name the classification and the
-severity under `triage` and the root causes under `review`, while the path table of this requirement lists `category`,
-`severity` and `root-causes` at the top of `document.yaml`; which of the two layouts holds is not decided here.
+and links that view (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]).
 
 [#AUN-IR-2]
 == AUN-IR-2: Notification Deadlines
 
-* When personal data are affected, the application must compute a GDPR Art. 33 notification due time of awareness
-  plus 72 hours (link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU) 2016/679], Art. 33(1)).
-* When the report is marked as a significant incident under NIS2 (`nis2-significant`), the application must compute
-  an early warning (awareness +24 hours), a notification (awareness +72 hours), every intermediate report an authority
-  requested, and the final report one month after the notification was sent. For an incident not resolved by then, a
-  progress report meets that deadline instead, and the final report is due one month after resolution.
+* When personal data are affected (`/triage/personal-data-affected`), the application must compute a GDPR Art. 33
+  notification due time of awareness plus 72 hours (link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU)
+  2016/679], Art. 33(1)).
+* When the report is marked as a significant incident under NIS2 (`/triage/nis2-significant`), the application must
+  compute an early warning (awareness +24 hours), a notification (awareness +72 hours), every intermediate report an
+  authority requested, and the final report one month after the notification was sent. For an incident not resolved by
+  then, a progress report meets that deadline instead, and the final report is due one month after resolution.
 * The deadline rules must be data of the category's workflow, not code; due times must be shown in the form and in
   the *Due* lens, and a missed due time must stay visible in the released report.
 
 Each row is one entry of `deadlines` in `workflow.yaml`. The rules go beyond the three deadline forms of
-https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]; extending them is an open question of
-https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven Documents, Open Questions]. `when` names a field that must be `true` or present, or
-compares two times; the due time is a date field plus a period, and a deadline whose date field is still empty is
-`OPEN`; the deadline is `MET` when one of its `met-by` fields holds `sent-at` ≤ due, `MISSED` after due otherwise,
-`OPEN` before; a `met-by` entry with `while-unresolved` counts only when `resolved-at` is absent or later than the due
-time. A field pointer with `*` yields one deadline per array element.
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6];
+extending them is an open question of
+https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
+Documents, Open Questions]. `when` names a field that must be `true` or present, or compares two times; the due time is
+a date field plus a period, and a deadline whose date field is still empty is `OPEN`; the deadline is `MET` when one of
+its `met-by` fields holds `sent-at` ≤ due, `MISSED` after due otherwise, `OPEN` before; a `met-by` entry with
+`while-unresolved` counts only when `/response/resolved-at` is absent or later than the due time. A field pointer with
+`*` yields one deadline per array element.
 
 [cols="2,2,2,2"]
 |===
 |Deadline |When |Due |Met by
 
 |`gdpr-art33`
-|`personal-data-affected`
-|`aware-at` + `PT72H`
-|`notifications.supervisory-authority`
+|`/triage/personal-data-affected`
+|`/triage/aware-at` + `PT72H`
+|`/notifications/supervisory-authority`
 
 |`nis2-early-warning`
-|`nis2-significant`
-|`aware-at` + `PT24H`
-|`notifications.nis2-early-warning`
+|`/triage/nis2-significant`
+|`/triage/aware-at` + `PT24H`
+|`/notifications/nis2-early-warning`
 
 |`nis2-notification`
-|`nis2-significant`
-|`aware-at` + `PT72H`
-|`notifications.nis2-notification`
+|`/triage/nis2-significant`
+|`/triage/aware-at` + `PT72H`
+|`/notifications/nis2-notification`
 
 |`nis2-intermediate-report`
-|`notifications.nis2-intermediate-reports.*`
+|`/notifications/nis2-intermediate-reports/*`
 |its `due`
 |that entry
 
 |`nis2-final-report`
-|`notifications.nis2-notification.sent-at`
-|`notifications.nis2-notification.sent-at` + `P1M`
-|`notifications.nis2-final-report`, or `notifications.nis2-progress-report` with `while-unresolved`
+|`/notifications/nis2-notification/sent-at`
+|`/notifications/nis2-notification/sent-at` + `P1M`
+|`/notifications/nis2-final-report`, or `/notifications/nis2-progress-report` with `while-unresolved`
 
 |`nis2-final-report-after-handling`
-|`notifications.nis2-notification.sent-at` + `P1M` has passed and `resolved-at` is empty or later
-|`resolved-at` + `P1M`
-|`notifications.nis2-final-report`
+|`/notifications/nis2-notification/sent-at` + `P1M` has passed and `/response/resolved-at` is empty or later
+|`/response/resolved-at` + `P1M`
+|`/notifications/nis2-final-report`
 |===
 
 The shipped periods are those of https://eur-lex.europa.eu/eli/dir/2022/2555/oj[Directive (EU) 2022/2555],
@@ -205,22 +234,47 @@ States: `draft` → `in-review` → `released`; `incident.release` requires step
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]); a failure returns `MANDATORY_FIELDS_MISSING` with
 the JSON Pointers of the missing fields.
 
+The mandatory fields are those the schema requires, `/title` and the fields below. Those of a stage that does not apply do
+not count (xref:../concepts/staged-documents.adoc#_stage_status[Staged Documents, Stage Status]).
+
+[cols="1,3"]
+|===
+|Part |Mandatory fields
+
+|`triage`
+|`/triage/categories` (at least one), `/triage/severity`, `/triage/detected-at`, `/triage/aware-at`,
+`/triage/personal-data-affected`, `/triage/nis2-significant`
+
+|`privacy-assessment`
+|`/privacy-assessment/data-subjects`, with `/privacy-assessment/data-subjects/*/category` and
+`/privacy-assessment/data-subjects/*/approximate-number` of each entry; `/privacy-assessment/risk`,
+`/privacy-assessment/risk-assessment`, `/privacy-assessment/notify-authority`,
+`/privacy-assessment/inform-data-subjects`
+
+|`response`
+|`/response/actions`, with `/response/actions/*/kind` and `/response/actions/*/what` of each entry;
+`/response/resolved-at`; of each entry of the timeline `/response/timeline/*/at` and `/response/timeline/*/what`
+
+|`notifications`
+|No notice is mandatory. A notice that is recorded needs its `sent-at`, `recipient` and `channel`, and an intermediate
+report also `/notifications/nis2-intermediate-reports/*/due`
+
+|`review`
+|`/review/root-causes`, with `/review/root-causes/*/category` and `/review/root-causes/*/description` of each entry;
+`/review/measures`, with `/review/measures/*/what` of each entry; `/review/course`, `/review/root-cause-analysis`,
+`/review/lessons`
+|===
+
 [#AUN-IR-4]
 == AUN-IR-4: Affected Services
 
-* Affected services must be picked from the service catalog.
+* Affected services (`/triage/affected-services`) must be picked from the service catalog.
 * The application must derive the protection needs of the incident per dimension as the maximum over the effective
   protection needs of the affected services (xref:directory.adoc#AUN-DIR-5[AUN-DIR-5]).
 
 Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
-. *Layout* (AUN-IR-1): the fields are not at the root of `document.yaml` but in one part per stage (`triage.yaml`,
-  `privacy-assessment.yaml`, `response.yaml`, `notifications.yaml`, `review.yaml`), as
-  xref:../concepts/category-incident-reports.adoc#_stages_of_an_incident[Incident Reports, Stages of an Incident] says; the
-  deadline rules of AUN-IR-2 read the paths of the parts (`/triage/aware-at`, `/response/resolved-at`,
-  `/notifications/nis2-notification/sent-at`). The schema is in xref:rest-api.adoc#_incident_data[REST API Register, The Data
-  Shape of an Incident]. The text above is not changed until the owner accepts it.
 . *Deadlines* (AUN-IR-2): the status of a deadline is computed at the time of the read, at the time of the release for a
   released incident (so that `report.adoc` is reproducible), and a notification sent after the due time leaves the deadline
   `MISSED` (xref:rest-api.adoc#_incident_deadlines[REST API Register, The Deadlines]).
