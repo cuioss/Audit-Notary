@@ -197,7 +197,10 @@ class ContentRulesTest {
             "a label listed twice|    - {id: team, |    - {id: team, name: {en: T, de: T}, description: {en: T, de: T}, icon: kind-entity, color: grey}~    - {id: team, |/labels/scope.subject/1/id DUPLICATE_ENTRY",
             "a catalog the module does not offer|catalogs: []|catalogs: {colours: []}|/catalogs/colours UNKNOWN_PROPERTY",
             "a label without a name|{id: team, name: {en: Team, de: Team}, |{id: team, |/labels/scope.subject/0/name REQUIRED",
-            "a label that is switched off|{id: team, |{id: team, off: true, |/labels/scope.subject/0/off UNKNOWN_PROPERTY"})
+            "a label that is switched off|{id: team, |{id: team, off: true, |/labels/scope.subject/0/off UNKNOWN_PROPERTY",
+            "a label field the module does not have|  scope.subject:|  scope.subjects:|/labels/scope.subjects UNKNOWN_PROPERTY;/labels/scope.subject REQUIRED",
+            "a value of a label field that is missing|    - {id: organisation, name: {en: Organisation, de: Organisation}, description: {en: The whole organisation, de: Die ganze Organisation}, icon: kind-entity, color: grey}|``|/labels/scope.subject ENTRY_MISSING",
+            "a value the label field does not have|    - {id: team, |    - {id: company, name: {en: C, de: F}, description: {en: C, de: F}, icon: kind-entity, color: grey}~    - {id: team, |/labels/scope.subject/0/id ENUM"})
     @DisplayName("the module file of SAMM refuses")
     void moduleFile(String name, String original, String replacement, String expected) throws Exception {
         assertRefused(SAMM, original, replacement, expected);
@@ -212,6 +215,63 @@ class ContentRulesTest {
         Files.writeString(file, Files.readString(file).replaceFirst("(?ms)^" + key + ":.*?(?=^[a-z]+:|\\z)", ""));
 
         assertEquals(List.of(SAMM + "#/" + key + " REQUIRED"), violations());
+    }
+
+    @ParameterizedTest(name = "labels: {0}")
+    @CsvSource(delimiter = '|', value = {
+            "{}|/labels/scope.subject REQUIRED",
+            "none|/labels TYPE",
+            "{scope.subject: none}|/labels/scope.subject TYPE",
+            "{scope.subject: []}|/labels/scope.subject ENTRY_MISSING;/labels/scope.subject ENTRY_MISSING;/labels/scope.subject ENTRY_MISSING"})
+    @DisplayName("the labels of SAMM without their field or its values are refused")
+    void incompleteLabels(String labels, String expected) throws Exception {
+        replaceValue(SAMM, "labels", "labels: " + labels + "\n");
+
+        assertEquals(places(SAMM, expected), violations());
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
+            "modules/samm.yaml|parts|/parts",
+            "modules/samm.yaml|  models|/settings/models",
+            "modules/samm.yaml|  tailoring|/settings/tailoring",
+            "modules/incident-reports.yaml|  incident-severity|/catalogs/incident-severity",
+            "categories/supplier-assessment/kinds.yaml|kinds|/kinds",
+            "audit-notary.yaml|categories|/categories"})
+    @DisplayName("a value that is no list is one violation, and no entry is missing or unknown because of it")
+    void noList(String file, String key, String pointer) throws Exception {
+        replaceValue(file, key, key + ": none\n");
+
+        assertEquals(places(file, pointer + " TYPE"), violations());
+    }
+
+    @Test
+    @DisplayName("a missing list of model versions is one violation, an empty one refuses the versions of tailoring")
+    void withoutModels() throws Exception {
+        replaceValue(SAMM, "  models", "");
+        assertEquals(places(SAMM, "/settings/models REQUIRED"), violations());
+
+        ExampleConfiguration.replace(directory.resolve(SAMM), "settings:\n", "settings:\n  models: []\n");
+        assertEquals(places(SAMM, "/settings/tailoring/0/version REFERENCE_NOT_FOUND;/settings/tailoring/1/version REFERENCE_NOT_FOUND"),
+                violations());
+    }
+
+    @Test
+    @DisplayName("a missing list of document types is one violation, an empty one refuses the ones left out")
+    void withoutDocumentTypes() throws Exception {
+        write(KINDS, "{}\n");
+        assertEquals(places(KINDS, "/kinds REQUIRED"), violations());
+
+        write(KINDS, "kinds: []\n");
+        assertEquals(places(ConfigurationLoader.FILE_NAME, "/categories/4/exclude-kinds/0 UNKNOWN_KIND"), violations());
+    }
+
+    @Test
+    @DisplayName("a missing list of categories makes no entry of the rail unknown")
+    void railWithoutCategories() throws Exception {
+        replaceValue(ConfigurationLoader.FILE_NAME, "categories", "");
+
+        assertEquals(Set.of("audit-notary.yaml#/categories CATEGORY_MISSING"), Set.copyOf(violations()));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -425,7 +485,20 @@ class ContentRulesTest {
     private void assertRefused(String file, String original, String replacement, String expected) throws IOException {
         ExampleConfiguration.replace(directory.resolve(file), original.replace('~', '\n'), replacement.replace('~', '\n'));
 
-        assertEquals(Pattern.compile(";").splitAsStream(expected).map(entry -> file + "#" + entry).sorted().toList(),
-                violations().stream().sorted().toList());
+        assertEquals(places(file, expected).stream().sorted().toList(), violations().stream().sorted().toList());
+    }
+
+    private static List<String> places(String file, String expected) {
+        return Pattern.compile(";").splitAsStream(expected).map(entry -> file + "#" + entry).toList();
+    }
+
+    /** Replaces a key, written with its indentation, and its value, which ends at the next key that is not deeper. */
+    private void replaceValue(String file, String key, String replacement) throws IOException {
+        var path = directory.resolve(file);
+        var text = Files.readString(path);
+        var depth = key.length() - key.stripLeading().length();
+        var value = Pattern.compile("(?ms)^" + key + ":.*?(?=^ {0," + depth + "}[a-z]|\\z)").matcher(text);
+        assertTrue(value.find(), () -> file + " does not hold: " + key);
+        Files.writeString(path, text.substring(0, value.start()) + replacement + text.substring(value.end()));
     }
 }

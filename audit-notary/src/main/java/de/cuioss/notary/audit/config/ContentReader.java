@@ -10,6 +10,8 @@
  */
 package de.cuioss.notary.audit.config;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,6 +29,7 @@ import java.util.regex.Pattern;
  */
 final class ContentReader {
 
+    private static final String CATEGORIES = "categories";
     private static final String EXCLUDE_KINDS = "exclude-kinds";
     private static final String ENTRIES = "entries";
     private static final Pattern GROUP_ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}");
@@ -56,7 +59,7 @@ final class ContentReader {
         files.categoryDirectories().forEach(id -> kinds.put(id, definitions.read(id)));
         var elements = elements(kinds);
         var parts = modules(elements);
-        return new ContentSettings(language, List.copyOf(elements.values()), rail(elements.keySet()), parts);
+        return new ContentSettings(language, List.copyOf(elements.values()), rail(elements), parts);
     }
 
     private String language() {
@@ -68,15 +71,18 @@ final class ContentReader {
     }
 
     private Map<String, ContentSettings.Element> elements(Map<String, Optional<Set<String>>> kinds) {
-        var node = root.child("categories");
+        var node = root.child(CATEGORIES);
         var elements = new LinkedHashMap<String, ContentSettings.Element>();
         if (node.isPresent()) {
             node.entries().forEach(entry -> element(entry, kinds, elements));
         }
         var known = new ArrayList<>(ModuleRegistry.MODULES.stream().map(ModuleDeclaration::id).toList());
         kinds.keySet().stream().filter(id -> !known.contains(id)).forEach(known::add);
-        known.stream().filter(id -> !elements.containsKey(id)).forEach(id -> node
-                .report(ViolationCode.CATEGORY_MISSING, "must list " + id + ", with off: true to switch it off"));
+        // Without the key every element is named; a value of another type has its own violation.
+        if (!node.isPresent() || node.isList()) {
+            known.stream().filter(id -> !elements.containsKey(id)).forEach(id -> node
+                    .report(ViolationCode.CATEGORY_MISSING, "must list " + id + ", with off: true to switch it off"));
+        }
         return elements;
     }
 
@@ -144,7 +150,7 @@ final class ContentReader {
         return ConfigurationFiles.MODULES + "/" + id + ConfigurationFiles.YAML;
     }
 
-    private List<ContentSettings.RailGroup> rail(Set<String> elements) {
+    private List<ContentSettings.RailGroup> rail(Map<String, ContentSettings.Element> elements) {
         var rail = root.child("rail");
         if (!rail.isPresent()) {
             return List.of();
@@ -154,6 +160,7 @@ final class ContentReader {
         if (!rail.isMapping()) {
             return groups;
         }
+        var known = root.child(CATEGORIES).isList() ? elements.keySet() : null;
         var ids = new HashSet<String>();
         var listed = new HashSet<String>();
         for (YamlNode group : rail.child("groups").entries()) {
@@ -161,7 +168,7 @@ final class ContentReader {
             if (group.isMapping()) {
                 var id = groupId(group.child(DescriptorReader.ID), ids);
                 var name = DescriptorReader.texts(group.child(DescriptorReader.NAME));
-                groups.add(new ContentSettings.RailGroup(id, name, railEntries(group.child(ENTRIES), elements, listed)));
+                groups.add(new ContentSettings.RailGroup(id, name, railEntries(group.child(ENTRIES), known, listed)));
             }
         }
         return groups;
@@ -177,11 +184,12 @@ final class ContentReader {
         return id;
     }
 
-    private static List<String> railEntries(YamlNode node, Set<String> elements, Set<String> listed) {
+    /** The entries of a rail group; {@code known} is {@code null} when {@code categories} is no list. */
+    private static List<String> railEntries(YamlNode node, @Nullable Set<String> known, Set<String> listed) {
         var entries = new ArrayList<String>();
         for (YamlNode entry : node.entries()) {
             entry.text().ifPresent(id -> {
-                if (!elements.contains(id)) {
+                if (known != null && !known.contains(id)) {
                     entry.report(ViolationCode.UNKNOWN_CATEGORY, "names no content element of categories");
                 } else if (!listed.add(id)) {
                     entry.report(ViolationCode.DUPLICATE_ENTRY, "is listed twice in the rail");

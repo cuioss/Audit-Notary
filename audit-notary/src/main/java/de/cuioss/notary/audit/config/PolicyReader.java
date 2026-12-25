@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reads and checks {@code repositories}, {@code rights}, {@code oidc}, {@code web} and {@code fetch} of
@@ -35,6 +36,8 @@ import java.util.regex.Pattern;
  */
 record PolicyReader(YamlNode root) {
 
+    private static final String REPOSITORIES = "repositories";
+    private static final String ALIAS_KEY = "alias";
     private static final Pattern ALIAS = Pattern.compile("[a-z0-9-]+");
     private static final Set<String> CONFIDENTIALITY = Set.of("public-internal", "restricted", "strongly-restricted");
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
@@ -44,7 +47,7 @@ record PolicyReader(YamlNode root) {
     List<RepositorySettings> repositories() {
         var result = new ArrayList<RepositorySettings>();
         var seen = new HashSet<String>();
-        for (YamlNode entry : filledList(root.child("repositories"))) {
+        for (YamlNode entry : filledList(root.child(REPOSITORIES))) {
             if (isMapping(entry)) {
                 repository(entry, seen).ifPresent(result::add);
             }
@@ -54,7 +57,7 @@ record PolicyReader(YamlNode root) {
 
     private static List<YamlNode> filledList(YamlNode node) {
         var entries = node.entries();
-        if (node.isPresent() && node.value() instanceof List<?> && entries.isEmpty()) {
+        if (node.isList() && entries.isEmpty()) {
             node.report(ViolationCode.MIN_ITEMS, "must be a non-empty list");
         }
         return entries;
@@ -68,7 +71,7 @@ record PolicyReader(YamlNode root) {
     }
 
     private static Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen) {
-        var aliasNode = entry.child("alias");
+        var aliasNode = entry.child(ALIAS_KEY);
         var alias = aliasNode.text();
         alias.ifPresent(name -> {
             if (!ALIAS.matcher(name).matches()) {
@@ -119,7 +122,20 @@ record PolicyReader(YamlNode root) {
         }
     }
 
-    Map<String, List<RightSettings>> rights(Set<String> aliases) {
+    /** The aliases as they are written; empty when {@code repositories} is no list. */
+    private Optional<Set<String>> aliases() {
+        var repositories = root.child(REPOSITORIES);
+        if (!repositories.isList()) {
+            return Optional.empty();
+        }
+        // A repository with another violation is left out of the settings, and its alias is still known.
+        return Optional.of(repositories.entries().stream().map(entry -> entry.child(ALIAS_KEY).value())
+                .filter(String.class::isInstance).map(alias -> ((String) alias).trim())
+                .collect(Collectors.toUnmodifiableSet()));
+    }
+
+    Map<String, List<RightSettings>> rights() {
+        var aliases = aliases().orElse(null);
         var rights = root.child("rights");
         var result = new LinkedHashMap<String, List<RightSettings>>();
         for (String group : rights.keys()) {
@@ -134,9 +150,9 @@ record PolicyReader(YamlNode root) {
         return result;
     }
 
-    private static Optional<RightSettings> right(YamlNode entry, Set<String> aliases) {
+    private static Optional<RightSettings> right(YamlNode entry, @Nullable Set<String> aliases) {
         var repository = entry.child("repository").text();
-        repository.filter(alias -> !aliases.contains(alias)).ifPresent(_ -> entry.child("repository")
+        repository.filter(alias -> aliases != null && !aliases.contains(alias)).ifPresent(_ -> entry.child("repository")
                 .report(ViolationCode.REFERENCE_NOT_FOUND, "names no configured repository"));
         var actions = EnumSet.noneOf(Action.class);
         for (YamlNode node : filledList(entry.child("actions"))) {

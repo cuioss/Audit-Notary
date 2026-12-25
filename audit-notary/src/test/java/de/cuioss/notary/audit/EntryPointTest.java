@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.net.ServerSocket;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,6 +52,19 @@ class EntryPointTest {
         ExampleConfiguration.replace(file, "icon: lens-samm", "icon: nothing");
         assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
         ExampleConfiguration.replace(file, "color: blue", "color: nothing");
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+    }
+
+    @Test
+    @DisplayName("--validate-config answers 1 for a misspelt label field and for a module file without its labels")
+    void validateLabels(@TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var file = directory.resolve("modules/samm.yaml");
+        ExampleConfiguration.replace(file, "  scope.subject:", "  scope.subjekt:");
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+
+        var text = Files.readString(file);
+        Files.writeString(file, text.substring(0, text.indexOf("labels:")) + "labels: {}\n");
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
     }
 }

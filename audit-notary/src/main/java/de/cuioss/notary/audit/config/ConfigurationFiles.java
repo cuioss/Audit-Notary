@@ -43,7 +43,9 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
      * Reads {@code off} as a text, so that a module file writes {@code state: off} without quotes. Without the feature
      * Jackson reads yes, no, on and off as booleans (Javadoc of
      * {@code YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS}, jackson-dataformat-yaml). A key written twice and a
-     * second document are refused, because Jackson would keep the last key and the first document.
+     * second document are refused: without the two features the later value overwrites the earlier one, and no check is
+     * made for what follows the first document (Javadoc of {@code DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY}
+     * and {@code DeserializationFeature.FAIL_ON_TRAILING_TOKENS}, jackson-databind).
      */
     private static final ObjectMapper MAPPER = new ObjectMapper(new YAMLFactory()
             .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS))
@@ -129,7 +131,10 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
         return Optional.empty();
     }
 
-    /** Jackson reads an alias as the text of its name, so a tree no longer shows it. */
+    /**
+     * Jackson reads an alias as the text of its anchor's name, so a tree no longer shows it (method {@code nextToken} of
+     * https://github.com/FasterXML/jackson-dataformats-text/blob/jackson-dataformats-text-2.21.9/yaml/src/main/java/com/fasterxml/jackson/dataformat/yaml/YAMLParser.java).
+     */
     private static boolean hasAlias(Path path) throws IOException {
         try (var parser = MAPPER.getFactory().createParser(path.toFile())) {
             while (parser.nextToken() != null) {

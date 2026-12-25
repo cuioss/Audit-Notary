@@ -6864,8 +6864,8 @@ module included
 |`error`
 
 |`ENTRY_MISSING`
-|An entry of a module catalog that the release offers, or a pinned model version, a business function or a security
-practice, that the module file does not list (`detail.entry`)
+|An entry of a module catalog that the release offers, a value of a label field its module declares, or a pinned model
+version, a business function or a security practice, that the module file does not list (`detail.entry`)
 |`error`
 
 |`DUPLICATE_ENTRY`
