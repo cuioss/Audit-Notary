@@ -113,15 +113,22 @@ public final class AuditNotaryLogMessages {
                 .prefix(PREFIX)
                 .identifier(106)
                 .build();
+
+        /** One violation of severity warning, which refuses nothing: the file with the pointer, the rule and the code. */
+        public static final LogRecord CONFIGURATION_WARNING = LogRecordModel.builder()
+                .template("Configuration warning at %s: %s (%s)")
+                .prefix(PREFIX)
+                .identifier(107)
+                .build();
     }
 
     /** Messages at level ERROR. */
     @UtilityClass
     public static final class ERROR {
 
-        /** One violation of the configuration: the key and the rule. */
+        /** One violation of the configuration: the file with the pointer, the rule and the code. */
         public static final LogRecord CONFIGURATION_VIOLATION = LogRecordModel.builder()
-                .template("Invalid configuration at %s: %s")
+                .template("Invalid configuration at %s: %s (%s)")
                 .prefix(PREFIX)
                 .identifier(200)
                 .build();

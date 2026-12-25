@@ -20,9 +20,10 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * {@code --validate-config <dir>} (AUN-CONF-1): validates {@code audit-notary.yaml} offline with the boot rules; every
- * violation is logged as one ERROR record. Exit code {@code 0} for a valid, {@code 1} for an invalid configuration,
- * {@code 2} for a missing directory argument.
+ * {@code --validate-config <dir>} (AUN-CONF-1): validates the configuration directory offline with the boot rules:
+ * {@code audit-notary.yaml}, the module files and the category definitions. Every violation is logged as one ERROR
+ * record, every warning as one WARN record. Exit code {@code 0} for a valid configuration, with warnings or without,
+ * {@code 1} for an invalid one, {@code 2} for a missing directory argument.
  */
 final class ConfigValidation {
 

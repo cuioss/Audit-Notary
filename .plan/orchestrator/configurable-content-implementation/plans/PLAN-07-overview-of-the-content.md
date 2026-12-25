@@ -104,10 +104,10 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 
 ## Hand-Off Command
 
-The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+The spec is read from `main`, so the ledger is landed first.
 
 ```text
-/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-07-overview-of-the-content.md effort=high
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-07-overview-of-the-content.md
 ```
 
 ## Write-Boundary

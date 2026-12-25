@@ -22,11 +22,11 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 [NOTE]
 ====
 Not built yet: the placement map, the configuration area at a path, the start settings for its remote and path, rights
-per content element, the module files and `rail` with their validation
+per content element, the migration that writes `content-language`
 (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]), the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
 before a configuration is saved or applied (ADR-0008). Until they are, the application follows the
 layout it is built on: a repository of its own for the configuration and rights per repository, and it loads
-`audit-notary.yaml` from the mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
+`audit-notary.yaml`, the module files and the category definitions from the mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
 ====
 
 [#AUN-CONF-1]
@@ -201,15 +201,15 @@ the schema. § _audit-notary.yaml_ states the first: "The schema requires no key
 states the second: "a scalar setting missing from a configuration the application wrote completely" is refused, and
 so is a business function or security practice of a pinned SAMM model version that the module file does not list. Both
 are policy checks, not schema rules: the schema of a new installation's empty configuration cannot require them, and
-the check reads the configuration as a whole. Their codes are not listed among the codes of a violation yet; each is
-added there with its check.
+the check reads the configuration as a whole. The first is the code `REQUIRED`, the second `ENTRY_MISSING`
+(xref:rest-api.adoc#_configuration_codes[REST API Register, The Codes of a Violation]).
 
 === audit-notary.yaml
 
 Validated against `schema/audit-notary.schema.json` (bundled). The schema is also published with each release as a
 file of its own, so that a CI job and an editor can use it before a change is pushed
-(<<_configuration_contracts>>). No schema file exists yet: the schema files are part of item 1 of
-xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
+(<<_configuration_contracts>>). No schema file exists yet: the application checks the rules of <<_validation>>
+that are built in code (<<_bootstrap_state>>).
 Top-level keys:
 
 [cols="1,1,3"]
@@ -258,8 +258,9 @@ the pinned model versions: where a pinned SAMM model has no variant in the conte
 original (xref:category-samm.adoc#_language_variants[Category SAMM, Language Variants]), and a missing variant never
 refuses the configuration. The proposed default is `en`, the language of the official model. Like every other key it is
 written complete, with no hidden default (ADR-0007): the migration step that ADR-0007 decides writes it into a
-configuration that lacks it (<<_migration>>); that migration is part of item 1 of
-xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
+configuration that lacks it (<<_migration>>). That migration is not built yet
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]); until it is, a
+configuration without the key is refused.
 A save that changes it can be refused with `409 REPOSITORY_FROZEN`, like every save of the
 configuration (<<_frozen_repository>>)
 
@@ -542,9 +543,8 @@ name in both languages. A part that relies on a part of another module is not re
 it is not offered, and a part that creates entries of that other part is not offered while it is `shown` either. Against the service-level settings: with the login provider
 `local`, `mcp.canonical-uri`, `mcp.authorization-servers` or `step-up.acr` set, or a `step-up.amr` other than `pwd`; `anchor.provider: signed` without `audit-notary.anchor.signed-key-ref` and
 `audit-notary.anchor.signed-allowed-signers`, and `rfc3161` without `audit-notary.anchor.timestamp.trust`.
-The rule on `content-language` is not built yet: the validation of a configuration reads no `content-language`. The
-rule and the migration that writes the key are part of item 1, _The configuration format_, of
-xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
+Which of these rules are built is stated in <<_bootstrap_state>>; the migration that writes `content-language` is not
+(xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]).
 
 The service-level settings are checked at the start (<<AUN-CONF-3>>); a violation there stops the boot. A violation
 in the configuration area never stops the boot (<<AUN-CONF-4>>).
@@ -1000,9 +1000,18 @@ repository is frozen.
 The bootstrap does not yet follow this page: it reads `audit-notary.yaml` from the mounted directory
 `audit-notary.config.dir` at the start, resolves `${NAME:-default}` placeholders from the environment, reads `oidc`,
 `web.origin` and `credential-ref` per repository from that file, and validates `repositories`, `rights`, `oidc`, `web`
-and `fetch`; until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
+and `fetch`. From the same directory it reads the content elements: `content-language`, `categories` and `rail` of
+`audit-notary.yaml`, the module files under `modules/`, and `category.yaml` and `kinds.yaml` of every directory under
+`categories/`. Of <<_validation>> it runs the rules on these keys and files, with the place and the code of every
+violation, at the start and in `--validate-config`; a file of a module that is switched off is checked when it is there.
+It does not check yet: the message files, the schemas, workflows, templates and recipes of a document category; the
+member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
+`repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
+default; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
+ignores. Nothing uses the content elements it has read yet: the web app shows its built-in rail, and a module that is
+switched off is still shown. Until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
 configuration area, no placement map, no rights per content element, no run-time application of a changed
-configuration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
+configuration, no migration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
 `directory`, and the signing keys, apply once their modules are built. The placement of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built in the order
 its section _Implementation Order_ names.

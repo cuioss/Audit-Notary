@@ -237,7 +237,7 @@
   },
   "credentials_config": {
     "workflow-integration-sonar": {
-      "organization": "cuioss",
+      "organization": "cuioss-github",
       "project_key": "cuioss_Audit-Notary"
     }
   },

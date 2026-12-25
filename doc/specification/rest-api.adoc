@@ -6764,14 +6764,29 @@ head moved meanwhile answers `409 OVERTAKEN` as well. The event is `configuratio
 [#_configuration_codes]
 ==== The Codes of a Violation
 
-The codes of the form kit apply to the schema's keywords (`REQUIRED`, `TYPE`, `ENUM`, `PATTERN`, `MIN_LENGTH`, `MAX_LENGTH`,
-`MINIMUM`, `MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`, `REFERENCE_NOT_FOUND`, xref:web-app.adoc#_validation[AUN-WEB-4, Validation]). The rules that the schema
-cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; the text of each is the catalogue key
-`form.error.<code in lower case, with hyphens>` and `detail` holds what the text needs:
+The codes of the form kit apply to the schema's keywords (xref:web-app.adoc#_validation[AUN-WEB-4, Validation]). The
+rules that the schema cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add the others, PROVISIONAL; the text of
+each is the catalogue key `form.error.<code in lower case, with hyphens>` and `detail` holds what the text needs. The
+place of a violation is the path of the file in the configuration area and a JSON Pointer into it, which is empty for the
+file as a whole; a violation of a directory, as of the id of a document category, names the path of the directory:
 
 [cols="2,3,1"]
 |===
 |Code |Violation |Severity
+
+|`REQUIRED`, `TYPE`, `ENUM`, `PATTERN`, `MIN_LENGTH`, `MAX_LENGTH`, `MINIMUM`, `MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`
+|A keyword of the schema. `REQUIRED` is also a scalar setting, a module setting or a module catalog that a configuration
+written completely lacks; `ENUM` also a SAMM model version, business function or security practice the release does not have
+|`error`
+
+|`UNKNOWN_PROPERTY`
+|A key the file does not know, a module setting and a module catalog its module does not declare and `exclude-kinds` on a
+module's entry included
+|`error`
+
+|`SYNTAX`
+|A file that is no valid YAML, repeats a key, uses an alias or holds a second document
+|`error`
 
 |`DUPLICATE_ALIAS`
 |Two repositories with one alias (`detail.with`: the pointer of the first)
@@ -6786,11 +6801,11 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |`error`
 
 |`REFERENCE_NOT_FOUND`
-|A `rights` row names an alias that is not in `repositories`
+|A `rights` row names an alias that is not in `repositories`, or `tailoring` a model version that is not in `models`
 |`error`
 
 |`PLACEHOLDER`
-|A `${` in a string value
+|A `${` in a string value; for a file that still takes placeholders, one without a value and a default
 |`error`
 
 |`URI`
@@ -6802,7 +6817,7 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |`error`
 
 |`FILE_NOT_FOUND`
-|`web.information-text` names no file under `texts/`
+|`web.information-text` names no file under `texts/`; the file of a switched-on module or of a category definition is missing; a file or a directory cannot be read
 |`error`
 
 |`NOT_WITH_LOCAL_LOGIN`, `AMR_NOT_PWD`
@@ -6815,7 +6830,47 @@ cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add these, PROVISIONAL; 
 |`error`
 
 |`UNKNOWN_CATEGORY`, `DUPLICATE_CATEGORY`
-|A category id that exists nowhere, or listed twice
+|A category id that exists nowhere, or listed twice in `categories`; in `rail`, an entry that names no content element of
+`categories` is `UNKNOWN_CATEGORY`
+|`error`
+
+|`CATEGORY_MISSING`
+|A module of the release or a document category under `categories/` without an entry in `categories` (`detail.category`)
+|`error`
+
+|`DUPLICATE_GROUP`
+|Two groups of `rail` with one id
+|`error`
+
+|`UNKNOWN_MODULE`
+|A file under `modules/` naming a module the release does not know
+|`error`
+
+|`ID_MISMATCH`
+|`module` of a module file differs from the name of the file, or `id` of a `category.yaml` from the name of its directory
+|`error`
+
+|`ID_PATTERN`, `RESERVED_ID`
+|The id of a document category does not match the segment rule of `canonical-addresses.json`, or is reserved, the id of a
+module included
+|`error`
+
+|`UNKNOWN_PART`, `PART_MISSING`
+|A module part its module does not declare, or one it declares and the module file does not list (`detail.part`)
+|`error`
+
+|`PART_REQUIRED`
+|A module part that is `off` while a part of the same module that relies on it is `used` or `shown` (`detail.requiredBy`)
+|`error`
+
+|`ENTRY_MISSING`
+|An entry of a module catalog that the release offers, or a pinned model version, a business function or a security
+practice, that the module file does not list (`detail.entry`)
+|`error`
+
+|`DUPLICATE_ENTRY`
+|An entry listed twice: in `rail`, in the parts, a module catalog or the labels of a module file, in `models`, in
+`tailoring` or in `kinds.yaml`
 |`error`
 
 |`UNKNOWN_KIND`

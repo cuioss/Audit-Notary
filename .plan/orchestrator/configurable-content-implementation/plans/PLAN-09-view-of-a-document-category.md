@@ -97,10 +97,10 @@ document types have one source, the descriptor, and no longer the message files.
 
 ## Hand-Off Command
 
-The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+The spec is read from `main`, so the ledger is landed first.
 
 ```text
-/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-09-view-of-a-document-category.md effort=high
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-09-view-of-a-document-category.md
 ```
 
 ## Write-Boundary
