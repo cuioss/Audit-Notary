@@ -82,6 +82,9 @@ Work that is known and not staged, each with what it waits for:
   - 176: the target of a left-out practice stays, hidden and counted 0. 177: the gap list does not list it; for a released assessment the tailoring recorded at its release decides.
     178: a risk of a practice left out later is not marked and keeps its `origin`.
   - Follow-up: the plans of WS-05 are cut, to run after PLAN-08; not staged. The first one writes 172 and 173 into the register.
+- 2026-12-25 — **AUN-IR-1 to AUN-IR-3: the fields of an incident lie in the part of their stage** (owner, handle-open, proposal 1), for example
+  `/triage/aware-at` and `/response/resolved-at`; `title` alone stays in `document.yaml`. Rejected: the fields at the root. Follow-up: the specification and the
+  provisional marks follow, in the documentation pull request that corrects ADR-0008; not staged.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
@@ -120,8 +123,7 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **The owner reads the German SAMM texts**: the glossary and samples of `samm-model-v2.2.0.de.json` and the German terms UX-19 listed; an
   official upstream translation replaces it. — Before the first release. [decided: _Handle-open 2026-12-25_, stays]
 - **The owner's answers on the SAMM tailoring**: given for all five points. — [decided: _Handle-open 2026-12-25_, see Decisions; follow-up: the plans of WS-05, not staged]
-- **The owner's open choice on AUN-IR-2**: whether the deadline paths lie at the root of `document.yaml` or in the parts (`[#_decided_incidents]`, point 1).
-  The leftovers plan states the difference and does not settle it. — The owner's word.
+- **The owner's choice on AUN-IR-2**: the fields lie in the parts. — [decided: _Handle-open 2026-12-25_, see Decisions; follow-up: the documentation pull request, not staged]
 - **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
   closed in its own session. Its epic is archived, so the inbox refuses a message it still sends: a late lesson is read in its
   plan directory by hand. — Retire when the worktree is gone. [decided: _Handle-open 2026-12-25_, stays: the worktree is clean, the heads of the three branches with a pull request are the merged ones]
