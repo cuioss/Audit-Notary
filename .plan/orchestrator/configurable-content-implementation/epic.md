@@ -80,7 +80,7 @@ None without a plan or a hand-over:
 ## Watches
 
 Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not read as plans of this epic. Its entries are frozen in its
-`history.md`.
+`history.md`, archived on 2026-12-25 in `.plan/archived-orchestrators/ui-extensibility/`.
 
 - **Screenshot critiques owed by the operator** (UX-05, UX-07 and UX-08): the open list of a catalog picker, a held retired entry in a field, the
   open person picker, the tag field in a document form, and the Catalogs lens (list columns, read-only catalog reference, a retired entry
@@ -99,7 +99,8 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **The owner's open choice on AUN-IR-2**: whether the deadline paths lie at the root of `document.yaml` or in the parts (`[#_decided_incidents]`, point 1).
   The leftovers plan states the difference and does not settle it. — The owner's word.
 - **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
-  closed in its own session. A landing message or a lesson it still sends goes to the inbox of the closed epic. — Retire when the worktree is gone.
+  closed in its own session. Its epic is archived, so the inbox refuses a message it still sends: a late lesson is read in its
+  plan directory by hand. — Retire when the worktree is gone.
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
   cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238 and 2 at #239), and it does not see a
   follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
