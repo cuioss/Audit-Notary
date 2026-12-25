@@ -941,7 +941,8 @@ export interface PersonSummary {
   memberships: Membership[];
   /**
    * The initials the directory keeps for the person, `ZM`, unique among its members (PROVISIONAL, rest-api.adoc, the
-   * row of `GET /api/v1/directory/persons`); `null` where the name is unknown, and absent from an older server, where the web app derives them from the name
+   * row of `GET /api/v1/directory/persons`); `null` where the name is unknown, and absent from an older server, where the web app
+   * derives them from the name
    * (`personInitials` of `directory.ts`).
    */
   initials?: string | null;

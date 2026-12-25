@@ -155,6 +155,17 @@ public final class MockEngine implements AutoCloseable {
     private static final int PERSONS_QUERY_MAX = 128;
     private static final String TEAM_PREFIX = "team:";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
+
+    /**
+     * The letters NFD does not decompose, with the letters the library's text criterion reads them as. The ß needs no
+     * entry: its upper case is SS. Source:
+     * https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13
+     */
+    private static final Map<Character, String> LETTERS_WITHOUT_DECOMPOSITION = Map.ofEntries(Map.entry('Ł', "L"),
+            Map.entry('ł', "L"), Map.entry('Ø', "O"), Map.entry('ø', "O"), Map.entry('Đ', "D"), Map.entry('đ', "D"),
+            Map.entry('Ð', "D"), Map.entry('ð', "D"), Map.entry('Ħ', "H"), Map.entry('ħ', "H"), Map.entry('Æ', "AE"),
+            Map.entry('æ', "AE"), Map.entry('Œ', "OE"), Map.entry('œ', "OE"), Map.entry('Þ', "TH"), Map.entry('þ', "TH"),
+            Map.entry('ı', "I"), Map.entry('ẞ', "SS"));
     /**
      * The blanks of the web app: the white space and the line terminators of ECMAScript, which is what the {@code \s}
      * of a JavaScript pattern matches (https://tc39.es/ecma262/#sec-white-space, #sec-line-terminators and the
@@ -507,12 +518,17 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * Text as it is compared: decomposed (NFD), the combining marks removed, every run of blanks one space and none at
-     * the ends, lower case, as the web app's {@code foldedKey} compares it.
+     * Text as it is compared: decomposed (NFD), the combining marks removed, the letters without a decomposition
+     * replaced, every run of blanks one space and none at the ends, lower case by way of the upper case (which makes the
+     * ß two s) and with one form of the sigma, as the web app's {@code foldedKey} compares it.
      */
     private static String folded(String text) {
         String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
-        return blanksCollapsed(COMBINING_MARKS.matcher(decomposed).replaceAll("")).toLowerCase(Locale.ROOT);
+        var letters = new StringBuilder(decomposed.length());
+        for (char letter : COMBINING_MARKS.matcher(decomposed).replaceAll("").toCharArray()) {
+            letters.append(LETTERS_WITHOUT_DECOMPOSITION.getOrDefault(letter, String.valueOf(letter)));
+        }
+        return blanksCollapsed(letters.toString()).toUpperCase(Locale.ROOT).toLowerCase(Locale.ROOT).replace('ς', 'σ');
     }
 
     /**

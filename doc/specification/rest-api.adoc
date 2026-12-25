@@ -93,13 +93,15 @@ the array of its values when it is repeated (`/ref`; an element is `/ref/3`)
 
 |`500`
 |`UNEXPECTED`
-|PROVISIONAL: the request ended with an exception nothing handled; `id` is the id its log record names
+|PROVISIONAL: the request ended with an exception nothing handled, or with stored content that cannot be read as the
+document it is (<<_the_tag_filter>>); `id` is the id its log record names
 (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5]), and the body tells nothing else. A failure that
 carries another status keeps it (`503` for an exhausted worker pool)
 
 |`503`
 |`GIT_UNAVAILABLE`
-|The Git server is unreachable (xref:architecture-and-modules.adoc#AUN-GEN-6[AUN-GEN-6]); a write keeps the draft
+|The Git server is unreachable (xref:architecture-and-modules.adoc#AUN-GEN-6[AUN-GEN-6]), or a catalog or an index the
+answer needs cannot be read at present (PROVISIONAL); a write keeps the draft
 |===
 
 [#_requests]
@@ -283,11 +285,14 @@ to five memberships, the references with their prefix. Both forms are accepted; 
 second. The own entry's body may carry `tags` (PROVISIONAL), the whole list of tag references, from tag catalogs whose
 `appliesTo` names `persons`; absent leaves the tags unchanged, and an empty list removes them. The list replaces the
 stored one and the request carries no version: the last save wins, as for a catalog entry
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]).
+(https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-12[GDR-DIR-12, the design]).
 The mock serves the member and four of the tag refusals
 |`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation, and the
 tags are written with it
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-5[GDR-DIR-5])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-5[GDR-DIR-5]).
+The library keeps the name and the memberships of a bound entry fixed
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2[GDR-DIR-2]),
+so it has no write for a change of these two yet (<<_decided_directory>>, for the owner)
 |`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
 `TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons),
 `MAX_ITEMS` (a second tag of a catalog of the `cardinality` `one`) or `UNIQUE_ITEMS` (a tag the list names twice), each
@@ -316,13 +321,13 @@ PROVISIONAL). `{catalog}` is any catalog of `GET /api/v1/catalogs`; an id the de
 set and `color` a colour name of
 xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and Tags, The Colours]; `retired` is a boolean
 and absent means `false`. The entries come in the catalog's declared order, those the order does not name after them in
-id order (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-14[GDR-DIR-14]),
-and the web app keeps that order. The
-entries of `team` carry the member `parent` as well (PROVISIONAL): the team reference of the team above it
-(`team:payments`), absent for a top-level team; the form kit's `PersonPicker` builds the team hierarchy from it
-(<<_form_kit_requests>>). The list holds the retired entries too, so that a reference to one resolves
-(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its schemas name
-(<<_form_kit_requests>>). There is no cut-off. The library holds the names and
+id order
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]),
+and the web app keeps that order. The entries of `team` carry the member `parent` as well (PROVISIONAL): the team
+reference of the team above it (`team:payments`), absent for a top-level team; the form kit's `PersonPicker` builds the
+team hierarchy from it (<<_form_kit_requests>>). The list holds the retired entries too, so that a reference to one
+resolves (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its
+schemas name (<<_form_kit_requests>>). There is no cut-off. The library holds the names and
 descriptions per language and the order
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9])
 and the colour and the icon (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]),
@@ -425,11 +430,14 @@ for text that is no YAML); `413 TOO_LARGE` with `limit`
 five memberships (catalog references) and optionally `tags` (PROVISIONAL), the tag references (`<catalog>:<id>`) of tag
 catalogs whose `appliesTo` names `persons`; absent sets no tag
 |`201 {"outcome": "CREATED", "persons": [{"pseudonym", "name", "initials", "state", "memberships", "tags"}]}`: the
-saved, unbound entries, in the order sent, in one commit; `initials` (PROVISIONAL) are the ones the library assigned, as
-in the list `GET /api/v1/directory/persons`
+saved, unbound entries, in the order sent. The application checks every entry before it saves the first one, and the
+library saves each in a commit of its own
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-7[GDR-DIR-7]):
+when a later save fails, the answer is its outcome and the entries saved before it stay in the list; `initials`
+(PROVISIONAL) are the ones the library assigned, as in the list `GET /api/v1/directory/persons`
 |Right `administer-catalogs`; `422 VALIDATION`, pointers such as `/persons/1/memberships/0/team`
 (`REFERENCE_NOT_FOUND`), `/persons/0/name` (`REQUIRED`, `MAX_LENGTH`), `/persons/0/memberships` (`MIN_ITEMS`),
-`/persons` (`TOO_MANY`), and for a tag `/persons/0/tags/0` with the tag codes of `PUT /api/v1/directory/me`:
+`/persons` (`TOO_MANY`), and for a tag `/persons/<r>/tags/<n>` with the tag codes of `PUT /api/v1/directory/me`:
 `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE`, `MAX_ITEMS` or `UNIQUE_ITEMS`
 (<<_the_refusals_of_a_tag>>); a person directory that is not `git` answers
 `409 MANAGED_BY_SOURCE`; `REJECTED`; `GIT_UNAVAILABLE`. The mock serves the member `tags` and its
@@ -456,25 +464,27 @@ entries a document may reference, the bound ones (`state` `bound`) and the prefi
 by name, at most 100; `truncated` is `true` when more entries matched. `team` and `role` are catalog references
 (`team:payments`). The erased are not listed. `initials` (PROVISIONAL) are those the library keeps
 with the entry, 2 to 6 letters `A` to `Z` that no other member holds: the first letters of the first and of the last
-word of the name, or others of its letters when a member has these already
+word of the name, or other letters when a member has these already; an entry file written by hand may lack them or
+share them
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-18[GDR-DIR-18]).
 `q` keeps the entries whose name or initials contain the text, upper and lower case alike and
-regardless of diacritics (`zoe` finds "Zoë Müller", `zm` as well), and holds at most 128 characters
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-13[GDR-DIR-13]).
-`team` (PROVISIONAL), a team id without the prefix, keeps the entries with a membership in that team or in a team below
-it (`parent` of the team list, `GET /api/v1/catalogs/{catalog}`); an unknown or retired team id answers an empty list.
-The library asks for a membership as a pair of team and role and orders its matches by the pseudonym: the application
-names the team with every role of the catalog `role`, the teams below included, and orders and cuts the answer itself.
-Both together narrow by both; an empty value counts as absent. A client filters the entries it received by the typed
-text as well, which covers only a complete answer: with `truncated` `true` the answer is incomplete, and the client
-asks again with `q` and `team` and does not present its local filter as the full set of matches. The server filters by
-`q` and `team`. The exact body is in <<_form_kit_requests>>. The administration page `/directory/persons` reads the
-same list. Every entry carries `tags` (PROVISIONAL), the tag references set on the person, and the tag filter of
-<<_the_tag_filter>> (`tagAll`, `tagAny`, `tagNone`) narrows the list further, together with `q` and `team`. The query
-string of the request, the typed name in `q` and the tags alike, is never logged, by the application or by a reverse
-proxy in front of it (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]).
-The mock serves the member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons
-whatever the query
+regardless of diacritics (`zoe` finds "Zoë Müller", `zm` as well, `lukasz` finds "Łukasz"), and holds at most 128
+characters without the blanks at its ends
+(https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13[GDR-DIR-13, the design]).
+A text of which nothing is left without its diacritics counts as absent. `team` (PROVISIONAL), a team id without the
+prefix, keeps the entries with a membership in that team or in a team below it (`parent` of the team list,
+`GET /api/v1/catalogs/{catalog}`); an unknown or retired team id answers an empty list. The library asks for a
+membership as a pair of team and role and orders its matches by the pseudonym: the application names the team with
+every role of the catalog `role`, the teams below included, and orders and cuts the answer itself. Both together narrow
+by both; an empty value counts as absent. A client filters the entries it received by the typed text as well, which
+covers only a complete answer: with `truncated` `true` the answer is incomplete, and the client asks again with `q` and
+`team` and does not present its local filter as the full set of matches. The server filters by `q` and `team`. The
+exact body is in <<_form_kit_requests>>. The administration page `/directory/persons` reads the same list. Every entry
+carries `tags` (PROVISIONAL), the tag references set on the person, and the tag filter of <<_the_tag_filter>>
+(`tagAll`, `tagAny`, `tagNone`) narrows the list further, together with `q` and `team`. The query string of the
+request, the typed name in `q` and the tags alike, is never logged, by the application or by a reverse proxy in front
+of it (xref:data-protection.adoc#_no_query_string_in_a_log[AUN-DP-5, the query string of a request]). The mock serves
+the member and the filter, except in `catalog-admin`, whose fixed answer holds the same persons whatever the query
 |`403 FORBIDDEN` for a user without a mapped right (the entries are personal data, as the binding candidates of
 xref:directory.adoc#AUN-DIR-2[AUN-DIR-2] are); `422 VALIDATION` with `REFERENCE_NOT_FOUND` for an unknown tag of the
 filter (pointer `/tagAll/0`), never an empty list, and with `/q` and `MAX_LENGTH` for a `q` above its bound;
@@ -594,12 +604,13 @@ is `true` when more matched. A client filters by kind and state itself, which is
 <<_document_lifecycle_requests>>. PROVISIONAL: every row carries `tags`, the tag references of its `gdr-tag` fields, and
 the tag filter of <<_the_tag_filter>> narrows the list
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]).
-A `kind` or a `state` that no document type of the repository has answers an empty list; the application does not pass
+A `kind` that no document type of the repository has, or a `state` that none of the document types asked for has,
+answers an empty list; the application does not pass
 it to the library's search, which refuses it. A client filters by tags itself as by kind and state while `truncated` is
 `false`, and sends the tag filter with `true`; `state` takes the ids of `GET /api/v1/categories/{category}/states`
 |`403 FORBIDDEN` for a repository the user may not read; `404 NOT_FOUND` for an unknown alias; `422 VALIDATION` with
-`REFERENCE_NOT_FOUND` for an unknown tag of the filter. Served from the last fetched state while the Git server is
-unreachable
+`REFERENCE_NOT_FOUND` for an unknown tag of the filter; `503 GIT_UNAVAILABLE` and `500 UNEXPECTED` as
+<<_the_tag_filter>> states (PROVISIONAL). Served from the last fetched state while the Git server is unreachable
 |xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3],
 xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 |`PROVISIONAL`
@@ -615,7 +626,8 @@ library's search answers for one repository and has no criterion for a text
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]):
 the application asks it per repository and matches `q` itself
 |`422 VALIDATION` with the pointer `/q` and the code `REQUIRED` (missing, without a tag filter), `MIN_LENGTH` (fewer than
-2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter
+2 characters after trimming) or `MAX_LENGTH` (more than 200); `REFERENCE_NOT_FOUND` for an unknown tag of the filter;
+`503 GIT_UNAVAILABLE` and `500 UNEXPECTED` as <<_the_tag_filter>> states
 |xref:../use-cases/02-documents.adoc#UC-DOC-1[UC-DOC-1], xref:mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`search`),
 xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 |`PROVISIONAL`
@@ -2517,9 +2529,9 @@ answers `201`
 
 and a team that is in no catalog answers `422` with `{"pointer": "/persons/1/memberships/0/team", "code":
 "REFERENCE_NOT_FOUND"}`, a tag in no tag catalog `{"pointer": "/persons/0/tags/0", "code": "REFERENCE_NOT_FOUND"}`,
-and a tag that is retired, of a catalog that does not apply to persons or one too many for its catalog's `cardinality`
-the same pointer with `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`; nothing is saved when one entry fails. The same name twice is allowed (two people may share a
-name); the page warns about a name that is already in the table.
+and every other refused tag its own pointer with the code of <<_the_refusals_of_a_tag>>; nothing is saved when the check
+of one entry fails. The same name twice is allowed (two people may share a name); the page warns about a name that is
+already in the table.
 
 `POST /api/v1/directory/erasures` with `{"pseudonym": "p-2b7f10"}` answers `200`
 `{"outcome": "ERASED", "pseudonym": "p-2b7f10", "erasedOn": "2026-11-26"}`; with a person directory of the
@@ -2710,13 +2722,17 @@ tag fields
 |A tag the list of a person names twice, at the position of the second
 |`UNIQUE_ITEMS`
 
-|The tags of a person as a whole, without a position, because a tag catalog changed between the check and the commit
+|The tags of a person as a whole, without a position: between the check and the commit a tag catalog changed, or another
+save removed a retired tag from the entry that this one still names
 |`REFERENCE_NOT_FOUND` at `/tags` or `/persons/<r>/tags`
 |===
 
 The library gives one refusal for a catalog that is not declared and for one that does not apply; the application tells
-them apart by the declared catalogs. When the library cannot read the tag catalogs, it refuses the save and names no tag
-as wrong: the request answers `503 GIT_UNAVAILABLE` and nothing is written. The states `entry-tags-invalid` and
+them apart by the declared catalogs. The web app shows a refusal without a position in the notice of the failed save.
+While the tag catalogs cannot be read, the library refuses the save and names no tag as wrong, for a document whose tag
+catalog holds content that cannot be read as malformed instead of unavailable
+(https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-10[GDR-FORMS-10, the design]):
+the application answers `503 GIT_UNAVAILABLE` for both, and nothing is written. The states `entry-tags-invalid` and
 `note-tags-invalid` of the mock answer one of each of four refusals at once, so that the text of each can be seen; the
 server's answer to a save of the own entry names one refused tag.
 
@@ -7877,14 +7893,16 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   `client-framework-aspects`" (ADR-0004).
 
 For the owner: whether `POST` for creation and a `PUT` that only changes is right (4); whether a retired entry may be
-reactivated (5); whether a retired service counts for the effective
-protection needs (8); whether the reconfirmation should be a gate, as AUN-DIR-3 reads (13); whether the erasure should
-ask for step-up; whether a user with an entry may have several memberships in the web app (14); whether `/directory/*`
-and the route ids `catalogs.import` and `catalogs.persons` are the wanted home of the administration (1); whether
-the status `409` for `BINDING_CANDIDATES` and `NOT_BINDABLE` is wanted; whether the phone's top bar should show
-a link to the parent of the current page; whether the persons search should be an address query; whether a user with no
-right to administer the catalogs may change their own entry, which the mock profile `read-only` refuses; and whether the
-person who confirms an entry with unsaved changes should confirm the changed entry instead of being asked to save.
+reactivated (5); whether a retired service counts for the effective protection needs (8); how a user changes the name
+and the memberships of the own entry, which the library keeps fixed once the entry is bound (GDR-DIR-2); whether the
+prefill of several persons should be one commit, for which the library has no write; whether the reconfirmation should
+be a gate, as AUN-DIR-3 reads (13); whether the erasure should ask for step-up; whether a user with an entry may have
+several memberships in the web app (14); whether `/directory/*` and the route ids `catalogs.import` and
+`catalogs.persons` are the wanted home of the administration (1); whether the status `409` for `BINDING_CANDIDATES` and
+`NOT_BINDABLE` is wanted; whether the phone's top bar should show a link to the parent of the current page; whether the
+persons search should be an address query; whether a user with no right to administer the catalogs may change their own
+entry, which the mock profile `read-only` refuses; and whether the person who confirms an entry with unsaved changes
+should confirm the changed entry instead of being asked to save.
 
 [#_decided_samm]
 *Decided provisionally* for the SAMM lens (UC-SAMM-1 to UC-SAMM-5), so that no screen is blocked; the owner may

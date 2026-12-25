@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { foldedKey } from '../directory/directory';
 import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
 
 /**
@@ -930,20 +931,6 @@ const PERSONS_QUERY_MAX = 128;
 const TEAM_PREFIX = 'team:';
 
 /**
- * @param text a text
- * @returns it as the mock's `folded` compares it: decomposed (NFD), the combining marks removed, every run of blanks one
- * space and none at the ends, lower case
- */
-function folded(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
-}
-
-/**
  * @param teams the team list of the data file
  * @param id the id of a team
  * @returns the catalog references of the team and of every team below it, following `parent`, as the mock's
@@ -992,14 +979,15 @@ function personTags(
  * The answer of `GET /api/v1/directory/persons?q=&team=&tagAll=&tagAny=&tagNone=` by the rules of the mock's
  * `directory-persons` handler (`MockEngine.directoryPersons`, rest-api.adoc, the row of the request and its section The
  * Tag Filter), over its data file `{"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo",
- * "entries": [{"id", "retired"}]}], "persons": [...]}`: `q` keeps the persons whose name or initials contain the
- * text, compared folded, and is refused with `422 VALIDATION` and `MAX_LENGTH` above 128 characters; `team` keeps the persons with a membership in that
- * team or in a team below it, and an unknown or retired team answers an empty list. `tagAll`, `tagAny` and `tagNone` are
- * read as often as they are given and keep the persons whose `tags` hold every, at least one or none of the tags named.
- * All filters narrow together, and an empty value counts as absent. A tag that is in no tag catalog of the data, or in
- * one whose `appliesTo` does not name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of
- * each such value (`/tagAny/1`); a retired tag is accepted. The filter is the one of the document lists and the search. The answer is ordered by the folded name, then by the name, holds
- * at most 100 persons and says with `truncated` whether more matched.
+ * "entries": [{"id", "retired"}]}], "persons": [...]}`: `q` keeps the persons whose name or initials contain the text,
+ * compared folded, and is refused with `422 VALIDATION` and `MAX_LENGTH` above 128 characters; `team` keeps the persons
+ * with a membership in that team or in a team below it, and an unknown or retired team answers an empty list. `tagAll`,
+ * `tagAny` and `tagNone` are read as often as they are given and keep the persons whose `tags` hold every, at least one
+ * or none of the tags named. All filters narrow together, and an empty value counts as absent. A tag that is in no tag
+ * catalog of the data, or in one whose `appliesTo` does not name `persons`, answers `422 VALIDATION` with
+ * `REFERENCE_NOT_FOUND` at the pointer of each such value (`/tagAny/1`); a retired tag is accepted. The filter is the
+ * one of the document lists and the search. The answer is ordered by the folded name, then by the name, holds at most
+ * 100 persons and says with `truncated` whether more matched.
  *
  * @param context the request
  * @returns the answer
@@ -1026,7 +1014,7 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
       body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'MAX_LENGTH' }] },
     });
   }
-  const text = folded(query);
+  const text = foldedKey(query);
   const tagFilter = tagFilterOf(context.url);
   const refusal = unknownTags(tagFilter, () => personTags(data.tagCatalogs ?? []));
   if (refusal) return refusal;
@@ -1034,13 +1022,13 @@ function directoryPersonsAnswer(context: HandlerContext): Response {
   const teams = team === null ? new Set<string>() : teamAndBelow(data.teams ?? [], team);
   const hits = (data.persons ?? []).filter((person) => {
     const textMatches =
-      folded(person.name).includes(text) || folded(person.initials ?? '').includes(text);
+      foldedKey(person.name).includes(text) || foldedKey(person.initials ?? '').includes(text);
     const teamMatches =
       team === null || (person.memberships ?? []).some((membership) => teams.has(membership.team));
     return textMatches && teamMatches && keeps(tagFilter, person.tags);
   });
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
-  hits.sort((a, b) => compare(folded(a.name), folded(b.name)) || compare(a.name, b.name));
+  hits.sort((a, b) => compare(foldedKey(a.name), foldedKey(b.name)) || compare(a.name, b.name));
   return answer({
     body: { persons: hits.slice(0, PERSONS_LIMIT), truncated: hits.length > PERSONS_LIMIT },
   });

@@ -287,11 +287,11 @@ describe('the tag field of one tag', () => {
 });
 
 describe('the refusals of a tag at the tag field', () => {
-  /** The four codes the server refuses a tag with (rest-api.adoc), at the field or at one of its tags. */
+  /** The four codes the server refuses a tag of a document with, each at the tag (rest-api.adoc, The Refusals of a Tag). */
   const REFUSALS: { code: string; pointer: string }[] = [
     { code: 'REFERENCE_NOT_FOUND', pointer: '/tags/0' },
-    { code: 'TAG_NOT_APPLICABLE', pointer: '/tags' },
-    { code: 'MAX_ITEMS', pointer: '/tags' },
+    { code: 'TAG_NOT_APPLICABLE', pointer: '/tags/1' },
+    { code: 'MAX_ITEMS', pointer: '/tags/1' },
     { code: 'TAG_RETIRED', pointer: '/tags/0' },
   ];
 

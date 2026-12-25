@@ -756,8 +756,8 @@ export class ApiClient {
    * @param entry the first-login entry, or the change of the own entry; its `tags`, when given, are the whole list of
    * the entry's tag references (PROVISIONAL), and left out they stay as they are
    * @returns the saved entry's pseudonym (and, for a change, the day it is confirmed)
-   * @throws ApiError `VALIDATION` (for a tag `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`
-   * at `/tags/<n>`), `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`, `REJECTED`
+   * @throws ApiError `VALIDATION` (for a tag `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE`, `MAX_ITEMS` or
+   * `UNIQUE_ITEMS` at `/tags/<n>`), `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   putDirectoryMe(entry: DirectoryEntry | OwnEntryChange): Promise<DirectorySaved> {
     return this.request<DirectorySaved>('PUT', '/api/v1/directory/me', entry);

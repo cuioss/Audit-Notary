@@ -1140,6 +1140,13 @@ describe('scenarioFetch', () => {
       expect(await names('?q=lz')).toEqual(['José Álvarez']);
     });
 
+    it('reads a letter without a decomposition as the library does', async () => {
+      const mateo = await names('?q=mateo');
+      expect(mateo).toContain('Mateo Horvath');
+      expect(await names(`?q=${encodeURIComponent('mateØ')}`)).toEqual(mateo);
+      expect(await names(`?q=${encodeURIComponent('ıra haas')}`)).toEqual(['Mira Haas']);
+    });
+
     it('refuses a q of more than 128 characters, the blanks at its ends not counted', async () => {
       const refused = await scenarioFetch(LARGE).fetch(
         `/api/v1/directory/persons?q=${'a'.repeat(129)}`,

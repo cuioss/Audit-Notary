@@ -269,8 +269,8 @@ with another value, or with `x-catalog`, it has no catalog and is not shown as a
 Rule 2 reads the library's format `gdr-tag`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
 The library has no keyword for the one tag catalog a field takes its tags from: `x-catalog` is the application's. The
-library takes the format of a list on the array or on its items; the form reads it on the items. The rule comes before
-rules 10 and 13, which would otherwise take a tag for a text and a list of tags for a `DataTable`.
+library takes `gdr-tag` and `gdr-link` of a list on the array or on its items; the form reads both on the items only.
+The rule comes before rules 10 and 13, which would otherwise take a tag for a text and a list of tags for a `DataTable`.
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
 shows the first four scalar properties of a row as columns; the row editor, a dialog, edits every property of one

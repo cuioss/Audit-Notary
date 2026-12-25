@@ -120,6 +120,17 @@ class DirectoryPersonsHandlerTest {
     }
 
     @Test
+    @DisplayName("reads a letter without a decomposition as the library does, the Ø as an o and the ß as two s")
+    void shouldFoldTheLettersWithoutADecomposition() {
+        var mateo = names("?q=mateo");
+        assertAll(
+                () -> assertTrue(mateo.contains("Mateo Horvath"), mateo.toString()),
+                () -> assertEquals(mateo, names("?q=mate%C3%98")),
+                () -> assertEquals(List.of("Mira Haas"), names("?q=%C4%B1ra%20haas")),
+                () -> assertEquals(List.of(), names("?q=haa%C3%9F")));
+    }
+
+    @Test
     @DisplayName("refuses a q of more than 128 characters with MAX_LENGTH, the blanks at its ends not counted")
     void shouldRefuseAnOverLongText() {
         var refused = client.get(PERSONS + "?q=" + "a".repeat(129));

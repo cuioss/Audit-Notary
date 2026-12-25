@@ -267,6 +267,22 @@ describe('persons', () => {
     expect(narrowed.map((p) => p.pseudonym)).toEqual(['p-4']);
   });
 
+  it('matches the letters that have no decomposition by the letters the library reads them as', () => {
+    const pairs = [
+      ['Łukasz Đorđević', 'lukasz dordevic'],
+      ['Søren Strauß', 'soren strauss'],
+      ['Ægir Þór', 'aegir thor'],
+      ['Işıl Œuvrard', 'isil oeuvrard'],
+      ['Ħamid Guðrún', 'hamid gudrun'],
+      ['STRAUẞ', 'strauß'],
+      ['Νίκος', 'ΝΙΚΟΣ'],
+      ['Νίκος Σ', 'νικοσ'],
+    ];
+    for (const [name, typed] of pairs) {
+      expect(personMatches(PERSON(name), typed), `${typed} in ${name}`).toBe(true);
+    }
+  });
+
   it('takes the initials of the row, and derives them from the name for a row without them', () => {
     expect(personInitials({ ...PERSON('Zoë Müller'), initials: 'ZM' })).toBe('ZM');
     expect(personInitials({ ...PERSON('Ana Lucía de la Cruz'), initials: 'AC' })).toBe('AC');

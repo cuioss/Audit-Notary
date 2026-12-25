@@ -66,7 +66,8 @@ kind names its repository in the `kinds.yaml` of its category, and the mock and 
 * A save containing a catalog reference must be rejected when the target is no entry of the catalog the field names
   (`gdr-catalogs`). In a document the library checks it
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]),
-  and the application relies on its verdict.
+  and the application relies on its verdict; the references of a catalog entry (`owner.team`, `dependsOn`) the
+  application checks itself.
 * A reference must name the content element, never the repository: `<element>/<type>/<id>`, nested by further
   `/<type>/<id>` pairs only where one thing lives inside another, the first segment resolved through the placement map
   (xref:configuration.adoc#_placement[Configuration, Placement]). A move or a rollover of an element keeps every
@@ -99,9 +100,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 A tag field carries `"format": "gdr-tag"` and the application's `"x-catalog": "<catalog>"`, its tag catalog
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
 There is no other reference marker. On save every reference field is resolved, a document
-reference against the index and a catalog reference against the catalogs the field names; an unresolved reference, a
-reference to an entry of another catalog, and a retired entry the document does not already hold, is a field error
-`REFERENCE_NOT_FOUND`. A reference into a content element the user may not read is reported as not found.
+reference against the index and a catalog reference against the catalogs the field names; an unresolved reference is a
+field error `REFERENCE_NOT_FOUND`, and so are, in a document field that names its catalogs, a reference to an entry of
+another catalog and a retired entry the document does not already hold. The codes of a tag field are those of
+xref:rest-api.adoc#_the_refusals_of_a_tag[REST API Register, The Refusals of a Tag]. A reference into a content element
+the user may not read is reported as not found.
 
 [#AUN-DP-3]
 == AUN-DP-3: Erasure

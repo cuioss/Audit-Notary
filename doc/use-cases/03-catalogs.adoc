@@ -228,8 +228,8 @@ Goal:: keep the tags that persons or documents may carry, such as the skills of 
 everywhere.
 Trigger:: the organisation needs a tag, renames one, or stops using one.
 Preconditions:: the user has `administer-catalogs`; the tag catalog is declared in the configuration with its `tag`
-block, which states what may carry its tags (`applies-to`: persons, documents) and whether a carrier holds one or many
-(`cardinality`).
+block, which states what may carry its tags (`applies-to`: persons, documents, entries of other catalogs) and whether a
+carrier holds one or many (`cardinality`).
 Flow::
 +
 [source,text]

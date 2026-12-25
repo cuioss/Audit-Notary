@@ -40,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The keywords of every schema the scenarios serve, as the body of a request or as the text of a schema file: a link
  * field names its catalogs with the library's {@code gdr-catalogs}, a tag field its tag catalog with {@code x-catalog},
- * and no schema carries a keyword the library would refuse. The rules of the library are those of
+ * and no schema carries a keyword or a format with the reserved prefix {@code gdr-} that the library does not define, or
+ * a mark that is no boolean. Where a mark may stand is not checked. The rules of the library are those of
  * <a href="https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-12">GDR-FORMS-12</a>
  * (the form of {@code gdr-catalogs}) and
  * <a href="https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-2">GDR-FORMS-2</a>
@@ -54,9 +55,15 @@ class SchemaKeywordsTest {
     private static final String FORMAT = "format";
     private static final String LINK_CATALOGS = "gdr-catalogs";
     private static final String TAG_CATALOG = "x-catalog";
+    private static final String LINK = "gdr-link";
+    private static final String TAG = "gdr-tag";
+    private static final String RESERVED = "gdr-";
 
     /** The keywords with the reserved prefix the library defines. */
     private static final Set<String> LIBRARY_KEYWORDS = Set.of("gdr-split", "gdr-title", LINK_CATALOGS, "gdr-personal");
+
+    /** The formats with the reserved prefix the library defines. */
+    private static final Set<String> LIBRARY_FORMATS = Set.of(LINK, TAG, "gdr-person");
 
     /** The name of a catalog as a link spells it. */
     private static final Pattern CATALOG_NAME = Pattern.compile("[a-z0-9-]+");
@@ -65,25 +72,27 @@ class SchemaKeywordsTest {
     private static final Pattern CATALOG_KEYWORD = Pattern.compile("\\\\?\"(?:gdr-catalogs|x-catalog)\\\\?\"\\s*:");
 
     /** The keywords whose members are schemas under names of their own. */
-    private static final Set<String> NAMED_SCHEMAS = Set.of("properties", "patternProperties", "$defs", "dependentSchemas");
+    private static final Set<String> NAMED_SCHEMAS = Set.of("properties", "patternProperties", "$defs", "definitions",
+            "dependentSchemas");
 
     /** The keywords whose value is a schema or a list of schemas; the values of the others are data. */
     private static final Set<String> SCHEMAS = Set.of("items", "prefixItems", "additionalProperties", "contains",
             "propertyNames", "unevaluatedItems", "unevaluatedProperties", "allOf", "anyOf", "oneOf", "not", "if", "then",
-            "else");
+            "else", "contentSchema");
 
     /** Reads a schema text a user broke with a trailing comma as well: the state of the draft with problems serves one. */
     private static final ObjectMapper LENIENT = JsonMapper.builder().enable(JsonReadFeature.ALLOW_TRAILING_COMMA).build();
 
-    /** What a walk met: the schema objects that name catalogs, and what the rules refuse. */
+    /** What a walk met: the schemas, the schema objects that name catalogs, and what the rules refuse. */
     private static final class Findings {
+        private int schemas;
         private final List<String> naming = new ArrayList<>();
         private final List<String> problems = new ArrayList<>();
     }
 
     static List<Path> filesWithSchemas() {
         try (var files = Files.walk(SCENARIOS)) {
-            var found = files.filter(file -> file.toString().endsWith(".json")).filter(file -> text(file).contains(SCHEMA))
+            var found = files.filter(file -> file.toString().endsWith(".json")).filter(file -> holdsSchema(text(file)))
                     .sorted().toList();
             assertFalse(found.isEmpty(), "no file of the scenarios holds a schema");
             return found;
@@ -92,9 +101,14 @@ class SchemaKeywordsTest {
         }
     }
 
+    /** Whether a text names a dialect, or a keyword of one of the fields, which only a schema carries. */
+    private static boolean holdsSchema(String text) {
+        return text.contains(SCHEMA) || text.contains(RESERVED) || text.contains(TAG_CATALOG);
+    }
+
     @ParameterizedTest
     @MethodSource("filesWithSchemas")
-    @DisplayName("name the catalogs of a link field with gdr-catalogs, and carry no keyword the library would refuse")
+    @DisplayName("name the catalogs of a link field with gdr-catalogs, and carry only the reserved words the library defines")
     void shouldCarryTheKeywordsOfTheLibrary(Path file) {
         String text = text(file);
         var findings = new Findings();
@@ -103,6 +117,7 @@ class SchemaKeywordsTest {
 
         assertAll(
                 () -> assertEquals(List.of(), findings.problems),
+                () -> assertTrue(findings.schemas > 0, "the file holds a schema that names its dialect"),
                 () -> assertEquals(CATALOG_KEYWORD.matcher(text).results().count(), findings.naming.size(),
                         () -> "the walk reaches every schema object that names a catalog: " + findings.naming));
     }
@@ -134,7 +149,13 @@ class SchemaKeywordsTest {
             "{'format': 'gdr-link', 'gdr-catalogs': ['team', 7]}                       | gdr-catalogs",
             "{'format': 'gdr-link', 'gdr-catalogs': ['Team']}                          | gdr-catalogs",
             "{'format': 'gdr-link', 'gdr-catalogs': ['']}                              | gdr-catalogs",
-            "{'format': 'gdr-tag', 'gdr-catalogs': ['topic']}                          | gdr-catalogs",
+            "{'format': 'gdr-tag', 'x-catalog': 'topic', 'gdr-catalogs': ['topic']}    | gdr-catalogs",
+            "{'format': 'gdr-tag'}                                                     | x-catalog",
+            "{'format': 'gdr-tag', 'x-catalog': ''}                                    | x-catalog",
+            "{'format': 'gdr-tag', 'x-catalog': ['topic']}                             | x-catalog",
+            "{'format': 'gdr-link', 'x-catalogs': ['team']}                            | x-catalogs",
+            "{'format': 'gdr-lnik'}                                                    | format",
+            "{'gdr-personal': 'yes'}                                                   | gdr-personal",
             "{'gdr-catalogs': ['team']}                                                | gdr-catalogs",
             "{'format': 'gdr-link', 'gdr-catalog': ['team']}                           | gdr-catalog",
             "{'gdr-titel': true}                                                       | gdr-titel"
@@ -160,7 +181,8 @@ class SchemaKeywordsTest {
             "{'format': 'gdr-link', 'gdr-catalogs': ['team', 'data-class']}",
             "{'format': 'gdr-link'}",
             "{'format': 'gdr-tag', 'x-catalog': 'topic'}",
-            "{'gdr-split': true, 'gdr-title': false, 'gdr-personal': true}",
+            "{'format': 'gdr-person', 'gdr-personal': true}",
+            "{'properties': {'a': {'type': 'object', 'gdr-split': true}, 'b': {'type': 'string', 'gdr-title': true}}}",
             "{'properties': {'gdr-anything': {'type': 'string'}}}",
             "{'const': {'gdr-anything': 1}, 'default': {'x-catalog': 'team'}}"
     })
@@ -176,6 +198,7 @@ class SchemaKeywordsTest {
     /** Finds the schemas of an answer: an object that names its dialect, also one held as the text of a file. */
     private static void findSchemas(JsonNode node, String pointer, Findings findings) {
         if (node.isObject() && node.path(SCHEMA).isTextual()) {
+            findings.schemas++;
             walk(node, pointer, findings);
         } else if (node.isTextual() && node.asText().contains("\"" + SCHEMA + "\"")) {
             findSchemas(parse(node.asText()), pointer, findings);
@@ -213,34 +236,43 @@ class SchemaKeywordsTest {
 
     private static void check(JsonNode schema, String pointer, Findings findings) {
         String format = schema.path(FORMAT).asText();
-        if (schema.has(TAG_CATALOG)) {
+        if (schema.has(TAG_CATALOG) || schema.has(LINK_CATALOGS)) {
             findings.naming.add(pointer);
-            if (!"gdr-tag".equals(format)) {
-                findings.problems.add(pointer + ": " + TAG_CATALOG);
-            }
         }
-        if (schema.has(LINK_CATALOGS)) {
-            findings.naming.add(pointer);
-            if (!"gdr-link".equals(format) || !areCatalogNames(schema.path(LINK_CATALOGS))) {
-                findings.problems.add(pointer + ": " + LINK_CATALOGS);
-            }
+        if (TAG.equals(format) ? !isCatalogName(schema.path(TAG_CATALOG)) : schema.has(TAG_CATALOG)) {
+            findings.problems.add(pointer + ": " + TAG_CATALOG);
         }
-        schema.fieldNames().forEachRemaining(keyword -> {
-            if (keyword.startsWith("gdr-") && !LIBRARY_KEYWORDS.contains(keyword)) {
-                findings.problems.add(pointer + ": " + keyword);
-            }
-        });
+        if (schema.has(LINK_CATALOGS) && !(LINK.equals(format) && areCatalogNames(schema.path(LINK_CATALOGS)))) {
+            findings.problems.add(pointer + ": " + LINK_CATALOGS);
+        }
+        if (format.startsWith(RESERVED) && !LIBRARY_FORMATS.contains(format)) {
+            findings.problems.add(pointer + ": " + FORMAT);
+        }
+        schema.properties().stream().filter(member -> isRefused(member.getKey(), member.getValue()))
+                .forEach(member -> findings.problems.add(pointer + ": " + member.getKey()));
+    }
+
+    /** Whether a keyword is a misspelt one that names catalogs or belongs to the library, or a mark that is no boolean. */
+    private static boolean isRefused(String keyword, JsonNode value) {
+        if (keyword.startsWith(RESERVED)) {
+            return !LIBRARY_KEYWORDS.contains(keyword) || !LINK_CATALOGS.equals(keyword) && !value.isBoolean();
+        }
+        return keyword.startsWith(TAG_CATALOG) && !TAG_CATALOG.equals(keyword);
     }
 
     /** Whether the value is a non-empty array of unique catalog names. */
     private static boolean areCatalogNames(JsonNode named) {
         Set<String> names = new HashSet<>();
         for (var name : named) {
-            if (!name.isTextual() || !CATALOG_NAME.matcher(name.asText()).matches() || !names.add(name.asText())) {
+            if (!isCatalogName(name) || !names.add(name.asText())) {
                 return false;
             }
         }
         return named.isArray() && !named.isEmpty();
+    }
+
+    private static boolean isCatalogName(JsonNode name) {
+        return name.isTextual() && CATALOG_NAME.matcher(name.asText()).matches();
     }
 
     private static JsonNode parse(String text) {

@@ -227,8 +227,8 @@ Entities]):
 * An unbound entry must be selectable wherever a person is picked, and must be marked as not yet bound.
 
 `POST /api/v1/directory/persons` (right `administer-catalogs`) takes a list of entries with name and at least one
-membership, validates the memberships against the catalogs and saves them as unbound entries in one commit; the
-answer lists their pseudonyms. Binding happens only at the person's first login (<<AUN-DIR-2>>).
+membership, validates every one against the catalogs and then saves them as unbound entries, each in a commit of its
+own; the answer lists their pseudonyms. Binding happens only at the person's first login (<<AUN-DIR-2>>).
 
 [#AUN-DIR-9]
 == AUN-DIR-9: Tags on Persons
