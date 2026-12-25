@@ -4,6 +4,6 @@ NEXT ACTION: analyze the landing of PLAN-04, then that of PLAN-03. When PLAN-03 
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook, until further notice. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
 HANDLE-OPEN 2026-12-25 is complete: eight items decided by the orchestrator, six by the operator (epic.md, Decisions).
 FOLLOW-UPS, none staged or written, each on the operator's word: (a) BEFORE PLAN-05 IS EMITTED: a deliverable in its spec for the three small behaviours of the lenses; (b) a deliverable in PLAN-08 for the owed screenshot critiques; (c) one documentation pull request: ADR-0008 corrected to R6 as built and set to Accepted, and the fields of AUN-IR-1 to -3 in the parts; (d) a plan for the mark gdr-catalogs in place of x-catalog, with the provisional rows and the two open points of UX-07; (e) the plans of WS-05, after PLAN-08.
-OPEN FOR THE OPERATOR: the plan tags-on-documents is closed in its own session; the German SAMM texts are read before the first release.
+OPEN FOR THE OPERATOR: whether the follow-ups (a) to (e) are written and staged (asked 2026-12-25). tags-on-documents is closed; the owner reports issues of the German SAMM texts when they find any.
 NOT STAGED, with what each waits for: the table in epic.md, Queue annotations.
 A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.
