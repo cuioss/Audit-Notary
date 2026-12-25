@@ -33,6 +33,7 @@ Pause and ask the user only for a real problem:
   problem, approved or not: that change is a release and goes through the release runbook only (`AGENTS.md`,
   _Releases_);
 - a required review you cannot obtain;
+- a required check that cannot run because a service outside the project is down (_Gates_ 3);
 - a failure you cannot fix.
 
 ## Tooling
@@ -129,8 +130,13 @@ although every step succeeded, and the command after it is then not run: read th
   `audit-notary`, add `-Dskip.npm.build=true -Dskip.npm.test=true` once a build in this worktree has built the web app:
   `-am` otherwise builds it and runs Vitest every time, which has made a run of one minute take four. Leave both out
   after a change under `web-app` and in every build of the gates.
-- Read `status`, `errors` and `log_file` of every result. The answer of `build_server wait` holds no test count: it
-  is at the end of the log `log_file` names.
+- Read `status`, `errors` and `log_file` of every result. In the answer of `build_server wait`, `status: success` says
+  only that the wait worked: the result of the build is `job_status`. That answer holds no test count: it is at the end
+  of the log `log_file` names.
+- The Quarkus tests of `audit-notary` listen on the fixed ports 8081 and 9001, which a process of another project can
+  hold: `RuntimeEndpointsTest` has failed that way, which cost a whole gate run. When a test fails on a port or on an
+  answer the application does not give, look with `lsof -nP -iTCP:8081 -iTCP:9001 -sTCP:LISTEN` while no build of yours
+  runs. Never stop a process you did not start: wait until the port is free, or ask the user, then run the build again.
 
 ## Rules
 
@@ -168,7 +174,8 @@ although every step succeeded, and the command after it is then not run: read th
    `web-e2e` this is the full default target, an exception to leaving the full run to CI (`web-e2e/README.adoc`): no
    pull-request check runs it, and this session merges on its own. Before every run of this gate,
    `git fetch origin main` and merge it when it moved as gate 6 says, so that one run of the builds covers your change
-   and the merge.
+   and the merge. Fetch and read `git log --oneline HEAD..origin/main` in a call of their own, and start the build in
+   the next one: a build started in the call of the fetch ran on a head that was already behind.
 2. Have one fresh agent, with `plan-marshall:persona-code-reviewer` loaded, check the diff against every "Done when" and
    against the Sonar rules gate 5 lists as shown by no local build. When the change adds state that is kept from one
    call to the next, ask it also for every place that state is dropped or rebuilt, and for what each leaves behind when
@@ -177,12 +184,16 @@ although every step succeeded, and the command after it is then not run: read th
    (`ci checks wait --timeout 540`; an answer of `deadline_exceeded` with `last_status: pending` is no failure, the
    checks take longer than one wait: call it again). A check that failed for a reason outside the change, as a download
    from Maven Central did on an HTTP 429, is run again once (`ci checks rerun --run-id <id>`) and named in the landing;
-   a second failure has a cause to find. A required reviewer may start on its own when the pull request opens: post its
-   trigger comment (`ci pr reply`) only when neither `ci pr reviews` nor its status comment shows a review by the time
-   the checks are done and the fixes of the first Sonar read (below) are pushed. A trigger on top of a review that had
-   already started was answered with the rate limit. Make the first Sonar read of gate 5 as soon as the checks are done
-   and fix what it lists before you trigger a reviewer: the first analysis has listed findings on a head whose local
-   builds were clean, and a review of a head that then changes is spent.
+   a second failure has a cause to find. When the log shows that a service the check needs is down, as Adoptium's API
+   was for _Set up JDK 27_ (HTTP 403), read the provider's notice before any rerun. Do not poll the service, and do not
+   rerun while the notice says that it is down. Finish the other gates, then ask the user with the options and what each
+   costs: wait, or take the part that cannot run out of CI in a pull request of its own and put it back later. The merge
+   queue builds the same checks, so it is no way around a red one. A required reviewer may start on its own when the
+   pull request opens: post its trigger comment (`ci pr reply`) only when neither `ci pr reviews` nor its status comment
+   shows a review by the time the checks are done and the fixes of the first Sonar read (below) are pushed. A trigger on
+   top of a review that had already started was answered with the rate limit. Make the first Sonar read of gate 5 as
+   soon as the checks are done and fix what it lists before you trigger a reviewer: the first analysis has listed
+   findings on a head whose local builds were clean, and a review of a head that then changes is spent.
 4. Reviews: read `ci pr comments` and `ci pr reviews` after every push. Fix or answer, then resolve, every comment
    (`ci pr thread-reply` before `ci pr resolve-thread`). **Read every review body yourself**: `review-gate` counts
    inline threads and some findings, not every kind; it has reported 0 for review bodies that held findings. A body is
@@ -193,6 +204,10 @@ although every step succeeded, and the command after it is then not run: read th
    comment is the record. The `unresolved` of `ci pr comments` is no count of threads: it counts the review bodies and
    the comments on the pull request too, and has read 6 with every thread resolved. The open threads are
    `unresolved_review_threads` of `review-gate`.
+   - A reviewer also answers in a thread that is already resolved, and `review-gate` does not see it: it has reported
+     `all_handled` while such a reply said, rightly, that a fix was incomplete. After every push and once more right
+     before the merge queue, list `ci pr comments` without `--unresolved-only` and read every reply of a reviewer that
+     is newer than your last answer in its thread. A reply that holds is a finding like any other.
    - After a push, trigger a required reviewer again if its last review predates the head, unless `resolve` marks it
      `review_complete_after_handling` and its review is on record. When you merge on such a review, name in the
      landing the commits no reviewer saw.
