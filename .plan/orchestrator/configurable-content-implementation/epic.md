@@ -88,6 +88,8 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-25 — **The owed screenshot critiques go into PLAN-08** (owner, handle-open, proposal 1): the open list of a catalog picker, of one catalog and grouped; a field
   with a held retired entry; the open person picker; the tag field in a document form; the Catalogs lens. The sweep rows for the grouped list and the person picker are added
   first. Rejected: a session of its own after PLAN-03, and dropping them. Follow-up: a deliverable in the spec of PLAN-08, with its size read again (about 90 files before it); not written yet.
+- 2026-12-25 — **Both plan-marshall findings are filed** (owner, handle-open, proposal 1): messages `configurable-content-implementation-001` (`review-gate` and quoted
+  learnings) and `-002` (`resolve --spec` and project skills) in the inbox of its epic `lessons-routing`. Their commit and routing are plan-marshall's.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
@@ -131,7 +133,7 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
   cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238 and 2 at #239), and it does not see a
   follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
-  `runbook_lane resolve --spec` does not see project skills. (b) and (c) are not routed yet. Until all three are gone, read the review bodies and
+  `runbook_lane resolve --spec` does not see project skills. (b) and (c) are filed (2026-12-25, Decisions); both stand in the code at plan-marshall `01f18ff13`. Until all three are gone, read the review bodies and
   the resolved threads by hand at each landing. — Re-check at each landing.
 - **The merge queue dropped rounds on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. — [decided: _Handle-open 2026-12-25_, retired: the check falls back to
   Google's mirror since cuioss-organization `85506a6`, in use here since #231]
