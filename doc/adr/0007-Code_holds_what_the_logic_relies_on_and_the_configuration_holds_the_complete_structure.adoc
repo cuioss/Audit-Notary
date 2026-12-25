@@ -196,29 +196,35 @@ again. A correction of a step is a further commit on top of the history, never a
 * A configuration administrator may also push commits signed with a key listed in
   `audit-notary.signing.allowed-signers`, only under the configuration's path, which
   xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer] defines. The configuration
-  may share its repository with other content, so a human's key is scoped to that path: a commit signed with it whose
-  tree outside the path differs from that of the last valid commit freezes the repository at the last valid commit,
-  with one `ERROR` record naming it, until the tree outside the path is restored
+  may share its repository with other content, so a human's key is scoped to that path: a commit signed with it that
+  changes a path outside freezes the repository at the commit before it, with one `ERROR` record naming it, until a later
+  commit, signed with a key without restriction, has restored the files changed outside the path; the administrator's
+  own key cannot end the stop
   (xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008,
   The Path-Scoped Human Signer and the Frozen Repository]).
-* An unsigned or invalid commit is skipped, with one `ERROR` record naming it, and the application goes on with the
-  next valid commit on top of it, so that a corrective commit or a save in the editor is the whole recovery. The
-  skipped commit leaves its changes inside the path in the tree of the next valid commit. A signature covers the whole
-  tree of its commit, so the signer of that commit answers for them, and only the technical user and the
-  configuration administrators can push to `main` of the configuration repository. The consequence is accepted: an
-  unsigned change can come in under a signed commit that nobody examined, a risk limited to the people who may push
-  already (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
+* An unsigned or invalid commit is skipped, with one `ERROR` record naming it, and the application goes on with the next
+  valid commit on top of it, so that a corrective commit or a save in the editor is the whole recovery. The skipped
+  commit leaves its changes inside the path in the tree of the next valid commit. A signature covers the whole tree of
+  its commit, so the signer of that commit answers for them, and only the technical user and the configuration
+  administrators can push to `main` of the configuration repository. The consequence is accepted: an unsigned change can
+  come in under a signed commit that nobody examined, a risk limited to the people who may push already. What an
+  unsigned commit changes outside the path is read as well, the risk
+  xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_risks[ADR-0008, Risks] accepts
+  (xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4],
   xref:../specification/configuration.adoc#_second_writer[AUN-CONF-5, The Second Writer]).
 * Everything else of xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] stands: every new commit is
   verified and validated, and an unsigned or invalid one is not applied.
 * The second writer is permanent, not an exception until the editor is built
   (xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
 
-Checking that a signer's key is allowed only under a path is not a function of the library yet: its allowed signers are "taken from configuration and never from the
-repository"
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14])
-and hold no path. Audit Notary asked for it as the library's requirement R6, allowed signers scoped by path; the
-library has taken it into a staged plan, and its form is not decided there yet.
+The library checks that a signer's key is used only under its paths: an entry of the allowed signers, which come "from
+configuration, never from the repository"
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14]),
+may carry a path restriction, and the library holds the branch before a commit that breaks it
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
+The application does not use the restriction yet
+(xref:0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_implementation_order[ADR-0008,
+Implementation Order], part 4).
 
 === Hidden Is Not Computed; Left Out Is Declared
 
@@ -342,14 +348,14 @@ answers comes from its scenario and data files.
 === Risks
 
 * A configuration administrator's commit that touches content outside the configuration's path freezes the repository
-  and is logged; until the tree outside the path is restored, every element placed in the repository is read at the
-  last valid commit and no save to it is accepted (ADR-0008).
+  and is logged; until a commit signed with a key without restriction has restored the files, every element placed in
+  the repository is read at the last commit before it and no save to it is accepted (ADR-0008).
 * The in-path changes of a skipped commit take effect under the signature of the next valid commit, whose signer
   answers for them without anyone having examined them (<<_two_writers>>).
 * A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
   by rewriting the history.
-* Until the library checks allowed signers by path, the scope of the second writer to the configuration's path is not
-  enforced.
+* Until the application uses the library's path restriction, the scope of the second writer to the configuration's path
+  is not enforced.
 
 [#_alternatives_considered]
 == Alternatives Considered
@@ -382,7 +388,7 @@ each step does instead of deriving it.
 * xref:../concepts/category-samm.adoc[OWASP SAMM Assessments],
   xref:../specification/category-samm.adoc#AUN-SAMM-5[AUN-SAMM-5]
 * https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`
-  specification] (GDR-STORE-14)
+  specification] (GDR-STORE-14, GDR-STORE-26)
 * https://owaspsamm.org/blog/the-not-applicable-question/[SAMM blog, The "Not Applicable" Question, 2023-02-28];
   https://owaspsamm.org/blog/samm-relative-scoring/[SAMM blog, SAMM Scoring: Percent to Target and Progress to Date
   Metrics, 2025-01-21]

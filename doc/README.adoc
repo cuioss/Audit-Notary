@@ -186,7 +186,7 @@ service-level
 |xref:adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]
 |Audit Notary places its data by a map the administrator controls: two repositories by default, rights per content
 element, references that name the element
-|Proposed
+|Accepted
 
 |xref:adr/0009-Content_elements_are_modules_or_document_categories.adoc[ADR-0009]
 |Content elements are modules or document categories: a module is code with its switch, parts and settings as structure,
