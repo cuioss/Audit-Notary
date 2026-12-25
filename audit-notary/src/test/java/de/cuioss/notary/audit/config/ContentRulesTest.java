@@ -27,10 +27,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -429,15 +429,16 @@ class ContentRulesTest {
         assertEquals(List.of(SAMM + " SYNTAX"), violations(), name);
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"modules", "categories", "categories/supplier-assessment/kinds.yaml"})
+    @ParameterizedTest(name = "{0} with {1}")
+    @CsvSource({"modules,---------", "modules,r--------", "modules,--x------", "categories,---------", "categories,r--------",
+            "categories/supplier-assessment/kinds.yaml,---------"})
     @DisplayName("a directory and a file that cannot be read are one violation, and nothing is missing or unknown because of it")
-    void unreadable(String place) throws Exception {
+    void unreadable(String place, String access) throws Exception {
         var path = directory.resolve(place);
         var permissions = Files.getPosixFilePermissions(path);
-        Files.setPosixFilePermissions(path, Set.of());
+        Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(access));
         try {
-            assumeFalse(Files.isReadable(path), "the user of the build reads every file");
+            assumeFalse(Files.isReadable(path) && (Files.isRegularFile(path) || Files.isExecutable(path)), "the user of the build reads every file");
             assertEquals(List.of(place + " FILE_NOT_FOUND"), violations());
         } finally {
             Files.setPosixFilePermissions(path, permissions);

@@ -78,14 +78,23 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
         if (!Files.isDirectory(path)) {
             return Optional.of(List.of());
         }
+        // Without the permission to search the directory its names are listed, and the type of none can be read (Javadoc
+        // of FileSystemProvider.checkAccess, EXECUTE).
+        if (!Files.isExecutable(path)) {
+            return unreadable(parent);
+        }
         try (var children = Files.list(path)) {
             return Optional.of(children.filter(filter).map(child -> child.getFileName().toString())
                     .filter(name -> !name.startsWith(".")).sorted().toList());
         } catch (IOException | UncheckedIOException _) {
             // A directory that fails while it is read throws from the stream (Javadoc of Files.list).
-            report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
-            return Optional.empty();
+            return unreadable(parent);
         }
+    }
+
+    private Optional<List<String>> unreadable(String parent) {
+        report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
+        return Optional.empty();
     }
 
     /**
