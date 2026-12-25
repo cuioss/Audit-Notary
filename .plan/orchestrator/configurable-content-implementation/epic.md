@@ -29,25 +29,22 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
-- **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
-- **PLAN-12** changes 31 data files of the mock and runs beside no plan that changes the mock. Any gap between two of them serves it.
-- **PLAN-13 to PLAN-16** run one after the other, after PLAN-08.
-- **PLAN-10** has the owner's word: ADR-0008 is accepted (Decisions, 2026-12-25). It waits for PLAN-06 and PLAN-09.
-- **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the
-  pull request of a plan does not (operator, 2026-12-25).
-- **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read
-  from `main`: the ledger is landed before a plan starts.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-03, PLAN-05, PLAN-12, PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-12 may go before PLAN-05.
+- **PLAN-18** changes the server and one web test, and runs beside any of them except PLAN-06 (six shared paths).
+- **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
+- **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
+- **PLAN-10** waits for PLAN-06 and PLAN-09.
+- **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the pull request of a plan does not (operator, 2026-12-25).
+- **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read from `main`: the ledger is landed before a plan starts.
 
 Work that is known and not staged, each with what it waits for:
 
 | Work | Waits for |
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
-| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 and PLAN-10 |
-| ADR-0008 part 3: links in the form `<element>/<type>/<id>` | the library's R7 (its PLAN-24) |
-| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2; the library's R6 is built (its PLAN-23); PLAN-11 corrects the record |
-| ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4 |
+| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-10 |
+| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
+| ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
 | The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004) |
 
 ## Decisions
@@ -111,57 +108,39 @@ Work that is known and not staged, each with what it waits for:
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
+- 2026-12-25 — **What follows from the library's #236 and #242 is planned** (owner: "all 3 yes"). R7 is built in full, read at the library's `3bba92e`.
+  - PLAN-18: the validation refuses what the library refuses, and the slow test of the persons view is made cheap. It shares only `rest-api.adoc` with PLAN-03 and runs beside it.
+  - PLAN-19: the references to catalog entries and the tags in the path form, about 300 files in four parts. PLAN-06 depends on it.
+  - The links to documents are a sixth deliverable of PLAN-06, because that plan changes the ids those links name. It stays whole: it lands in parts by element, and each part takes its links along. Rejected: a plan of its own, which would change the same files twice.
+  - PLAN-12 keeps its scope; PLAN-10 follows the library's rules on paths and dates.
+  - The texts of the violation codes are a sixth deliverable of PLAN-07, and `KIND_REQUIRED` with `requires` a fifth of PLAN-09. PLAN-07 stays whole: the sixth is two message files and a test, and its save is the first that shows the codes.
+- 2026-12-25 — **The epic is cleaned up and condensed before PLAN-03 has landed** (owner: "after that cleanup, condense, land and emit", expecting PLAN-03 to be landed; #247 was open and waited for its last local gate). Its analysis follows when it lands.
 
 ## Open Defects
 
-None without a plan or a hand-over:
-
-| Defect | Now in |
-|--------|--------|
-| `review-gate` does not count CodeRabbit's new layout, and reads a quoted learning as a concern | Watches, _Tooling, plan-marshall_ |
-| Three screenshot critiques of PLAN-07 are missing | Watches, _Screenshot critiques_ |
+None without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
 
 ## Watches
 
-Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not read as plans of this epic. Its entries are frozen in its
-`history.md`, archived on 2026-12-25 in `.plan/archived-orchestrators/ui-extensibility/`.
+Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not read as plans of this epic. Its entries are frozen in its `history.md`, in `.plan/archived-orchestrators/ui-extensibility/`.
 
-- **Screenshot critiques owed** (UX-05, UX-07 and UX-08): five parts, listed in the decision. — [decided: _Handle-open 2026-12-25_, PLAN-08, deliverable 6]
-- **The library's contract for tags, the catalog listing and the person search has landed** (R1 to R5: its PLAN-19 #208, PLAN-20 #224, PLAN-26 #211). The
-  requirements are GDR-DIR-11 to -15 and GDR-FORMS-10 to -12. The keyword of a restricted link field is `gdr-catalogs` and its value a list of
-  catalogs; here it is `x-catalog` with one string, in 68 files; the places are in `ui-extensibility/history.md:3784-3800`. The REST rows stay
-  `PROVISIONAL` until they are read against the requirements. — [decided: _Handle-open 2026-12-25_, PLAN-12]
-- **Points owed to the library from UX-07.** Answered: the tags of an unbound entry stay at the first-login binding and a held retired tag is accepted
-  (GDR-DIR-12); the tags of a bound person change by `saveTags`, those of a catalog entry by the application, because the library writes no catalog (GDR-DIR-11).
-  Open: a version precondition for `PUT /me` (`saveTags` replaces the whole list and takes no version, so a second tab overwrites the first); the pointers `/tags/n` and
-  `/persons/r/tags/n` with `MAX_ITEMS` (the library names the position as `tags[<index>]`). — [decided: _Handle-open 2026-12-25_, PLAN-12, deliverable 5]
-- **Library requirements R6 and R7.** R6 has landed (its PLAN-23, #161, GDR-STORE-26); R7 is its PLAN-24, emitted and not started. ADR-0008 still says that
-  neither is answered. R6 as built differs from the record: it judges the paths a commit changes, not the tree outside the path; an unsigned commit is only listed and
-  holds nothing; version tags are not held; the repair restores each file and not the whole tree. — [decided: _Handle-open 2026-12-25_, PLAN-11 corrects the record] R7: part 1 of 2 of its PLAN-24 has landed (library #236, `a865e7b`); see the next entry.
-- **The library's #236 (R7, part 1 of 2) reaches this repository through the snapshot.** Logical aliases are there (GDR-STORE-30), and the colon form of links and tags is dropped without a migration. Three things follow: (a) the mock, the
-  web app and the pages still write links and tags in the colon form, how many is not counted; PLAN-12 works on the same data and is to be read against the new form before it is emitted, PLAN-06 and PLAN-10 as well; (b) the library
-  refuses two entries of `repositories` with one remote and the alias `catalogs`, which the validation accepts (`landings/PLAN-17.md`, L3-2, L3-3); (c) parts 3 and 6 of ADR-0008 can be planned. — Put to the owner on 2026-12-25.
-- **Web tests near their limit of 15 s** (landings of PLAN-04, PLAN-11 and PLAN-17). `persons.test.ts`, "takes at most 100 persons at once", takes 9 to 13 s in a green run and failed four full builds on the loaded machine; `transfer.test.ts` failed one.
-  CI passes them. — Put to the owner on 2026-12-25.
-- **The German SAMM texts** (`samm-model-v2.2.0.de.json` and the terms UX-19 listed). — [decided: 2026-12-25, retired as a condition of the release, see Decisions] An official upstream translation replaces them.
-- **The owner's answers on the SAMM tailoring**: given for all five points. — [decided: _Handle-open 2026-12-25_, PLAN-13 to PLAN-16]
-- **The owner's choice on AUN-IR-2**: the fields lie in the parts. — [decided: _Handle-open 2026-12-25_, PLAN-11, deliverable 4]
-- **UX-08 (`tags-on-documents`)**. — [decided: 2026-12-25, closed, see Decisions]
-- **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
-  cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238, 2 at #239, 8 at #246, 2 at #252 and 2 at #256), and it does not see a
-  follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
-  `runbook_lane resolve --spec` does not see project skills. (b) and (c) are filed (2026-12-25, Decisions); both stand in the code at plan-marshall `01f18ff13`. Until all three are gone, read the review bodies and
-  the resolved threads by hand at each landing. — Re-check at each landing.
-- **The merge queue dropped rounds on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. — [decided: _Handle-open 2026-12-25_, retired: the check falls back to
-  Google's mirror since cuioss-organization `85506a6`, in use here since #231]
-- **Java 27 is back in CI** (#245). — [decided: 2026-12-25, retired: `build / build (27)` is green on `main` at `fd41d6e1`]
-- **Violation codes without a text in the web app** (landing of PLAN-04). The server reports 14 codes for which the web app shows the general `form.error.invalid`: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`,
-  `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`, `ICON_UNKNOWN`, `FUNCTION_EMPTY`; the texts of
-  `FILE_NOT_FOUND` and `ID_MISMATCH` no longer fit every use. `KIND_REQUIRED` is not built. — No request serves them yet. Settle before PLAN-07, the first save that shows them, is emitted.
-- **Small behaviours of the lenses** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same text says nothing new;
-  `TagsUnread` finds its list by the DOM. — [decided: _Handle-open 2026-12-25_, PLAN-05, deliverable 6]
-- **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
+Open, each with its trigger:
 
-Folded into plans, from the watches of `ui-extensibility`: the validation of `content-language` and `ConfigurationAdminTest` against the model
-variants (PLAN-04; the migration is not staged, see above); the incident contract of the register, `repository` and the year rows (PLAN-03),
-`baseStatus` and `OVERTAKEN` (PLAN-07), `HEAD_NOT_APPLIED` (PLAN-09); the residue of UX-22 and UX-42 (PLAN-01).
+- **Tooling, plan-marshall.** (a) `review-gate` does not count CodeRabbit's new review layout and does not see a follow-up in a resolved thread; (b) it reads a quoted learning as an open concern; (c) `runbook_lane resolve --spec` does not see project skills. (a) was handed over, landed there (cuioss/plan-marshall#2174) and still miscounts here; (b) and (c) are filed.
+  Until they are gone, read the review bodies and the resolved threads by hand at each landing. (history.md:150-154)
+- **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:146-146)
+- **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:163-163)
+- **`transfer.test.ts`** failed once at the 15 s limit on a loaded machine. Look again when it fails a second time. (history.md:144-145)
+
+Carried by a staged plan, to be closed by its landing:
+
+- **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
+- **The library's keyword and the provisional rows** for tags, catalogs and persons, and the two open points on tags: PLAN-12. (history.md:130-137)
+- **The library's R7**: PLAN-18 (validation), PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
+- **`persons.test.ts` near its limit**: PLAN-18, deliverable 4. (history.md:144-145)
+- **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
+- **Small behaviours of the lenses**: PLAN-05, deliverable 6. (history.md:161-162)
+
+Closed: the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
+
+<!-- condensed: history.md -->
