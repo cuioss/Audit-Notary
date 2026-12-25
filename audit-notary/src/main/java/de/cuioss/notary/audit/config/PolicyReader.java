@@ -32,10 +32,11 @@ import java.util.stream.Collectors;
  * Reads and checks {@code repositories}, {@code rights}, {@code oidc}, {@code web} and {@code fetch} of
  * {@code audit-notary.yaml} (AUN-CONF-1, AUN-CONF-2). A value that cannot be used is a violation and is left out.
  *
- * @param root  the mapping of the file
- * @param rules the rules of the Git library on the repositories
+ * @param root       the mapping of the file
+ * @param rules      the rules of the Git library on the repositories
+ * @param unresolved the pointers of the values with a placeholder that has no value
  */
-record PolicyReader(YamlNode root, RepositoryRules rules) {
+record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved) {
 
     private static final String REPOSITORIES = "repositories";
     private static final String ALIAS_KEY = "alias";
@@ -52,7 +53,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules) {
 
     List<RepositorySettings> repositories() {
         var found = new ArrayList<Violation>();
-        // Collected first, because the library is asked for the whole list only when no rule found anything.
+        // Collected first, because the library is asked for the whole list only when nothing is wrong with it so far.
         var list = new YamlNode(root.file(), root.pointer(), root.value(), found::add).child(REPOSITORIES);
         var result = new ArrayList<RepositorySettings>();
         var seen = new HashSet<String>();
@@ -64,7 +65,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules) {
         }
         rules.remotes(remotes).forEach(finding ->
                 found.add(new Violation(list.file(), finding.pointer(), finding.code(), finding.rule())));
-        if (found.isEmpty()) {
+        if (found.isEmpty() && unresolved.isEmpty()) {
             rules.refusal(result).ifPresent(reason ->
                     list.report(ViolationCode.PATTERN, "is refused by the Git library: " + reason));
         }
@@ -87,7 +88,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules) {
         return node.isMapping();
     }
 
-    private static Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen,
+    private Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen,
             List<RepositoryRules.Remote> remotes) {
         var alias = entry.child(ALIAS_KEY).text();
         alias.ifPresent(name -> alias(entry.child(ALIAS_KEY), name, seen));
@@ -120,7 +121,11 @@ record PolicyReader(YamlNode root, RepositoryRules rules) {
         }
     }
 
-    private static void remote(YamlNode node, String url, List<RepositoryRules.Remote> remotes) {
+    private void remote(YamlNode node, String url, List<RepositoryRules.Remote> remotes) {
+        if (unresolved.contains(node.pointer())) {
+            // Reported already, and without the value it is not the remote the administrator means.
+            return;
+        }
         if (url.startsWith(HTTPS) || url.startsWith("file:")) {
             remotes.add(new RepositoryRules.Remote(node.pointer(), url));
         } else {

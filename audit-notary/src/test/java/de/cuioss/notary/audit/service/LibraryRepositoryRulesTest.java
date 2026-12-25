@@ -171,12 +171,25 @@ class LibraryRepositoryRulesTest {
 
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-            "https://git.example.org/${A}.git ; https://git.example.org/${B}.git|/repositories/0/remote /repositories/1/remote",
-            "https://${A}/a.git|/repositories/0/remote"})
-    @DisplayName("a remote with a placeholder without a value is reported as that only")
-    void unresolvedPlaceholder(String remotes, String pointers) throws Exception {
-        assertEquals(Stream.of(pointers.split(" ")).map(pointer -> pointer + " PLACEHOLDER").toList(),
+            "https://git.example.org/${A}.git ; https://git.example.org/${B}.git|0 PLACEHOLDER, 1 PLACEHOLDER",
+            "https://${A}/a.git|0 PLACEHOLDER",
+            "https://${A}/a.git ; https://git.example.org/a.git ; https://other.example.org/b.git|0 PLACEHOLDER, 2 REMOTE_ORIGIN",
+            "file:/srv/${A} ; file:/srv/a.git ; file:/srv/a|0 PLACEHOLDER, 2 DUPLICATE_REMOTE"})
+    @DisplayName("a remote with a placeholder without a value is reported as that only, and the others are checked")
+    void unresolvedPlaceholder(String remotes, String expected) throws Exception {
+        assertEquals(Stream.of(expected.split(", ")).map(place -> place.replace(" ", "/remote "))
+                        .map(place -> "/repositories/" + place).toList(),
                 places(validate(withRepositories(entries(remotes)), new LibraryRepositoryRules())));
+    }
+
+    @Test
+    @DisplayName("a placeholder without a value beside the remotes leaves their check as it is")
+    void unresolvedCredential() throws Exception {
+        var text = withRepositories(entries("https://git.example.org/a.git ; https://other.example.org/b.git"))
+                .replaceFirst("credential-ref: [^,}\n]+", "credential-ref: \"file:\\${A}\"");
+
+        assertEquals(List.of("/repositories/0/credential-ref PLACEHOLDER", "/repositories/1/remote REMOTE_ORIGIN"),
+                places(validate(text, new LibraryRepositoryRules())));
     }
 
     @ParameterizedTest

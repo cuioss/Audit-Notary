@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.INFO;
@@ -93,9 +94,9 @@ public class ConfigurationLoader {
             return new ConfigurationResult(null, findings, List.of());
         }
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
-        // A remote with a placeholder without a value is not the one the administrator means, so the library is not asked.
-        var unresolved = findings.stream().anyMatch(finding -> finding.pointer().startsWith("/repositories/"));
-        var policy = new PolicyReader(root, unresolved ? RepositoryRules.NONE : repositoryRules);
+        var unresolved = findings.stream().filter(finding -> finding.code() == ViolationCode.PLACEHOLDER)
+                .map(Violation::pointer).collect(Collectors.toUnmodifiableSet());
+        var policy = new PolicyReader(root, repositoryRules, unresolved);
         var repositories = policy.repositories();
         var rights = policy.rights();
         var oidc = policy.oidc();
