@@ -13492,8 +13492,8 @@
             "outcome": "SAVED",
             "at": "2026-11-26T10:05:00Z",
             "parts": {
-              "triage": {
-                "blob": "3a740cc",
+              "data": {
+                "blob": "3f7371c",
                 "savedAt": "2026-11-26T10:05:00Z",
                 "savedBy": {
                   "pseudonym": "p-4c1a9e",

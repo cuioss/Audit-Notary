@@ -120,12 +120,9 @@ describe('the repositories of the incidents', () => {
       incidents: [{ repository: 'reports-c' }],
     } as unknown as IncidentYearList;
     const incident = { repository: 'reports-d' } as IncidentRead;
-    expect([...namedRepositories(years, list, incident)].sort()).toEqual([
-      'reports-a',
-      'reports-b',
-      'reports-c',
-      'reports-d',
-    ]);
+    expect(namedRepositories(years, list, incident)).toEqual(
+      new Set(['reports-a', 'reports-b', 'reports-c', 'reports-d']),
+    );
     expect(namedRepositories(null, null, null).size).toBe(0);
   });
 });

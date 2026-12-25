@@ -2183,7 +2183,9 @@ save of `data` and `triage`).
 
 * *A state overrides only what it names.* The revisions of the states between the submit and the release, the generic lists, the report of
 the search index are those of the base (the exceptions are the revisions of
-`incident-released`, the reports of the three states named above and the generic list and the search index of `incident-created`); the clock moves only in `incident-clock-advanced`, and there only the
+`incident-released`, the reports of the three states named above and the generic list and the search index of `incident-created`
+and the generic list of `isms-incidents-2026` in `incident-year-two-repositories`, whose new incident the search index does not
+hold); the clock moves only in `incident-clock-advanced`, and there only the
 *Phishing mail* is read at the new instant; `today` of the year lists in that state is 2026-11-27, every other lens keeps 2026-11-26.
 
 * *The row of a list shows the newest write of a part,* or the release, as `updatedAt`: a submit alone changes no row.

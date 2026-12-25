@@ -291,6 +291,7 @@ describe('the incidents of a year, the second column', () => {
   it('leaves the act out for a person who may only read', async () => {
     await open('read-only', 'incidents.year', { year: '2026' });
     await screen.findByTestId('incident-list');
+    await screen.findByTestId('year-2026');
     expect(screen.queryByTestId('new-incident-link')).toBeNull();
   });
 
@@ -392,6 +393,24 @@ describe('the incidents of a year, the second column', () => {
     await vi.waitFor(() => expect(reads()).toBe(2));
     kit.emit('document-saved', { repository: 'isms-incidents-2018', id: 'X', fields: [] });
     expect(reads()).toBe(2);
+  });
+
+  it('follows the repository of a year that names none, and an incident created in a repository no list names', async () => {
+    const reads = (kit: { requests: string[] }) =>
+      kit.requests.filter((request) => request === 'GET /api/v1/incidents').length;
+    const bare = await open('workshop#incident-year-no-entry', 'incidents');
+    await screen.findByTestId('year-2025');
+    // The incidents of 2025 lie in a repository that the years do not name.
+    bare.emit('document-saved', { repository: 'isms-incidents-2025', id: LAPTOP, fields: [] });
+    expect(reads(bare)).toBe(2);
+    resetKit();
+    cleanup();
+    const kit = await open('workshop', 'incidents');
+    await screen.findByTestId('year-2025');
+    kit.emit('document-created', { repository: 'breach-reports', id: 'X', kind: 'risk' });
+    expect(reads(kit)).toBe(1);
+    kit.emit('document-created', { repository: 'breach-reports', id: 'X', kind: 'incident' });
+    expect(reads(kit)).toBe(2);
   });
 
   it('reads the years again for an event that arrives before the lists can say whether it is theirs', async () => {
@@ -828,7 +847,7 @@ describe('the address of an incident', () => {
     expect(screen.queryByTestId('save-everyone')).toBeNull();
   });
 
-  it('reads, drafts and saves an incident of a year in the repository that holds it, the one of the next year', async () => {
+  it('reads and saves an incident of a year in the repository that holds it, the one of the next year', async () => {
     const kit = await open('workshop#incident-year-two-repositories', 'incidents.incident', {
       year: '2025',
       incident: REVOKED,

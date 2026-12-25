@@ -326,13 +326,13 @@ threat, the walks through the quick start, `routeCreate`, which answers only the
 
 |`tests/helpers/incidents.js`
 |The addresses and paths of the lens Incidents, the static fixtures (the nine incidents of the mock with the status of each
-stage and their deadlines, the two years with their figures, the order of both lists, the incident that `incident-created`
-adds) and the shared steps: `pinClock`, which pins the clock of the page to the instant the mock reads at (the deadline clock
+stage and their deadlines, the two years with their figures, the order of both lists, the incidents that `incident-created`
+and `incident-year-two-repositories` add) and the shared steps: `pinClock`, which pins the clock of the page to the instant the mock reads at (the deadline clock
 compares with the clock of the page, so a deadline would otherwise be open or missed by the day the suite runs), the sign-in
 at an address or at the sheet of an incident, the statuses of the tabs, the rows of the clock, and `refuseRead`, which answers
 one read with another status where the mock has no profile for it; for the release page and the form of a new incident the
 addresses and paths of both (`releaseAddress`, `releasePath`, `diffPath`, `newIncidentAddress`, `createPath`), the sign-in at
-each (`loginToRelease`, `loginToNew`) and `withOpenDeadlines`, which gives the incident of a read the four deadlines of the
+each (`loginToRelease`, `loginToNew`), `withOlderYear`, which adds the year 2024 to the page, and `withOpenDeadlines`, which gives the incident of a read the four deadlines of the
 card data, because no incident of the mock in review has a deadline still open; the first test of `incidents.spec.js`
 compares the fixtures with the mock
 

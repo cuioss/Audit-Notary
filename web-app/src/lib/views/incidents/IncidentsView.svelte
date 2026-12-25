@@ -146,17 +146,12 @@
    * What the person may do on the form of a new incident: it is made in the year of today or the year before it, by a
    * person who may edit the repository of today.
    */
-  let newAccess = $derived<'loading' | 'allowed' | 'repository' | 'right' | 'year'>(
-    years === null
-      ? 'loading'
-      : newRepository === null
-        ? 'repository'
-        : !actionsOn($session, newRepository).includes('edit')
-          ? 'right'
-          : offersNewIncident(years, yearId)
-            ? 'allowed'
-            : 'year',
-  );
+  let newAccess = $derived.by<'loading' | 'allowed' | 'repository' | 'right' | 'year'>(() => {
+    if (years === null) return 'loading';
+    if (newRepository === null) return 'repository';
+    if (!actionsOn($session, newRepository).includes('edit')) return 'right';
+    return offersNewIncident(years, yearId) ? 'allowed' : 'year';
+  });
   let canCreate = $derived(newAccess === 'allowed');
 
   let latestYears = 0;
@@ -243,13 +238,15 @@
   }
 
   /**
-   * @returns whether a document of the repository can be an incident of this lens. While a list is not read yet, nothing
-   *   says that it is not, and the answer on its way may be older than the event.
+   * @returns whether the document of an event can be an incident of this lens: its repository is one the lists name, or the
+   *   event says that an incident was created. While a list is not read yet, or a year names no repository although it has
+   *   incidents, nothing says that the document is none, so the lists are read again.
    */
-  function concerns(repository: string): boolean {
+  function concerns(event: { repository: string; kind?: string }): boolean {
     const listUnread = yearId !== undefined && list === null && !yearMissing && !yearForbidden;
-    if (years === null || listUnread) return true;
-    return namedRepositories(years, list, incident).has(repository);
+    if (years === null || listUnread || event.kind === INCIDENT_KIND) return true;
+    if (years.years.some((year) => year.repository === null && year.incidents > 0)) return true;
+    return namedRepositories(years, list, incident).has(event.repository);
   }
 
   onMount(() => {
@@ -258,10 +255,10 @@
     // list of its year and the clock of the open incident; the open incident follows by its own sheet, which reads it again
     // when the stream names it.
     const stop = apiClient.subscribeEvents((event, data) => {
-      const named = data as DocumentSavedEvent | null;
+      const named = data as (DocumentSavedEvent & { kind?: string }) | null;
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event)) return;
       if (!named || typeof named.repository !== 'string') return;
-      if (!concerns(named.repository)) return;
+      if (!concerns(named)) return;
       reloadYears();
       void reloadYear();
     });
