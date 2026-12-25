@@ -1897,6 +1897,27 @@ test.describe('at 390 px', () => {
     await expectNoSeriousViolations(page, 'incident read only (phone)');
   });
 
+  test('the notices of an incident fit while the names of their recipients are read', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop');
+    // Until the catalog is read, a recipient is shown by its reference, which is longer than the column is wide.
+    let answer;
+    const held = new Promise((resolve) => (answer = resolve));
+    await page.route('**/api/v1/catalogs/external', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await loginToIncident(page, OUTAGE, 'notifications');
+    const reference = page.getByText('external:bsi-bbk-reporting-office', { exact: true });
+    await expect(reference.first()).toBeVisible();
+    await expectNoSideways(page);
+    answer();
+    await expect(reference).toHaveCount(0);
+    await expectNoSideways(page);
+  });
+
   /** Fails when a box is not wholly inside the screen of 390 px. */
   async function expectInsideScreen(locator) {
     const box = await locator.boundingBox();

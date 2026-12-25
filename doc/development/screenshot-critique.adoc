@@ -728,7 +728,8 @@ incident for the year before today with two of its blocked states, captured in t
 |Population
 |`/incidents` in `workshop#incident-year-no-entry` and `workshop#incident-retention-unlimited`, `/incidents/2025` in
 `workshop#incident-year-two-repositories`, `/incidents/2025/new` in `workshop#incident-create-year-before`,
-`workshop#incident-year-missing` and `read-only`
+`workshop#incident-year-missing` and `read-only`; the notices of the released incident *Notification service down* in `workshop`, with
+the read of the catalog `external` held open
 
 |Widths
 |1440, 1024 and 390 px
@@ -743,7 +744,7 @@ incident for the year before today with two of its blocked states, captured in t
 |Chromium on macOS
 
 |Captures
-|72 of 72 (6 views × 3 widths × 2 themes × 2 languages)
+|84 of 84 (7 views × 3 widths × 2 themes × 2 languages)
 |===
 
 None of the captures showed sideways overflow of the page, a page error or the wrong language. The script and the captures
@@ -772,6 +773,12 @@ because the person has nothing to decide by them.
 |Seen, fine
 |One sentence, what to do where there is something to do, and the way back to the year; no act is offered that cannot be
 taken, and the list beside it has no _New incident_.
+
+|The recipients of the notices while their names are read
+|Seen, defect, fixed
+|A recipient stands as its reference until the catalog is read, and the references in the table of a phone made the page 39 px wider
+than the screen. `ResolvedValue` (`web-app/src/lib/forms/ResolvedValue.svelte`) lets a reference break in a narrow column; the captures
+show the fixed state, where a reference that has the room stays on one line.
 |===
 
 Not captured: Firefox and WebKit (not run); a state under forced colours; the blocked form of an older year, whose layout is
