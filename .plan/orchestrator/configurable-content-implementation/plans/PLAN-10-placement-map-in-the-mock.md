@@ -11,12 +11,12 @@ workstream: WS-06
 
 ADR-0008 places the data by a map: by default one repository for the persons and one for everything else, with rights per content element. Its first
 part is the mock (_Implementation Order_, part 1), so that the web app is built against the target before the server is. The mock still has a
-`configuration` repository, `directory` and six document repositories, with rights per repository.
+`directory` and twelve document repositories, with rights per repository.
 
 ## Deliverables
 
 1. **The map in the configuration.** `placement` in the value and the schema of every configuration the mock serves, with the default layout; `rights` per content element, for `configuration` and for
-   `catalogs`; the validation of the map (unknown alias, a missing element, overlapping paths, the files of `persons`) with the codes of the register.
+   `catalogs`; the validation of the map (unknown alias, a missing element, overlapping paths, the files of `persons`) with the codes of the register. The rules on paths and on a further entry with a date are those the library has built (GDR-STORE-30, GDR-STORE-31).
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
 2. **The repositories of the fixtures.** The default scenario has `persons` and `content`; every answer that names a repository names one of them. One further scenario keeps an element in a repository of its own,
@@ -56,8 +56,7 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 ## Owner's Choices
 
 1. The default layout and the rights per element are the owner's decisions of 2026-12-09 ((o), (x), (y) in the closed epic `ui-extensibility`), written in ADR-0008.
-2. ADR-0008 is _Proposed_. The start of this plan by the owner is the word that its part 1 is built; the record stays _Proposed_ until the owner
-   accepts it.
+2. ADR-0008 is _Accepted_ (2026-12-25), so its part 1 is built as the record states it.
 
 ## Done when
 
@@ -71,11 +70,11 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 ## Claim Labels
 
 - OBSERVED: 440 files of `web-mock`, `web-app/src` and `web-e2e` name an alias of the old layout, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 484 files with six of the aliases, counted with git grep, the same at 4fe2140e; the size and the cut hold
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 397 files with four of the aliases, 590 with threat-models and directory; the count depends on the pattern, the size and the cut hold
 - OBSERVED: the value of `admin-configuration.json` holds `repositories` and `rights` and no `placement`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: value holds repositories and rights and no placement
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: value holds repositories and rights; no admin-configuration*.json has placement
 - HYPOTHESIS: the event stream and the session can carry the content element beside the repository — the rows of `rest-api.adoc` for `GET /api/v1/auth/session` and the events say it before the mock does.
-  - verdict: unverifiable | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in rest-api.adoc first
+  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in rest-api.adoc first
 
 ## Expected Surface
 
@@ -90,7 +89,7 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 
 - Depends on: PLAN-06, PLAN-09
 - Overlaps with: every plan of the mock and the web app; it runs last.
-- Adjacent to: the server's repository handling and rights (part 2), the links (part 3, after R7), the path-scoped signer (part 4, after R6), the move and the rollover (parts 5 and 6).
+- Adjacent to: the server's repository handling and rights (part 2), the links (part 3, PLAN-19 and PLAN-06), the path-scoped signer (part 4), the move and the rollover (parts 5 and 6).
 
 ## Hand-Off Command
 

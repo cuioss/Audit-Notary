@@ -33,6 +33,10 @@ document types have one source, the descriptor, and no longer the message files.
    and the READMEs state what is built. The items of _Implementation Order_ in `configurable-content.adoc` that are built are gone.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
+5. **A document type another one needs.** `category.yaml` declares under `requires`, per document type, the document types it needs, as UC-KND-1 and the register describe it; the server and the mock read it from this one place. A document type that is left out while an enabled one
+   needs it is refused with `KIND_REQUIRED` and both ids, by `--validate-config` as by the save; an id under `requires` the category does not have is `UNKNOWN_KIND`. `configuration.adoc` no longer names `requires` as unchecked.
+   - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-documents:ref-documentation, pm-documents:ref-asciidoc
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -59,17 +63,20 @@ document types have one source, the descriptor, and no longer the message files.
 - A category administrator changes the display and saves; a change of a switch by the same user is refused by the mock and not offered by the view.
 - A category administrator is refused with `HEAD_NOT_APPLIED` while the head is not applied, and the view says it before the save.
 - No message file of a category holds one of the two name keys, and the validation refuses a definition that does.
+- `--validate-config` refuses a left-out document type that an enabled one needs, with `KIND_REQUIRED` naming both; the same configuration is accepted at `f780bfa9`.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
 
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc, The Display Descriptor, is unchanged by #239 and still says it
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:735-737
 - OBSERVED: the root `pom.xml:73-77` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
-  - verdict: corroborated | checked_at: 176e9c59205e2b560732d6314779306b77bbf6dd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml:72-78: web-app, web-mock, audit-notary, web-e2e, integration-tests
+  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml:72-78: web-app, web-mock, audit-notary, web-e2e, integration-tests
+- OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:517` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
+- HYPOTHESIS: the mock's `requires` of a document type (`admin-category-samm.json`) can be derived from the `category.yaml` it serves; confirm there, and settle the place in the register before the edit.
 
 ## Expected Surface
 
@@ -77,6 +84,8 @@ document types have one source, the descriptor, and no longer the message files.
 - OBSERVED: `web-mock/src/test/`
 - OBSERVED: `web-mock/README.adoc`
 - HYPOTHESIS: `web-app/src/lib/views/content/` (new or to be confirmed before the edit)
+- OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/config/`
+- OBSERVED: `audit-notary/src/test/java/de/cuioss/notary/audit/config/`
 - OBSERVED: `web-app/src/lib/views/categories/`
 - OBSERVED: `web-app/src/lib/categories/`
 - OBSERVED: `web-app/src/lib/api/`
