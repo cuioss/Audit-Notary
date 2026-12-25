@@ -2124,7 +2124,9 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
     await useScenario(request, 'workshop');
     // Until both lists are read, the page cannot say that an event is not its own; beside the sheet they may be folded.
     const listsRead = [YEARS_PATH, yearPath(2026)].map((path) =>
-      page.waitForResponse((answer) => new URL(answer.url()).pathname === path),
+      page
+        .waitForResponse((answer) => new URL(answer.url()).pathname === path)
+        .then((answer) => answer.finished()),
     );
     await loginToSheet(page, CREDENTIAL_STUFFING);
     await Promise.all(listsRead);

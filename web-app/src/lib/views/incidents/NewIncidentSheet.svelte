@@ -122,6 +122,7 @@
     right: 'incidents.new.no-right',
     year: 'incidents.new.not-current',
   } as const;
+  let blocked = $derived(access === 'loading' || access === 'allowed' ? null : BLOCKED[access]);
 
   /** @returns the errors of the server that belong to a part (an error that names none counts for every part) */
   function errorsOf(part: string): FieldError[] | null {
@@ -135,10 +136,10 @@
   }
 </script>
 
-{#if access === 'repository' || access === 'right' || access === 'year'}
+{#if blocked}
   <!-- A refusal that is already known is told even when the schema could not be read: only an allowed person waits for it. -->
   <Sheet testId="new-incident-blocked">
-    <EmptyState icon="state.lock" title={$t(BLOCKED[access])}>
+    <EmptyState icon="state.lock" title={$t(blocked)}>
       {#snippet actions()}
         <Link href={yearAddress(year)} data-testid="new-incident-back">
           {$t('incidents.new.back')}

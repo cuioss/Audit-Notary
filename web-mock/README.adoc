@@ -2149,8 +2149,8 @@ the generic list of the year and the create answer `404 NOT_FOUND`; the incident
 incidents name `isms-incidents-2025` and read as in the base
 
 |`incident-retention-unlimited`
-|By `goto`: the repository of 2026 has an unlimited retention. The year 2026 has its `repository` and `retentionEnd` `null`
-(`incidents-years-unlimited.json`)
+|By `goto`: the repository of 2026 has an unlimited retention. The year 2026 keeps its
+`repository` `isms-incidents-2026`, and only its `retentionEnd` is `null` (`incidents-years-unlimited.json`)
 
 |`incident-create-year-before`
 |By `goto`: the create (`create-incident-year-before`, `POST /api/v1/documents/isms-incidents-2026`, `201 CREATED`,
