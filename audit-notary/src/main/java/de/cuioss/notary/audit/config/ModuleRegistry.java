@@ -66,11 +66,11 @@ public class ModuleRegistry {
                             ModulePart.function("recipes", THREAT_MODEL),
                             ModulePart.function("risk-transfer", THREAT_MODEL).relyingOn(ISMS, RISK)),
                     Set.of(), Map.of(), Map.of(
-                    "threat-model.model.threats.categories", List.of("Spoofing", "Tampering", "Repudiation",
-                            "Information Disclosure", "Denial of Service", "Elevation of Privilege"),
-                    "threat-model.model.threats.attributes.status", List.of("open", "mitigated", "accepted"),
-                    "threat-model.model.mitigations.attributes.status", List.of("planned", "implemented"),
-                    "threat-model.model.components.type", List.of("external-entity", "process", "data-store"))),
+                            "threat-model.model.threats.categories", List.of("Spoofing", "Tampering", "Repudiation",
+                                    "Information Disclosure", "Denial of Service", "Elevation of Privilege"),
+                            "threat-model.model.threats.attributes.status", List.of("open", "mitigated", "accepted"),
+                            "threat-model.model.mitigations.attributes.status", List.of("planned", "implemented"),
+                            "threat-model.model.components.type", List.of("external-entity", "process", "data-store"))),
             new ModuleDeclaration(INCIDENT_REPORTS, List.of(ModulePart.documentType("incident")), Set.of(), Map.of(
                     "incident-severity", List.of("low", "medium", "high", "critical"),
                     "response-action", List.of("containment", "recovery", OTHER),
@@ -86,9 +86,9 @@ public class ModuleRegistry {
                             ModulePart.documentType("management-review"),
                             ModulePart.documentType(RISK)),
                     Set.of(), Map.of(), Map.of(
-                    "risk.rating", List.of("low", "medium", "high", "critical"),
-                    "risk.treatment", List.of("mitigate", "accept", "transfer", "avoid"),
-                    "audit-report.findings.severity", List.of("major", "minor", "observation"))));
+                            "risk.rating", List.of("low", "medium", "high", "critical"),
+                            "risk.treatment", List.of("mitigate", "accept", "transfer", "avoid"),
+                            "audit-report.findings.severity", List.of("major", "minor", "observation"))));
 
     /**
      * The security practices of each business function by the short ids of the module. Both model versions have the

@@ -65,20 +65,20 @@ class ModuleRegistryTest {
     @DisplayName("holds every label field with its values, in their order")
     void labels() {
         assertEquals(Map.of(
-                "samm", Map.of("scope.subject", List.of("team", "service", "organisation")),
-                "threat-models", Map.of(
-                        "threat-model.model.threats.categories", List.of("Spoofing", "Tampering", "Repudiation",
-                                "Information Disclosure", "Denial of Service", "Elevation of Privilege"),
-                        "threat-model.model.threats.attributes.status", List.of("open", "mitigated", "accepted"),
-                        "threat-model.model.mitigations.attributes.status", List.of("planned", "implemented"),
-                        "threat-model.model.components.type", List.of("external-entity", "process", "data-store")),
-                "incident-reports", Map.of(
-                        "incident.triage.categories", List.of("security-incident", "personal-data-breach"),
-                        "incident.privacy-assessment.risk", List.of("unlikely", "risk", "high-risk")),
-                "isms", Map.of(
-                        "risk.rating", List.of("low", "medium", "high", "critical"),
-                        "risk.treatment", List.of("mitigate", "accept", "transfer", "avoid"),
-                        "audit-report.findings.severity", List.of("major", "minor", "observation"))),
+                        "samm", Map.of("scope.subject", List.of("team", "service", "organisation")),
+                        "threat-models", Map.of(
+                                "threat-model.model.threats.categories", List.of("Spoofing", "Tampering", "Repudiation",
+                                        "Information Disclosure", "Denial of Service", "Elevation of Privilege"),
+                                "threat-model.model.threats.attributes.status", List.of("open", "mitigated", "accepted"),
+                                "threat-model.model.mitigations.attributes.status", List.of("planned", "implemented"),
+                                "threat-model.model.components.type", List.of("external-entity", "process", "data-store")),
+                        "incident-reports", Map.of(
+                                "incident.triage.categories", List.of("security-incident", "personal-data-breach"),
+                                "incident.privacy-assessment.risk", List.of("unlikely", "risk", "high-risk")),
+                        "isms", Map.of(
+                                "risk.rating", List.of("low", "medium", "high", "critical"),
+                                "risk.treatment", List.of("mitigate", "accept", "transfer", "avoid"),
+                                "audit-report.findings.severity", List.of("major", "minor", "observation"))),
                 byModule(ModuleDeclaration::labels));
     }
 
