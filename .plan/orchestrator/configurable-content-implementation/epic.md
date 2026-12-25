@@ -31,8 +31,6 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
-- **PLAN-17** runs beside PLAN-03 and PLAN-11. It shares one file with PLAN-11, `rest-api.adoc`, in another section (one row of the codes).
-- **PLAN-11** changes documents only and shares no file with PLAN-03. It may run beside PLAN-03, and is not emitted beside PLAN-05, with which it shares `rest-api.adoc`.
 - **PLAN-12** changes 31 data files of the mock and runs beside no plan that changes the mock. Any gap between two of them serves it.
 - **PLAN-13 to PLAN-16** run one after the other, after PLAN-08.
 - **PLAN-10** has the owner's word: ADR-0008 is accepted (Decisions, 2026-12-25). It waits for PLAN-06 and PLAN-09.
@@ -107,6 +105,7 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-25 — **PLAN-04 is landed and analyzed** (#246, `fd41d6e1`, `landings/PLAN-04.md`): six of six, no blocker and no major; the minors stay in the record. The ledger landed with #250 (`33e3ac3c`).
 - 2026-12-25 — **`parallelization_scope` is 3, and PLAN-17 is staged** (owner: "yes, stage it and raise the limit to three"). It takes L2-1, L3-1, L3-2, L3-3 and the uncited comments of PLAN-04's landing, which the profile would leave in the
   record; every other staged plan waits for PLAN-03. L2-2 to L2-4 stay in the record.
+- 2026-12-25 — **PLAN-11 (#252, `8a6f1862`) and PLAN-17 (#256, `b0d1c128`) are landed and analyzed**: four of four each, no blocker and no major. No plan is emitted: PLAN-05 depends on PLAN-03, and PLAN-12 changes the mock's data beside it.
 - 2026-12-25 — **What writing the specs found.** The library allows `gdr-catalogs` beside `gdr-link` only, so the 6 tag fields of the mock keep `x-catalog` (PLAN-12). A held repository is read on only after a commit signed with a key
   **without** a path restriction, so a configuration administrator cannot repair it with their own key, as ADR-0008 says; who holds that key is an open point the record lists (PLAN-11). ADR-0009 is still _Proposed_.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
@@ -138,13 +137,18 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   `/persons/r/tags/n` with `MAX_ITEMS` (the library names the position as `tags[<index>]`). — [decided: _Handle-open 2026-12-25_, PLAN-12, deliverable 5]
 - **Library requirements R6 and R7.** R6 has landed (its PLAN-23, #161, GDR-STORE-26); R7 is its PLAN-24, emitted and not started. ADR-0008 still says that
   neither is answered. R6 as built differs from the record: it judges the paths a commit changes, not the tree outside the path; an unsigned commit is only listed and
-  holds nothing; version tags are not held; the repair restores each file and not the whole tree. — [decided: _Handle-open 2026-12-25_, PLAN-11 corrects the record] R7 unblocks part 3 of ADR-0008. Re-check at the landing of PLAN-24.
+  holds nothing; version tags are not held; the repair restores each file and not the whole tree. — [decided: _Handle-open 2026-12-25_, PLAN-11 corrects the record] R7: part 1 of 2 of its PLAN-24 has landed (library #236, `a865e7b`); see the next entry.
+- **The library's #236 (R7, part 1 of 2) reaches this repository through the snapshot.** Logical aliases are there (GDR-STORE-30), and the colon form of links and tags is dropped without a migration. Three things follow: (a) the mock, the
+  web app and the pages still write links and tags in the colon form, how many is not counted; PLAN-12 works on the same data and is to be read against the new form before it is emitted, PLAN-06 and PLAN-10 as well; (b) the library
+  refuses two entries of `repositories` with one remote and the alias `catalogs`, which the validation accepts (`landings/PLAN-17.md`, L3-2, L3-3); (c) parts 3 and 6 of ADR-0008 can be planned. — Put to the owner on 2026-12-25.
+- **Web tests near their limit of 15 s** (landings of PLAN-04, PLAN-11 and PLAN-17). `persons.test.ts`, "takes at most 100 persons at once", takes 9 to 13 s in a green run and failed four full builds on the loaded machine; `transfer.test.ts` failed one.
+  CI passes them. — Put to the owner on 2026-12-25.
 - **The German SAMM texts** (`samm-model-v2.2.0.de.json` and the terms UX-19 listed). — [decided: 2026-12-25, retired as a condition of the release, see Decisions] An official upstream translation replaces them.
 - **The owner's answers on the SAMM tailoring**: given for all five points. — [decided: _Handle-open 2026-12-25_, PLAN-13 to PLAN-16]
 - **The owner's choice on AUN-IR-2**: the fields lie in the parts. — [decided: _Handle-open 2026-12-25_, PLAN-11, deliverable 4]
 - **UX-08 (`tags-on-documents`)**. — [decided: 2026-12-25, closed, see Decisions]
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
-  cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238, 2 at #239 and 8 at #246), and it does not see a
+  cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238, 2 at #239, 8 at #246, 2 at #252 and 2 at #256), and it does not see a
   follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
   `runbook_lane resolve --spec` does not see project skills. (b) and (c) are filed (2026-12-25, Decisions); both stand in the code at plan-marshall `01f18ff13`. Until all three are gone, read the review bodies and
   the resolved threads by hand at each landing. — Re-check at each landing.
