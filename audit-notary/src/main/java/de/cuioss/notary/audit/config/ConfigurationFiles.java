@@ -56,33 +56,35 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
     }
 
     /**
-     * @return the names of the module files without their ending, in alphabetical order
+     * @return the names of the module files without their ending, in alphabetical order; empty, with a violation, when
+     * the directory cannot be read
      */
-    List<String> moduleFiles() {
-        return names(MODULES, path -> Files.isRegularFile(path) && path.toString().endsWith(YAML)).stream()
-                .map(name -> name.substring(0, name.length() - YAML.length())).toList();
+    Optional<List<String>> moduleFiles() {
+        return names(MODULES, path -> Files.isRegularFile(path) && path.toString().endsWith(YAML))
+                .map(names -> names.stream().map(name -> name.substring(0, name.length() - YAML.length())).toList());
     }
 
     /**
-     * @return the names of the directories of the document categories, in alphabetical order
+     * @return the names of the directories of the document categories, in alphabetical order; empty, with a violation,
+     * when the directory that holds them cannot be read
      */
-    List<String> categoryDirectories() {
+    Optional<List<String>> categoryDirectories() {
         return names(CATEGORIES, Files::isDirectory);
     }
 
     /** A name with a leading dot belongs to the file system or a tool, not to the configuration. */
-    private List<String> names(String parent, Predicate<Path> filter) {
+    private Optional<List<String>> names(String parent, Predicate<Path> filter) {
         var path = directory.resolve(parent);
         if (!Files.isDirectory(path)) {
-            return List.of();
+            return Optional.of(List.of());
         }
         try (var children = Files.list(path)) {
-            return children.filter(filter).map(child -> child.getFileName().toString())
-                    .filter(name -> !name.startsWith(".")).sorted().toList();
+            return Optional.of(children.filter(filter).map(child -> child.getFileName().toString())
+                    .filter(name -> !name.startsWith(".")).sorted().toList());
         } catch (IOException | UncheckedIOException _) {
             // A directory that fails while it is read throws from the stream (Javadoc of Files.list).
             report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
-            return List.of();
+            return Optional.empty();
         }
     }
 

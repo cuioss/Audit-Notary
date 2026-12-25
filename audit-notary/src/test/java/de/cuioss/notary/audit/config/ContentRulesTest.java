@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -271,7 +272,7 @@ class ContentRulesTest {
     void railWithoutCategories() throws Exception {
         replaceValue(ConfigurationLoader.FILE_NAME, "categories", "");
 
-        assertEquals(Set.of("audit-notary.yaml#/categories CATEGORY_MISSING"), Set.copyOf(violations()));
+        assertEquals(Collections.nCopies(5, "audit-notary.yaml#/categories CATEGORY_MISSING"), violations());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -429,15 +430,15 @@ class ContentRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"modules", "categories/supplier-assessment/kinds.yaml"})
-    @DisplayName("a directory and a file that cannot be read are violations and no crash")
+    @ValueSource(strings = {"modules", "categories", "categories/supplier-assessment/kinds.yaml"})
+    @DisplayName("a directory and a file that cannot be read are one violation, and nothing is missing or unknown because of it")
     void unreadable(String place) throws Exception {
         var path = directory.resolve(place);
         var permissions = Files.getPosixFilePermissions(path);
         Files.setPosixFilePermissions(path, Set.of());
         try {
             assumeFalse(Files.isReadable(path), "the user of the build reads every file");
-            assertTrue(violations().contains(place + " FILE_NOT_FOUND"), violations()::toString);
+            assertEquals(List.of(place + " FILE_NOT_FOUND"), violations());
         } finally {
             Files.setPosixFilePermissions(path, permissions);
         }

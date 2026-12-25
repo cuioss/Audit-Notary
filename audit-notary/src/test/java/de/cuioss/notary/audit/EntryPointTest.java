@@ -38,10 +38,10 @@ class EntryPointTest {
     @Test
     @DisplayName("--validate-config answers 0, 1, or 2 without a directory")
     void validateConfig(@TempDir Path directory) throws Exception {
-        assertEquals(2, ConfigValidation.run(new String[]{ConfigValidation.FLAG}, name -> null));
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(2, ConfigValidation.run(new String[]{ConfigValidation.FLAG}, _ -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
         ExampleConfiguration.copyTo(directory);
-        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
     }
 
     @Test
@@ -50,9 +50,9 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         var file = directory.resolve("modules/samm.yaml");
         ExampleConfiguration.replace(file, "icon: lens-samm", "icon: nothing");
-        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
         ExampleConfiguration.replace(file, "color: blue", "color: nothing");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
     }
 
     @Test
@@ -61,10 +61,10 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         var file = directory.resolve("modules/samm.yaml");
         ExampleConfiguration.replace(file, "  scope.subject:", "  scope.subjekt:");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
 
         var text = Files.readString(file);
         Files.writeString(file, text.substring(0, text.indexOf("labels:")) + "labels: {}\n");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, name -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
     }
 }

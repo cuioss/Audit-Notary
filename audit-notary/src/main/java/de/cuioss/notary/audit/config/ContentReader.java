@@ -56,8 +56,9 @@ final class ContentReader {
         var language = language();
         var definitions = new CategoryDefinitionReader(files, shared);
         var kinds = new LinkedHashMap<String, Optional<Set<String>>>();
-        files.categoryDirectories().forEach(id -> kinds.put(id, definitions.read(id)));
-        var elements = elements(kinds);
+        var directories = files.categoryDirectories();
+        directories.orElse(List.of()).forEach(id -> kinds.put(id, definitions.read(id)));
+        var elements = elements(kinds, directories.isPresent());
         var parts = modules(elements);
         return new ContentSettings(language, List.copyOf(elements.values()), rail(elements), parts);
     }
@@ -70,11 +71,12 @@ final class ContentReader {
         return language.orElse("");
     }
 
-    private Map<String, ContentSettings.Element> elements(Map<String, Optional<Set<String>>> kinds) {
+    /** The entries of {@code categories}; {@code complete} is false when the document categories could not be listed. */
+    private Map<String, ContentSettings.Element> elements(Map<String, Optional<Set<String>>> kinds, boolean complete) {
         var node = root.child(CATEGORIES);
         var elements = new LinkedHashMap<String, ContentSettings.Element>();
         if (node.isPresent()) {
-            node.entries().forEach(entry -> element(entry, kinds, elements));
+            node.entries().forEach(entry -> element(entry, kinds, complete, elements));
         }
         var known = new ArrayList<>(ModuleRegistry.MODULES.stream().map(ModuleDeclaration::id).toList());
         kinds.keySet().stream().filter(id -> !known.contains(id)).forEach(known::add);
@@ -86,7 +88,7 @@ final class ContentReader {
         return elements;
     }
 
-    private static void element(YamlNode entry, Map<String, Optional<Set<String>>> kinds,
+    private static void element(YamlNode entry, Map<String, Optional<Set<String>>> kinds, boolean complete,
             Map<String, ContentSettings.Element> elements) {
         entry.allowKeys(Set.of(DescriptorReader.ID, DescriptorReader.OFF, EXCLUDE_KINDS));
         if (!entry.isMapping()) {
@@ -97,7 +99,7 @@ final class ContentReader {
         if (id.isEmpty()) {
             return;
         }
-        if (ModuleRegistry.find(id).isEmpty() && !kinds.containsKey(id)) {
+        if (complete && ModuleRegistry.find(id).isEmpty() && !kinds.containsKey(id)) {
             idNode.report(ViolationCode.UNKNOWN_CATEGORY, "is neither a module of this release nor a document category");
         }
         var excluded = excludedKinds(entry.child(EXCLUDE_KINDS), id, kinds.getOrDefault(id, Optional.empty()));
@@ -130,7 +132,11 @@ final class ContentReader {
 
     private Map<String, Map<String, PartState>> modules(Map<String, ContentSettings.Element> elements) {
         var reader = new ModuleFileReader(new DescriptorReader(shared.icons()));
-        var present = files.moduleFiles();
+        var listed = files.moduleFiles();
+        if (listed.isEmpty()) {
+            return Map.of();
+        }
+        var present = listed.get();
         present.stream().filter(id -> ModuleRegistry.find(id).isEmpty())
                 .forEach(id -> files.report(moduleFile(id), ViolationCode.UNKNOWN_MODULE,
                         "this release knows no module of this name"));
