@@ -4,9 +4,9 @@
 
 ## START HERE
 
-**Resume anchor**: RESTART POINT 2026-12-24: PLAN-01 (#239) and PLAN-02 (#238) are landed and archived; PLAN-03 and PLAN-04 are emitted.
+**Resume anchor**: RESTART POINT 2026-12-25: Java 27 is back in CI (#245); PLAN-01 (#239) and PLAN-02 (#238) are landed and archived; PLAN-03 and PLAN-04 are emitted.
 STATE: no plan is running. PLAN-03 and PLAN-04 wait for the operator's word that they run; they may run at the same time. Six more plans are staged. Scope 2.
-NEXT ACTION: first check whether Java 27 can go back into CI (epic.md, Watches). On 'PLAN-03 is running' or 'PLAN-04 is running' set its row to running. When PLAN-03 lands, analyze it and emit PLAN-05, which depends on PLAN-01 and PLAN-03 and shares configurable-content.adoc with PLAN-04.
+NEXT ACTION: on 'PLAN-03 is running' or 'PLAN-04 is running' set its row to running. When PLAN-03 lands, analyze it and emit PLAN-05, which depends on PLAN-01 and PLAN-03 and shares configurable-content.adoc with PLAN-04.
 EMIT FORM: /model fable, then /land-spec <spec path> effort=high, lane runbook, until further notice. /land-spec reads the spec from main, so the ledger is landed before a plan starts.
 OPEN FOR THE OPERATOR: (1) the answers to points 172, 173, 176, 177 and 178 of rest-api.adoc, which let the SAMM tailoring (WS-05) be cut; (2) the acceptance of ADR-0008 before PLAN-10 starts; (3) where the deadline paths of AUN-IR-2 lie; (4) the capture session with /audit-notary-design; (5) the plan tags-on-documents is closed in its own session; (6) two findings for plan-marshall are not routed yet (epic.md, Watches, Tooling); (7) whether three gaps go into the runbook /land-spec (epic.md, Watches).
 NOT STAGED, with what each waits for: the table in epic.md, Queue annotations.

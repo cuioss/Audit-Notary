@@ -105,15 +105,13 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   the resolved threads by hand at each landing. — Re-check at each landing.
 - **The merge queue drops a round on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. Accepted: enqueue again. A longer wait belongs to
   `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet. — Re-check when it happens again.
-- **Java 27 goes back into CI** (task of the owner, 2026-12-24, sent by PLAN-01; the steps are in the archived message
-  `rb-01-leftovers-of-ui-extensibility-001.md`): Adoptium took `api.adoptium.net` offline for a security incident, so _Set up JDK 27_ fails, and #240 takes
-  27 out of `java-versions` in `.github/project.yml`. While it is out, nothing is tested on Java 27, and `AGENTS.md` and `doc/development/README.adoc` still say "25 and 27". Checked on
-  2026-12-24 at the landing of PLAN-01: the address answers 403. To do: check the address by hand, no polling; read
-  Adoptium's report, and ask the owner when binaries were affected; set `'["25","27"]'` back in a pull request of its own; read `build / build (27)` and the
-  Release run after the merge. — At the start of the next session of the epic, and before any release. Retire when `build / build (27)` is green on `main`.
-  [keep: open_item — Java 27 is still out of CI]
+- **Java 27 is back in CI** (#245, `50100c62`, 2026-12-25, on the owner's word). `api.adoptium.net` answers again and lists 27; no report of Adoptium on the
+  incident was found, so nothing says that binaries were affected and nothing rules it out. `build / build (27)` was green in #245 on the code of `main`
+  (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
+  nothing. The Release guard skipped, no tag. — Read `build / build (27)` at the next pull request that changes code. Retire when it is green on `main`.
+  [keep: open_item — no Java 27 build has run on main yet]
 - **Gaps of the runbook `/land-spec`** (landing of PLAN-01, _Follow-Ups_): replies in resolved threads, a required check kept red by an outage, the port
-  8081. #242, open, carries three other lessons. — The owner's word on whether they go into the skill.
+  8081. #242, merged (`2d696a09`), carries three other lessons. — The owner's word on whether they go into the skill.
   [keep: open_item — the owner has not decided]
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
