@@ -29,9 +29,9 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **PLAN-03 and PLAN-04** may run at the same time: they share one file, `ConfigurationAdminTest`, and different tests in it.
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
+- **PLAN-17** runs beside PLAN-03 and PLAN-11. It shares one file with PLAN-11, `rest-api.adoc`, in another section (one row of the codes).
 - **PLAN-11** changes documents only and shares no file with PLAN-03. It may run beside PLAN-03, and is not emitted beside PLAN-05, with which it shares `rest-api.adoc`.
 - **PLAN-12** changes 31 data files of the mock and runs beside no plan that changes the mock. Any gap between two of them serves it.
 - **PLAN-13 to PLAN-16** run one after the other, after PLAN-08.
@@ -104,6 +104,9 @@ Work that is known and not staged, each with what it waits for:
     capture run, no feature. Rejected: a plan of its own for either, one more lane run for about 20 and 5 files.
   - PLAN-11 (documents: ADR-0008, AUN-IR-1 to -3), PLAN-12 (the library's keyword, the rows, the two tag points), PLAN-13 to PLAN-16 (SAMM tailoring; steps 3 and 4 of the concept are one plan, because the form and the live
     scores read one store).
+- 2026-12-25 — **PLAN-04 is landed and analyzed** (#246, `fd41d6e1`, `landings/PLAN-04.md`): six of six, no blocker and no major; the minors stay in the record. The ledger landed with #250 (`33e3ac3c`).
+- 2026-12-25 — **`parallelization_scope` is 3, and PLAN-17 is staged** (owner: "yes, stage it and raise the limit to three"). It takes L2-1, L3-1, L3-2, L3-3 and the uncited comments of PLAN-04's landing, which the profile would leave in the
+  record; every other staged plan waits for PLAN-03. L2-2 to L2-4 stay in the record.
 - 2026-12-25 — **What writing the specs found.** The library allows `gdr-catalogs` beside `gdr-link` only, so the 6 tag fields of the mock keep `x-catalog` (PLAN-12). A held repository is read on only after a commit signed with a key
   **without** a path restriction, so a configuration administrator cannot repair it with their own key, as ADR-0008 says; who holds that key is an open point the record lists (PLAN-11). ADR-0009 is still _Proposed_.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
@@ -116,7 +119,6 @@ None without a plan or a hand-over:
 
 | Defect | Now in |
 |--------|--------|
-| The tag `uri` of the HTTP metrics holds the query string of a request without a matched template (major, latent; landing of PLAN-02, L3-4) | PLAN-04, deliverable 6 (#246, open) [decided: _Handle-open 2026-12-25_, stays there] |
 | `review-gate` does not count CodeRabbit's new layout, and reads a quoted learning as a concern | Watches, _Tooling, plan-marshall_ |
 | Three screenshot critiques of PLAN-07 are missing | Watches, _Screenshot critiques_ |
 
@@ -142,17 +144,16 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **The owner's choice on AUN-IR-2**: the fields lie in the parts. — [decided: _Handle-open 2026-12-25_, PLAN-11, deliverable 4]
 - **UX-08 (`tags-on-documents`)**. — [decided: 2026-12-25, closed, see Decisions]
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
-  cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238 and 2 at #239), and it does not see a
+  cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238, 2 at #239 and 8 at #246), and it does not see a
   follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
   `runbook_lane resolve --spec` does not see project skills. (b) and (c) are filed (2026-12-25, Decisions); both stand in the code at plan-marshall `01f18ff13`. Until all three are gone, read the review bodies and
   the resolved threads by hand at each landing. — Re-check at each landing.
 - **The merge queue dropped rounds on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. — [decided: _Handle-open 2026-12-25_, retired: the check falls back to
   Google's mirror since cuioss-organization `85506a6`, in use here since #231]
-- **Java 27 is back in CI** (#245, `50100c62`, 2026-12-25, on the owner's word). `api.adoptium.net` answers again and lists 27; no report of Adoptium on the
-  incident was found, so nothing says that binaries were affected and nothing rules it out. `build / build (27)` was green in #245 on the code of `main`
-  (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
-  nothing. The Release guard skipped, no tag. `build / build (27)` is green at the first two pull requests that change code, #246 and #247 (2026-12-25). — Read it on `main` after the first of the two merges. Retire when it is green there.
-  [keep: open_item — no Java 27 build has run on main yet] [decided: _Handle-open 2026-12-25_, stays]
+- **Java 27 is back in CI** (#245). — [decided: 2026-12-25, retired: `build / build (27)` is green on `main` at `fd41d6e1`]
+- **Violation codes without a text in the web app** (landing of PLAN-04). The server reports 14 codes for which the web app shows the general `form.error.invalid`: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`,
+  `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`, `ICON_UNKNOWN`, `FUNCTION_EMPTY`; the texts of
+  `FILE_NOT_FOUND` and `ID_MISMATCH` no longer fit every use. `KIND_REQUIRED` is not built. — No request serves them yet. Settle before PLAN-07, the first save that shows them, is emitted.
 - **Small behaviours of the lenses** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same text says nothing new;
   `TagsUnread` finds its list by the DOM. — [decided: _Handle-open 2026-12-25_, PLAN-05, deliverable 6]
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
