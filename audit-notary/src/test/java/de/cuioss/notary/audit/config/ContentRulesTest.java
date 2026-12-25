@@ -28,11 +28,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 @EnableTestLogger
 @DisplayName("The content elements: categories, rail, content-language and the files beside them (AUN-CONF-1)")
@@ -153,6 +155,9 @@ class ContentRulesTest {
             "a rail group without a name|      name: {en: Work, de: Arbeit}~|``|/rail/groups/0/name REQUIRED",
             "a rail group id of another form|id: documents|id: My Documents|/rail/groups/1/id PATTERN",
             "an unknown key of the rail|rail:~|rail:~  order: 1~|/rail/order UNKNOWN_PROPERTY",
+            "an unknown key of a rail group|    - id: work~|    - id: work~      icon: star~|/rail/groups/0/icon UNKNOWN_PROPERTY",
+            "a rail group without entries|      entries: [supplier-assessment]~|``|/rail/groups/1/entries REQUIRED",
+            "a rail without groups|rail:~  groups:|rail: {}~other:|/rail/groups REQUIRED",
             "a rail that is no mapping|rail:~  groups:|rail: none~other:|/rail TYPE"})
     @DisplayName("audit-notary.yaml refuses")
     void policyFile(String name, String original, String replacement, String expected) throws Exception {
@@ -179,6 +184,11 @@ class ContentRulesTest {
             "an unknown security practice|- {id: sm,|- {id: xx, name: Other}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/0/id ENUM",
             "a business function under another id|- id: governance|- id: government|/settings/tailoring/0/functions/0/id ENUM;/settings/tailoring/0/functions ENTRY_MISSING",
             "a business function listed twice|- id: design|- id: governance|/settings/tailoring/0/functions/1/id DUPLICATE_ENTRY;/settings/tailoring/0/functions ENTRY_MISSING",
+            "a security practice listed twice|- {id: sm,|- {id: pc, name: Policy}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/2/id DUPLICATE_ENTRY",
+            "an unknown key of a security practice|- {id: sm,|- {id: sm, weight: 1,|/settings/tailoring/0/functions/0/practices/0/weight UNKNOWN_PROPERTY",
+            "an unknown key of a business function|- id: governance~|- id: governance~          weight: 1~|/settings/tailoring/0/functions/0/weight UNKNOWN_PROPERTY",
+            "a model version listed twice|- version: v2.1.0~      source|- version: v2.2.0~      source|/settings/models/1/version DUPLICATE_ENTRY;/settings/tailoring/1/version REFERENCE_NOT_FOUND",
+            "a label listed twice|    - {id: team, |    - {id: team, name: {en: T, de: T}, description: {en: T, de: T}, icon: kind-entity, color: grey}~    - {id: team, |/labels/scope.subject/1/id DUPLICATE_ENTRY",
             "a catalog the module does not offer|catalogs: []|catalogs: {colours: []}|/catalogs/colours UNKNOWN_PROPERTY",
             "a label without a name|{id: team, name: {en: Team, de: Team}, |{id: team, |/labels/scope.subject/0/name REQUIRED",
             "a label that is switched off|{id: team, |{id: team, off: true, |/labels/scope.subject/0/off UNKNOWN_PROPERTY"})
@@ -305,6 +315,7 @@ class ContentRulesTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
             "another id|id: supplier-assessment|id: other|/id ID_MISMATCH",
+            "an owner that is no team or role|owner: team:security|owner: security|/owner PATTERN",
             "an unknown key|requires: {}|needs: {}|/needs UNKNOWN_PROPERTY",
             "a missing description in German|, de: Bewertungen der Lieferanten|``|/display/description/de REQUIRED"})
     @DisplayName("the category.yaml refuses")
@@ -322,12 +333,48 @@ class ContentRulesTest {
 
     @Test
     @DisplayName("a document type without a display and one that is no mapping are refused, a missing file is named")
-    void kinds() throws Exception {
+    void documentTypes() throws Exception {
         write(KINDS, "kinds: [{id: assessment}, review]\n");
         assertEquals(List.of(KINDS + "#/kinds/0/display REQUIRED", KINDS + "#/kinds/1 TYPE"), violations());
 
         Files.delete(directory.resolve(KINDS));
-        assertTrue(violations().contains(KINDS + " FILE_NOT_FOUND"));
+        assertEquals(List.of(KINDS + " FILE_NOT_FOUND"), violations());
+    }
+
+    @Test
+    @DisplayName("a document type listed twice and an unknown key beside the list are refused")
+    void documentTypeTwice() throws Exception {
+        var kinds = directory.resolve(KINDS);
+        var text = Files.readString(kinds);
+        Files.writeString(kinds, text + text.substring(text.indexOf("  - id:")) + "other: 1\n");
+
+        assertEquals(List.of(KINDS + "#/other UNKNOWN_PROPERTY", KINDS + "#/kinds/1/id DUPLICATE_ENTRY"), violations());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {"a key written twice|module: samm|module: samm~module: samm",
+            "an alias|name: {en: Scopes, de: Bereiche}|name: {en: &n Scopes, de: *n}",
+            "a second document|module: samm|module: samm~---~module: samm"})
+    @DisplayName("YAML that would be read with another meaning is refused")
+    void ambiguousYaml(String name, String original, String replacement) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(SAMM), original, replacement.replace('~', '\n'));
+
+        assertEquals(List.of(SAMM + " SYNTAX"), violations(), name);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"modules", "categories/supplier-assessment/kinds.yaml"})
+    @DisplayName("a directory and a file that cannot be read are violations and no crash")
+    void unreadable(String place) throws Exception {
+        var path = directory.resolve(place);
+        var permissions = Files.getPosixFilePermissions(path);
+        Files.setPosixFilePermissions(path, Set.of());
+        try {
+            assumeFalse(Files.isReadable(path), "the user of the build reads every file");
+            assertTrue(violations().contains(place + " FILE_NOT_FOUND"), violations()::toString);
+        } finally {
+            Files.setPosixFilePermissions(path, permissions);
+        }
     }
 
     @ParameterizedTest

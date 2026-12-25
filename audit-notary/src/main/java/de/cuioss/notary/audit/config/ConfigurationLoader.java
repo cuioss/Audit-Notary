@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
@@ -88,7 +89,7 @@ public class ConfigurationLoader {
         if (tree.isEmpty()) {
             return new ConfigurationResult(null, findings, List.of());
         }
-        var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), files), findings::add);
+        var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
         var policy = new PolicyReader(root);
         var repositories = policy.repositories();
         var rights = policy.rights(repositories.stream().map(RepositorySettings::alias).collect(Collectors.toSet()));
@@ -106,13 +107,13 @@ public class ConfigurationLoader {
                 fetchInterval, content), List.of(), warnings);
     }
 
-    private Object resolvePlaceholders(Map<?, ?> tree, ConfigurationFiles files) {
-        var unresolved = new ArrayList<String>();
-        var resolved = Placeholders.resolveTree(tree, environment, unresolved);
-        for (String name : unresolved) {
-            files.report(FILE_NAME, ViolationCode.PLACEHOLDER,
-                    "the placeholder ${" + name + "} has no value and no default");
-        }
-        return resolved;
+    private Object resolvePlaceholders(Map<String, Object> tree, Consumer<Violation> sink) {
+        new YamlNode(FILE_NAME, "", tree, sink).forEachText((node, text) -> {
+            var unresolved = new ArrayList<String>();
+            Placeholders.resolve(text, environment, unresolved);
+            unresolved.forEach(name -> node.report(ViolationCode.PLACEHOLDER,
+                    "the placeholder ${" + name + "} has no value and no default"));
+        });
+        return Placeholders.resolveTree(tree, environment, new ArrayList<>());
     }
 }

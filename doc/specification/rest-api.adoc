@@ -6768,7 +6768,7 @@ The codes of the form kit apply to the schema's keywords (xref:web-app.adoc#_val
 rules that the schema cannot see (AUN-CONF-1, Validation; UC-KND-1, UC-KND-5) add the others, PROVISIONAL; the text of
 each is the catalogue key `form.error.<code in lower case, with hyphens>` and `detail` holds what the text needs. The
 place of a violation is the path of the file in the configuration area and a JSON Pointer into it, which is empty for the
-file as a whole:
+file as a whole; a violation of a directory, as of the id of a document category, names the path of the directory:
 
 [cols="2,3,1"]
 |===
@@ -6785,7 +6785,7 @@ module's entry included
 |`error`
 
 |`SYNTAX`
-|A file that is no valid YAML
+|A file that is no valid YAML, repeats a key, uses an alias or holds a second document
 |`error`
 
 |`DUPLICATE_ALIAS`
@@ -6817,7 +6817,7 @@ module's entry included
 |`error`
 
 |`FILE_NOT_FOUND`
-|`web.information-text` names no file under `texts/`; the file of a switched-on module or of a category definition is missing
+|`web.information-text` names no file under `texts/`; the file of a switched-on module or of a category definition is missing; a file or a directory cannot be read
 |`error`
 
 |`NOT_WITH_LOCAL_LOGIN`, `AMR_NOT_PWD`
@@ -6869,8 +6869,8 @@ practice, that the module file does not list (`detail.entry`)
 |`error`
 
 |`DUPLICATE_ENTRY`
-|An entry listed twice: in `rail`, in the parts, a module catalog or the labels of a module file, in `models` or in
-`tailoring`
+|An entry listed twice: in `rail`, in the parts, a module catalog or the labels of a module file, in `models`, in
+`tailoring` or in `kinds.yaml`
 |`error`
 
 |`UNKNOWN_KIND`

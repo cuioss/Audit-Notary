@@ -10,6 +10,8 @@
  */
 package de.cuioss.notary.audit.config;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
@@ -40,10 +42,12 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
     /**
      * Reads {@code off} as a text, so that a module file writes {@code state: off} without quotes. Without the feature
      * Jackson reads yes, no, on and off as booleans (Javadoc of
-     * {@code YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS}, jackson-dataformat-yaml).
+     * {@code YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS}, jackson-dataformat-yaml). A key written twice and a
+     * second document are refused, because Jackson would keep the last key and the first document.
      */
     private static final ObjectMapper MAPPER = new ObjectMapper(new YAMLFactory()
-            .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS));
+            .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS))
+            .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     void report(String file, ViolationCode code, String rule) {
         sink.accept(new Violation(file, "", code, rule));
@@ -73,8 +77,10 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
         try (var children = Files.list(path)) {
             return children.filter(filter).map(child -> child.getFileName().toString())
                     .filter(name -> !name.startsWith(".")).sorted().toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        } catch (IOException | UncheckedIOException _) {
+            // A directory that fails while it is read throws from the stream (Javadoc of Files.list).
+            report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
+            return List.of();
         }
     }
 
@@ -94,35 +100,52 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
      * @param file the path of the file
      * @return its mapping as maps, lists and scalars; empty, with a violation, when the file is missing or holds none
      */
-    Optional<Map<?, ?>> parse(String file) {
+    Optional<Map<String, Object>> parse(String file) {
         var path = directory.resolve(file);
         if (!Files.isRegularFile(path)) {
             report(file, ViolationCode.FILE_NOT_FOUND, "the file is missing");
             return Optional.empty();
         }
+        if (!Files.isReadable(path)) {
+            report(file, ViolationCode.FILE_NOT_FOUND, "the file cannot be read");
+            return Optional.empty();
+        }
         JsonNode tree;
         try {
+            if (hasAlias(path)) {
+                report(file, ViolationCode.SYNTAX, "the file uses a YAML alias, which is not supported");
+                return Optional.empty();
+            }
             tree = MAPPER.readTree(path.toFile());
         } catch (IOException _) {
-            report(file, ViolationCode.SYNTAX, "the file is no valid YAML");
+            report(file, ViolationCode.SYNTAX, "the file is no valid YAML, repeats a key or holds a second document");
             return Optional.empty();
         }
         if (tree.isObject()) {
-            return Optional.of(MAPPER.convertValue(tree, Map.class));
+            return Optional.of(MAPPER.convertValue(tree, new TypeReference<>() {
+            }));
         }
         report(file, ViolationCode.TYPE, "the document is no mapping");
         return Optional.empty();
     }
 
-    private static void refusePlaceholders(YamlNode node) {
-        switch (node.value()) {
-            case String text when text.contains("${") ->
-                node.report(ViolationCode.PLACEHOLDER, "must hold no placeholder");
-            case Map<?, ?> _ -> node.keys().forEach(key -> refusePlaceholders(node.child(key)));
-            case List<?> _ -> node.entries().forEach(ConfigurationFiles::refusePlaceholders);
-            case null, default -> {
-                // Every other value holds no text.
+    /** Jackson reads an alias as the text of its name, so a tree no longer shows it. */
+    private static boolean hasAlias(Path path) throws IOException {
+        try (var parser = MAPPER.getFactory().createParser(path.toFile())) {
+            while (parser.nextToken() != null) {
+                if (parser instanceof YAMLParser yaml && yaml.isCurrentAlias()) {
+                    return true;
+                }
             }
         }
+        return false;
+    }
+
+    private static void refusePlaceholders(YamlNode root) {
+        root.forEachText((node, text) -> {
+            if (text.contains("${")) {
+                node.report(ViolationCode.PLACEHOLDER, "must hold no placeholder");
+            }
+        });
     }
 }

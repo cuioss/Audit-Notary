@@ -52,18 +52,18 @@ public class ModuleRegistry {
     /** The modules in the order of the concept. */
     public static final List<ModuleDeclaration> MODULES = List.of(
             new ModuleDeclaration(SAMM, List.of(
-                    ModulePart.documentType(SCOPE),
-                    ModulePart.documentType(ASSESSMENT, SCOPE),
-                    ModulePart.function(TARGETS, SCOPE),
-                    ModulePart.function(GAPS, ASSESSMENT, TARGETS),
-                    ModulePart.function("risk-bridge", GAPS).relyingOn(ISMS, RISK),
-                    ModulePart.function("comparison", ASSESSMENT),
-                    ModulePart.function("evidence", ASSESSMENT)),
+                            ModulePart.documentType(SCOPE),
+                            ModulePart.documentType(ASSESSMENT, SCOPE),
+                            ModulePart.function(TARGETS, SCOPE),
+                            ModulePart.function(GAPS, ASSESSMENT, TARGETS),
+                            ModulePart.function("risk-bridge", GAPS).relyingOn(ISMS, RISK),
+                            ModulePart.function("comparison", ASSESSMENT),
+                            ModulePart.function("evidence", ASSESSMENT)),
                     Set.of(MODELS, TAILORING), Map.of()),
             new ModuleDeclaration(THREAT_MODELS, List.of(
-                    ModulePart.documentType(THREAT_MODEL),
-                    ModulePart.function("recipes", THREAT_MODEL),
-                    ModulePart.function("risk-transfer", THREAT_MODEL).relyingOn(ISMS, RISK)),
+                            ModulePart.documentType(THREAT_MODEL),
+                            ModulePart.function("recipes", THREAT_MODEL),
+                            ModulePart.function("risk-transfer", THREAT_MODEL).relyingOn(ISMS, RISK)),
                     Set.of(), Map.of()),
             new ModuleDeclaration(INCIDENT_REPORTS, List.of(ModulePart.documentType("incident")), Set.of(), Map.of(
                     "incident-severity", List.of("low", "medium", "high", "critical"),
@@ -72,11 +72,11 @@ public class ModuleRegistry {
                     "root-cause-category", List.of("configuration", "software-defect", "process", "access-control",
                             "third-party", OTHER))),
             new ModuleDeclaration(ISMS, List.of(
-                    ModulePart.documentType("policy"),
-                    ModulePart.documentType("isms-scope"),
-                    ModulePart.documentType("audit-report"),
-                    ModulePart.documentType("management-review"),
-                    ModulePart.documentType(RISK)),
+                            ModulePart.documentType("policy"),
+                            ModulePart.documentType("isms-scope"),
+                            ModulePart.documentType("audit-report"),
+                            ModulePart.documentType("management-review"),
+                            ModulePart.documentType(RISK)),
                     Set.of(), Map.of()));
 
     /**

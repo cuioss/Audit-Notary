@@ -1005,7 +1005,9 @@ and `fetch`. From the same directory it reads the content elements: `content-lan
 `categories/`. Of <<_validation>> it runs the rules on these keys and files, with the place and the code of every
 violation, at the start and in `--validate-config`; a file of a module that is switched off is checked when it is there.
 It does not check yet: the message files, the schemas, workflows, templates and recipes of a document category; the
-member `requires`; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
+member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
+`repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
+default; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
 ignores. Nothing uses the content elements it has read yet: the web app shows its built-in rail, and a module that is
 switched off is still shown. Until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
 configuration area, no placement map, no rights per content element, no run-time application of a changed

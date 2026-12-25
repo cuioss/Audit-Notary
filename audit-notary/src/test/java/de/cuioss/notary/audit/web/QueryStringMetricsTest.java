@@ -40,35 +40,35 @@ class QueryStringMetricsTest {
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/due", "/api/v1/no-resource"})
     @DisplayName("a request refused with 401, with a resource behind the address and without one")
-    void refused(String address) throws IOException {
+    void refused(String address) throws Exception {
         assertCountedWithoutQuery(address, "401", "marker-refused",
                 () -> given().get(address + "?q=marker-refused").then().statusCode(401));
     }
 
     @Test
     @DisplayName("a page of the web app answered with 200")
-    void page() throws IOException {
+    void page() throws Exception {
         assertCountedWithoutQuery("/samm/payments", "200", "marker-page",
                 () -> given().get("/samm/payments/?q=marker-page").then().statusCode(200));
     }
 
     @Test
     @DisplayName("the start page keeps the value Quarkus gives it")
-    void startPage() throws IOException {
+    void startPage() throws Exception {
         assertCountedWithoutQuery("root", "200", "marker-start",
                 () -> given().get("/?q=marker-start").then().statusCode(200));
     }
 
     @Test
     @DisplayName("a request that fails with 500 in a route")
-    void failedRoute() throws IOException {
+    void failedRoute() throws Exception {
         assertCountedWithoutQuery(FailingRequests.ROUTE, "500", "marker-route",
                 () -> given().get(FailingRequests.ROUTE + "?q=marker-route").then().statusCode(500));
     }
 
     @Test
     @DisplayName("a request that fails with 500 in a resource")
-    void failedResource() throws IOException {
+    void failedResource() throws Exception {
         var session = sessions.open(new LoginIdentity("https://idp.example.org", "s", "Alex", List.of(), null, null));
 
         assertCountedWithoutQuery(FailingRequests.RESOURCE, "500", "marker-resource",
@@ -78,7 +78,7 @@ class QueryStringMetricsTest {
 
     @Test
     @DisplayName("a request the client reset")
-    void reset() throws IOException {
+    void reset() throws Exception {
         assertCountedWithoutQuery(FailingRequests.UPLOAD, "", "marker-reset", () -> {
             try (var socket = new Socket("localhost", RestAssured.port)) {
                 socket.getOutputStream().write(("POST " + FailingRequests.UPLOAD + "?q=marker-reset"

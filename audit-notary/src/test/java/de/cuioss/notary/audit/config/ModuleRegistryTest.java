@@ -27,7 +27,7 @@ class ModuleRegistryTest {
         return ModuleRegistry.find(module).orElseThrow().parts().stream()
                 .map(part -> part.id() + part.relies().stream().sorted().toList()
                         + part.elsewhere().stream().map(other -> " " + other.module() + ":" + other.part())
-                                .collect(Collectors.joining()))
+                        .collect(Collectors.joining()))
                 .toList();
     }
 
@@ -48,7 +48,7 @@ class ModuleRegistryTest {
     @DisplayName("tells a document type from a function")
     void documentTypes() {
         assertEquals(Set.of("scope", "assessment", "threat-model", "incident", "policy", "isms-scope", "audit-report",
-                "management-review", "risk"),
+                        "management-review", "risk"),
                 ModuleRegistry.MODULES.stream().flatMap(module -> module.parts().stream())
                         .filter(ModulePart::documentType).map(ModulePart::id).collect(Collectors.toSet()));
     }

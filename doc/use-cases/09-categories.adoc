@@ -503,8 +503,8 @@ and the terms category and kind of document are not set apart. Fix: a category i
 the prose says "document type"; a module's category definition comes from the Maven module `categories` (read-only), a
 document category from the configuration area (under `categories/`); a document category has its own ids, never
 extends a module, and has no extension point; the test category `test-note` also passes from `categories/`.
-[[change-conf-1]]AUN-CONF-1, the categories and their switch:: Gap: `categories` lists only modules, by id, and the
-validation does not check categories. Fix: the document categories are read from `categories/` of the
+[[change-conf-1]]AUN-CONF-1, the categories and their switch:: Gap: the validation checks of a document category
+its entry in `categories`, its id, its display descriptors and the ids of its document types, and nothing else. Fix: the document categories are read from `categories/` of the
 configuration area; `categories` holds one entry `{id, off, exclude-kinds}` for every module and every document
 category, and the rule of xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] is the one that holds: a
 switched-off one stays listed with `off: true`, and a missing entry is refused, not read as off. `exclude-kinds` is the

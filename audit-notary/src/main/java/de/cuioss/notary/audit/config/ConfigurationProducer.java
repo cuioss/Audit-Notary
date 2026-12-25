@@ -21,8 +21,9 @@ import java.nio.file.Path;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
 
 /**
- * Loads {@code audit-notary.yaml} from {@code audit-notary.config.dir} once and provides it (AUN-CONF-1). An invalid
- * configuration stops the boot: every violation was logged as one ERROR record, and the producer fails.
+ * Loads the configuration from {@code audit-notary.config.dir} once and provides it (AUN-CONF-1). An invalid
+ * configuration stops the boot: every violation was logged as one ERROR record, and the producer fails. A warning is
+ * logged as one WARN record and stops nothing.
  */
 @ApplicationScoped
 public class ConfigurationProducer {

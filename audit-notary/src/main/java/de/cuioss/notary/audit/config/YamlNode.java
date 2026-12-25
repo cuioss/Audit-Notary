@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
@@ -110,6 +111,20 @@ record YamlNode(String file, String pointer, @Nullable Object value, Consumer<Vi
             report(ViolationCode.TYPE, "must be true or false");
         }
         return false;
+    }
+
+    /**
+     * @param consumer receives every text of the tree with its place
+     */
+    void forEachText(BiConsumer<YamlNode, String> consumer) {
+        switch (value) {
+            case String text -> consumer.accept(this, text);
+            case Map<?, ?> _ -> keys().forEach(key -> child(key).forEachText(consumer));
+            case List<?> _ -> entries().forEach(entry -> entry.forEachText(consumer));
+            case null, default -> {
+                // Every other value holds no text.
+            }
+        }
     }
 
     private void reportShape(String rule) {

@@ -10,6 +10,8 @@
  */
 package de.cuioss.notary.audit.config;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,20 +27,21 @@ import java.util.Set;
  */
 record ModuleFileReader(DescriptorReader descriptors) {
 
-    private static final String PARTS = "parts";
-    private static final String SETTINGS = "settings";
-    private static final String CATALOGS = "catalogs";
-    private static final String LABELS = "labels";
+    private static final String MODULE_KEY = "module";
+    private static final String PARTS_KEY = "parts";
+    private static final String SETTINGS_KEY = "settings";
+    private static final String CATALOGS_KEY = "catalogs";
+    private static final String LABELS_KEY = "labels";
     private static final String STATE = "state";
     private static final String VERSION = "version";
-    private static final String FUNCTIONS = "functions";
-    private static final String PRACTICES = "practices";
-    private static final Set<String> KEYS = Set.of("module", DescriptorReader.DISPLAY, PARTS, SETTINGS, CATALOGS, LABELS,
-            DescriptorReader.OWNER);
+    private static final String FUNCTIONS_KEY = "functions";
+    private static final String PRACTICES_KEY = "practices";
+    private static final Set<String> KEYS = Set.of(MODULE_KEY, DescriptorReader.DISPLAY_KEY, PARTS_KEY, SETTINGS_KEY, CATALOGS_KEY, LABELS_KEY,
+            DescriptorReader.OWNER_KEY);
     private static final Set<String> PART_KEYS = Set.of(DescriptorReader.ID, STATE, DescriptorReader.NAME);
     private static final Set<String> MODEL_KEYS = Set.of(VERSION, "source", "checksum", "default", "variants");
     private static final Set<String> FUNCTION_KEYS = Set.of(DescriptorReader.ID, DescriptorReader.NAME,
-            DescriptorReader.OFF, PRACTICES);
+            DescriptorReader.OFF, PRACTICES_KEY);
     private static final Set<String> PRACTICE_KEYS = Set.of(DescriptorReader.ID, DescriptorReader.NAME,
             DescriptorReader.OFF);
     private static final Set<String> VALUE_KEYS = with(DescriptorReader.MEMBERS, DescriptorReader.ID);
@@ -57,14 +60,14 @@ record ModuleFileReader(DescriptorReader descriptors) {
      */
     Map<String, PartState> read(ModuleDeclaration module, YamlNode file) {
         file.allowKeys(KEYS);
-        file.child("module").text().filter(id -> !id.equals(module.id())).ifPresent(_ -> file.child("module")
+        file.child(MODULE_KEY).text().filter(id -> !id.equals(module.id())).ifPresent(_ -> file.child(MODULE_KEY)
                 .report(ViolationCode.ID_MISMATCH, "must equal the name of the file"));
-        descriptors.display(file.child(DescriptorReader.DISPLAY));
-        DescriptorReader.owner(file.child(DescriptorReader.OWNER));
-        var states = parts(module, file.child(PARTS));
-        settings(module, file.child(SETTINGS));
-        catalogs(module, file.child(CATALOGS));
-        labels(file.child(LABELS));
+        descriptors.display(file.child(DescriptorReader.DISPLAY_KEY));
+        DescriptorReader.owner(file.child(DescriptorReader.OWNER_KEY));
+        var states = parts(module, file.child(PARTS_KEY));
+        settings(module, file.child(SETTINGS_KEY));
+        catalogs(module, file.child(CATALOGS_KEY));
+        labels(file.child(LABELS_KEY));
         return states;
     }
 
@@ -150,7 +153,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
     private static void tailoring(YamlNode node, Set<String> pinned) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode tailoring : node.entries()) {
-            tailoring.allowKeys(Set.of(VERSION, FUNCTIONS));
+            tailoring.allowKeys(Set.of(VERSION, FUNCTIONS_KEY));
             var version = uniqueText(tailoring, VERSION, listed);
             if (version.isEmpty()) {
                 continue;
@@ -160,7 +163,7 @@ record ModuleFileReader(DescriptorReader descriptors) {
             }
             var functions = ModuleRegistry.SAMM_VERSIONS.get(version);
             if (functions != null) {
-                functions(tailoring.child(FUNCTIONS), functions);
+                functions(tailoring.child(FUNCTIONS_KEY), functions);
             }
         }
         if (node.isPresent()) {
@@ -171,26 +174,28 @@ record ModuleFileReader(DescriptorReader descriptors) {
     private static void functions(YamlNode node, Map<String, List<String>> functions) {
         var listed = new LinkedHashMap<String, YamlNode>();
         for (YamlNode function : node.entries()) {
-            function.allowKeys(FUNCTION_KEYS);
             var id = uniqueId(function, listed);
-            if (id.isEmpty()) {
-                continue;
-            }
-            function.child(DescriptorReader.NAME).text();
-            var practices = functions.get(id);
-            if (practices == null) {
-                function.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no business function of the version");
-                continue;
-            }
-            // Both are read, so that each reports its own violations.
-            var off = function.child(DescriptorReader.OFF).flag();
-            var practicesOff = practices(function.child(PRACTICES), practices);
-            if (off || practicesOff) {
-                function.report(ViolationCode.FUNCTION_EMPTY, "every security practice of the function is switched off");
+            if (!id.isEmpty()) {
+                function(function, functions.get(id));
             }
         }
         if (node.isPresent()) {
             requireEntries(node, functions.keySet(), listed.keySet());
+        }
+    }
+
+    private static void function(YamlNode node, @Nullable List<String> practices) {
+        node.allowKeys(FUNCTION_KEYS);
+        node.child(DescriptorReader.NAME).text();
+        if (practices == null) {
+            node.child(DescriptorReader.ID).report(ViolationCode.ENUM, "is no business function of the version");
+            return;
+        }
+        // Both are read, so that each reports its own violations.
+        var off = node.child(DescriptorReader.OFF).flag();
+        var practicesOff = practices(node.child(PRACTICES_KEY), practices);
+        if (off || practicesOff) {
+            node.report(ViolationCode.FUNCTION_EMPTY, "every security practice of the function is switched off");
         }
     }
 

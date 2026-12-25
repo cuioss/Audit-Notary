@@ -68,12 +68,13 @@ record PolicyReader(YamlNode root) {
     }
 
     private static Optional<RepositorySettings> repository(YamlNode entry, Set<String> seen) {
-        var alias = entry.child("alias").text();
+        var aliasNode = entry.child("alias");
+        var alias = aliasNode.text();
         alias.ifPresent(name -> {
             if (!ALIAS.matcher(name).matches()) {
-                entry.child("alias").report(ViolationCode.PATTERN, "must match [a-z0-9-]+");
+                aliasNode.report(ViolationCode.PATTERN, "must match [a-z0-9-]+");
             } else if (!seen.add(name)) {
-                entry.child("alias").report(ViolationCode.DUPLICATE_ALIAS, "is used by another repository");
+                aliasNode.report(ViolationCode.DUPLICATE_ALIAS, "is used by another repository");
             }
         });
         var remote = entry.child("remote").text();
@@ -169,9 +170,11 @@ record PolicyReader(YamlNode root) {
         if (web.keys().isEmpty() && !web.isMapping()) {
             return Optional.empty();
         }
-        var origin = web.child("origin").text().map(text -> httpsUri(text, true));
-        if (origin.isEmpty() && web.child("origin").value() instanceof String text && !text.isBlank()) {
-            web.child("origin").report(ViolationCode.PATTERN, "must be an https origin without path, query or fragment");
+        var node = web.child("origin");
+        var text = node.text();
+        var origin = text.map(value -> httpsUri(value, true));
+        if (text.isPresent() && origin.isEmpty()) {
+            node.report(ViolationCode.PATTERN, "must be an https origin without path, query or fragment");
         }
         var session = optionalMapping(web.child("session"));
         var idle = duration(session.child("idle-timeout"), WebSettings.DEFAULT_IDLE_TIMEOUT);

@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -51,7 +52,7 @@ final class ContentReader {
     ContentSettings read() {
         var language = language();
         var definitions = new CategoryDefinitionReader(files, shared);
-        var kinds = new LinkedHashMap<String, Set<String>>();
+        var kinds = new LinkedHashMap<String, Optional<Set<String>>>();
         files.categoryDirectories().forEach(id -> kinds.put(id, definitions.read(id)));
         var elements = elements(kinds);
         var parts = modules(elements);
@@ -66,7 +67,7 @@ final class ContentReader {
         return language.orElse("");
     }
 
-    private Map<String, ContentSettings.Element> elements(Map<String, Set<String>> kinds) {
+    private Map<String, ContentSettings.Element> elements(Map<String, Optional<Set<String>>> kinds) {
         var node = root.child("categories");
         var elements = new LinkedHashMap<String, ContentSettings.Element>();
         if (node.isPresent()) {
@@ -79,7 +80,7 @@ final class ContentReader {
         return elements;
     }
 
-    private static void element(YamlNode entry, Map<String, Set<String>> kinds,
+    private static void element(YamlNode entry, Map<String, Optional<Set<String>>> kinds,
             Map<String, ContentSettings.Element> elements) {
         entry.allowKeys(Set.of(DescriptorReader.ID, DescriptorReader.OFF, EXCLUDE_KINDS));
         if (!entry.isMapping()) {
@@ -90,28 +91,35 @@ final class ContentReader {
         if (id.isEmpty()) {
             return;
         }
-        var module = ModuleRegistry.find(id).isPresent();
-        if (!module && !kinds.containsKey(id)) {
+        if (ModuleRegistry.find(id).isEmpty() && !kinds.containsKey(id)) {
             idNode.report(ViolationCode.UNKNOWN_CATEGORY, "is neither a module of this release nor a document category");
         }
-        var exclude = entry.child(EXCLUDE_KINDS);
-        var excluded = new ArrayList<String>();
-        if (module && exclude.isPresent()) {
-            exclude.report(ViolationCode.UNKNOWN_PROPERTY, "a module switches its document types in modules/" + id + ".yaml");
-        } else if (exclude.isPresent()) {
-            for (YamlNode kind : exclude.entries()) {
-                kind.text().ifPresent(name -> {
-                    excluded.add(name);
-                    if (kinds.containsKey(id) && !kinds.get(id).contains(name)) {
-                        kind.report(ViolationCode.UNKNOWN_KIND, "is no document type of the category");
-                    }
-                });
-            }
-        }
+        var excluded = excludedKinds(entry.child(EXCLUDE_KINDS), id, kinds.getOrDefault(id, Optional.empty()));
         var element = new ContentSettings.Element(id, entry.child(DescriptorReader.OFF).flag(), excluded);
         if (elements.putIfAbsent(id, element) != null) {
             idNode.report(ViolationCode.DUPLICATE_CATEGORY, "is listed twice");
         }
+    }
+
+    /** The document types an entry leaves out; {@code known} is empty when the definition could not be read. */
+    private static List<String> excludedKinds(YamlNode node, String id, Optional<Set<String>> known) {
+        if (!node.isPresent()) {
+            return List.of();
+        }
+        if (ModuleRegistry.find(id).isPresent()) {
+            node.report(ViolationCode.UNKNOWN_PROPERTY, "a module switches its document types in modules/" + id + ".yaml");
+            return List.of();
+        }
+        var excluded = new ArrayList<String>();
+        for (YamlNode kind : node.entries()) {
+            kind.text().ifPresent(name -> {
+                excluded.add(name);
+                if (known.isPresent() && !known.get().contains(name)) {
+                    kind.report(ViolationCode.UNKNOWN_KIND, "is no document type of the category");
+                }
+            });
+        }
+        return excluded;
     }
 
     private Map<String, Map<String, PartState>> modules(Map<String, ContentSettings.Element> elements) {

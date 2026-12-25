@@ -26,10 +26,11 @@ record DescriptorReader(Set<String> icons) {
     static final String ID = "id";
     static final String OFF = "off";
     static final String NAME = "name";
-    static final String DISPLAY = "display";
-    static final String OWNER = "owner";
+    static final String DISPLAY_KEY = "display";
+    static final String OWNER_KEY = "owner";
+    private static final String COLOR = "color";
     /** The members of a display descriptor. */
-    static final Set<String> MEMBERS = Set.of(NAME, "description", "icon", "color");
+    static final Set<String> MEMBERS = Set.of(NAME, "description", "icon", COLOR);
 
     /** The closed set of {@code doc/concepts/choices-and-catalogs.adoc}, The Colours. */
     private static final Set<String> COLORS = Set.of("grey", "blue", "orange", "green", "yellow", "pink");
@@ -46,7 +47,7 @@ record DescriptorReader(Set<String> icons) {
         texts(node.child("description"));
         node.child("icon").text().filter(icon -> !icons.contains(icon)).ifPresent(_ -> node.child("icon")
                 .report(ViolationCode.ICON_UNKNOWN, "names no icon of the icon set, so no icon is drawn"));
-        node.child("color").text().filter(color -> !COLORS.contains(color)).ifPresent(_ -> node.child("color")
+        node.child(COLOR).text().filter(color -> !COLORS.contains(color)).ifPresent(_ -> node.child(COLOR)
                 .report(ViolationCode.ENUM, "must be grey, blue, orange, green, yellow or pink"));
     }
 

@@ -82,7 +82,7 @@ class ConfigurationLoaderTest {
     }
 
     private static boolean hasViolation(ConfigurationResult result, String pointer, ViolationCode code) {
-        return result.violations().stream().anyMatch(violation -> violation.file().equals(ConfigurationLoader.FILE_NAME)
+        return result.violations().stream().anyMatch(violation -> ConfigurationLoader.FILE_NAME.equals(violation.file())
                 && violation.pointer().equals(pointer) && violation.code() == code);
     }
 
@@ -140,7 +140,7 @@ class ConfigurationLoaderTest {
         var result = validate(VALID, new ConfigurationLoader(_ -> null));
 
         assertFalse(result.isValid());
-        assertTrue(hasViolation(result, "", ViolationCode.PLACEHOLDER));
+        assertTrue(hasViolation(result, "/oidc/client-id", ViolationCode.PLACEHOLDER));
         assertTrue(result.violations().stream().anyMatch(violation -> violation.rule().contains("${CLIENT_ID}")));
     }
 
@@ -162,7 +162,7 @@ class ConfigurationLoaderTest {
                 "an issuer that is no https URI|issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}|issuer: http://idp|/oidc/issuer|PATTERN",
                 "an origin with a path|origin: https://audit-notary.example.org|origin: https://audit-notary.example.org/app|/web/origin|PATTERN",
                 "a vault reference before the Vault adapter|client-credential-ref: file:/run/secrets/oidc/client-secret|client-credential-ref: vault:secret/audit-notary/oidc|/oidc/client-credential-ref|PATTERN",
-                "a placeholder that names no environment variable|client-id: ${CLIENT_ID}|client-id: ${client.id}|''|PLACEHOLDER",
+                "a placeholder that names no environment variable|client-id: ${CLIENT_ID}|client-id: ${client.id}|/oidc/client-id|PLACEHOLDER",
                 "a fetch interval that is no duration|web:|fetch: {interval: PT0S}~web:|/fetch/interval|PERIOD",
                 "a fetch that is no mapping|web:|fetch: soon~web:|/fetch|TYPE"})
         void rule(String name, String original, String replacement, String pointer, ViolationCode code) throws Exception {

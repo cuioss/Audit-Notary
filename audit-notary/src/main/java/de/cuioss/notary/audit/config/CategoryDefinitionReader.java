@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.config;
 
 import java.util.LinkedHashSet;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -24,14 +25,14 @@ import java.util.Set;
 record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
 
     private static final String KINDS = "kinds";
-    private static final Set<String> KEYS = Set.of(DescriptorReader.ID, DescriptorReader.DISPLAY, "requires",
-            DescriptorReader.OWNER);
+    private static final Set<String> KEYS = Set.of(DescriptorReader.ID, DescriptorReader.DISPLAY_KEY, "requires",
+            DescriptorReader.OWNER_KEY);
 
     /**
      * @param id the id of the document category, the name of its directory
-     * @return the ids of its document types
+     * @return the ids of its document types; empty when they cannot be read, with the violation reported
      */
-    Set<String> read(String id) {
+    Optional<Set<String>> read(String id) {
         var descriptors = new DescriptorReader(shared.icons());
         var directory = ConfigurationFiles.CATEGORIES + "/" + id;
         if (ModuleRegistry.RESERVED_IDS.contains(id)) {
@@ -44,20 +45,25 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
             category.child(DescriptorReader.ID).text().filter(own -> !own.equals(id))
                     .ifPresent(_ -> category.child(DescriptorReader.ID).report(ViolationCode.ID_MISMATCH,
                             "must equal the name of the directory"));
-            descriptors.display(category.child(DescriptorReader.DISPLAY));
-            DescriptorReader.owner(category.child(DescriptorReader.OWNER));
+            descriptors.display(category.child(DescriptorReader.DISPLAY_KEY));
+            DescriptorReader.owner(category.child(DescriptorReader.OWNER_KEY));
         });
-        var kinds = new LinkedHashSet<String>();
-        files.read(directory + "/kinds.yaml").ifPresent(definition -> {
-            for (YamlNode kind : definition.child(KINDS).entries()) {
-                if (kind.isMapping()) {
-                    kind.child(DescriptorReader.ID).text().ifPresent(kinds::add);
-                    descriptors.display(kind.child(DescriptorReader.DISPLAY));
-                } else {
-                    kind.report(ViolationCode.TYPE, "must be a mapping");
-                }
+        return files.read(directory + "/kinds.yaml").map(definition -> documentTypes(definition, descriptors));
+    }
+
+    private static Set<String> documentTypes(YamlNode definition, DescriptorReader descriptors) {
+        definition.allowKeys(Set.of(KINDS));
+        var ids = new LinkedHashSet<String>();
+        for (YamlNode kind : definition.child(KINDS).entries()) {
+            if (kind.isMapping()) {
+                var id = kind.child(DescriptorReader.ID);
+                id.text().filter(name -> !ids.add(name))
+                        .ifPresent(_ -> id.report(ViolationCode.DUPLICATE_ENTRY, "is listed twice"));
+                descriptors.display(kind.child(DescriptorReader.DISPLAY_KEY));
+            } else {
+                kind.report(ViolationCode.TYPE, "must be a mapping");
             }
-        });
-        return kinds;
+        }
+        return ids;
     }
 }
