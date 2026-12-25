@@ -689,15 +689,12 @@ class IncidentStatesTest {
     }
 
     @Test
-    @DisplayName("the create for the year before is written in the repository of today and listed under 2025, beside the incidents of the repository of 2025")
+    @DisplayName("the create for the year before is written in the repository of today, and the incident reads at both addresses")
     void shouldCreateAnIncidentOfTheYearBefore() {
         try (var client = start()) {
             goTo(client, "incident-create-year-before");
             var created = post(client, REPOSITORY, 201, "CREATED");
             var read = get(client, "/api/v1/incidents/2025/" + YEAR_BEFORE);
-            var years = get(client, "/api/v1/incidents").path("years");
-            var list = get(client, "/api/v1/incidents/2025");
-            var generic = get(client, REPOSITORY).path("documents");
             assertAll(
                     () -> assertEquals("incident-year-two-repositories", stateOf(client)),
                     () -> assertEquals(YEAR_BEFORE, created.path("id").asText()),
@@ -708,7 +705,20 @@ class IncidentStatesTest {
                     () -> assertEquals(2025, read.path("year").asInt()),
                     () -> assertEquals("isms-incidents-2026", read.path("repository").asText()),
                     () -> assertEquals(read, get(client, REPOSITORY + "/" + YEAR_BEFORE)),
-                    () -> assertEquals(1, get(client, REPOSITORY + "/" + YEAR_BEFORE + "/revisions").path("revisions").size()),
+                    () -> assertEquals(1, get(client, REPOSITORY + "/" + YEAR_BEFORE + "/revisions").path("revisions").size()));
+        }
+    }
+
+    @Test
+    @DisplayName("the incident of the year before is listed under 2025, beside the incidents of the repository of 2025")
+    void shouldListAYearOfTwoRepositories() {
+        try (var client = start()) {
+            goTo(client, "incident-year-two-repositories");
+            var read = get(client, "/api/v1/incidents/2025/" + YEAR_BEFORE);
+            var years = get(client, "/api/v1/incidents").path("years");
+            var list = get(client, "/api/v1/incidents/2025");
+            var generic = get(client, REPOSITORY).path("documents");
+            assertAll(
                     () -> IncidentFixtures.assertRow(rowOf(list, YEAR_BEFORE), read),
                     () -> assertEquals("isms-incidents-2025", list.path("repository").asText()),
                     () -> assertEquals(List.of("isms-incidents-2026", "isms-incidents-2025", "isms-incidents-2025"),
@@ -718,8 +728,19 @@ class IncidentStatesTest {
                     () -> assertEquals(data("incidents-years.json").path("years").get(0), years.get(0)),
                     () -> assertEquals(8, generic.size()),
                     () -> assertEquals(YEAR_BEFORE, generic.get(0).path("id").asText()));
-            post(client, REPOSITORY + "/" + YEAR_BEFORE + "/save", 200, "SAVED");
-            assertEquals(200, client.change("PUT", "/api/v1/drafts/isms-incidents-2026/" + YEAR_BEFORE, "{}").statusCode());
+        }
+    }
+
+    @Test
+    @DisplayName("the incident of the year before is saved and drafted in the repository that holds it")
+    void shouldWriteTheIncidentOfTheYearBefore() {
+        try (var client = start()) {
+            goTo(client, "incident-year-two-repositories");
+            var saved = post(client, REPOSITORY + "/" + YEAR_BEFORE + "/save", 200, "SAVED");
+            var draft = client.change("PUT", "/api/v1/drafts/isms-incidents-2026/" + YEAR_BEFORE, "{}");
+            assertAll(
+                    () -> assertTrue(saved.path("parts").has("data")),
+                    () -> assertEquals(200, draft.statusCode()));
         }
     }
 

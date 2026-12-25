@@ -58,7 +58,7 @@ export function offersNewIncident(
   year: string | number | undefined,
 ): boolean {
   const current = years?.years.find((entry) => entry.current);
-  if (!current || current.repository === null || year === undefined) return false;
+  if (typeof current?.repository !== 'string' || year === undefined) return false;
   const age = current.year - Number(year);
   return age === 0 || age === 1;
 }
