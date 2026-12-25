@@ -8411,9 +8411,8 @@ clock, the notices and the report), so that no screen is blocked; the owner may 
 . *A year or an incident the person may not read is the not-found view* (the register answers `404`); a `403 FORBIDDEN` that still
   arrives, because a right was withdrawn while the page was open, is a notice in place of the column.
 
-. *`New incident` is offered on the year column* to a person with `edit` on the repository of the current year (`current: true`),
-  which is the repository a new incident is written in; the web app offers it in the current year only; the offer
-  in the year before, which point 51 decides, is not built yet. The addresses `incidents.new` and `incidents.release` are
+. *`New incident` is offered on the year column* of today (`current: true`) and of the year before it (point 51), to a
+  person with `edit` on the `repository` of the current year, which is the repository a new incident is written in. The addresses `incidents.new` and `incidents.release` are
   points 46 to 50.
 
 . *The Due item of a deadline is worded by the web app:* the rule is read from the member `deadline`, and the title of the incident is
@@ -8448,9 +8447,9 @@ incident, so that no screen is blocked; the owner may change each one (the numbe
 . *A create may ask for step-up.* `POST /api/v1/documents/{repository}` carries the member `password` like the save (the
   generalisation of <<_the_step_up_handler>>) and goes through the step-up handler, although the shipped workflows declare none for
   a create. The form asks for the title (mandatory) and the time the organisation became aware (optional, `OUT_OF_YEAR` is the text
-  *This time is not in the year of the incident* at that field); a new incident is offered in the current year to a person with
-  `edit`, and for another year the sheet says that a new incident is made in the current year (the offer in the year before it,
-  point 51, is not built yet). The page lands on the incident
+  *This time is not in the year of the incident* at that field); a new incident is offered in the current year and in the
+  year before it to a person with `edit` on the repository of the entry in force today (point 51); for an older year the sheet says
+  that a new incident is made in one of these two, and while no repository is set up for today it says so. The page lands on the incident
   with `replace`, and the year and the years are read again.
 
 . *The mock has one release refusal for the stages and none for the deadlines.* The state `incident-release-stages-open` answers the
@@ -8466,9 +8465,8 @@ incident, so that no screen is blocked; the owner may change each one (the numbe
   today beside it, also when it holds no incident, so that its address `/incidents/<year>` answers its list and not `404`;
   *New incident* is offered in both years to a person with `edit` on the repository of that entry; the report is written
   there, with the `year` of the column it was started from, whichever repository holds the older incidents of that year.
-  The year before today is the only earlier year offered; an older year is read and offers no new incident. The web app
-  offers the action in the current year only (the offer in the year before is not built yet), and the mock lists the year before today because it
-  holds incidents of it, with no state for an empty one.
+  The year before today is the only earlier year offered; an older year is read and offers no new incident. The mock
+  lists the year before today because it holds incidents of it, with no state for an empty one.
 
 For the owner: whether the specification may follow the layout of point 1 (the stages as parts, the paths of the
 deadlines in them, which moves AUN-IR-1 to AUN-IR-3 and the deadline inputs of the concept); whether a kind may be bound to

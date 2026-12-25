@@ -1,5 +1,5 @@
 import { tick } from 'svelte';
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
@@ -15,6 +15,8 @@ import {
   type Kit,
 } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
+import yearsOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-years.json';
+import yearOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-year-2025.json';
 
 /**
  * The lens Incidents against the profiles of the mock (AUN-TEST-1): the years as the first column, the incidents of a
@@ -33,6 +35,8 @@ const PHISHING = '01JZA2B4D6F8H0K2N4Q6S8V0X2';
 const OUTAGE = '01JZ8M3N5P7R9T1V3X5Z7B9D1F';
 const SUSPICIOUS = '01JZA6D8F0H2K4M6P8R0T2W4Y6';
 const LAPTOP = '01JZ2A4C6E8G0J2M4P6R8T0W2Y';
+/** The incident of 2025 that lies in the repository of 2026 (`incident-year-two-repositories`). */
+const REVOKED = '01JZA9G1J3M5P7R9T1V3X5Z7B9';
 
 /**
  * @param profile `name` or `name#state`
@@ -55,6 +59,18 @@ async function open(
   render(IncidentsView, { route, params, query, onnavigate });
   return { ...kit, onnavigate };
 }
+
+/** The answers of an installation that also holds the incidents of 2024: the two of 2025, listed one year earlier. */
+const OLDER_YEAR = {
+  'GET /api/v1/incidents': {
+    ...yearsOfMock,
+    years: [
+      ...yearsOfMock.years,
+      { ...yearsOfMock.years[1], year: 2024, address: '/incidents/2024' },
+    ],
+  },
+  'GET /api/v1/incidents/2024': { ...yearOfMock, year: 2024 },
+};
 
 describe('the years, the first column', () => {
   it('lists the years the person may read with their counts, their missed deadlines and their retention', async () => {
@@ -118,6 +134,36 @@ describe('the years, the first column', () => {
     );
     expect(screen.getByTestId('year-2025')).toBeInTheDocument();
   });
+
+  it.each([
+    ['en', 'No repository is set for this year', 'Kept without an end date', 'Kept until'],
+    [
+      'de',
+      'Für dieses Jahr ist kein Repository festgelegt',
+      'Unbefristet aufbewahrt',
+      'Aufbewahrt bis',
+    ],
+  ] as const)(
+    'tells a year without a repository, an unlimited retention and a date apart (%s)',
+    async (lang, none, unlimited, until) => {
+      await open('workshop#incident-year-no-entry', 'incidents', {}, {}, lang);
+      const bare = await screen.findByTestId('year-2025');
+      expect(bare).toHaveTextContent(none);
+      expect(bare).not.toHaveTextContent(unlimited);
+      expect(bare).not.toHaveTextContent(until);
+      // The row leads to the year, whose incidents are still read; it is the only way it offers.
+      expect(bare).toHaveAttribute('href', '/incidents/2025');
+      expect(screen.getByTestId('year-2026')).toHaveTextContent(until);
+      resetKit();
+      cleanup();
+      await open('workshop#incident-retention-unlimited', 'incidents', {}, {}, lang);
+      const kept = await screen.findByTestId('year-2026');
+      expect(kept).toHaveTextContent(unlimited);
+      expect(kept).not.toHaveTextContent(none);
+      expect(kept).not.toHaveTextContent(until);
+      expect(screen.getByTestId('year-2025')).toHaveTextContent(until);
+    },
+  );
 
   it('is written in German', async () => {
     await open('workshop', 'incidents', {}, {}, 'de');
@@ -214,9 +260,31 @@ describe('the incidents of a year, the second column', () => {
     expect(link).toHaveAttribute('href', '/incidents/2026/new');
   });
 
-  it('offers it to nobody for an earlier year, nor to a person who may only read', async () => {
+  it('offers it in the year before to a person who may edit the repository of today, whatever the right on the older one', async () => {
+    // Alex holds no `edit` on the repository of 2025: the report is written in the one of the entry in force today.
     await open('workshop', 'incidents.year', { year: '2025' });
+    expect(await screen.findByTestId('new-incident-link')).toHaveAttribute(
+      'href',
+      '/incidents/2025/new',
+    );
+  });
+
+  it('offers it in the year before also when no entry was in force on the last day of that year', async () => {
+    await open('workshop#incident-year-no-entry', 'incidents.year', { year: '2025' });
+    expect(await screen.findByTestId('new-incident-link')).toBeInTheDocument();
+  });
+
+  it('offers it to nobody for an older year', async () => {
+    await open('workshop', 'incidents.year', { year: '2024' }, {}, 'en', OLDER_YEAR);
     await screen.findByTestId('incident-list');
+    await screen.findByTestId('year-2024');
+    expect(screen.queryByTestId('new-incident-link')).toBeNull();
+  });
+
+  it('offers it to nobody while no repository is set up for today', async () => {
+    await open('workshop#incident-year-missing', 'incidents.year', { year: '2025' });
+    await screen.findByTestId('incident-list');
+    await screen.findByTestId('year-missing');
     expect(screen.queryByTestId('new-incident-link')).toBeNull();
   });
 
@@ -239,9 +307,10 @@ describe('the incidents of a year, the second column', () => {
     expect(clicks).toHaveBeenCalledTimes(1);
   });
 
-  it('takes no create key for an earlier year, which offers no New incident', async () => {
-    await open('workshop', 'incidents.year', { year: '2025' });
+  it('takes no create key for an older year, which offers no New incident', async () => {
+    await open('workshop', 'incidents.year', { year: '2024' }, {}, 'en', OLDER_YEAR);
     await screen.findByTestId('incident-list');
+    await screen.findByTestId('year-2024');
     const event = new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true });
     document.body.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(false);
@@ -307,6 +376,28 @@ describe('the incidents of a year, the second column', () => {
     kit.emit('document-saved', { repository: 'threat-models', id: 'X', fields: [] });
     kit.emit('catalog-changed', {});
     expect(kit.requests).toHaveLength(before);
+  });
+
+  it('follows the stream of a repository only a row of the year names, whatever it is called', async () => {
+    const row = { ...yearOfMock.incidents[0], repository: 'breach-reports' };
+    const kit = await open('workshop', 'incidents.year', { year: '2025' }, {}, 'en', {
+      'GET /api/v1/incidents/2025': { ...yearOfMock, incidents: [row] },
+    });
+    await screen.findByTestId('incident-list');
+    await screen.findByTestId('year-list');
+    const reads = () =>
+      kit.requests.filter((request) => request === 'GET /api/v1/incidents/2025').length;
+    expect(reads()).toBe(1);
+    kit.emit('document-saved', { repository: 'breach-reports', id: row.id, fields: [] });
+    await vi.waitFor(() => expect(reads()).toBe(2));
+    kit.emit('document-saved', { repository: 'isms-incidents-2018', id: 'X', fields: [] });
+    expect(reads()).toBe(2);
+  });
+
+  it('reads the years again for an event that arrives before the lists can say whether it is theirs', async () => {
+    const kit = await open('workshop', 'incidents');
+    kit.emit('document-created', { repository: 'breach-reports', id: 'X', kind: 'incident' });
+    expect(kit.requests.filter((request) => request === 'GET /api/v1/incidents')).toHaveLength(2);
   });
 
   it('follows the clock: the deadline missed in a later state is counted', async () => {
@@ -735,5 +826,23 @@ describe('the address of an incident', () => {
     );
     expect(screen.getByTestId('document-state')).toHaveTextContent('Released as v1');
     expect(screen.queryByTestId('save-everyone')).toBeNull();
+  });
+
+  it('reads, drafts and saves an incident of a year in the repository that holds it, the one of the next year', async () => {
+    const kit = await open('workshop#incident-year-two-repositories', 'incidents.incident', {
+      year: '2025',
+      incident: REVOKED,
+    });
+    expect(await screen.findByTestId('incident-sheet')).toHaveTextContent(
+      "Sign-ins with a revoked account on New Year's Eve",
+    );
+    const document = `/api/v1/documents/isms-incidents-2026/${REVOKED}`;
+    await vi.waitFor(() => expect(kit.requests).toContain(`GET ${document}/revisions`));
+    await fireEvent.input(within(screen.getByTestId('title-form')).getByRole('textbox'), {
+      target: { value: 'Sign-ins with a revoked account' },
+    });
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() => expect(kit.requests).toContain(`POST ${document}/save`));
+    expect(kit.requests.filter((request) => request.includes('isms-incidents-2025'))).toEqual([]);
   });
 });

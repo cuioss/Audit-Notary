@@ -19,7 +19,6 @@
     INCIDENT_CATEGORY,
     newIncidentRequest,
     partKind,
-    repositoryOf,
     titleSchema,
     TRIAGE_PART,
     yearAddress,
@@ -30,21 +29,23 @@
   /**
    * A new incident of a year (UC-IR-1): the form of the title and of the time the organisation became aware, in a sheet of
    * the lens, so the list of the year stays beside it. Nothing is stored before the first save, which creates the incident
-   * in the repository of the year (the server assigns the id) and moves the page to its sheet; until then leaving asks,
+   * in the repository of the entry in force today (the server assigns the id) and moves the page to its sheet; until then leaving asks,
    * because what was typed lives nowhere else (rest-api.adoc, Decided Provisionally, point 31). The stages follow on the
    * sheet of the incident; only the title is mandatory now.
    *
-   * The year is the year of the awareness: a time outside it is refused where the field is (`OUT_OF_YEAR`). The create goes
-   * through the step-up handler like every request that can ask.
+   * The year is the year of the awareness and goes with the create, whichever repository takes it: a time outside it is
+   * refused where the field is (`OUT_OF_YEAR`). The create goes through the step-up handler like every request that can ask.
    */
   interface Props {
     /** The year of the address: four digits. */
     year: string;
     /**
      * What the person may do here: `loading` while the years are read, `allowed`, `right` without the right to edit the
-     * year's incidents, `year` when the year is not the current one (a new incident is made in the current year).
+     * repository of today, `repository` when none is set up for today, `year` for a year older than the one before today's.
      */
-    access: 'loading' | 'allowed' | 'right' | 'year';
+    access: 'loading' | 'allowed' | 'repository' | 'right' | 'year';
+    /** The repository the incident is written in, that of the entry in force today; `null` while none is known. */
+    repository: string | null;
     /** The schema of the document type, or `null` while it is read. */
     schema: JsonSchema | null;
     /** Opens an address inside the app; `replace` takes the new incident's place in the history. */
@@ -53,7 +54,7 @@
     oncreated?: () => void;
   }
 
-  let { year, access, schema, onnavigate, oncreated }: Props = $props();
+  let { year, access, repository, schema, onnavigate, oncreated }: Props = $props();
 
   const stepUp = new StepUpHandler();
   const stepUpState = stepUp.state;
@@ -92,14 +93,15 @@
   );
 
   async function create() {
-    if (busy || text === '') return;
+    if (busy || text === '' || repository === null) return;
+    const target = repository;
     saving = true;
     failure = null;
     errors = null;
     try {
-      const body = newIncidentRequest(text, awareAt);
+      const body = newIncidentRequest(text, year, awareAt);
       const result = await stepUp.run((password) =>
-        apiClient.createDocument(repositoryOf(year), body, password),
+        apiClient.createDocument(target, body, password),
       );
       if (result.status === 'done') {
         created = true;
@@ -114,6 +116,13 @@
     }
   }
 
+  /** The reason the form is not offered, by what the person may do. */
+  const BLOCKED = {
+    repository: 'incidents.new.no-repository',
+    right: 'incidents.new.no-right',
+    year: 'incidents.new.not-current',
+  } as const;
+
   /** @returns the errors of the server that belong to a part (an error that names none counts for every part) */
   function errorsOf(part: string): FieldError[] | null {
     return errors?.filter((entry) => entry.part === undefined || entry.part === part) ?? null;
@@ -126,13 +135,10 @@
   }
 </script>
 
-{#if access === 'right' || access === 'year'}
+{#if access === 'repository' || access === 'right' || access === 'year'}
   <!-- A refusal that is already known is told even when the schema could not be read: only an allowed person waits for it. -->
   <Sheet testId="new-incident-blocked">
-    <EmptyState
-      icon="state.lock"
-      title={$t(access === 'right' ? 'incidents.new.no-right' : 'incidents.new.not-current')}
-    >
+    <EmptyState icon="state.lock" title={$t(BLOCKED[access])}>
       {#snippet actions()}
         <Link href={yearAddress(year)} data-testid="new-incident-back">
           {$t('incidents.new.back')}

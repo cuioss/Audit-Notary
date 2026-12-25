@@ -8,6 +8,9 @@
 import type {
   CreateRequest,
   IncidentDeadline,
+  IncidentRead,
+  IncidentYearList,
+  IncidentYears,
   JsonSchema,
   IncidentStage,
   JsonObject,
@@ -33,11 +36,51 @@ export const SUBMIT_TRANSITION = 'incident.submit';
 export const INCIDENTS_ADDRESS = '/incidents';
 
 /**
- * @param year the year, four digits
- * @returns the repository of the year's incident reports
+ * The repository a new incident is written in: the one of the entry in force today, which the server names in the row of
+ * the current year (rest-api.adoc, The Years). A name is never built from a year: a rollover can keep the incidents of one
+ * year in two repositories.
+ *
+ * @param years the years, or `null` while they are read
+ * @returns the repository, `null` when none is set up for today
  */
-export function repositoryOf(year: string | number): string {
-  return `isms-incidents-${year}`;
+export function repositoryInForce(years: IncidentYears | null): string | null {
+  return years?.years.find((entry) => entry.current)?.repository ?? null;
+}
+
+/**
+ * @param years the years, or `null` while they are read
+ * @param year the year of an address
+ * @returns whether the year takes a new incident: the year of today and the year before it, while a repository is set up
+ *   for today (rest-api.adoc, The Years)
+ */
+export function offersNewIncident(
+  years: IncidentYears | null,
+  year: string | number | undefined,
+): boolean {
+  const current = years?.years.find((entry) => entry.current);
+  if (!current || current.repository === null || year === undefined) return false;
+  const age = current.year - Number(year);
+  return age === 0 || age === 1;
+}
+
+/**
+ * @param years the years, or `null` while they are read
+ * @param list the incidents of the year shown, or `null`
+ * @param incident the open incident, or `null`
+ * @returns the repositories the page knows incidents of: an event that names one of them concerns the lens
+ */
+export function namedRepositories(
+  years: IncidentYears | null,
+  list: IncidentYearList | null,
+  incident: IncidentRead | null,
+): Set<string> {
+  const named = [
+    ...(years?.years ?? []).map((entry) => entry.repository),
+    list?.repository,
+    ...(list?.incidents ?? []).map((row) => row.repository),
+    incident?.repository,
+  ];
+  return new Set(named.filter((repository) => typeof repository === 'string'));
 }
 
 /**
@@ -449,13 +492,19 @@ export function awareSchema(schema: JsonSchema): JsonSchema {
 
 /**
  * @param title the title, as typed
+ * @param year the year the incident is listed under: the year of the address its form was opened on
  * @param awareAt the time the organisation became aware, `null` for none yet
- * @returns the first save of a new incident (rest-api.adoc, Creating and Saving): the title, and the awareness when it is
- *   known; the year of the repository is the year of the awareness
+ * @returns the first save of a new incident (rest-api.adoc, Creating and Saving): the year, the title, and the awareness
+ *   when it is known
  */
-export function newIncidentRequest(title: string, awareAt: string | null): CreateRequest {
+export function newIncidentRequest(
+  title: string,
+  year: string | number,
+  awareAt: string | null,
+): CreateRequest {
   return {
     kind: INCIDENT_KIND,
+    year: Number(year),
     parts: {
       [DATA_PART]: { fields: { '/title': title.trim() } },
       ...(awareAt ? { [TRIAGE_PART]: { fields: { '/aware-at': awareAt } } } : {}),

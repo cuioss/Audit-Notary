@@ -20,8 +20,10 @@
     INCIDENT_KIND,
     INCIDENTS_ADDRESS,
     incidentAddress,
+    namedRepositories,
     newAddress,
-    repositoryOf,
+    offersNewIncident,
+    repositoryInForce,
     yearAddress,
   } from '../../incidents/model';
   import { focusAfter } from '../../focus';
@@ -42,9 +44,9 @@
    * earlier state. The address `/incidents/{year}/new` is the form of a new incident, a sheet in the place of the incident.
    * The release of an incident is a page of its own (`IncidentReleaseView`).
    *
-   * Data is read per address and again when the event stream names a document of an incident repository: a save, a
-   * completion or a creation by someone else refreshes the years, the year and the open incident within the 5 seconds of
-   * AUN-WEB-5.
+   * Data is read per address and again when the event stream names a document of a repository that the years, the
+   * list or the open incident name: a save, a completion or a creation by someone else refreshes the years, the year and the
+   * open incident within the 5 seconds of AUN-WEB-5.
    */
   interface Props {
     /** The route id: `incidents`, `incidents.year`, `incidents.new` or `incidents.incident`. */
@@ -137,22 +139,25 @@
   }
 
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === INCIDENT_KIND)?.schema ?? null);
-  let canCreate = $derived(
-    yearId !== undefined &&
-      actionsOn($session, repositoryOf(yearId)).includes('edit') &&
-      (years?.years.find((entry) => String(entry.year) === yearId)?.current ?? false),
-  );
+  /** The repository a new incident is written in, whichever year it is started from; `null` while none is known. */
+  let newRepository = $derived(repositoryInForce(years));
 
-  /** What the person may do on the form of a new incident: it is made in the current year, by a person who may edit it. */
-  let newAccess = $derived<'loading' | 'allowed' | 'right' | 'year'>(
+  /**
+   * What the person may do on the form of a new incident: it is made in the year of today or the year before it, by a
+   * person who may edit the repository of today.
+   */
+  let newAccess = $derived<'loading' | 'allowed' | 'repository' | 'right' | 'year'>(
     years === null
       ? 'loading'
-      : !actionsOn($session, repositoryOf(yearId ?? '')).includes('edit')
-        ? 'right'
-        : years.years.find((entry) => String(entry.year) === yearId)?.current
-          ? 'allowed'
-          : 'year',
+      : newRepository === null
+        ? 'repository'
+        : !actionsOn($session, newRepository).includes('edit')
+          ? 'right'
+          : offersNewIncident(years, yearId)
+            ? 'allowed'
+            : 'year',
   );
+  let canCreate = $derived(newAccess === 'allowed');
 
   let latestYears = 0;
 
@@ -209,7 +214,7 @@
       incidentKey = `${year}/${id}@${state ?? ''}`;
       incidentForbidden = false;
       succeed('incident');
-      void readRevisions(year, loaded.id);
+      void readRevisions(loaded.repository, loaded.id);
     } catch (error) {
       if (read !== latestIncident) return;
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
@@ -225,10 +230,10 @@
 
   let latestRevisions = 0;
 
-  async function readRevisions(year: string, id: string) {
+  async function readRevisions(repository: string, id: string) {
     const read = ++latestRevisions;
     try {
-      const answer = await apiClient.listRevisions(repositoryOf(year), id);
+      const answer = await apiClient.listRevisions(repository, id);
       if (read !== latestRevisions) return;
       revisions = { list: answer.revisions, truncated: answer.truncated };
       revisionsFailed = false;
@@ -237,16 +242,26 @@
     }
   }
 
+  /**
+   * @returns whether a document of the repository can be an incident of this lens. While a list is not read yet, nothing
+   *   says that it is not, and the answer on its way may be older than the event.
+   */
+  function concerns(repository: string): boolean {
+    const listUnread = yearId !== undefined && list === null && !yearMissing && !yearForbidden;
+    if (years === null || listUnread) return true;
+    return namedRepositories(years, list, incident).has(repository);
+  }
+
   onMount(() => {
     reloadYears();
-    // A document of an incident repository that is created, saved or moved along its workflow changes the years, the list of
-    // its year and the clock of the open incident; the open incident follows by its own sheet, which reads it again when the
-    // stream names it.
+    // A document of a repository the lists name that is created, saved or moved along its workflow changes the years, the
+    // list of its year and the clock of the open incident; the open incident follows by its own sheet, which reads it again
+    // when the stream names it.
     const stop = apiClient.subscribeEvents((event, data) => {
       const named = data as DocumentSavedEvent | null;
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event)) return;
       if (!named || typeof named.repository !== 'string') return;
-      if (!named.repository.startsWith('isms-incidents-')) return;
+      if (!concerns(named.repository)) return;
       reloadYears();
       void reloadYear();
     });
@@ -449,6 +464,7 @@
           <NewIncidentSheet
             year={yearId ?? ''}
             access={newAccess}
+            repository={newRepository}
             {schema}
             {onnavigate}
             oncreated={() => {

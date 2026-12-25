@@ -35,7 +35,7 @@ export interface StageDone {
 
 /** What the controller needs of its sheet. */
 export interface StageActsOptions {
-  /** The repository of the incident's year. */
+  /** The repository that holds the incident. */
   repository: string;
   /** The incident's document id. */
   document: string;

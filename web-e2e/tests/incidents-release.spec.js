@@ -5,11 +5,14 @@ import { DANGER_NOTICE } from './helpers/notices.js';
 import {
   CREATED,
   CREDENTIAL_STUFFING,
+  NEWSLETTER,
   OUTAGE,
   YEAR_2026,
+  YEAR_BEFORE,
   changes,
   createPath,
   diffPath,
+  documentPath,
   incidentAddress,
   loginToIncidents,
   loginToNew,
@@ -19,6 +22,7 @@ import {
   readPath,
   releaseAddress,
   releasePath,
+  withOlderYear,
   withOpenDeadlines,
   yearAddress,
 } from './helpers/incidents.js';
@@ -620,6 +624,7 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     expect(created).toHaveLength(1);
     expect(created[0].body).toEqual({
       kind: 'incident',
+      year: 2026,
       parts: {
         data: { fields: { '/title': CREATED.title } },
         triage: { fields: { '/aware-at': '2026-11-26T08:30:00Z' } },
@@ -642,6 +647,48 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     await expect(page.getByTestId('year-2026')).toContainText('8 incidents, 7 not released');
   });
 
+  test('an incident of the year before is written in the repository of today and found in the list of its year', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop#incident-create-year-before');
+    await clearActs(request);
+    await loginToIncidents(page, yearAddress(2025));
+    await expect(page.getByTestId('year-2025')).toContainText('2 incidents, 0 not released');
+    await page.getByTestId('new-incident-link').click();
+    await expect(page).toHaveURL(newIncidentAddress(2025));
+    const sheet = page.getByTestId('new-incident-sheet');
+    await expect(sheet).toContainText('An incident of 2025.');
+    await sheet.getByLabel('Title').fill(YEAR_BEFORE.title);
+    await sheet.getByLabel('Became aware at').fill('2025-12-31T23:15');
+    const revisions = page.waitForResponse((response) =>
+      response.url().endsWith(documentPath(YEAR_BEFORE, '/revisions')),
+    );
+    await page.getByTestId('create-incident').click();
+    await expect(page).toHaveURL(incidentAddress(YEAR_BEFORE));
+    await expect(page.getByTestId('incident-sheet')).toBeVisible();
+    // The repository of 2026 takes the create and answers the revisions; the year is the one of the column.
+    expect((await revisions).status()).toBe(200);
+    const created = sentTo(await acts(request), createPath(2026), 'POST');
+    expect(created).toHaveLength(1);
+    expect(created[0].body).toEqual({
+      kind: 'incident',
+      year: 2025,
+      parts: {
+        data: { fields: { '/title': YEAR_BEFORE.title } },
+        triage: { fields: { '/aware-at': '2025-12-31T22:15:00Z' } },
+      },
+    });
+    // It heads the list of its year, beside the incidents of the older repository.
+    await page.goBack();
+    await expect(page).toHaveURL(yearAddress(2025));
+    await expect(page.getByTestId(`incident-${YEAR_BEFORE.id}`)).toContainText(YEAR_BEFORE.title);
+    await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toBeVisible();
+    await expect(page.getByTestId('year-2025')).toContainText('3 incidents, 1 not released');
+    await expect(page.getByTestId('year-2026')).toContainText('7 incidents, 6 not released');
+    await expectNoSeriousViolations(page, 'incidents: a year in two repositories');
+  });
+
   test('a title alone is enough: the awareness is not sent when it is not typed', async ({
     page,
     request,
@@ -655,6 +702,7 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     const created = sentTo(await acts(request), createPath(2026), 'POST');
     expect(created[0].body).toEqual({
       kind: 'incident',
+      year: 2026,
       parts: { data: { fields: { '/title': CREATED.title } } },
     });
   });
@@ -837,7 +885,7 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     const blocked = page.getByTestId('new-incident-blocked');
     await expect(blocked).toBeVisible();
     await expect(blocked).toContainText(
-      'Creating an incident needs the right to edit the incident reports of this year, and your account has none.',
+      'Creating an incident needs the right to edit the incident reports of the current year, and your account has none.',
     );
     await expect(page.getByTestId('create-incident')).toHaveCount(0);
     await expect(page.getByTestId('new-incident-sheet')).toHaveCount(0);
@@ -848,40 +896,35 @@ test.describe('a new incident (UC-IR-1, AUN-WEB-4)', () => {
     await expect(page.getByTestId('incident-list')).toBeVisible();
   });
 
-  test('a year that is over takes no new incident: the sheet is blocked, whatever the person may edit', async ({
+  test('an older year takes no new incident: the sheet names the two years that do', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToIncidents(page, newIncidentAddress(2025));
-    // The person holds the right to read the year 2025 only: the sheet says what is missing first.
-    await expect(page.getByTestId('new-incident-blocked')).toContainText(
-      'Creating an incident needs the right to edit',
-    );
-    await expect(page.getByTestId('create-incident')).toHaveCount(0);
-  });
-
-  test('a person who may edit a year that is not the current one is told to open the current year', async ({
-    page,
-    request,
-  }) => {
-    await useScenario(request, 'workshop');
-    // The years of the mock list 2026 as the current year: the read of the page says it is over, so the person (who
-    // edits 2026) meets the sheet of a year that is not the current one.
-    await patchRead(page, `**/api/v1/incidents`, (body) => ({
-      ...body,
-      years: body.years.map((year) => (year.year === 2026 ? { ...year, current: false } : year)),
-    }));
-    await loginToIncidents(page, newIncidentAddress(2026));
+    await withOlderYear(page);
+    await loginToIncidents(page, newIncidentAddress(2024));
     const blocked = page.getByTestId('new-incident-blocked');
     await expect(blocked).toContainText(
-      'A new incident is made in the current year. Open the current year to create one.',
+      'A new incident is made in the current year or in the year before it. Open one of the two to create one.',
     );
     await expect(page.getByTestId('create-incident')).toHaveCount(0);
     await expect(page.getByTestId('new-incident-back')).toHaveText(
       'Back to the incidents of the year',
     );
-    await expectNoSeriousViolations(page, 'incident new: not the current year');
+    await expectNoSeriousViolations(page, 'incident new: an older year');
+  });
+
+  test('without a repository for today no year takes a new incident, and the sheet says where to ask', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop#incident-year-missing');
+    await loginToIncidents(page, newIncidentAddress(2025));
+    await expect(page.getByTestId('new-incident-blocked')).toContainText(
+      'A new incident needs the repository of the current year, and it is not set up. Ask an administrator to set it up.',
+    );
+    await expect(page.getByTestId('create-incident')).toHaveCount(0);
+    await expectNoSeriousViolations(page, 'incident new: no repository for today');
   });
 
   test('leaving the form with typed text asks first, and staying keeps the text', async ({
