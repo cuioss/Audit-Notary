@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-11",
+  "slug": "placement-record-and-incident-fields",
+  "workstream": "WS-06",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "11-placement-record-and-incident-fields",
+  "pr": "252",
+  "landing": "landings/PLAN-11.md",
+  "seq": 11
+}
