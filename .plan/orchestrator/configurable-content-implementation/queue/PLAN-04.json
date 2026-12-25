@@ -2,9 +2,9 @@
   "id": "PLAN-04",
   "slug": "server-reads-the-configuration-format",
   "workstream": "WS-02",
-  "status": "staged",
+  "status": "running",
   "lane": "runbook",
-  "plan_marshall_plan_id": "",
+  "plan_marshall_plan_id": "04-server-reads-the-configuration-format",
   "pr": "",
   "landing": "",
   "seq": 4

@@ -104,10 +104,10 @@ answers (WS-05); until then SAMM's view shows it read-only.
 
 ## Hand-Off Command
 
-The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+The spec is read from `main`, so the ledger is landed first.
 
 ```text
-/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-08-view-of-a-module.md effort=high
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-08-view-of-a-module.md
 ```
 
 ## Write-Boundary

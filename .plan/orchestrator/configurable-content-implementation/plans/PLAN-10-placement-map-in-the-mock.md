@@ -94,10 +94,10 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 
 ## Hand-Off Command
 
-The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+The spec is read from `main`, so the ledger is landed first.
 
 ```text
-/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-10-placement-map-in-the-mock.md effort=high
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-10-placement-map-in-the-mock.md
 ```
 
 ## Write-Boundary

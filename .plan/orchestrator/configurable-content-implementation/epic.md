@@ -33,7 +33,9 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
 - **PLAN-10** starts only on the owner's word, because ADR-0008 is _Proposed_ (its spec, _Owner's Choices_).
-- **Lane.** Every plan runs as `/land-spec … effort=high` in a session on Fable until further notice (operator, 2026-12-22). The spec is read
+- **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the
+  pull request of a plan does not (operator, 2026-12-25).
+- **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read
   from `main`: the ledger is landed before a plan starts.
 
 Work that is known and not staged, each with what it waits for:
@@ -78,7 +80,7 @@ None without a plan or a hand-over:
 ## Watches
 
 Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not read as plans of this epic. Its entries are frozen in its
-`history.md`.
+`history.md`, archived on 2026-12-25 in `.plan/archived-orchestrators/ui-extensibility/`.
 
 - **Screenshot critiques owed by the operator** (UX-05, UX-07 and UX-08): the open list of a catalog picker, a held retired entry in a field, the
   open person picker, the tag field in a document form, and the Catalogs lens (list columns, read-only catalog reference, a retired entry
@@ -97,7 +99,8 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 - **The owner's open choice on AUN-IR-2**: whether the deadline paths lie at the root of `document.yaml` or in the parts (`[#_decided_incidents]`, point 1).
   The leftovers plan states the difference and does not settle it. — The owner's word.
 - **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
-  closed in its own session. A landing message or a lesson it still sends goes to the inbox of the closed epic. — Retire when the worktree is gone.
+  closed in its own session. Its epic is archived, so the inbox refuses a message it still sends: a late lesson is read in its
+  plan directory by hand. — Retire when the worktree is gone.
 - **Tooling, plan-marshall**: (a) `review-gate` does not count CodeRabbit's new review layout (handed over, landed there with
   cuioss/plan-marshall#2174; still wrong here: it counted 0 findings in the review bodies where there was 1 at #238 and 2 at #239), and it does not see a
   follow-up in a resolved thread (#239); (b) it reads a phrase the reviewer quotes from its learnings as an open concern (#230); (c)
@@ -105,16 +108,11 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   the resolved threads by hand at each landing. — Re-check at each landing.
 - **The merge queue drops a round on HTTP 429** from `repo1.maven.org` in `build / quarkus-alignment`. Accepted: enqueue again. A longer wait belongs to
   `reusable-maven-build.yml` of cuioss-organization, which nobody has told yet. — Re-check when it happens again.
-- **Java 27 goes back into CI** (task of the owner, 2026-12-24, sent by PLAN-01; the steps are in the archived message
-  `rb-01-leftovers-of-ui-extensibility-001.md`): Adoptium took `api.adoptium.net` offline for a security incident, so _Set up JDK 27_ fails, and #240 takes
-  27 out of `java-versions` in `.github/project.yml`. While it is out, nothing is tested on Java 27, and `AGENTS.md` and `doc/development/README.adoc` still say "25 and 27". Checked on
-  2026-12-24 at the landing of PLAN-01: the address answers 403. To do: check the address by hand, no polling; read
-  Adoptium's report, and ask the owner when binaries were affected; set `'["25","27"]'` back in a pull request of its own; read `build / build (27)` and the
-  Release run after the merge. — At the start of the next session of the epic, and before any release. Retire when `build / build (27)` is green on `main`.
-  [keep: open_item — Java 27 is still out of CI]
-- **Gaps of the runbook `/land-spec`** (landing of PLAN-01, _Follow-Ups_): replies in resolved threads, a required check kept red by an outage, the port
-  8081. #242, open, carries three other lessons. — The owner's word on whether they go into the skill.
-  [keep: open_item — the owner has not decided]
+- **Java 27 is back in CI** (#245, `50100c62`, 2026-12-25, on the owner's word). `api.adoptium.net` answers again and lists 27; no report of Adoptium on the
+  incident was found, so nothing says that binaries were affected and nothing rules it out. `build / build (27)` was green in #245 on the code of `main`
+  (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
+  nothing. The Release guard skipped, no tag. — Read `build / build (27)` at the next pull request that changes code. Retire when it is green on `main`.
+  [keep: open_item — no Java 27 build has run on main yet]
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
