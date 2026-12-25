@@ -192,4 +192,3 @@
         </profile>
     </profiles>
 </project>
-<!-- temporary: starts the build on Java 27, reverted before the merge -->
