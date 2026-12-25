@@ -6801,7 +6801,7 @@ module's entry included
 |`error`
 
 |`DUPLICATE_REMOTE`
-|Two repositories whose `remote` names one repository, in whatever spelling
+|Two repositories whose `remote` names one repository, compared by the normalised form of the Git library
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]);
 the place is the `remote` of the later one (`detail.with`: the pointer of the first)
 |`error`

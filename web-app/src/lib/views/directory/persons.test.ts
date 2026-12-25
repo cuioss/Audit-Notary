@@ -15,6 +15,7 @@ afterEach(() => {
   cleanup();
   resetKit();
   clearAnnouncements();
+  // The declared catalogs are read once per session and kept: a test that answers others must not leave them behind.
   forgetDeclaredCatalogs();
 });
 
@@ -379,10 +380,13 @@ describe('adding persons', () => {
   });
 
   it('takes at most 100 persons at once, and says so at the act that would add more', async () => {
-    // The tag fields are most of what a row draws, and nothing here reads them: without a tag catalog no row has one.
-    // The declared catalogs are read once per session and kept, so they are forgotten before the view reads them.
-    forgetDeclaredCatalogs();
-    await open('catalog-admin', 'en', { 'GET /api/v1/catalogs': { catalogs: [] } });
+    // What a row offers is most of what it draws, and nothing here reads it: without a tag catalog no row has a tag
+    // field, and without teams and roles no row is updated when they arrive.
+    await open('catalog-admin', 'en', {
+      'GET /api/v1/catalogs': { catalogs: [] },
+      'GET /api/v1/catalogs/team': { entries: [] },
+      'GET /api/v1/catalogs/role': { entries: [] },
+    });
     expect(screen.queryByTestId('person-row-0-tags')).toBeNull();
     const addRow = screen.getByTestId('persons-add-row');
     for (let n = 1; n < 99; n += 1) addRow.click();
@@ -640,12 +644,7 @@ describe('the tags of the persons in the table', () => {
             name: 'Kim',
             state: 'bound',
             memberships: [{ team: 'team:payments', role: 'role:developer' }],
-            tags: [
-              'skill:secure-coding',
-              'company:vanished',
-              'company:gip',
-              'skill:threat-modelling',
-            ],
+            tags: ['skill:secure-coding', 'company:vanished', 'company:gip', 'skill:threat-modelling'],
           },
         ],
         truncated: false,
@@ -965,9 +964,7 @@ describe('erasing a person', () => {
       await screen.findByTestId('persons-table');
       await ask();
       await fireEvent.click(screen.getByTestId('erase-confirm'));
-      expect(await screen.findByTestId('persons-done')).toHaveTextContent(
-        'Jordan Weber is erased.',
-      );
+      expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
       expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
       // The old list stays: the erased person's row still stands, but it is no place for the focus.
       expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
@@ -980,7 +977,9 @@ describe('erasing a person', () => {
 
   it('gives the focus to the search, not to the stale row, when the person was gone already and the table cannot be read', async () => {
     await useProfile('catalog-admin');
-    failTheReadAfter(() => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }));
+    failTheReadAfter(
+      () => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }),
+    );
     try {
       render(PersonsView);
       await screen.findByTestId('persons-table');

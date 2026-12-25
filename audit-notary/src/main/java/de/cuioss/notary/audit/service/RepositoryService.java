@@ -175,13 +175,16 @@ public class RepositoryService {
      *
      * @param settings the repository
      * @return the origin; empty for a local repository
-     * @throws IllegalArgumentException if the remote names no host
+     * @throws IllegalArgumentException if the remote is neither local nor an {@code https} URL, or names no host
      */
     static Optional<URI> origin(RepositorySettings settings) {
         if (settings.isLocal()) {
             return Optional.empty();
         }
         var remote = settings.remote();
+        if (!remote.startsWith(HTTPS)) {
+            throw new IllegalArgumentException("the remote is no https URL");
+        }
         var end = HTTPS.length();
         while (end < remote.length() && "/?#".indexOf(remote.charAt(end)) < 0) {
             end++;

@@ -46,7 +46,10 @@ public class LibraryRepositoryRules implements RepositoryRules {
         return findings;
     }
 
-    /** The library takes one repository once: its content would lie in one directory (GDR-STORE-30). */
+    /**
+     * An entry has no path here, so its content lies at the root of the repository, which the library lets no other
+     * entry share (GDR-STORE-30, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30).
+     */
     private static List<Finding> duplicates(List<Remote> remotes) {
         var findings = new ArrayList<Finding>();
         Map<String, Remote> known = new HashMap<>();
@@ -60,7 +63,10 @@ public class LibraryRepositoryRules implements RepositoryRules {
         return findings;
     }
 
-    /** The library admits one HTTPS origin, or local repositories only (GDR-CORE-2). */
+    /**
+     * The library admits one HTTPS origin, or local repositories only
+     * (GDR-CORE-2, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-2).
+     */
     private static Optional<Finding> secondOrigin(List<Remote> remotes) {
         if (remotes.isEmpty()) {
             return Optional.empty();

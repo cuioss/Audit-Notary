@@ -14,7 +14,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import de.cuioss.notary.audit.config.ConfigurationLoader;
+import de.cuioss.notary.audit.config.ConfigurationProducer;
 import de.cuioss.notary.audit.config.ExampleConfiguration;
+import de.cuioss.notary.audit.config.InvalidConfigurationException;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.Violation;
@@ -39,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("LibraryRepositoryRules: what the Git library refuses is a violation (AUN-CONF-1)")
@@ -164,6 +167,39 @@ class LibraryRepositoryRulesTest {
 
         assertEquals(List.of("/repositories/1/alias REQUIRED", "/repositories/1/remote DUPLICATE_REMOTE"),
                 places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "https://git.example.org/${A}.git ; https://git.example.org/${B}.git|/repositories/0/remote /repositories/1/remote",
+            "https://${A}/a.git|/repositories/0/remote"})
+    @DisplayName("a remote with a placeholder without a value is reported as that only")
+    void unresolvedPlaceholder(String remotes, String pointers) throws Exception {
+        assertEquals(Stream.of(pointers.split(" ")).map(pointer -> pointer + " PLACEHOLDER").toList(),
+                places(validate(withRepositories(entries(remotes)), new LibraryRepositoryRules())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x", "", "ssh://git@git.example.org/a.git", "http://git.example.org/a.git"})
+    @DisplayName("the start refuses a remote of another scheme without an exception")
+    void otherScheme(String remote) {
+        var created = RepositoryService.create(
+                List.of(new RepositorySettings("notes", remote, "restricted", null, null)), Path.of("target"));
+
+        assertNull(created.value());
+        assertEquals("a remote cannot be read", created.detail());
+    }
+
+    @Test
+    @DisplayName("stops the boot in the producer of the configuration")
+    void producer() throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var producer = new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules());
+        assertTrue(producer.configuration().repositories().getFirst().isLocal());
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME),
+                withRepositories(entries("file:/srv/a.git ; file:/srv/a")));
+
+        assertThrows(InvalidConfigurationException.class, producer::configuration);
     }
 
     /** Rules that find nothing in the remotes and refuse every list. */

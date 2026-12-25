@@ -33,7 +33,7 @@ class TokenSheriffConfigSourceFactoryTest {
         Files.writeString(secret, "s3cret\n");
         Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), ExampleConfiguration.LOGIN.formatted(secret));
 
-        var keys = TokenSheriffConfigSourceFactory.derive(directory, name -> null);
+        var keys = TokenSheriffConfigSourceFactory.derive(directory, _ -> null);
 
         assertEquals("https://idp.example.org/realms/audit-notary/", keys.get("sheriff.client.issuer"));
         assertEquals("audit-notary-web", keys.get("sheriff.client.client-id"));
@@ -69,11 +69,26 @@ class TokenSheriffConfigSourceFactoryTest {
     }
 
     @Test
+    @DisplayName("derives the keys also when only the Git library refuses the repositories, which stops the boot later")
+    void repositoriesTheLibraryRefuses(@TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "rights:", """
+                  - alias: directory
+                    remote: file:target/test-remotes/samm-assessments
+                    confidentiality: restricted
+                    retention: unlimited
+                rights:""");
+
+        assertEquals("audit-notary-web",
+                TokenSheriffConfigSourceFactory.derive(directory, _ -> null).get("sheriff.client.client-id"));
+    }
+
+    @Test
     @DisplayName("derives nothing from a missing or invalid file, and no secret from a vault reference")
     void nothing(@TempDir Path directory) throws Exception {
-        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, name -> null).isEmpty());
+        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, _ -> null).isEmpty());
         Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), "rights: {}\n");
-        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, name -> null).isEmpty());
+        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, _ -> null).isEmpty());
         assertTrue(TokenSheriffConfigSourceFactory.readSecret("vault:secret/x").isEmpty());
         assertTrue(TokenSheriffConfigSourceFactory.readSecret("file:" + directory.resolve("absent")).isEmpty());
     }

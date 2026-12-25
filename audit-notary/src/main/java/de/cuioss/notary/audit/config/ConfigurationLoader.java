@@ -93,7 +93,9 @@ public class ConfigurationLoader {
             return new ConfigurationResult(null, findings, List.of());
         }
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
-        var policy = new PolicyReader(root, repositoryRules);
+        // A remote with a placeholder without a value is not the one the administrator means, so the library is not asked.
+        var unresolved = findings.stream().anyMatch(finding -> finding.pointer().startsWith("/repositories/"));
+        var policy = new PolicyReader(root, unresolved ? RepositoryRules.NONE : repositoryRules);
         var repositories = policy.repositories();
         var rights = policy.rights();
         var oidc = policy.oidc();

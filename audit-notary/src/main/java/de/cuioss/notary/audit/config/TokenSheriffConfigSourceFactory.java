@@ -34,8 +34,8 @@ import java.util.function.UnaryOperator;
  * The source has the ordinal {@value #ORDINAL}: above {@code application.properties}, below the environment. An
  * invalid configuration yields no values; the boot then stops in {@link ConfigurationProducer} with every
  * violation logged. The rules of the Git library ({@link RepositoryRules}) are not asked here, so a configuration that
- * breaks only those yields values, and the boot stops in the same place. Transport settings that depend on the deployment (egress hosts, loopback) stay in the
- * environment.
+ * breaks only those yields values, and the boot stops in the same place. Transport settings that depend on the
+ * deployment (egress hosts, loopback) stay in the environment.
  */
 public class TokenSheriffConfigSourceFactory implements ConfigSourceFactory {
 
@@ -140,7 +140,7 @@ public class TokenSheriffConfigSourceFactory implements ConfigSourceFactory {
         try {
             var content = Files.readString(Path.of(reference.substring("file:".length())));
             return Optional.of(withoutTrailingLineBreak(content));
-        } catch (IOException e) {
+        } catch (IOException _) {
             return Optional.empty();
         }
     }
