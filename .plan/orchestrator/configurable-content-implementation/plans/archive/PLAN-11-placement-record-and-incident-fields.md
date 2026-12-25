@@ -65,9 +65,11 @@ fields of an incident lie in the part of their stage, which AUN-IR-1 to AUN-IR-3
 ## Claim Labels
 
 - OBSERVED: R6 is the library's GDR-STORE-26 (`doc/requirements/git-store.adoc`), read at the library's `95fb718`; the repair needs a key "valid and without restriction at its time".
+  - verdict: corroborated | checked_at: 8a6f1862 | by: configurable-content-implementation/analyze | rescoped: n/a | evidence: GDR-STORE-26 at the library's 1f8415a: repair by a key valid and without restriction at its time
 - OBSERVED: ADR-0008 describes the test on the tree, the listed changes of an unsigned commit as reaching the documents only through a signed one, and a repair by a configuration administrator, read at `cd9ad125`.
 - OBSERVED: `category-incident-reports.adoc` (specification) says "which of the two layouts holds is not decided here"; the concept has a note that the specification does not follow, read at `cd9ad125`.
 - HYPOTHESIS: no further page repeats the rule of the frozen repository; confirm with `grep -rn "REPOSITORY_FROZEN\|_frozen_repository\|path-scoped" doc`.
+  - verdict: contradicted | checked_at: 8a6f1862 | by: configurable-content-implementation/analyze | rescoped: yes | evidence: deployment, application-architecture and data-protection-and-repository-layout repeated the rule; corrected in #252
 
 ## Expected Surface
 
