@@ -108,10 +108,10 @@ that a module that is switched off has no entry and each document category has i
 
 ## Hand-Off Command
 
-The session runs on Fable (`/model fable` before the command). The spec is read from `main`, so the ledger is landed first.
+The spec is read from `main`, so the ledger is landed first.
 
 ```text
-/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-05-rail-from-the-configuration.md effort=high
+/land-spec .plan/orchestrator/configurable-content-implementation/plans/PLAN-05-rail-from-the-configuration.md
 ```
 
 ## Write-Boundary

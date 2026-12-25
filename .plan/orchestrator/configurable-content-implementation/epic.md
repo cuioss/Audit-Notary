@@ -33,7 +33,9 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 - **PLAN-06 and PLAN-10** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05.
 - **PLAN-10** starts only on the owner's word, because ADR-0008 is _Proposed_ (its spec, _Owner's Choices_).
-- **Lane.** Every plan runs as `/land-spec … effort=high` in a session on Fable until further notice (operator, 2026-12-22). The spec is read
+- **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the
+  pull request of a plan does not (operator, 2026-12-25).
+- **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read
   from `main`: the ledger is landed before a plan starts.
 
 Work that is known and not staged, each with what it waits for:
@@ -110,9 +112,6 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
   nothing. The Release guard skipped, no tag. — Read `build / build (27)` at the next pull request that changes code. Retire when it is green on `main`.
   [keep: open_item — no Java 27 build has run on main yet]
-- **Gaps of the runbook `/land-spec`** (landing of PLAN-01, _Follow-Ups_): replies in resolved threads, a required check kept red by an outage, the port
-  8081. #242, merged (`2d696a09`), carries three other lessons. — The owner's word on whether they go into the skill.
-  [keep: open_item — the owner has not decided]
 - **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
   text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
