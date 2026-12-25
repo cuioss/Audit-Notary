@@ -5,8 +5,8 @@
 ## START HERE
 
 **Resume anchor**: RESTART POINT 2026-12-25: PLAN-01 (#239) and PLAN-02 (#238) and PLAN-04 are landed and archived; PLAN-03 is running. Java 27 is back in CI (#245).
-STATE: PLAN-04 (#246, fd41d6e1) is landed, analyzed and archived. PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs, open and reviewed by CodeRabbit. Twelve plans are staged. Scope 2, one free slot.
-NEXT ACTION: PLAN-11 is emitted for the free slot; its row stays staged until the operator says that it runs. Then analyze PLAN-03 when it lands, and emit PLAN-05 after PLAN-11 has landed: both change rest-api.adoc.
+STATE: PLAN-04 (#246, fd41d6e1) is landed, analyzed and archived. PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs, open and reviewed by CodeRabbit. PLAN-11 runs since 2026-12-25 (operator). Eleven plans are staged. Scope 2, no free slot.
+NEXT ACTION: analyze PLAN-03 and PLAN-11 as each lands. Emit PLAN-05 when both have landed: it depends on PLAN-03 and shares rest-api.adoc with PLAN-11.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook, until further notice. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
 HANDLE-OPEN 2026-12-25 is complete: eight items decided by the orchestrator, six by the operator (epic.md, Decisions).
 FOLLOW-UPS of handle-open are written and staged (operator, 2026-12-25): deliverable 6 in PLAN-05 and in PLAN-08; PLAN-11 (documents), PLAN-12 (the library's keyword), PLAN-13 to PLAN-16 (SAMM tailoring, after PLAN-08).
@@ -18,6 +18,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 **Archived**: 3 rows in queue/archive/, 3 files in plans/archive/ and 2 charters in workstreams/archive/
 **Running**:
 - PLAN-03 (WS-06) — plan=03-incidents-follow-the-contract
+- PLAN-11 (WS-06)
 **Queue** (staged, in order):
 1. PLAN-05 (WS-03)
 2. PLAN-06 (WS-03)
@@ -25,12 +26,11 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 4. PLAN-08 (WS-04)
 5. PLAN-09 (WS-04)
 6. PLAN-10 (WS-06)
-7. PLAN-11 (WS-06)
-8. PLAN-12 (WS-07)
-9. PLAN-13 (WS-05)
-10. PLAN-14 (WS-05)
-11. PLAN-15 (WS-05)
-12. PLAN-16 (WS-05)
+7. PLAN-12 (WS-07)
+8. PLAN-13 (WS-05)
+9. PLAN-14 (WS-05)
+10. PLAN-15 (WS-05)
+11. PLAN-16 (WS-05)
 
 ## Ordered Queue
 
@@ -43,7 +43,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 | 5 | PLAN-08 | WS-04 | staged | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; web-app/src/lib/api/; web-app/src/lib/configuration/; web-app/src/lib/forms/; web-app/src/lib/modules/; web-app/src/lib/views/catalogs/EntryListColumn.svelte; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/; web-mock/README.adoc; web-mock/src/main/; web-mock/src/test/ | runbook |
 | 6 | PLAN-09 | WS-04 | staged | doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; web-app/src/lib/api/; web-app/src/lib/categories/; web-app/src/lib/views/categories/; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/; web-mock/README.adoc; web-mock/src/main/; web-mock/src/test/ | runbook |
 | 7 | PLAN-10 | WS-06 | staged | doc/adr/; doc/concepts/; doc/specification/; web-app/src/; web-e2e/tests/; web-mock/ | runbook |
-| 8 | PLAN-11 | WS-06 | staged | doc/adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc; doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc; doc/concepts/category-incident-reports.adoc; doc/concepts/data-protection-and-repository-layout.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/category-incident-reports.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc | runbook |
+| 8 | PLAN-11 | WS-06 | running | doc/adr/0007-Code_holds_what_the_logic_relies_on_and_the_configuration_holds_the_complete_structure.adoc; doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc; doc/concepts/category-incident-reports.adoc; doc/concepts/data-protection-and-repository-layout.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/category-incident-reports.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc | runbook |
 | 9 | PLAN-12 | WS-07 | staged | .claude/skills/audit-notary-design/references/lenses.md; doc/concepts/choices-and-catalogs.adoc; doc/concepts/service-catalog.adoc; doc/concepts/staged-documents.adoc; doc/concepts/web-app.adoc; doc/specification/category-incident-reports.adoc; doc/specification/category-samm.adoc; doc/specification/data-protection.adoc; doc/specification/directory.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/09-categories.adoc; web-app/src/lib/forms/; web-app/src/lib/views/documents/pieces.test.ts; web-app/src/lib/views/documents/release.test.ts; web-mock/README.adoc; web-mock/src/main/resources/scenarios/; web-mock/src/test/java/de/cuioss/notary/audit/mock/ | runbook |
 | 10 | PLAN-13 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-mock/README.adoc; web-mock/src/main/; web-mock/src/test/ | runbook |
 | 11 | PLAN-14 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/modules/; web-app/src/lib/samm/; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
