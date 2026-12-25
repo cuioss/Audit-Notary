@@ -42,7 +42,7 @@ Work that is known and not staged, each with what it waits for:
 
 | Work | Waits for |
 |------|-----------|
-| SAMM tailoring, five steps (`category-samm.adoc`, _Implementation Order_), WS-05 | the owner's answers to the register's points 172, 173, 176, 177 and 178; then PLAN-08 |
+| SAMM tailoring, five steps (`category-samm.adoc`, _Implementation Order_), WS-05 | the cut into plans (answered 2026-12-25, Decisions); then PLAN-08 |
 | ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 and PLAN-10 |
 | ADR-0008 part 3: links in the form `<element>/<type>/<id>` | the library's R7 (its PLAN-24) |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2; the library's R6 is built (its PLAN-23), and the record has to follow it (Watches, R6 and R7) |
@@ -76,6 +76,12 @@ Work that is known and not staged, each with what it waits for:
   The record names as a risk that an unsigned commit in a shared repository is only listed and is read; an installation that does not accept it keeps its
   configuration in a repository of its own. Rejected: a further requirement to the library, and accepting part 1 only. Follow-up: one documentation pull request that corrects
   the record and sets its status to _Accepted_; not staged. PLAN-10 no longer waits for the owner's word, only for PLAN-06 and PLAN-09.
+- 2026-12-25 — **The SAMM tailoring, points 172, 173 and 176 to 178 of `rest-api.adoc`** (owner, handle-open: "accept all five recommendations").
+  - 172: the read reports each security practice's own switch apart from the exclusion its business function causes, so that switching the function on restores it. Changes the register.
+  - 173: no save request of its own; the tailoring is saved with SAMM's module configuration, `PUT /api/v1/admin/configuration/content/{element}`. Changes the register.
+  - 176: the target of a left-out practice stays, hidden and counted 0. 177: the gap list does not list it; for a released assessment the tailoring recorded at its release decides.
+    178: a risk of a practice left out later is not marked and keeps its `origin`.
+  - Follow-up: the plans of WS-05 are cut, to run after PLAN-08; not staged. The first one writes 172 and 173 into the register.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
@@ -113,7 +119,7 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   the record] R7 unblocks part 3 of ADR-0008. Re-check at the landing of PLAN-24.
 - **The owner reads the German SAMM texts**: the glossary and samples of `samm-model-v2.2.0.de.json` and the German terms UX-19 listed; an
   official upstream translation replaces it. — Before the first release. [decided: _Handle-open 2026-12-25_, stays]
-- **The owner's answers on the SAMM tailoring**: points 172, 173, 176, 177 and 178 of `rest-api.adoc`. — They let WS-05 be cut.
+- **The owner's answers on the SAMM tailoring**: given for all five points. — [decided: _Handle-open 2026-12-25_, see Decisions; follow-up: the plans of WS-05, not staged]
 - **The owner's open choice on AUN-IR-2**: whether the deadline paths lie at the root of `document.yaml` or in the parts (`[#_decided_incidents]`, point 1).
   The leftovers plan states the difference and does not settle it. — The owner's word.
 - **UX-08 (`tags-on-documents`) still stands in `6-finalize`**: its worktree and four local branches stand; #202, #207 and #210 are merged. It is
