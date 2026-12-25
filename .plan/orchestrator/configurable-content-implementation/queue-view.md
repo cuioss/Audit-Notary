@@ -5,8 +5,8 @@
 ## START HERE
 
 **Resume anchor**: RESTART POINT 2026-12-25: PLAN-01 (#239), PLAN-02 (#238), PLAN-04 (#246), PLAN-11 (#252) and PLAN-17 (#256) are landed, analyzed and archived. The corpus is cleaned up and epic.md is condensed (history.md holds the verbatim record).
-STATE: PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs: open, checks green, its run waits for its last local gate and then queues the merge itself. PLAN-18 and PLAN-19 are new; thirteen plans are staged. Scope 3 (operator, 2026-12-25).
-NEXT ACTION: PLAN-18 is emitted and runs beside PLAN-03; mark it running on the operator's word. When PLAN-03 lands: analyze it, land the ledger, emit PLAN-05.
+STATE: PLAN-03 (branch feature/03-incidents-follow-the-contract, #247) runs: open, checks green, its run waits for its last local gate and then queues the merge itself. PLAN-18 runs beside it (operator, 2026-12-25). Twelve plans are staged. Scope 3 (operator, 2026-12-25).
+NEXT ACTION: when PLAN-03 lands, analyze it, land the ledger, emit PLAN-05. When PLAN-18 lands, analyze it.
 ORDER: PLAN-05, PLAN-12, PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16; one at a time, because each changes the web app or the mock. PLAN-18 runs beside any of them except PLAN-06.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook, until further notice. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
 OPEN FOR THE OPERATOR: who holds the signing key without a path restriction (ADR-0008, Open Points), before part 4 is planned; whether the seven wording minors of PLAN-11's landing are corrected before part 4 is built from that text.
@@ -16,6 +16,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 **Archived**: 5 rows in queue/archive/, 5 files in plans/archive/ and 1 charters in workstreams/archive/
 **Running**:
 - PLAN-03 (WS-06) — plan=03-incidents-follow-the-contract
+- PLAN-18 (WS-02)
 **Queue** (staged, in order):
 1. PLAN-05 (WS-03)
 2. PLAN-06 (WS-03)
@@ -28,8 +29,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 9. PLAN-14 (WS-05)
 10. PLAN-15 (WS-05)
 11. PLAN-16 (WS-05)
-12. PLAN-18 (WS-02)
-13. PLAN-19 (WS-07)
+12. PLAN-19 (WS-07)
 
 ## Ordered Queue
 
@@ -47,5 +47,5 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 | 10 | PLAN-14 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/modules/; web-app/src/lib/samm/; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 11 | PLAN-15 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/samm/; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 12 | PLAN-16 | WS-05 | staged | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/reports/; web-app/src/lib/samm/; web-app/src/lib/views/reports/; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
-| 13 | PLAN-18 | WS-02 | staged | audit-notary/src/main/java/de/cuioss/notary/audit/config/; audit-notary/src/main/java/de/cuioss/notary/audit/service/; audit-notary/src/test/java/de/cuioss/notary/audit/config/; audit-notary/src/test/java/de/cuioss/notary/audit/service/; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; web-app/src/lib/views/directory/PersonsView.svelte; web-app/src/lib/views/directory/persons.test.ts | runbook |
+| 13 | PLAN-18 | WS-02 | running | audit-notary/src/main/java/de/cuioss/notary/audit/config/; audit-notary/src/main/java/de/cuioss/notary/audit/service/; audit-notary/src/test/java/de/cuioss/notary/audit/config/; audit-notary/src/test/java/de/cuioss/notary/audit/service/; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; web-app/src/lib/views/directory/PersonsView.svelte; web-app/src/lib/views/directory/persons.test.ts | runbook |
 | 14 | PLAN-19 | WS-07 | staged | doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc; doc/concepts/; doc/specification/; web-app/README.adoc; web-app/src/lib/; web-e2e/tests/; web-mock/README.adoc; web-mock/src/main/; web-mock/src/test/ | runbook |
