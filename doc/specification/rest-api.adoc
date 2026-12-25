@@ -77,10 +77,12 @@ reports a reference into a content element the user may not read as not found; t
 
 |`409`
 |`REPOSITORY_FROZEN`
-|PROVISIONAL: a write to an element placed in a repository that a configuration administrator's signed commit froze
-because its tree outside the configuration area's path differs from the last valid commit's, the configuration editor's
-save included; nothing is written and a draft stays. Not built yet: depends on the
-library requirement R6 (xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
+|PROVISIONAL: a save, a transition, a release or the request of a release of an element placed in a frozen repository,
+the configuration editor's save included: the library holds its `main` before a commit that a configuration
+administrator's key signed and that changes a path outside the configuration area's path, or, while a key is restricted,
+before one above 16 MiB that changes a file. Nothing is written, a draft stays and may still be written, and the stop
+ends once a commit signed with a key without restriction has restored the files. Not built yet
+(xref:configuration.adoc#_frozen_repository[Configuration, The Frozen Repository],
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008])
 
 |`422`
@@ -1014,7 +1016,7 @@ document id, a ULID. The exact body is in <<_incident_read>>
 VALIDATION` with the pointer `/at` and the code `FORMAT`
 |xref:category-incident-reports.adoc#AUN-IR-1[AUN-IR-1], xref:category-incident-reports.adoc#AUN-IR-4[AUN-IR-4],
 xref:../concepts/staged-documents.adoc[Staged Documents]
-|`PROVISIONAL`; the data shape is open (<<_decided_incidents>>)
+|`PROVISIONAL`; the parts are those of AUN-IR-1, the rest of the shape is open (<<_decided_incidents>>)
 
 |`GET /api/v1/incidents/{year}/{incident}/report`, optional query `at=<revision>`
 |none
@@ -4707,9 +4709,7 @@ repository, and the address of that year answers its list and not `404`.
 === The Deadlines
 
 The deadlines are computed from the data of the parts and the clock, never stored (AUN-IR-2: computed from the in-memory
-index). Each row of AUN-IR-2 is one rule of `workflow.yaml`; the shipped rules, with the field paths of the parts.
-AUN-IR-2 names its paths at the root of `document.yaml`; the layout in parts, in which the paths of this table lie, is
-provisional (<<_decided_incidents>>, point 1), and which of the two holds is the owner's open decision:
+index). Each row of AUN-IR-2 is one rule of `workflow.yaml`; the shipped rules, with the field paths of the parts:
 
 [cols="2,3,3,3"]
 |===
@@ -8239,12 +8239,10 @@ confirmation (32).
 *Decided provisionally* for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), so that no screen is blocked; the owner may
 change each one. The bodies and addresses are in <<_incident_requests>>:
 
-. *The stages are parts, and the field paths of the deadlines lie in them.* AUN-IR-1 to AUN-IR-3 describe one
-  `document.yaml` with `aware-at`, `personal-data-affected` and `nis2-significant` at its root; the concept defers the
-  layout that puts them into the parts. The register takes that layout provisionally: `title` is in `document.yaml` (the part
-  `data`), every other field lives in the part of its stage (`/triage/aware-at`, `/notifications/supervisory-authority`),
-  and the six deadline rules read those paths (<<_incident_deadlines>>). The specification (AUN-IR-1 to AUN-IR-3)
-  follows when the owner accepts the layout.
+. *The stages are parts, and the field paths of the deadlines lie in them.* This point is decided and not
+  provisional (AUN-IR-1 to AUN-IR-3): of the fields of the schema `title` alone is in `document.yaml` (the part `data`),
+  every other field lives in the part of its stage (`/triage/aware-at`, `/notifications/supervisory-authority`), and the
+  six deadline rules read those paths (<<_incident_deadlines>>).
 
 . *The addresses.* The lens *Incidents* has `/incidents/{year}/new` (`incidents.new`) before `incidents.incident`; `new` is
   reserved as an incident; `incidents.incident` admits `at` and `stage`; the placeholder pattern `incident` is case sensitive
@@ -8335,15 +8333,15 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   one in the ticket or a risk link. Whether a report with a correction may be released as the next version of the same incident is
   an owner question.
 
-. *The protection needs are derived while the incident is open, and recorded at the release.* AUN-IR-1 lists
-  `protection-needs` among the fields of the file; a stored copy of a working incident would drift from the catalog
-  (AUN-DIR-5). The read carries the maximum per dimension over the effective needs of the affected services and, per
-  dimension, the first service that decides it. The release writes the derived values and the titles of the affected services
-  into the release commit (`protection.yaml`), and the names of the catalog entries the report shows (the roles, the
-  external parties and the entries of the module catalogs) into the same commit; a released incident and its
-  revisions read them from there: otherwise a later change of a protection need, or the rename of an entry, in the catalog
-  would make a fresh generation differ from the committed `report.adoc`, which the CI check of AUN-IR-1 forbids. The
-  alternative is to pin the revision of the catalog in the release.
+. *The protection needs are derived while the incident is open, and recorded at the release.* They are no field of the
+  schema (AUN-IR-1); a stored copy of a working incident would drift from the catalog (AUN-DIR-5). The read carries the
+  maximum per dimension over the effective needs of the affected services and, per dimension, the first service that
+  decides it. The release writes the derived values and the titles of the affected services into the release commit
+  (`protection.yaml`), and the names of the catalog entries the report shows (the roles, the external parties and the
+  entries of the module catalogs) into the same commit; a released incident and its revisions read them from there:
+  otherwise a later change of a protection need, or the rename of an entry, in the catalog would make a fresh generation
+  differ from the committed `report.adoc`, which the CI check of AUN-IR-1 forbids. The alternative is to pin the
+  revision of the catalog in the release.
 
 . *The notifications are named members of the part `notifications`,* the names of AUN-IR-2 (`supervisory-authority`,
   `nis2-early-warning`, …), each `{sent-at, recipient, channel, reference}`, plus `data-subjects` (GDPR Art. 34, no deadline in
@@ -8525,8 +8523,7 @@ incident, so that no screen is blocked; the owner may change each one (the numbe
   offers the action in the current year only (the offer in the year before is not built yet), and the mock lists the year before today because it
   holds incidents of it, with no state for an empty one.
 
-For the owner: whether the specification may follow the layout of point 1 (the stages as parts, the paths of the
-deadlines in them, which moves AUN-IR-1 to AUN-IR-3 and the deadline inputs of the concept); whether a kind may be bound to
+For the owner: whether a kind may be bound to
 a further repository by date, the rollover (4); whether the year of awareness may be a field of the part `data` that the
 create request sets and the save refuses to change, or should come from `/triage/aware-at` alone (4); whether `STAGES_OPEN` may replace `MANDATORY_FIELDS_MISSING` for a staged document (9) and
 whether the completion of a stage needs its own right (11); whether reopening a stage should ask for step-up, because it
