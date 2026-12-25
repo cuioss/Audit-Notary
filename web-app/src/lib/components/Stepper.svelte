@@ -63,7 +63,7 @@
         </span>
         {#if position !== current && position <= furthest}
           <Button variant="ghost" inline onclick={() => onselect(position)}>
-            {step.title}<span class="sr-only"> {doneLabel}</span>
+            {step.title} <span class="sr-only">{doneLabel}</span>
           </Button>
         {:else}
           <span class="stepper__title">{step.title}</span>
