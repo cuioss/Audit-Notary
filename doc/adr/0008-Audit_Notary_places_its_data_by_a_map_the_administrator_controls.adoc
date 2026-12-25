@@ -539,6 +539,7 @@ catalogs' entry.
   with it reaches `main`, to which only the technical user and the configuration administrators may push
   (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). An installation without such a key cannot end a
   stop.
+
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
   the placement map is built, and the first map is checked only against the record of deleted repositories. The part
   that builds the placement map settles, with its preconditions: how the record of deleted repositories
