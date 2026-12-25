@@ -95,7 +95,7 @@ The web app runs in the Vite dev server against the mock server, which answers i
 
 [source,bash]
 ----
-(cd web-app && npm ci)               # once per checkout; Node >= 22.17 and npm >= 10 (engines of web-app/package.json)
+(cd web-app && npm ci)               # once per checkout; Node >= 22.22.2 and npm >= 10 (engines of web-app/package.json)
 web-app/start.sh                     # the dev server in the background: http://127.0.0.1:5173, /api and /mock go to the mock
 web-mock/start.sh                    # the menu of the primary scenarios (from a terminal); -s <name> skips it
 ----
