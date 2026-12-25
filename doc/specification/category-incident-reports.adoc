@@ -68,7 +68,8 @@ Language of the Report].
 |Path |Content
 
 |`incidents/<ulid>/document.yaml`
-|`/title`
+|`/title`; beside it `report-language`, the content language recorded at the first generation of `report.adoc`, which is
+no field of the schema
 
 |`incidents/<ulid>/triage.yaml`
 |`/triage/occurred-at`, `/triage/detected-at`, `/triage/aware-at`, `/triage/categories`, `/triage/severity`,
@@ -102,8 +103,8 @@ and `/review/lessons` of the part `review`
 
 A field is named by its JSON Pointer in the document, whose first segment is the part; the part files hold the fields
 without it. Each part also holds the `completion` of its stage. The schema is in
-xref:rest-api.adoc#_incident_data[REST API Register, The Data Shape of an Incident]. The language of the report and the
-protection needs (<<AUN-IR-4>>) are no fields of the schema.
+xref:rest-api.adoc#_incident_data[REST API Register, The Data Shape of an Incident]. The
+protection needs are no field of the schema (<<AUN-IR-4>>).
 
 The `<ulid>` of an incident names its directory, the working branch `refs/heads/incidents/<ulid>`, the Git tag of its
 release and the link target; a readable label is the `/title`. Times: `/triage/occurred-at` when the incident began, if

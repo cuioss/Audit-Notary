@@ -256,7 +256,7 @@ Repository]; not built yet)
 |—
 |The new state; `MANDATORY_FIELDS_MISSING` with the JSON Pointers of the missing fields
 (xref:category-incident-reports.adoc#AUN-IR-3[AUN-IR-3]); `STEP_UP_REQUIRED` when the workflow requires step-up for
-the transition
+the transition; `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Release
 |—
@@ -266,7 +266,7 @@ the transition
 |Request a release
 |`request_release`
 |`RELEASE_REQUESTED` with the request id; `REJECTED`; `GIT_UNAVAILABLE` (an open request is a document saved in Git,
-<<AUN-GEN-3>>)
+<<AUN-GEN-3>>); `REPOSITORY_FROZEN` as for a save (not built yet)
 
 |Read, list, search, diff
 |`read_document`, `list_documents`, `search`, `diff`, `list_due`, `read_catalog`, `read_recipe`

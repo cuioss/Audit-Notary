@@ -313,7 +313,9 @@ in that repository, documents included:
 
 * every save to an element in the repository, and every release, is refused with the outcome `REPOSITORY_FROZEN`
   (xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common Refusals], `PROVISIONAL`), and the
-  page says why: the repository is stopped until the files changed outside the path are restored;
+  page says why: the repository is stopped until the files changed outside the path are restored. The library refuses a
+  save onto the held branch, and a release while `main` is held; the application refuses the saves onto the other
+  branches of the repository as well;
 
 * a draft may still be written;
 
@@ -535,10 +537,12 @@ catalogs' entry.
 
 * *Who holds the key that ends a stop.* An installation needs a key listed in the allowed signers without a path
   restriction, and it is a different key from the configuration administrator's
-  (<<_the_path_scoped_human_signer_and_the_frozen_repository>>). Who holds it is not decided, nor how a commit signed
-  with it reaches `main`, to which only the technical user and the configuration administrators may push
-  (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). An installation without such a key cannot end a
-  stop.
+  (<<_the_path_scoped_human_signer_and_the_frozen_repository>>). Who holds it is not decided, nor who pushes the
+  commit signed with it: only the technical user and the configuration administrators may push to `main`
+  (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]), and the library expects a repair to be pushed with
+  the technical user's credential
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/identity-and-signing.adoc#_paths_of_a_signing_key[Identity
+  and Signing, Paths of a Signing Key]).
 
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
   the placement map is built, and the first map is checked only against the record of deleted repositories. The part

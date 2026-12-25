@@ -229,8 +229,8 @@ them to the ISMS, the threat models and the notification duties. The gap is the 
 
 == Open Questions
 
-. Draft the schema of incident response reports with the notification deadlines (GDPR Art. 33; NIS2 where it
-  applies), one part per stage of <<_stages_of_an_incident>>.
+. Confirm the bounds and the lists of values of the schema of incident response reports, and its notification deadlines
+  (GDPR Art. 33; NIS2 where it applies).
 . Confirm the delivered stages and whether a deadline rule for the triage itself (completed within a period after
   `aware-at`) ships by default.
 . Deferred: import of the timeline from the ticket system or the chat.
@@ -240,8 +240,8 @@ them to the ISMS, the threat models and the notification duties. The gap is the 
 Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]; the owner may change each one:
 
-. The schema has one object per stage, with the mandatory fields of the concept, and the delivered stages are the five.
-  This settles the first two open questions for now.
+. The bounds of the schema are those the register shows, and the delivered stages are the five. This settles the first
+  two open questions for now.
 . A deadline is computed, never stored, at the time of the read, and at the time of the release for a released incident; a
   notification sent after its due time leaves the deadline `MISSED` and records when it was sent. The Due lens lists a
   deadline that is open or missed and not sent, not one that was sent late.
