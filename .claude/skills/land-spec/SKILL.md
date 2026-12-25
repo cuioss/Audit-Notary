@@ -147,6 +147,11 @@ although every step succeeded, and the command after it is then not run: read th
   that looks at the same moment does not start a second. When another session is building, agree the order with it by
   message (`ListAgents`, `SendMessage`), wait for its answer, and write to it when you are done. Never stop a build you
   did not start.
+- Before you ask, list the running Maven builds by their folder:
+  `ps -Ao command | grep -oE '[m]ultiModuleProjectDirectory=/[^ ]+' | sort -u`. The folder names the repository and the
+  worktree. `ListAgents` names the repository of a session at most, so write to every busy session of each repository
+  listed, this one included, and ask which worktree is its own. One run asked the sessions of another repository only:
+  two worktrees of this one kept building, and the gate failed on a Vitest time limit once more.
 - `timeout_source: floor` in a result says that the measured duration was short and the least bound applied, 300 s for
   Maven: a `verify -Ppre-commit` measured at 80 s ended there at a load of 58. An in-process retry with a bound above
   540 runs as a background command of Bash, because the Bash timeout of 600000 ends it in the foreground; a routed build
@@ -179,6 +184,11 @@ although every step succeeded, and the command after it is then not run: read th
 ## Rules
 
 - Meet every "Done when" as written. Do not merge, narrow or reword one.
+- A "Done when" that asks for the AsciiDoc validation to pass is met when no changed page has more errors or more
+  warnings than on `main` (the owner's reading): the validator answers `non_compliant` for pages of `main` as well. Run
+  `pm-documents:ref-asciidoc:asciidoc validate --path <page>` on both versions of each changed page, compare
+  `total_errors` and `total_warnings`, and say in the pull request body and in the landing what the validator still
+  reports. The link check has no such reading: it reports 0 broken links.
 - Confirm or refute every HYPOTHESIS by reading code, and record `file:line`. A premise of the spec that is false is
   corrected in your work and named in the landing; it is not a reason to stop.
 - Evidence is something you ran and read. Where a fix needs a test, see the test fail without it first: write the test
@@ -242,6 +252,15 @@ although every step succeeded, and the command after it is then not run: read th
    - A rewrite of whitespace alone needs no further build: when `git diff -w` shows nothing and no changed line lies in
      a string literal, a text block or a resource file, commit it and go on, since the compiled code is the same. Most
      rewrites are of that kind, the indentation of a wrapped line.
+   - One exception, for a pull request of documents only (every changed file ends in `.adoc` or `.md`, read as gate 5
+     says). After one green run of this gate, a later head owes no further build when
+     `git diff --no-renames --name-only <built head> HEAD` lists only `.adoc` and `.md` files, apart from
+     `.plan/orchestrator/`, and none of them is a document a test reads. Run the link check and the validation of the
+     changed pages again instead, and name the built head in the pull request body and in the landing. This lists the
+     documents tests read, `doc/specification/rest-api.adoc` among them:
+     `git grep -hoE "\.\./doc/[^'\"]+" -- '*.java' '*.ts' '*.js' '*.mjs' | sort -u`. When one of them changed, or a file
+     of another kind, a merge of `main` included, the gate is owed at that head: CI skips its build for documents only,
+     in the merge queue too, so no other run would execute those tests.
    - Look at rewritten comparisons of floating-point numbers: `!(x > 0.0)` became `x <= 0.0`, which lets NaN through, in
      two classes. Write `Double.isNaN(x) || x <= 0.0`, which keeps the meaning of the original, with a test for NaN.
    - Fetch and read `git log --oneline HEAD..origin/main` in a call of its own, merge it when it moved, and submit the
@@ -278,6 +297,11 @@ although every step succeeded, and the command after it is then not run: read th
      `gh api --allow-escape-sequences repos/cuioss/Audit-Notary/actions/jobs/<job id>/logs`, a 404 until the job has
      ended, which took five minutes after a cancel. One job cancelled at 41 minutes, which takes 12 as a rule, had lost
      the time where Maven resolves dependencies; another ignored the cancel and left no log.
+   - The label `skip-bot-review` stops the automatic review of a required reviewer too, and it does not lift the
+     required review: a spec that asks for the label still needs it. CodeRabbit then reads as `SKIPPED` in
+     `ci checks status` and never starts on its own. Post its trigger comment as soon as the checks are done and the
+     findings of gate 2 are fixed, without waiting for a review to appear; a trigger that met the rate limit has cost
+     40 minutes.
    - When the reviewer did start on its own, fix its findings and those of the first Sonar read in one push.
 4. Reviews: read `ci pr comments` and `ci pr reviews` after every push. Fix or answer, then resolve, every comment
    (`ci pr thread-reply` before `ci pr resolve-thread`). **Read every review body yourself**: `review-gate` counts
@@ -415,8 +439,9 @@ although every step succeeded, and the command after it is then not run: read th
        - `java:S2692`, `indexOf(…) > 0`, which leaves out a match at the start: compare with `>= 0` or `== -1`, or say
          with another method that the start is meant to be left out.
 6. If `origin/main` moved in a path outside `.plan/orchestrator/`, or the pull request reports a conflict, merge it into
-   the branch and pass gates 1 and 3 to 5 again. A move confined to the orchestrator ledger needs no merge: it brings no
-   source, and the merge queue builds the merge. Then `ci pr merge-queue --pr-number <N>` and
+   the branch and pass gates 1 and 3 to 5 again (gate 1 with its exception for documents only). A move confined to
+   the orchestrator ledger needs no merge: it brings no source, and the merge queue builds the merge. Then
+   `ci pr merge-queue --pr-number <N>` and
    `ci pr wait-for-queue-settle --pr-number <N> --timeout 540`, until it settles `merged`. A `settle: timeout` with the
    pull request still in the queue is no failure, another pull request may be ahead of it: call it again. Confirm with
    `ci pr view` that the state reads `merged` with a merge commit. If the queue drops it, find out why, fix it, pass the
