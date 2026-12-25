@@ -43,7 +43,9 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
      * Reads {@code off} as a text, so that a module file writes {@code state: off} without quotes. Without the feature
      * Jackson reads yes, no, on and off as booleans (Javadoc of
      * {@code YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS}, jackson-dataformat-yaml). A key written twice and a
-     * second document are refused, because Jackson would keep the last key and the first document.
+     * second document are refused: without the two features the later value overwrites the earlier one, and no check is
+     * made for what follows the first document (Javadoc of {@code DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY}
+     * and {@code DeserializationFeature.FAIL_ON_TRAILING_TOKENS}, jackson-databind).
      */
     private static final ObjectMapper MAPPER = new ObjectMapper(new YAMLFactory()
             .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS))
@@ -54,34 +56,45 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
     }
 
     /**
-     * @return the names of the module files without their ending, in alphabetical order
+     * @return the names of the module files without their ending, in alphabetical order; empty, with a violation, when
+     * the directory cannot be read
      */
-    List<String> moduleFiles() {
-        return names(MODULES, path -> Files.isRegularFile(path) && path.toString().endsWith(YAML)).stream()
-                .map(name -> name.substring(0, name.length() - YAML.length())).toList();
+    Optional<List<String>> moduleFiles() {
+        return names(MODULES, path -> Files.isRegularFile(path) && path.toString().endsWith(YAML))
+                .map(names -> names.stream().map(name -> name.substring(0, name.length() - YAML.length())).toList());
     }
 
     /**
-     * @return the names of the directories of the document categories, in alphabetical order
+     * @return the names of the directories of the document categories, in alphabetical order; empty, with a violation,
+     * when the directory that holds them cannot be read
      */
-    List<String> categoryDirectories() {
+    Optional<List<String>> categoryDirectories() {
         return names(CATEGORIES, Files::isDirectory);
     }
 
     /** A name with a leading dot belongs to the file system or a tool, not to the configuration. */
-    private List<String> names(String parent, Predicate<Path> filter) {
+    private Optional<List<String>> names(String parent, Predicate<Path> filter) {
         var path = directory.resolve(parent);
         if (!Files.isDirectory(path)) {
-            return List.of();
+            return Optional.of(List.of());
+        }
+        // Without the permission to search the directory its names are listed, and the type of none can be read (Javadoc
+        // of FileSystemProvider.checkAccess, EXECUTE).
+        if (!Files.isExecutable(path)) {
+            return unreadable(parent);
         }
         try (var children = Files.list(path)) {
-            return children.filter(filter).map(child -> child.getFileName().toString())
-                    .filter(name -> !name.startsWith(".")).sorted().toList();
+            return Optional.of(children.filter(filter).map(child -> child.getFileName().toString())
+                    .filter(name -> !name.startsWith(".")).sorted().toList());
         } catch (IOException | UncheckedIOException _) {
             // A directory that fails while it is read throws from the stream (Javadoc of Files.list).
-            report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
-            return List.of();
+            return unreadable(parent);
         }
+    }
+
+    private Optional<List<String>> unreadable(String parent) {
+        report(parent, ViolationCode.FILE_NOT_FOUND, "the directory cannot be read");
+        return Optional.empty();
     }
 
     /**
@@ -129,7 +142,10 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
         return Optional.empty();
     }
 
-    /** Jackson reads an alias as the text of its name, so a tree no longer shows it. */
+    /**
+     * Jackson reads an alias as the text of its anchor's name, so a tree no longer shows it (method {@code nextToken} of
+     * https://github.com/FasterXML/jackson-dataformats-text/blob/jackson-dataformats-text-2.21.9/yaml/src/main/java/com/fasterxml/jackson/dataformat/yaml/YAMLParser.java).
+     */
     private static boolean hasAlias(Path path) throws IOException {
         try (var parser = MAPPER.getFactory().createParser(path.toFile())) {
             while (parser.nextToken() != null) {

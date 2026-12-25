@@ -24,7 +24,7 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 `ViolationCode`; `ConfigurationProducer` stops the boot on one of severity `error`. `PolicyReader` checks
 `repositories`, `rights`, `oidc`, `web` and `fetch`; `ContentReader` checks `content-language`, `categories` and `rail`,
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
-`ModuleRegistry` is the one list of the modules with their parts, settings and catalogs.
+`ModuleRegistry` is the one list of the modules with their parts, settings, catalogs and label fields.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
 
 |`security`

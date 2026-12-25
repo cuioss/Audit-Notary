@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
-import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.INFO;
@@ -92,7 +91,7 @@ public class ConfigurationLoader {
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
         var policy = new PolicyReader(root);
         var repositories = policy.repositories();
-        var rights = policy.rights(repositories.stream().map(RepositorySettings::alias).collect(Collectors.toSet()));
+        var rights = policy.rights();
         var oidc = policy.oidc();
         var web = policy.web();
         var fetchInterval = policy.fetchInterval();

@@ -228,7 +228,8 @@ public class RepositoryService {
      * @return the local git directory of a configured repository
      */
     public Optional<Path> gitDirectory(String alias) {
-        return registry.find(alias).map(repository -> repositoriesDir.resolve(repository.alias() + ".git"));
+        return registry.repositories().stream().map(StoreRepository::alias).filter(alias::equals).findFirst()
+                .map(name -> repositoriesDir.resolve(name + ".git"));
     }
 
     /**
