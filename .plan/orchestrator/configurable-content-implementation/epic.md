@@ -90,6 +90,9 @@ Work that is known and not staged, each with what it waits for:
   first. Rejected: a session of its own after PLAN-03, and dropping them. Follow-up: a deliverable in the spec of PLAN-08, with its size read again (about 90 files before it); not written yet.
 - 2026-12-25 — **Both plan-marshall findings are filed** (owner, handle-open, proposal 1): messages `configurable-content-implementation-001` (`review-gate` and quoted
   learnings) and `-002` (`resolve --spec` and project skills) in the inbox of its epic `lessons-routing`. Their commit and routing are plan-marshall's.
+- 2026-12-25 — **All three small behaviours of the lenses are fixed in PLAN-05** (owner, handle-open, proposal 3): a lens shows every failure, a retry that fails again
+  with the same text is said again, and `TagsUnread` no longer finds its list by the DOM. Rejected: the silent repeat alone, and accepting all three. Follow-up: a deliverable in the
+  spec of PLAN-05 before its emit, with its size read again (about 80 files before it; the cut of its _Size_ applies above 100); not written yet.
 - Carried over and still in force, from `ui-extensibility/history.md` and the documents: a missing entry of `categories` is refused, never read as
   off (owner, 2026-12-22); the languages are `en` and `de`, a static list; the default placement is one repository for the persons and one for
   everything else, with rights per content element (owner, 2026-12-09); no redirect from an old address, because no installation exists.
@@ -142,8 +145,8 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
   (`4622eb4b`, forced with a temporary comment in `pom.xml`). The path filter skips the builds for `.github/project.yml` alone, so the run on `main` built
   nothing. The Release guard skipped, no tag. `build / build (27)` is green at the first two pull requests that change code, #246 and #247 (2026-12-25). — Read it on `main` after the first of the two merges. Retire when it is green there.
   [keep: open_item — no Java 27 build has run on main yet] [decided: _Handle-open 2026-12-25_, stays]
-- **Small behaviours of the lenses, accepted without a plan** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same
-  text says nothing new; `TagsUnread` finds its list by the DOM. — Take them up when a plan changes the shell for another reason.
+- **Small behaviours of the lenses** (landing of UX-42): a lens shows one failure at a time; a retry that fails again with the same text says nothing new;
+  `TagsUnread` finds its list by the DOM. — [decided: _Handle-open 2026-12-25_, PLAN-05, see Decisions; follow-up: the deliverable, not written yet]
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision (`ui-extensibility/history.md:3896-3901`). — No trigger.
 
 Folded into plans, from the watches of `ui-extensibility`: the validation of `content-language` and `ConfigurationAdminTest` against the model
