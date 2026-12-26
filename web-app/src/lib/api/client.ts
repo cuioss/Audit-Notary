@@ -155,6 +155,9 @@ export const MAX_REFERENCES_PER_REQUEST = 50;
 /** The default login address, used when a `401` names none. */
 const DEFAULT_LOGIN = '/api/v1/auth/login';
 
+/** The page a person lands on whose session had ended before the logout. */
+const SIGNED_OUT = '/signed-out';
+
 /**
  * Checks that a request path is a path of this origin.
  *
@@ -200,6 +203,10 @@ export function parseSseChunk(chunk: string): { event: string; data: string } | 
  */
 export class ApiClient {
   private csrfToken: string | null = null;
+  /** Whether the app logs out: from the request on, a session that is gone leads to no login. */
+  private loggingOut = false;
+  /** The login a request asked for meanwhile, with the address to return to; `null` for none. */
+  private heldLogin: string | null = null;
   private readonly listeners = new Set<EventListener>();
   private readonly stateListeners = new Set<(state: StreamState) => void>();
   private readonly endListeners = new Set<() => void>();
@@ -1414,13 +1421,44 @@ export class ApiClient {
   }
 
   /**
-   * Ends the session at the server and leaves the app for the address the server names.
+   * Ends the session at the server and leaves the app for the address the server names. A read still under way finds the
+   * session gone (`401`) before the app has left; followed to the login, it would log the person in again, so from here on
+   * no `401` leaves for the login. A `401` to the logout itself counts as signed out (rest-api.adoc, the row of the
+   * request). When the logout fails otherwise, a login asked for meanwhile is followed after all.
+   *
+   * To be replaced by Token Sheriff `client-framework-aspects` (the planned session layer, ADR-0004); kept to this order.
    */
   async logout(): Promise<void> {
-    const answer = await this.request<LogoutAnswer>('POST', '/api/v1/auth/logout');
+    this.loggingOut = true;
+    this.heldLogin = null;
+    let landing = SIGNED_OUT;
+    try {
+      const answer = await this.request<LogoutAnswer>('POST', '/api/v1/auth/logout');
+      landing = answer.redirect;
+    } catch (error) {
+      if (!isApiError(error) || error.outcome !== 'UNAUTHENTICATED') {
+        this.loggingOut = false;
+        if (this.heldLogin !== null) this.navigate(this.heldLogin);
+        throw error;
+      }
+    }
     this.csrfToken = null;
     this.closeEvents();
-    this.navigate(answer.redirect);
+    this.navigate(landing);
+  }
+
+  /**
+   * Leaves the app for the login, or holds the login back while the app logs out.
+   *
+   * @param login the login address the server named
+   */
+  private leaveForLogin(login: string): void {
+    const address = this.loginAddress(login);
+    if (this.loggingOut) {
+      this.heldLogin = address;
+    } else {
+      this.navigate(address);
+    }
   }
 
   /**
@@ -1480,7 +1518,7 @@ export class ApiClient {
     if ((status === 401 && outcome !== 'INVALID_CREDENTIALS') || outcome === 'UNAUTHENTICATED') {
       this.csrfToken = null;
       const login = typeof record.login === 'string' ? record.login : DEFAULT_LOGIN;
-      this.navigate(this.loginAddress(login));
+      this.leaveForLogin(login);
       return new ApiError('UNAUTHENTICATED', status);
     }
     if (outcome === 'CSRF_REJECTED') {
@@ -1642,7 +1680,7 @@ export class ApiClient {
           // says nothing about the session: the stream stays `offline` but retryable, so `retryEvents` and the shell's
           // recovery open it again; a 401 has led to the login already and keeps the stream closed.
           this.getSession().then(
-            () => this.navigate(this.loginAddress(DEFAULT_LOGIN)),
+            () => this.leaveForLogin(DEFAULT_LOGIN),
             (probeError: unknown) => {
               if (
                 !closed &&
