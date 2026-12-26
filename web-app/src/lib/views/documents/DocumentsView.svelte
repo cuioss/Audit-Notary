@@ -88,6 +88,11 @@
   let cut = $state(false);
   /** The tag filter the lists shown were read with, as a key; empty for none. */
   let readWith = $state('');
+  /**
+   * The tag filter the documents held were read with, as a key: a refused filter is answered (`readWith`) but replaces no
+   * documents.
+   */
+  let heldWith = '';
   /** Whether the lists are being read again for the tag filter. */
   let filtering = $state(false);
 
@@ -261,7 +266,7 @@
     if (read !== latestLists) return;
     filtering = false;
     // A list read before with the same filter stays when this read of its repository failed.
-    const before = readWith === key ? documents : {};
+    const before = heldWith === key ? documents : {};
     readWith = key;
     const refusals = answers.flatMap((answer) =>
       answer.status === 'rejected' &&
@@ -294,6 +299,7 @@
       else if (asked) entries.push([repository, { list: [], truncated: false }]);
     });
     documents = Object.fromEntries(entries);
+    heldWith = key;
     if (!asked) cut = entries.some(([, value]) => value.truncated);
     if (failed === null) reads.succeed('documents');
     else

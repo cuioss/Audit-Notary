@@ -790,6 +790,26 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(screen.getByTestId('filter-tags-all')).not.toHaveAttribute('aria-invalid');
   });
 
+  it('keeps the documents when the list cannot be read after a refused tag was removed', async () => {
+    await useCutList(async () =>
+      Response.json(
+        {
+          outcome: 'VALIDATION',
+          errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+        },
+        { status: 422 },
+      ),
+    );
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('filter-tags-refused');
+    vi.spyOn(apiClient, 'listDocuments').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await screen.findByTestId('reads-failed');
+    // The refused filter replaced nothing: the documents shown are those read without a filter.
+    expect(listed()).toHaveLength(8);
+  });
+
   it('known gap: when the tag catalogs cannot be read, shows the tags as references, offers no tag filter and says nothing of it', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/catalogs/company': Response.json(
