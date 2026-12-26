@@ -1,15 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/svelte';
+import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import { session, status } from '../../stores/app';
+import { status } from '../../stores/app';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
+import yearsOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-years.json';
+import yearOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-year-2025.json';
 
 /**
  * The form of a new incident (UC-IR-1) against the profiles of the mock (AUN-TEST-1): the title and the awareness, the
  * create that moves the page to the new incident, the refusals where the fields are, the confirmation a create may ask
- * for, and the states of a person without the right or of a year that is not the current one.
+ * for, and the states of a person without the right, of a year that takes no new incident and of an installation without a
+ * repository for today.
  */
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -38,6 +41,18 @@ async function open(
   render(IncidentsView, { route: 'incidents.new', params: { year }, onnavigate });
   return { ...kit, onnavigate };
 }
+
+/** The answers of an installation that also holds the incidents of 2024. */
+const OLDER_YEAR = {
+  'GET /api/v1/incidents': {
+    ...yearsOfMock,
+    years: [
+      ...yearsOfMock.years,
+      { ...yearsOfMock.years[1], year: 2024, address: '/incidents/2024' },
+    ],
+  },
+  'GET /api/v1/incidents/2024': { ...yearOfMock, year: 2024 },
+};
 
 /** Types the title the way the person does. */
 async function typeTitle(text: string) {
@@ -97,9 +112,11 @@ describe('the create', () => {
     );
     const sent = kit.bodies.find((entry) => entry.request === CREATE)?.body as {
       kind: string;
+      year: number;
       parts: Record<string, { fields: Record<string, string> }>;
     };
     expect(sent.kind).toBe('incident');
+    expect(sent.year).toBe(2026);
     expect(sent.parts.data.fields).toEqual({ '/title': 'Suspicious logins from the VPN gateway' });
     expect(sent.parts.triage.fields['/aware-at']).toMatch(/^2026-11-26T\d\d:\d\d:00Z$/);
     expect(kit.scenario.state()).toBe('incident-created');
@@ -114,6 +131,23 @@ describe('the create', () => {
       parts: Record<string, unknown>;
     };
     expect(Object.keys(sent.parts)).toEqual(['data']);
+  });
+
+  it('writes an incident of the year before in the repository of today, under the year it was started from', async () => {
+    const kit = await open('workshop#incident-create-year-before', '2025');
+    expect(await screen.findByText(/An incident of 2025/)).toBeInTheDocument();
+    await typeTitle("Sign-ins with a revoked account on New Year's Eve");
+    await fireEvent.click(screen.getByTestId('create-incident'));
+    await vi.waitFor(() =>
+      expect(kit.onnavigate).toHaveBeenCalledWith('/incidents/2025/01JZA9G1J3M5P7R9T1V3X5Z7B9', {
+        replace: true,
+      }),
+    );
+    expect(kit.bodies.find((entry) => entry.request === CREATE)?.body).toMatchObject({
+      kind: 'incident',
+      year: 2025,
+    });
+    expect(kit.scenario.state()).toBe('incident-year-two-repositories');
   });
 
   it('reads the year and the years again, so that the new incident is in the list', async () => {
@@ -175,6 +209,24 @@ describe('the create', () => {
     expect(screen.getByLabelText(/^Title/)).toHaveValue('Card data exposed');
   });
 
+  it.each([
+    ['left', 0],
+    ['open', 1],
+  ])('confirms at the provider only while the form is open (%s)', async (form, leaves) => {
+    await open();
+    let refuse: (error: ApiError) => void = () => {};
+    vi.spyOn(apiClient, 'createDocument').mockReturnValueOnce(
+      new Promise((_, reject) => (refuse = reject)),
+    );
+    const leave = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    await typeTitle('Card data exposed');
+    await fireEvent.click(screen.getByTestId('create-incident'));
+    if (form === 'left') cleanup();
+    refuse(new ApiError('STEP_UP_REQUIRED', 403, [], { stepUp: '/api/v1/auth/login?step-up=mfa' }));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(leave).toHaveBeenCalledTimes(leaves);
+  });
+
   it('asks the local user for the password when the server asks, and sends the same create with it', async () => {
     const kit = await open();
     const create = vi
@@ -224,18 +276,6 @@ describe('the create', () => {
   it('does not move the person to the incident of an earlier year once they opened the form of another', async () => {
     await useProfile('workshop');
     status.set(await apiClient.getStatus());
-    session.update((held) =>
-      held
-        ? {
-            ...held,
-            rights: held.rights.map((right) =>
-              right.repository === 'isms-incidents-2025'
-                ? { ...right, actions: ['read', 'edit'] }
-                : right,
-            ),
-          }
-        : held,
-    );
     const onnavigate = vi.fn();
     const view = render(IncidentsView, {
       route: 'incidents.new',
@@ -251,7 +291,7 @@ describe('the create', () => {
     await typeTitle('Card data exposed');
     await fireEvent.click(screen.getByTestId('create-incident'));
     await view.rerender({ route: 'incidents.new', params: { year: '2025' }, onnavigate });
-    expect(await screen.findByTestId('new-incident-blocked')).toBeInTheDocument();
+    expect(await screen.findByText(/An incident of 2025/)).toBeInTheDocument();
     answer({
       outcome: 'CREATED',
       id: NEW_ID,
@@ -272,36 +312,32 @@ describe('when a new incident cannot be made', () => {
   it('tells a person who may only read, and offers the way back to the year', async () => {
     const kit = await open('read-only');
     expect(await screen.findByTestId('new-incident-blocked')).toHaveTextContent(
-      'Creating an incident needs the right to edit the incident reports of this year',
+      'Creating an incident needs the right to edit the incident reports of the current year',
     );
     expect(screen.getByTestId('new-incident-back')).toHaveAttribute('href', '/incidents/2026');
     expect(screen.queryByTestId('create-incident')).toBeNull();
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(0);
   });
 
-  it('tells that a new incident is made in the current year, for a year that is not', async () => {
-    await useProfile('workshop');
+  it('tells which years take a new incident, for an older one', async () => {
+    await useProfile('workshop', 'en', OLDER_YEAR);
     status.set(await apiClient.getStatus());
-    session.update((held) =>
-      held
-        ? {
-            ...held,
-            rights: held.rights.map((right) =>
-              right.repository === 'isms-incidents-2025'
-                ? { ...right, actions: ['read', 'edit'] }
-                : right,
-            ),
-          }
-        : held,
-    );
     render(IncidentsView, {
       route: 'incidents.new',
-      params: { year: '2025' },
+      params: { year: '2024' },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('new-incident-blocked')).toHaveTextContent(
-      'A new incident is made in the current year',
+      'A new incident is made in the current year or in the year before it',
     );
+  });
+
+  it('tells that the repository of the current year is not set up, for the year before', async () => {
+    await open('workshop#incident-year-missing', '2025');
+    expect(await screen.findByTestId('new-incident-blocked')).toHaveTextContent(
+      'A new incident needs the repository of the current year, and it is not set up',
+    );
+    expect(screen.getByTestId('new-incident-back')).toHaveAttribute('href', '/incidents/2025');
   });
 
   it('tells a refusal that is known although the schema could not be read, and does not wait for it', async () => {

@@ -765,7 +765,7 @@ checkout flow, the wizard and the draft) and the list of the documents (also `-r
 `-created`) (_Threat Models_)
 
 |`categories-incident-reports-schema.json`, `incidents-years*.json`, `incidents-year-<year>*.json`, `incidents-documents-<year>*.json`
-|The schema of the incident reports (the JSON of the register), the years (`-no-current`, `-b-released`, `-clock`, `-created`),
+|The schema of the incident reports (the JSON of the register), the years (`-no-current`, `-no-entry`, `-unlimited`, `-two-repositories`, `-b-released`, `-clock`, `-created`),
 the incidents of a year and the generic lists of the repositories, with the variants of the states (_Incident Reports_)
 
 |`incident-<slug>*.json`
@@ -773,7 +773,7 @@ the incidents of a year and the generic lists of the repositories, with the vari
 and its states `-reopened`, `-review-completed`, `-in-review` (with `-in-review-report`), `-released` (with `-released-revisions`,
 `-released-report`, `-released-at-v1`); `wrong-recipient-recompleted`, `phishing-link-privacy-completed`, `-recorded` and `-missed`
 (each with its `-report`); the created
-`suspicious-vpn` with its `-revisions` (_Incident Reports_)
+`suspicious-vpn` and `revoked-account`, each with its `-revisions` (_Incident Reports_)
 
 |`due-incident-<state>.json`, `documents-index-incident-created.json`
 |The Due list of the states `incident-notification-recorded` and `incident-clock-advanced`; the search index of
@@ -1947,7 +1947,9 @@ completed with a reopened predecessor; deadlines at `asOf`, open/met/missed):
 |a missed deadline in a released report, `reasons-for-delay`
 |===
 
-The state `incident-created` adds a tenth incident, `01JZA8F0H2K4M6P8R0T2W4Y6A8`, *Suspicious logins from the VPN gateway*.
+The state `incident-created` adds a tenth incident, `01JZA8F0H2K4M6P8R0T2W4Y6A8`, *Suspicious logins from the VPN gateway*; the
+state `incident-year-two-repositories` adds `01JZA9G1J3M5P7R9T1V3X5Z7B9`, *Sign-ins with a revoked account on New Year's Eve*, of
+2025 and in the repository `isms-incidents-2026`.
 
 *The routes* (`requires` `read` on the repository of the year unless named):
 
@@ -1960,7 +1962,7 @@ The state `incident-created` adds a tenth incident, `01JZA8F0H2K4M6P8R0T2W4Y6A8`
 2030-12-31); no `requires` (a user without a right gets `"years": []`)
 
 |`GET /api/v1/incidents/2026`, `…/2025`
-|The rows of the year, newest awareness first, with `stages`, `deadlines` (`open`, `met`, `missed`, `next`), `updatedAt` and `release`.
+|The rows of the year, newest awareness first, each with the `repository` that holds the incident, `stages`, `deadlines` (`open`, `met`, `missed`, `next`), `updatedAt` and `release`.
 `…/2024` and `…/2026/nope` answer `404 NOT_FOUND`
 
 |`GET /api/v1/incidents/<year>/<id>`, `GET /api/v1/documents/isms-incidents-<year>/<id>`
@@ -2140,6 +2142,25 @@ the generic list and the search index (`q=vpn`). The event `document-created`
 |`incident-year-missing`
 |`GET /api/v1/incidents` lists 2025 only (`current: false`); `GET /api/v1/incidents/2026`, every incident of 2026 with its report, its revisions and its diff,
 the generic list of the year and the create answer `404 NOT_FOUND`; the incidents of 2025 read as in the base
+
+|`incident-year-no-entry`
+|By `goto`: no entry of the placement map was in force on the last day of 2025. The year 2025 has `repository` and `retentionEnd`
+`null`, in the years (`incidents-years-no-entry.json`) and its list `repository` `null` (`incidents-year-2025-no-entry.json`); its two
+incidents name `isms-incidents-2025` and read as in the base
+
+|`incident-retention-unlimited`
+|By `goto`: the repository of 2026 has an unlimited retention. The year 2026 keeps its
+`repository` `isms-incidents-2026`, and only its `retentionEnd` is `null` (`incidents-years-unlimited.json`)
+
+|`incident-create-year-before`
+|By `goto`: the create (`create-incident-year-before`, `POST /api/v1/documents/isms-incidents-2026`, `201 CREATED`,
+`01JZA9G1J3M5P7R9T1V3X5Z7B9`, 09:41) is one for the year before: its `address` is one of 2025. It moves to `incident-year-two-repositories`
+
+|`incident-year-two-repositories`
+|The incidents of 2025 lie in two repositories: *Sign-ins with a revoked account on New Year's Eve* (aware 2025-12-31T22:15Z, reported
+2026-11-26, a draft without a deadline) in `isms-incidents-2026`, the two older ones in `isms-incidents-2025`. The incident reads at both addresses and
+has one `create` revision, its save answers `200 SAVED` (10:05) and its draft `200 DRAFT_SAVED`, both static; it heads the list of 2025
+(three rows) and the generic list of `isms-incidents-2026`, and the year 2025 has 3 incidents, 1 open. The event `document-created`
 |===
 
 *The report* is built by one template from the data of the read (a test checks the order of the headings): `= <title>`, `== Summary` (a
@@ -2155,14 +2176,16 @@ labels of the template are those of that language: English in the base fixtures,
 *Limits.*
 
 * *The answers are static.* A save changes no state except the notification of the phishing mail (a link of `ready`); a `PUT` of a
-draft changes none; the answer of a save carries a fixed `parts` (the part `data`), not a computed blob; the create is the only create
-that moves. A completion answers the new blob id, which the read of its state repeats; the blob of a part is the first seven hex digits
+draft changes none; the answer of a save carries a fixed `parts` (the part `data`), not a computed blob; a create moves to the state of its
+incident and does not read the `year` of the body: one for 2025 answers an incident of 2025 in `incident-create-year-before` only. A completion answers the new blob id, which the read of its state repeats; the blob of a part is the first seven hex digits
 of the hash of `<id>/<part>/<n>`, `n` being the saves, the completions and the reopenings of the part (the create counts as the first
 save of `data` and `triage`).
 
 * *A state overrides only what it names.* The revisions of the states between the submit and the release, the generic lists, the report of
 the search index are those of the base (the exceptions are the revisions of
-`incident-released`, the reports of the three states named above and the generic list and the search index of `incident-created`); the clock moves only in `incident-clock-advanced`, and there only the
+`incident-released`, the reports of the three states named above and the generic list and the search index of `incident-created`
+and the generic list of `isms-incidents-2026` in `incident-year-two-repositories`, whose new incident the search index does not
+hold); the clock moves only in `incident-clock-advanced`, and there only the
 *Phishing mail* is read at the new instant; `today` of the year lists in that state is 2026-11-27, every other lens keeps 2026-11-26.
 
 * *The row of a list shows the newest write of a part,* or the release, as `updatedAt`: a submit alone changes no row.

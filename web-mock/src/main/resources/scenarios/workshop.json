@@ -13371,6 +13371,168 @@
         }
       }
     },
+    "incident-year-no-entry": {
+      "description": "No entry of the placement map was in force on the last day of 2025: the year is listed without a repository and without a retention end, and its incidents still read from the repository each names.",
+      "routes": {
+        "GET /api/v1/incidents": {
+          "status": 200,
+          "body_file": "incidents-years-no-entry.json"
+        },
+        "GET /api/v1/incidents/2025": {
+          "status": 200,
+          "body_file": "incidents-year-2025-no-entry.json",
+          "requires": {
+            "repository": "isms-incidents-2025",
+            "action": "read"
+          }
+        }
+      }
+    },
+    "incident-retention-unlimited": {
+      "description": "The repository of the incidents of 2026 has an unlimited retention: the year names its repository and no retention end.",
+      "routes": {
+        "GET /api/v1/incidents": {
+          "status": 200,
+          "body_file": "incidents-years-unlimited.json"
+        }
+      }
+    },
+    "incident-create-year-before": {
+      "description": "A new incident is started for the year before: the create is written in the repository of today, answers an address of 2025 and moves to incident-year-two-repositories.",
+      "links": {
+        "create-incident-year-before": {
+          "method": "POST",
+          "path": "/api/v1/documents/isms-incidents-2026",
+          "next": "incident-year-two-repositories",
+          "status": 201,
+          "body": {
+            "outcome": "CREATED",
+            "id": "01JZA9G1J3M5P7R9T1V3X5Z7B9",
+            "repository": "isms-incidents-2026",
+            "address": "/incidents/2025/01JZA9G1J3M5P7R9T1V3X5Z7B9",
+            "state": "draft",
+            "version": 1,
+            "at": "2026-11-26T09:41:00Z",
+            "parts": {
+              "data": {
+                "blob": "b002df0",
+                "savedAt": "2026-11-26T09:41:00Z",
+                "savedBy": {
+                  "pseudonym": "p-4c1a9e",
+                  "name": "Alex Example"
+                }
+              },
+              "triage": {
+                "blob": "ccb33f9",
+                "savedAt": "2026-11-26T09:41:00Z",
+                "savedBy": {
+                  "pseudonym": "p-4c1a9e",
+                  "name": "Alex Example"
+                }
+              }
+            }
+          },
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "edit"
+          }
+        }
+      }
+    },
+    "incident-year-two-repositories": {
+      "description": "The incidents of 2025 lie in two repositories: Sign-ins with a revoked account on New Year's Eve was reported on 2026-11-26 and is kept in the repository of 2026, the two older ones in the repository of 2025.",
+      "routes": {
+        "GET /api/v1/incidents": {
+          "status": 200,
+          "body_file": "incidents-years-two-repositories.json"
+        },
+        "GET /api/v1/incidents/2025": {
+          "status": 200,
+          "body_file": "incidents-year-2025-two-repositories.json",
+          "requires": {
+            "repository": "isms-incidents-2025",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/documents/isms-incidents-2026": {
+          "status": 200,
+          "body_file": "incidents-documents-2026-year-before.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/incidents/2025/01JZA9G1J3M5P7R9T1V3X5Z7B9": {
+          "status": 200,
+          "body_file": "incident-revoked-account.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/documents/isms-incidents-2026/01JZA9G1J3M5P7R9T1V3X5Z7B9": {
+          "status": 200,
+          "body_file": "incident-revoked-account.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "GET /api/v1/documents/isms-incidents-2026/01JZA9G1J3M5P7R9T1V3X5Z7B9/revisions": {
+          "status": 200,
+          "body_file": "incident-revoked-account-revisions.json",
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "read"
+          }
+        },
+        "POST /api/v1/documents/isms-incidents-2026/01JZA9G1J3M5P7R9T1V3X5Z7B9/save": {
+          "status": 200,
+          "body": {
+            "outcome": "SAVED",
+            "at": "2026-11-26T10:05:00Z",
+            "parts": {
+              "data": {
+                "blob": "3f7371c",
+                "savedAt": "2026-11-26T10:05:00Z",
+                "savedBy": {
+                  "pseudonym": "p-4c1a9e",
+                  "name": "Alex Example"
+                }
+              }
+            },
+            "state": "draft",
+            "version": 1
+          },
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "edit"
+          }
+        },
+        "PUT /api/v1/drafts/isms-incidents-2026/01JZA9G1J3M5P7R9T1V3X5Z7B9": {
+          "status": 200,
+          "body": {
+            "outcome": "DRAFT_SAVED",
+            "at": "2026-11-26T10:11:00Z"
+          },
+          "requires": {
+            "repository": "isms-incidents-2026",
+            "action": "edit"
+          }
+        }
+      },
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "document-created",
+          "data": {
+            "repository": "isms-incidents-2026",
+            "id": "01JZA9G1J3M5P7R9T1V3X5Z7B9",
+            "kind": "incident"
+          }
+        }
+      ]
+    },
     "risk-created": {
       "description": "A risk was created without an origin (09:41): R-043 \"Signing keys of the release pipeline are not rotated\" is a draft of Alex Example (medium, mitigate, one ticket, no review date) with one create commit; the register (nine entries, R-043 last, no review status) and the search index follow; the generic list and the references are those of the base.",
       "routes": {

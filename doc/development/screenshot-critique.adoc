@@ -710,6 +710,80 @@ of it says _Loading…_.
 Not captured: Firefox and WebKit (not run); a state under forced colours; the practice that does not exist, which shows the
 same view.
 
+== The Years and the Year Before in the Lens Incidents, Captured
+
+The three ways a year says how long its incidents are kept, a year whose incidents lie in two repositories, and the form of a new
+incident for the year before today with two of its blocked states, captured in the profiles `workshop` and `read-only`.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-25
+
+|State
+|The branch of the change, `feature/03-incidents-follow-the-contract`, before its merge; the merge squashes its commits
+
+|Population
+|`/incidents` in `workshop#incident-year-no-entry` and `workshop#incident-retention-unlimited`, `/incidents/2025` in
+`workshop#incident-year-two-repositories`, `/incidents/2025/new` in `workshop#incident-create-year-before`,
+`workshop#incident-year-missing` and `read-only`; the notices of the released incident *Notification service down* in `workshop`, with
+the read of the catalog `external` held open
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium on macOS
+
+|Captures
+|84 of 84 (7 views × 3 widths × 2 themes × 2 languages)
+|===
+
+None of the captures showed sideways overflow of the page, a page error or the wrong language. The script and the captures
+are not committed.
+
+[cols="1,1,4"]
+|===
+|Point |Answer |What was found
+
+|The three wordings of a year
+|Seen, fine
+|_Kept until_ with a date, _Kept without an end date_ and _No repository is set for this year_ stand in the same last line of
+the row, in the quiet ink of the facts; each is told by its words and none is a warning. The longest German one fits on one
+line at 390 px.
+
+|A year in two repositories
+|Seen, fine
+|The three incidents of 2025 stand in one list, newest awareness first. Nothing on the page tells the repositories apart,
+because the person has nothing to decide by them.
+
+|The form for the year before
+|Seen, fine
+|The form names its year under the title; the create is the one act.
+
+|The blocked states
+|Seen, fine
+|One sentence, what to do where there is something to do, and the way back to the year; no act is offered that cannot be
+taken, and the list beside it has no _New incident_.
+
+|The recipients of the notices while their names are read
+|Seen, defect, fixed
+|A recipient stands as its reference until the catalog is read, and the references in the table of a phone made the page 39 px wider
+than the screen. `ResolvedValue` (`web-app/src/lib/forms/ResolvedValue.svelte`) lets a reference break in a narrow column; the captures
+show the fixed state, where a reference that has the room stays on one line.
+|===
+
+Not captured: Firefox and WebKit (not run); a state under forced colours; the blocked form of an older year, whose layout is
+that of the two captured ones.
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's
