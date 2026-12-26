@@ -92,13 +92,7 @@
   type Load = ListLoad | 'schema' | 'document' | 'draft';
   const reads: ReadFailures<Load> = new ReadFailures<Load>({
     documents: { text: 'read.failed.isms.documents', again: () => lists.readDocuments() },
-    filtered: {
-      text: 'read.failed.isms.filtered',
-      again: async () => {
-        // The read of the documents asks for the filter again itself, once it has succeeded.
-        if (!reads.has('documents')) await lists.readFilteredDocuments();
-      },
-    },
+    filtered: { text: 'read.failed.isms.filtered', again: () => lists.repeatFilteredDocuments() },
     register: { text: 'read.failed.isms.register', again: () => lists.readRegister() },
     document: { text: 'read.failed.isms.risk', again: () => readDocument() },
     schema: { text: 'read.failed.isms.risk-schema', again: () => readSchema() },
@@ -134,6 +128,8 @@
 
   /** The refusal in the place of the object: it takes the focus of the retry it answers. */
   let refusalEl: HTMLElement | undefined = $state();
+  /** The column of the register: its refusal takes the focus of the retry it answers. */
+  let registerColumn: { refusal(): HTMLElement | undefined } | undefined = $state();
 
   let rights = $derived(actionsOn($session, REGISTER_REPOSITORY));
   let canCreate = $derived(rights.includes('edit'));
@@ -371,7 +367,7 @@
   <FailedReads
     {reads}
     focusTo={() => page?.objectPlace()}
-    refusals={{ document: () => refusalEl }}
+    refusals={{ register: () => registerColumn?.refusal(), document: () => refusalEl }}
   />
   <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
   {#snippet blocked(spoken: boolean)}
@@ -408,6 +404,7 @@
         />
       {:else if level.key === 'register'}
         <RiskListColumn
+          bind:this={registerColumn}
           {risks}
           truncated={lists.register?.truncated ?? false}
           forbidden={lists.registerForbidden}

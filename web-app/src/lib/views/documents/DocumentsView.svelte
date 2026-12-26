@@ -158,11 +158,11 @@
   let ofCategory = $derived.by(() => {
     if (!category) return null;
     const repositories = repositoriesOf(category);
-    if (!repositories.every((repository) => documents[repository])) return null;
+    if (!repositories.some((repository) => documents[repository])) return null;
     // Two categories may share a repository: the list holds the documents of the category's own document types.
     const kinds = new Set(category.kinds.map((entry) => entry.id));
     return repositories
-      .flatMap((repository) => documents[repository].list)
+      .flatMap((repository) => documents[repository]?.list ?? [])
       .filter((document) => kinds.has(document.kind))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
   });
@@ -260,6 +260,8 @@
     );
     if (read !== latestLists) return;
     filtering = false;
+    // A list read before with the same filter stays when this read of its repository failed.
+    const before = readWith === key ? documents : {};
     readWith = key;
     const refusals = answers.flatMap((answer) =>
       answer.status === 'rejected' &&
@@ -281,10 +283,15 @@
         entries.push([...answer.value]);
         return;
       }
-      entries.push([repositoriesOf(current)[index], { list: [], truncated: false }]);
-      if (!(isApiError(answer.reason) && answer.reason.outcome === 'FORBIDDEN')) {
-        failed ??= answer.reason;
+      const repository = repositoriesOf(current)[index];
+      if (isApiError(answer.reason) && answer.reason.outcome === 'FORBIDDEN') {
+        entries.push([repository, { list: [], truncated: false }]);
+        return;
       }
+      failed ??= answer.reason;
+      if (before[repository]) entries.push([repository, before[repository]]);
+      // With a filter the column stays drawn, so that the person can take the filter back.
+      else if (asked) entries.push([repository, { list: [], truncated: false }]);
     });
     documents = Object.fromEntries(entries);
     if (!asked) cut = entries.some(([, value]) => value.truncated);

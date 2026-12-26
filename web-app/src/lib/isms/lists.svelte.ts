@@ -66,6 +66,8 @@ export class IsmsLists {
   /** Whether the person may not read the register. */
   registerForbidden = $state(false);
 
+  /** The latest read of the documents; it ends whatever its outcome. */
+  #documentsRead: Promise<void> = Promise.resolve();
   private latestDocuments = 0;
   private latestFiltered = 0;
   private latestRegister = 0;
@@ -121,8 +123,23 @@ export class IsmsLists {
     }
   }
 
+  /**
+   * Repeats the read with the tag filter after it failed. A read of the documents under way asks for the filter again
+   * itself once it succeeded, so it is waited for, and the filter is asked for here only when it did not.
+   */
+  async repeatFilteredDocuments(): Promise<void> {
+    const asked = this.latestFiltered;
+    await this.#documentsRead;
+    if (asked === this.latestFiltered) await this.readFilteredDocuments();
+  }
+
   /** Reads the documents again, without dropping the list shown: after a creation, a save, a step, here or elsewhere. */
-  async readDocuments(): Promise<void> {
+  readDocuments(): Promise<void> {
+    this.#documentsRead = this.#readDocuments();
+    return this.#documentsRead;
+  }
+
+  async #readDocuments(): Promise<void> {
     const read = ++this.latestDocuments;
     try {
       const answer = await apiClient.listDocuments(DOCUMENTS_REPOSITORY);
@@ -136,7 +153,7 @@ export class IsmsLists {
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.documents = null;
         this.documentsForbidden = true;
-        this.#reads.succeed('documents');
+        this.#reads.refuse('documents');
       } else {
         this.documentsForbidden = false;
         this.#reads.fail('documents', error);
@@ -158,7 +175,7 @@ export class IsmsLists {
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.register = null;
         this.registerForbidden = true;
-        this.#reads.succeed('register');
+        this.#reads.refuse('register');
       } else {
         this.registerForbidden = false;
         this.#reads.fail('register', error);

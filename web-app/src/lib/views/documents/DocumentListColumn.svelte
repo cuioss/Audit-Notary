@@ -247,11 +247,14 @@
         <Notice tone="danger" title={$t('tags.filter.refused')} />
       </div>
     {:else if shown.length === 0}
-      <EmptyState
-        icon="state.na"
-        title={$t('documents.list.none-match.title')}
-        body={$t('documents.list.none-match.body')}
-      />
+      <!-- Nothing is said of the matches while the list could not be read: the notice above the columns says that. -->
+      {#if waiting()}
+        <EmptyState
+          icon="state.na"
+          title={$t('documents.list.none-match.title')}
+          body={$t('documents.list.none-match.body')}
+        />
+      {/if}
     {:else}
       <ul class="column__list" data-testid="document-list">
         {#each shown as entry (entry.id)}

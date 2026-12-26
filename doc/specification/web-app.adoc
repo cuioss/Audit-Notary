@@ -142,12 +142,14 @@ to the object of the page (`objectPlace` of `TriagePage`), and to the heading of
 retry opens it. A focus the person moved elsewhere stays there.
 
 |Another address
-|A failure belongs to the address that needed the read: it goes when another object is opened, and a read still under way
-for the address that was left reports nothing.
+|A failure goes with the address that needed what could not be read, and a read still under way for the address that was
+left reports nothing. What the next address needs as well (the form of the same category, the SAMM model of the same
+version) stays failed until it is read again.
 
 |The place of the content
 |A column or a sheet shows nothing in place of its content, never *Loading…*, once a read it still waits for failed
-(`stillReading`). A list read before stays when a later read of it fails.
+(`stillReading`). A list read before stays when a later read of it
+fails; of a document category this holds for each of its repositories.
 
 |A refusal and an unknown object
 |A refusal (`403`) of the year or the incident, of a document, a draft or the lists of the ISMS and its risks, and of the

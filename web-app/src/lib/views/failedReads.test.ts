@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
@@ -296,7 +298,13 @@ const MODEL = {
   params: { service: 'payment-api', model: 'checkout-flow' },
 };
 
-/** Every read of every lens, at an address that needs it: its request and the sentence that names what it could not read. */
+/** A SAMM gap a risk can be made from. */
+const GAP = 'samm-assessments:assessment/payments-2026-q2#sm';
+
+/**
+ * Every read of every lens under its name there, at an address that needs it: its request and the sentence that names what
+ * it could not read. That none is missing is tested against the lenses themselves.
+ */
 const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, string?][] = [
   [
     'Catalogs, catalogs',
@@ -315,7 +323,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     'catalog-admin',
   ],
   [
-    'Catalogs, form',
+    'Catalogs, schema',
     CatalogsView,
     { route: 'catalogs.new', params: { catalog: 'service' } },
     'getCatalogSchema',
@@ -345,7 +353,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     'The documents of the category “Test notes” could not be read.',
   ],
   [
-    'Documents, form',
+    'Documents, schema',
     DocumentsView,
     NOTE,
     'getCategorySchema',
@@ -380,7 +388,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     `The incident “${CARD}” could not be read.`,
   ],
   [
-    'Incidents, form',
+    'Incidents, schema',
     IncidentsView,
     { route: 'incidents.incident', params: { year: '2026', incident: CARD } },
     'getCategorySchema',
@@ -408,7 +416,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     `The document “${POLICY}” could not be read.`,
   ],
   [
-    'ISMS, form',
+    'ISMS, schema',
     IsmsView,
     ISMS_POLICY,
     'getCategorySchema',
@@ -428,8 +436,15 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     'getRiskList',
     'The risk register could not be read.',
   ],
-  ['Risks, risk', RisksView, RISK, 'getDocument', 'The risk “R-018” could not be read.'],
-  ['Risks, form', RisksView, RISK, 'getCategorySchema', 'The form of a risk could not be read.'],
+  ['Risks, document', RisksView, RISK, 'getDocument', 'The risk “R-018” could not be read.'],
+  ['Risks, schema', RisksView, RISK, 'getCategorySchema', 'The form of a risk could not be read.'],
+  [
+    'Risks, draft',
+    RisksView,
+    { route: 'isms.risks.new', params: {}, query: { origin: GAP } },
+    'getRiskDraft',
+    `The template of the risk from “${GAP}” could not be read.`,
+  ],
   [
     'SAMM, scopes',
     SammView,
@@ -438,7 +453,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     'The list of the scopes could not be read.',
   ],
   [
-    'SAMM, model versions',
+    'SAMM, models',
     SammView,
     { params: {} },
     'getSammModels',
@@ -487,7 +502,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     'The threat model “checkout-flow” could not be read.',
   ],
   [
-    'Threat models, form',
+    'Threat models, schema',
     ThreatModelsView,
     MODEL,
     'getCategorySchema',
@@ -820,5 +835,99 @@ describe('a retry', () => {
     await screen.findByTestId('reads-failed');
     // The scope is held and only its refresh failed; the assessment is still being read.
     expect(screen.queryAllByText('Loading…')).not.toEqual([]);
+  });
+
+  it.each<[string, unknown, Record<string, unknown>, Read, string]>([
+    ['the ISMS documents', IsmsView, ISMS_POLICY, 'listDocuments', 'isms-forbidden'],
+    ['the risk register', RisksView, RISK, 'getRiskList', 'register-forbidden'],
+    ['the evaluation', ThreatModelsView, MODEL, 'getThreatEvaluation', 'threat-forbidden'],
+  ])(
+    'that is refused beside an open object puts the focus on the refusal of %s',
+    async (_name, view, props, read, refusal) => {
+      await useProfile('workshop', 'en');
+      // Room for the list beside the open object: a narrow page draws the object alone.
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1600);
+      breakReads(read);
+      render(lens(view), { ...props, onnavigate: vi.fn() });
+      const again = await screen.findByTestId('reads-retry');
+      vi.spyOn(
+        apiClient as unknown as Record<string, () => Promise<unknown>>,
+        read,
+      ).mockRejectedValue(new ApiError('FORBIDDEN', 403));
+      again.focus();
+      await fireEvent.click(again);
+      const places = await screen.findAllByTestId(refusal);
+      await vi.waitFor(() => expect(document.body).not.toHaveFocus());
+      expect(places.some((place) => document.activeElement?.contains(place))).toBe(true);
+    },
+  );
+});
+
+describe('the documents of a category', () => {
+  const LIST = { route: 'categories.category', params: { category: 'test-note' } };
+
+  it('stay when a later read of their repository fails', async () => {
+    await useProfile('workshop', 'en');
+    vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
+      categories: [
+        {
+          id: 'test-note',
+          generic: true,
+          kinds: [
+            { id: 'note', repository: 'test-notes' },
+            { id: 'minutes', repository: 'meeting-minutes' },
+          ],
+        },
+      ],
+    } as never);
+    const broken = new Set(['meeting-minutes']);
+    const answered = apiClient.listDocuments.bind(apiClient);
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((repository, ...rest) =>
+      broken.has(repository)
+        ? Promise.reject(new ApiError('GIT_UNAVAILABLE', 503))
+        : answered(repository, ...rest),
+    );
+    render(lens(DocumentsView), { ...LIST, onnavigate: vi.fn() });
+    const again = await screen.findByTestId('reads-retry');
+    const row = await screen.findByTestId(`document-${N1}`);
+    broken.add('test-notes');
+    await fireEvent.click(again);
+    await settle();
+    expect(row).toBeInTheDocument();
+    expect(screen.getByTestId('reads-failed')).toBeInTheDocument();
+  });
+
+  it('are not told as none when they could not be read', async () => {
+    await useProfile('workshop', 'en');
+    breakReads('listDocuments');
+    render(lens(DocumentsView), { ...LIST, onnavigate: vi.fn() });
+    await screen.findByTestId('reads-failed');
+    await settle();
+    expect(screen.queryByText('No documents yet')).toBeNull();
+  });
+});
+
+describe('the walk over every read', () => {
+  /** The reads a test of their own fails and repeats: they need a cut list and a filter, not an address alone. */
+  const ELSEWHERE = ['ISMS, filtered', 'Risks, filtered'];
+
+  it.each([
+    ['Catalogs', 'catalogs/CatalogsView'],
+    ['Documents', 'documents/DocumentsView'],
+    ['Incidents', 'incidents/IncidentsView'],
+    ['ISMS', 'isms/IsmsView'],
+    ['Risks', 'isms/RisksView'],
+    ['SAMM', 'samm/SammView'],
+    ['Threat models', 'threats/ThreatModelsView'],
+  ])('covers every read the lens %s states', (name, file) => {
+    const source = fs.readFileSync(path.resolve(__dirname, `${file}.svelte`), 'utf8');
+    const start = source.indexOf('new ReadFailures<Load>({');
+    const block = source.slice(start, source.indexOf('\n  });', start));
+    const stated = [...block.matchAll(/^ {4}(\w+): \{/gm)].map(([, load]) => `${name}, ${load}`);
+    expect(stated.length).toBeGreaterThan(3);
+    const covered = [...EVERY_READ.map(([read]) => read), ...ELSEWHERE].filter((read) =>
+      read.startsWith(`${name}, `),
+    );
+    expect(covered.toSorted()).toEqual(stated.toSorted());
   });
 });

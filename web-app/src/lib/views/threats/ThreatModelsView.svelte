@@ -83,6 +83,8 @@
   provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
+  /** The column of the evaluation: its refusal takes the focus of the retry it answers. */
+  let evaluationColumn: { refusal(): HTMLElement | undefined } | undefined = $state();
 
   let canCreate = $derived(actionsOn($session, THREAT_REPOSITORY).includes('edit'));
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === THREAT_KIND)?.schema ?? null);
@@ -103,7 +105,7 @@
       if (read !== latestEvaluation) return;
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         forbidden = true;
-        reads.succeed('evaluation');
+        reads.refuse('evaluation');
       } else {
         reads.fail('evaluation', error);
       }
@@ -325,7 +327,11 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
+  <FailedReads
+    {reads}
+    focusTo={() => page?.objectPlace()}
+    refusals={{ evaluation: () => evaluationColumn?.refusal() }}
+  />
   <TriagePage
     bind:this={page}
     {levels}
@@ -338,7 +344,7 @@
   >
     {#snippet column(level)}
       {#if level.key === 'evaluation'}
-        <EvaluationColumn {evaluation} {forbidden} {canCreate} />
+        <EvaluationColumn bind:this={evaluationColumn} {evaluation} {forbidden} {canCreate} />
       {:else if level.key === 'new'}
         <NewModelSheet
           {service}

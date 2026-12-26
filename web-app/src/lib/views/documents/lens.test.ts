@@ -672,6 +672,18 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(listed()).not.toContain(N1);
   });
 
+  it('keeps the filter within reach when the read with it fails, and does not say that nothing matches', async () => {
+    await useCutList(async () => new Response('{"outcome":"GIT_UNAVAILABLE"}', { status: 503 }));
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('reads-failed');
+    expect(screen.queryByText('No document matches')).toBeNull();
+    // Without the filter the list is read again as it was, and the failure goes with the read that needed it.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await vi.waitFor(() => expect(listed()).toHaveLength(8));
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
+  });
+
   it('reads a cut list with the filter again when a document changes while the first read for the filter is out', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));

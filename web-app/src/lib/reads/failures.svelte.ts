@@ -35,6 +35,8 @@ export interface ReadReports<L extends string> {
   fail(load: L, error: unknown, values?: () => ReadValues): void;
   /** Says that a read succeeded, or that its failure belongs to an address that was left. */
   succeed(load: L): void;
+  /** Says that the server refused a read for want of a right: the page says so in the place of the content. */
+  refuse(load: L): void;
 }
 
 const NO_VALUES = (): ReadValues => ({});
@@ -44,7 +46,7 @@ export class ReadFailures<L extends string> implements ReadReports<L> {
   readonly #reads: Record<L, ReadOf>;
   #failed = $state.raw<Partial<Record<L, FailedRead<L>>>>({});
   /** The failed reads that a refusal answered since the last retry began; nothing is drawn from them. */
-  #refused = new Set<L>();
+  readonly #refused = new Set<L>();
 
   /** The reads that failed, in the order in which the lens states its reads. */
   readonly list: FailedRead<L>[] = $derived.by(() => {

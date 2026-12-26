@@ -25,6 +25,14 @@
 
   /** Whether what is drawn here is still being read, and did not fail. */
   const waiting = stillReading('evaluation');
+
+  /** What says that the person may not read the threat models. */
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /** @returns that place while it is drawn: it takes the focus of the retry it answers */
+  export function refusal(): HTMLElement | undefined {
+    return refusalEl;
+  }
 </script>
 
 <ColumnHead
@@ -35,7 +43,7 @@
 />
 <div class="column" data-testid="evaluation-column">
   {#if forbidden}
-    <div data-testid="threat-forbidden">
+    <div data-testid="threat-forbidden" tabindex="-1" bind:this={refusalEl}>
       <Notice
         tone="info"
         title={$t('reports.threat.forbidden.title')}

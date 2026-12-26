@@ -41,7 +41,7 @@ function answer(documents: DocumentSummary[], truncated: boolean): DocumentList 
 function readLists(): { lists: IsmsLists; reads: ReadFailures<ListLoad> } {
   const reads: ReadFailures<ListLoad> = new ReadFailures<ListLoad>({
     documents: { text: 'read.failed.isms.documents', again: () => lists.readDocuments() },
-    filtered: { text: 'read.failed.isms.filtered', again: () => lists.readFilteredDocuments() },
+    filtered: { text: 'read.failed.isms.filtered', again: () => lists.repeatFilteredDocuments() },
     register: { text: 'read.failed.isms.register', again: () => lists.readRegister() },
   });
   const lists: IsmsLists = new IsmsLists(reads);
@@ -222,6 +222,25 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     // Without the filter only the failure of its own read goes.
     lists.documentsTagFilter = emptyTagFilter();
     expect(reads.list.map(({ load }) => load)).toEqual(['documents']);
+  });
+
+  it('repeats the read with the filter for itself when the full list fails again', async () => {
+    const { lists, reads } = readLists();
+    const read = vi.spyOn(apiClient, 'listDocuments');
+    read.mockResolvedValueOnce(answer([row('b')], true));
+    await lists.readDocuments();
+    read.mockRejectedValue(new ApiError('NETWORK', 0, [], {}));
+    lists.documentsTagFilter = GIP;
+    await lists.readDocuments();
+    await vi.waitFor(() => expect(reads.list).toHaveLength(2));
+    read.mockImplementation((_, filter) =>
+      filter
+        ? Promise.resolve(answer([row('a', ['company:gip'])], false))
+        : Promise.reject(new ApiError('NETWORK', 0, [], {})),
+    );
+    await reads.retry();
+    expect(reads.list.map(({ load }) => load)).toEqual(['documents']);
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['a']);
   });
 
   it('drops the answer of a filter the person has already changed', async () => {

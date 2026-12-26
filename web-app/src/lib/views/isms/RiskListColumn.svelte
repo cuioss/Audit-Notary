@@ -93,6 +93,14 @@
   /** Whether what is drawn here is still being read, and did not fail. */
   const waiting = stillReading('register');
 
+  /** What says that the person may not read the register. */
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /** @returns that place while it is drawn: it takes the focus of the retry it answers */
+  export function refusal(): HTMLElement | undefined {
+    return refusalEl;
+  }
+
   /** On a phone the risks come first: the filters stand folded, one tap away. */
   // A media query of the window, not a container query, on purpose: it decides the first state of the disclosure once,
   // in script, before the column is laid out, so there is no container width to ask yet; the person folds it after.
@@ -209,7 +217,7 @@
   </div>
 
   {#if forbidden}
-    <div data-testid="register-forbidden">
+    <div data-testid="register-forbidden" tabindex="-1" bind:this={refusalEl}>
       <EmptyState
         icon="state.lock"
         title={$t('isms.register.forbidden.title')}
