@@ -29,8 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-03, PLAN-05, PLAN-12, PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-12 may go before PLAN-05.
-- **PLAN-18** changes the server and one web test, and runs beside any of them except PLAN-06 (six shared paths).
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-12, PLAN-05, PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-05 may start while PLAN-12 (#265) waits for its review: 53 of the 76 files of #265 lie on PLAN-05's surface, but in the served configurations #265 changes only the lines of the keyword. The one that lands second merges `main` first.
 - **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10** waits for PLAN-06 and PLAN-09.
@@ -117,6 +116,10 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-25 — **The epic is cleaned up and condensed before PLAN-03 has landed** (owner: "after that cleanup, condense, land and emit", expecting PLAN-03 to be landed; #247 was open and waited for its last local gate). Its analysis follows when it lands.
 - 2026-12-25 — **PLAN-12 is emitted beside PLAN-03 and PLAN-18** (owner: "emit a third plan"). The declared folders overlap; the files do not: the finished #247 shares three files with the places of the keyword (`rest-api.adoc`, `web-mock/README.adoc`, `IncidentsTest.java`),
   changes no line with `x-catalog`, and its sections of `rest-api.adoc` are others. PLAN-05 is compared with PLAN-12 before it is emitted.
+- 2026-12-26 — PLAN-03 (#247) and PLAN-18 (#263) are analyzed: no blocker, no major. Their minors stay in the landing records.
+- 2026-12-26 — The claims of the eleven staged specs beside PLAN-12 were read again at `087865c8`: none is contradicted. The verdicts were not
+  stamped, because the call was denied; the stamps in the specs are of `f780bfa9`, and PLAN-19 has none.
+- 2026-12-26 — PLAN-05 is emitted while PLAN-12 is in review. Its two dependencies have landed.
 
 ## Open Defects
 
@@ -132,17 +135,22 @@ Open, each with its trigger:
   Until they are gone, read the review bodies and the resolved threads by hand at each landing. (history.md:150-154)
 - **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:146-146)
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:163-163)
-- **`transfer.test.ts`** failed once at the 15 s limit on a loaded machine. Look again when it fails a second time. (history.md:144-145)
+- **Slow web tests near the 15 s limit.** `transfer.test.ts` failed once on a loaded machine (history.md:144-145), and `configuration.test.ts` (*asks last, keeps the edit across the detour*) passed the limit under load. Look again when one fails a second time.
+- **`QueryStringLogTest.closedByClient`** failed once in CI. `FailureHandler` has no guard against a second call for one request, and a reset during an upload probably causes one (landings/PLAN-18.md, L3-1). Fix it with the next plan of the server, or when it fails again.
+  [keep: open_item — the double call is not fixed]
+- **A step-up after the view was left.** `ReleaseFlow` and `AssessmentSheet` can still send the browser to the identity provider (landings/PLAN-03.md, L3-2). It belongs to Token Sheriff's step-up (ADR-0004).
+  [keep: owed_outside — Token Sheriff's step-up]
+- **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2.
 
 Carried by a staged plan, to be closed by its landing:
 
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
 - **The library's keyword and the provisional rows** for tags, catalogs and persons, and the two open points on tags: PLAN-12. (history.md:130-137)
-- **The library's R7**: PLAN-18 (validation), PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
-- **`persons.test.ts` near its limit**: PLAN-18, deliverable 4. (history.md:144-145)
+- **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
+  [keep: open_item — three staged plans carry it]
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
 - **Small behaviours of the lenses**: PLAN-05, deliverable 6. (history.md:161-162)
 
-Closed: the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
+Closed: `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
 
 <!-- condensed: history.md -->
