@@ -4,11 +4,13 @@ import path from 'node:path';
 import { loadMessages } from '../../test/catalogue-fixture';
 import {
   bodyOf,
+  FIRST_LOGIN_REQUESTS,
   HANDLERS,
   mockMessages,
   renderAsciiDocLikeTheMock,
   scenarioFetch,
   SCENARIO_DIR,
+  SHELL_REQUESTS,
 } from './scenarioFetch';
 
 /**
@@ -196,6 +198,37 @@ describe('scenarioFetch', () => {
     expect(names.length).toBeGreaterThan(0);
     expect(names).toContain('risk-draft');
     expect([...HANDLERS.keys()].sort()).toEqual(names.sort());
+  });
+
+  it.each([
+    ['FIRST_LOGIN_ALLOWED', FIRST_LOGIN_REQUESTS],
+    ['SHELL', SHELL_REQUESTS],
+  ])('lets exactly the requests of %s of the mock engine through', (name, requests) => {
+    // The sets of the mock are the single definition: they are read from its source, their constants resolved.
+    const source = fs.readFileSync(
+      path.resolve(SCENARIO_DIR, '../../java/de/cuioss/notary/audit/mock/runtime/MockEngine.java'),
+      'utf8',
+    );
+    const constants = new Map(
+      [...source.matchAll(/static final String ([A-Z_]+) =([^;]+);/g)].map((match) => [
+        match[1],
+        match[2],
+      ]),
+    );
+    const textOf = (expression: string): string =>
+      expression
+        .split('+')
+        .map((part) => part.trim())
+        .map((part) => (part.startsWith('"') ? part.slice(1, -1) : textOf(constants.get(part)!)))
+        .join('');
+    const members = source.split(`Set<String> ${name} = Set.of(`)[1].split(');')[0];
+    const mock = members.split(',').map(textOf);
+    expect(mock.length).toBeGreaterThan(5);
+    // The login itself is the mock server's business and is not emulated here.
+    const isLogin = (request: string) => /\/auth\/(?:login|callback)$/.test(request);
+    expect([...requests].filter((request) => !isLogin(request)).sort()).toEqual(
+      mock.filter((request) => !isLogin(request)).sort(),
+    );
   });
 
   describe('the rail handler of the mock', () => {

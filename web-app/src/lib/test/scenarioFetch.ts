@@ -1197,7 +1197,7 @@ function answer(route: RouteDefinition): Response {
  * The requests a session without a right still makes: the shell's own (rest-api.adoc, A Session Without Rights).
  * Every other `/api/v1` request is refused `FORBIDDEN` before any route is looked at.
  */
-const SHELL_REQUESTS = new Set([
+export const SHELL_REQUESTS: ReadonlySet<string> = new Set([
   'GET /api/v1/status',
   'GET /api/v1/messages',
   'GET /api/v1/session',
@@ -1213,7 +1213,7 @@ const SHELL_REQUESTS = new Set([
 ]);
 
 /** The requests answered before the own entry is saved, as the mock's `FIRST_LOGIN_ALLOWED` (AUN-DIR-2). */
-const FIRST_LOGIN_REQUESTS = new Set([
+export const FIRST_LOGIN_REQUESTS: ReadonlySet<string> = new Set([
   'GET /api/v1/directory/me',
   'PUT /api/v1/directory/me',
   'GET /api/v1/catalogs/team',

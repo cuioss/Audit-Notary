@@ -2532,8 +2532,8 @@ The profiles read `rail.json`, whose `configuration` is the one of `admin-config
 after a save read `rail-saved.json`, and those of `new-installation` after the first configuration `rail-first.json`.
 `RailTest` compares the `configuration` of these files with the one the same state serves, the descriptors of the modules
 with their module files, and the document categories with `GET /api/v1/categories` of the same state;
-`scenarioFetch.test.ts` asserts the same answers of the unit tests' own implementation. Before the first login is done the
-request answers `403 FIRST_LOGIN_REQUIRED`.
+`scenarioFetch.test.ts` asserts of the unit tests' own implementation the groups and the order of their entries, state by
+state, and the members of an entry. Before the first login is done the request answers `403 FIRST_LOGIN_REQUIRED`.
 
 [cols="1,2"]
 |===

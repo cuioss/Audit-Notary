@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -230,6 +229,11 @@ class RailTest {
             return RailTest.configuredLevels();
         }
 
+        static List<String> railFiles() {
+            return levels().stream().map(level -> level.routes().get(RAIL_ROUTE).path("data_file").asText()).distinct().sorted()
+                    .toList();
+        }
+
         @ParameterizedTest
         @MethodSource("levels")
         @DisplayName("every profile answers the rail, with canonical addresses")
@@ -282,9 +286,7 @@ class RailTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"rail.json", "rail-category-two.json", "rail-no-category.json", "rail-module-off.json",
-                "rail-category-placed.json", "rail-unlisted.json", "rail-reordered.json", "rail-long-name.json", "rail-icon-unknown.json",
-                "rail-saved.json", "rail-first.json"})
+        @MethodSource("railFiles")
         @DisplayName("the descriptor of a module is the one of its module file")
         void shouldHoldTheDescriptorsOfTheModules(String file) {
             var modules = list(data(file).path("elements")).stream().filter(element -> "module".equals(element.path("source").asText())).toList();
