@@ -70,11 +70,11 @@ part is the mock (_Implementation Order_, part 1), so that the web app is built 
 ## Claim Labels
 
 - OBSERVED: 440 files of `web-mock`, `web-app/src` and `web-e2e` name an alias of the old layout, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 397 files with four of the aliases, 590 with threat-models and directory; the count depends on the pattern, the size and the cut hold
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 304 files with four of the aliases, 303 at f780bfa9 with the same pattern; the count depends on the pattern, the size and the cut hold
 - OBSERVED: the value of `admin-configuration.json` holds `repositories` and `rights` and no `placement`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: value holds repositories and rights; no admin-configuration*.json has placement
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: value holds repositories and rights; none of the 48 admin-configuration*.json has placement
 - HYPOTHESIS: the event stream and the session can carry the content element beside the repository — the rows of `rest-api.adoc` for `GET /api/v1/auth/session` and the events say it before the mock does.
-  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in rest-api.adoc first
+  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in rest-api.adoc first
 
 ## Expected Surface
 

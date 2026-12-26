@@ -40,7 +40,7 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 - Builds as `/land-spec` states, _Builds_; the review bots stay on; the merge condition is the one of `AGENTS.md`, step 6.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
-- A link to a document (`isms-register:risk/R-042`) keeps its form here and moves with PLAN-06; the check of a link accepts it until then. A person stays a pseudonym, in a field with `x-person`.
+- A link to a document (`isms-register:risk/R-042`) keeps its form here and moves with PLAN-06; the check of a link accepts it until then. A person stays a pseudonym; the mark of a person field is PLAN-20's.
 - The look and the interaction do not change; a picture that changes is a defect.
 - A statement about the library cites its requirement by absolute address, read at the library's `main`, not from this spec.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
@@ -64,10 +64,15 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 ## Claim Labels
 
 - OBSERVED: 279 files of `web-mock`, `web-app` and `web-e2e` hold a reference in the form `<catalog>:<id>` to one of 18 catalogs, counted with one pattern over the names of the catalogs at `f780bfa9`; the count is an estimate, a computed reference is not in it.
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 297 files with a pattern over role, team, service and topic only; an estimate as the claim says, about 300 files hold
 - OBSERVED: `role` is in 129, `team` in 111, `service` in 99 and `topic` in 93 of them, read at `f780bfa9`.
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: role 151, team 111, service 126, topic 96 with one pattern, against 151, 111, 125 and 95 at f780bfa9; the role count of the claim is from a narrower pattern, the cut holds
 - OBSERVED: no file of `audit-notary` or `integration-tests` holds such a reference, read at `f780bfa9`.
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no reference of the four catalogs in audit-notary or integration-tests
 - OBSERVED: the form, the alphabet of its segments and the refusal of the colon form are in the library's `doc/requirements/git-store.adoc`, GDR-STORE-28, and its ADR-0018, read at the library's `3bba92e`.
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 5e1fbbf, git-store.adoc:516-529 and ADR-0018; git-store.adoc unchanged since aa9d3b9
 - HYPOTHESIS: a reader that takes both forms lets the parts land one after the other, because the fixtures of one area are compared with entries of the catalogs by the reader and not as texts; confirm at the pickers and at the tag filter before part 1.
+  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at the pickers and the tag filter
 
 ## Expected Surface
 
