@@ -253,6 +253,58 @@
               "id": "isms"
             }
           ]
+        },
+        {
+          "pointer": "/rail",
+          "before": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": []
+              }
+            ]
+          },
+          "after": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "incident-reports",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": []
+              }
+            ]
+          }
         }
       ]
     }

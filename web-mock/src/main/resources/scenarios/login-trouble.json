@@ -73,6 +73,10 @@
         "items": []
       }
     },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
+    },
     "GET /api/v1/categories": {
       "status": 200,
       "body_file": "categories-none.json"

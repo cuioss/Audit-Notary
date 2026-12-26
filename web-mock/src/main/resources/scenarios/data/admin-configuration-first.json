@@ -79,6 +79,29 @@
         "id": "isms"
       }
     ],
+    "rail": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            "samm",
+            "isms"
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": []
+        }
+      ]
+    },
     "content-language": "en"
   },
   "schema": {

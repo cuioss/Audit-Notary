@@ -223,6 +223,33 @@
         "off": true
       }
     ],
+    "rail": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            "samm",
+            "threat-models",
+            "incident-reports",
+            "isms"
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            "test-note"
+          ]
+        }
+      ]
+    },
     "step-up": {
       "enabled": true,
       "amr": [

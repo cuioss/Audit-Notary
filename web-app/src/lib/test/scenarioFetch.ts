@@ -556,7 +556,10 @@ const STATUS_PATH = [
 function threatStatuses(answers: Answers): string[] {
   const kinds = asList(asObject(answers.read(THREAT_MODEL_SCHEMA)).kinds);
   const kind = kinds.find((candidate) => candidate.id === 'threat-model');
-  const status = STATUS_PATH.reduce<Json>((node, token) => asObject(node[token]), asObject(kind?.schema));
+  const status = STATUS_PATH.reduce<Json>(
+    (node, token) => asObject(node[token]),
+    asObject(kind?.schema),
+  );
   return Array.isArray(status.enum)
     ? status.enum.filter((value): value is string => typeof value === 'string')
     : [];
@@ -807,7 +810,9 @@ function unknownTags(filter: TagFilterValues, knownTags: () => Set<string>): Res
   const known = knownTags();
   const errors = TAG_PARAMETERS.flatMap((name) =>
     filter[name].flatMap((reference, index) =>
-      reference === '' || known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
+      reference === '' || known.has(reference)
+        ? []
+        : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
     ),
   );
   return errors.length > 0
@@ -1065,6 +1070,75 @@ function documentListAnswer(context: HandlerContext): Response {
   return answer({ body: { ...data, documents } });
 }
 
+/** A fixed lens of the rail: its name and its description are keys of the catalogue. */
+function fixedLens(id: string, address: string): Record<string, unknown> {
+  const display = {
+    name: `lens.${id}`,
+    description: `lens.${id}.description`,
+    icon: `lens-${id}`,
+    color: 'grey',
+  };
+  return { element: id, source: 'lens', display, address };
+}
+
+/**
+ * The answer of `GET /api/v1/rail` by the rules of the mock's `rail` handler (`Rail.java`; rest-api.adoc, the row of the
+ * request): an element that is switched off, or none of whose repositories the user may read, has no entry; a module no
+ * group lists is the last of the first group, a document category the last of the group `documents`; the fixed lenses
+ * stand at their places; a group without an entry is absent.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function railAnswer({ data, rights }: HandlerContext): Response {
+  const { configuration, elements } = asObject(data);
+  const { categories, rail } = asObject(configuration);
+  const readable = (repository: unknown): boolean => {
+    const [prefix = '', year] = asText(repository).split('<year>');
+    return rights.some(
+      (right) =>
+        right.actions.includes('read') &&
+        (year === undefined
+          ? right.repository === prefix
+          : right.repository.startsWith(prefix) &&
+            /^\d{4}$/.test(right.repository.slice(prefix.length))),
+    );
+  };
+  const shown = new Map<string, Record<string, unknown>>();
+  for (const { id, off } of asList(categories)) {
+    const found = asList(elements).find((candidate) => candidate.element === id);
+    if (off === true || found === undefined) continue;
+    const { element, source, display, address, repositories } = found;
+    if (Array.isArray(repositories) && repositories.some(readable))
+      shown.set(asText(id), { element, source, display, address });
+  }
+  const groups = asList(asObject(rail).groups).map(({ id, name, entries }) => ({
+    id: asText(id),
+    name,
+    entries: (Array.isArray(entries) ? entries : []).flatMap((listed) => {
+      const entry = shown.get(asText(listed));
+      shown.delete(asText(listed));
+      return entry === undefined ? [] : [entry];
+    }),
+  }));
+  for (const entry of shown.values()) {
+    const group =
+      entry.source === 'module' ? groups[0] : groups.find(({ id }) => id === 'documents');
+    group?.entries.push(entry);
+  }
+  groups[0]?.entries.unshift(fixedLens('due', '/'));
+  groups.push({
+    id: 'registers',
+    name: 'shell.group.registers',
+    entries: [
+      fixedLens('catalogs', '/catalogs'),
+      fixedLens('reports', '/reports'),
+      fixedLens('settings', '/settings'),
+    ],
+  });
+  return answer({ body: { groups: groups.filter(({ entries }) => entries.length > 0) } });
+}
+
 /**
  * The built-in handlers of the mock's engine, each name with its own answer. The names are those of the `web-mock`
  * `Handler` enum; `scenarioFetch.test.ts` fails when the two differ.
@@ -1076,6 +1150,7 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
   ['risk-draft', riskDraftAnswer],
+  ['rail', railAnswer],
 ]);
 
 /**
@@ -1113,6 +1188,7 @@ const SHELL_REQUESTS = new Set([
   'GET /api/v1/status',
   'GET /api/v1/messages',
   'GET /api/v1/session',
+  'GET /api/v1/rail',
   'GET /api/v1/due',
   'GET /api/v1/events',
   'POST /api/v1/auth/logout',

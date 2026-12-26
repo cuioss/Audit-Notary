@@ -11,7 +11,7 @@
       "status": "APPLIED",
       "reason": null,
       "head": true,
-      "changes": 3
+      "changes": 4
     },
     {
       "commit": "3e7b1c0",
@@ -76,7 +76,7 @@
       "status": "SUPERSEDED",
       "reason": null,
       "head": false,
-      "changes": 6
+      "changes": 7
     },
     {
       "commit": "5a7c1f3",
@@ -89,7 +89,7 @@
       "status": "SUPERSEDED",
       "reason": null,
       "head": false,
-      "changes": 3
+      "changes": 4
     },
     {
       "commit": "0b9d2e4",
@@ -102,7 +102,7 @@
       "status": "SUPERSEDED",
       "reason": null,
       "head": false,
-      "changes": 6
+      "changes": 7
     }
   ],
   "truncated": false

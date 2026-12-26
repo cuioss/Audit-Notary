@@ -88,6 +88,10 @@
         "items": []
       }
     },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
+    },
     "GET /api/v1/categories": {
       "status": 200,
       "body_file": "categories-none.json"
@@ -900,7 +904,7 @@
                 "status": "APPLIED",
                 "reason": null,
                 "head": true,
-                "changes": 4
+                "changes": 5
               },
               {
                 "commit": "9f3c2b8",
@@ -936,7 +940,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 2
+                "changes": 3
               },
               {
                 "commit": "7c3a9d1",
@@ -962,7 +966,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 6
+                "changes": 7
               },
               {
                 "commit": "5a7c1f3",
@@ -975,7 +979,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 3
+                "changes": 4
               },
               {
                 "commit": "0b9d2e4",
@@ -988,7 +992,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 6
+                "changes": 7
               }
             ],
             "truncated": false

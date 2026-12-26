@@ -172,6 +172,10 @@
       "status": 200,
       "body_file": "due-workshop-lifecycle.json"
     },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
+    },
     "GET /api/v1/samm/models/v2.2.0": {
       "body_file": "samm-model-v2.2.0.json"
     },
@@ -7245,6 +7249,10 @@
           "status": 200,
           "body_file": "categories-two.json"
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-category-two.json"
+        },
         "GET /api/v1/search": {
           "handler": "search-documents",
           "data_file": "documents-index-minutes.json"
@@ -7312,6 +7320,10 @@
         "GET /api/v1/categories": {
           "status": 200,
           "body_file": "categories-only-switched-off.json"
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-no-category.json"
         },
         "GET /api/v1/search": {
           "handler": "search-documents",
@@ -15993,6 +16005,73 @@
             "repository": "isms-incidents-2025",
             "action": "read"
           }
+        }
+      }
+    },
+    "rail-module-off": {
+      "description": "The module Threat models is switched off: it has no entry in the rail.",
+      "routes": {
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-module-off.json"
+        }
+      }
+    },
+    "rail-category-placed": {
+      "description": "The rail lists the document category Test notes in the first group, between SAMM and Threat models; the group Documents has no entry and is absent.",
+      "routes": {
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-category-placed.json"
+        }
+      }
+    },
+    "rail-unlisted": {
+      "description": "No group of the rail lists Incident reports and Test notes, which are switched on: the module is the last entry of the first group, the category the last of the group Documents.",
+      "routes": {
+        "GET /api/v1/categories": {
+          "status": 200,
+          "body_file": "categories-two.json"
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-unlisted.json"
+        }
+      }
+    },
+    "rail-reordered": {
+      "description": "An administrator changed the order of the rail: the group Documents is first, and the modules stand in another order. The event configuration-applied is pushed on entry.",
+      "events": [
+        {
+          "after_ms": 200,
+          "event": "configuration-applied",
+          "data": {
+            "commit": "f2a5c88"
+          }
+        }
+      ],
+      "routes": {
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-reordered.json"
+        }
+      }
+    },
+    "rail-long-name": {
+      "description": "The document category Test notes has a long name in both languages.",
+      "routes": {
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-long-name.json"
+        }
+      }
+    },
+    "rail-icon-unknown": {
+      "description": "The document category Test notes names an icon that the icon set does not have.",
+      "routes": {
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-icon-unknown.json"
         }
       }
     }

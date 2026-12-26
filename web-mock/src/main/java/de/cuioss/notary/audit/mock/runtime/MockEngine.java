@@ -193,8 +193,8 @@ public final class MockEngine implements AutoCloseable {
 
     /** The requests a session without a right still makes: the shell and the first login. */
     private static final Set<String> SHELL = Set.of("GET /api/v1/status", "GET /api/v1/messages",
-            "GET /api/v1/session", "GET /api/v1/due", "GET " + EVENTS_PATH, "POST /api/v1/auth/logout",
-            "GET /api/v1/directory/me", "PUT /api/v1/directory/me", "POST /api/v1/directory/me/confirmation",
+            "GET /api/v1/session", "GET /api/v1/rail", "GET /api/v1/due", "GET " + EVENTS_PATH,
+            "POST /api/v1/auth/logout", "GET /api/v1/directory/me", "PUT /api/v1/directory/me", "POST /api/v1/directory/me/confirmation",
             "GET /api/v1/catalogs/team", "GET /api/v1/catalogs/role", LOGIN_ROUTE, CALLBACK_ROUTE);
 
     private final ObjectMapper mapper;
@@ -405,6 +405,7 @@ public final class MockEngine implements AutoCloseable {
                 var draft = RiskDraft.draft(origin, new CurrentAnswers());
                 yield json(draft.status(), draft.body());
             }
+            case RAIL -> json(200, Rail.answer(route.body(), scenario.rights()));
         };
     }
 

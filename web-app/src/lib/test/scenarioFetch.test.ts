@@ -197,6 +197,87 @@ describe('scenarioFetch', () => {
     expect([...HANDLERS.keys()].sort()).toEqual(names.sort());
   });
 
+  describe('the rail handler of the mock', () => {
+    /** The groups of the answer, each as `id: element element`, as the mock's `RailTest` writes them. */
+    async function drawn(profile: string, state?: string): Promise<string> {
+      const scenario = scenarioFetch(profile);
+      if (state !== undefined) scenario.goto(state);
+      const answer = (await (await scenario.fetch('/api/v1/rail')).json()) as {
+        groups: { id: string; entries: { element: string }[] }[];
+      };
+      return answer.groups
+        .map(({ id, entries }) => `${id}: ${entries.map(({ element }) => element).join(' ')}`)
+        .join(' | ');
+    }
+
+    // The rows of the mock's `RailTest`: the twin answers what the mock answers.
+    it.each([
+      [
+        'workshop',
+        undefined,
+        'work: due samm threat-models incident-reports isms | documents: test-note',
+      ],
+      [
+        'workshop',
+        'rail-module-off',
+        'work: due samm incident-reports isms | documents: test-note',
+      ],
+      [
+        'workshop',
+        'rail-category-placed',
+        'work: due samm test-note threat-models incident-reports isms',
+      ],
+      [
+        'workshop',
+        'rail-unlisted',
+        'work: due samm threat-models isms incident-reports | documents: meeting-minutes test-note',
+      ],
+      [
+        'workshop',
+        'rail-reordered',
+        'documents: due test-note | work: isms samm incident-reports threat-models',
+      ],
+      [
+        'workshop',
+        'category-only-switched-off',
+        'work: due samm threat-models incident-reports isms',
+      ],
+      ['catalog-admin', undefined, 'work: due samm'],
+      ['category-admin', undefined, 'work: due | documents: test-note'],
+      ['no-rights', undefined, 'work: due'],
+      ['empty', undefined, 'work: due samm threat-models isms'],
+    ])('answers the rail of %s in the state %s', async (profile, state, expected) => {
+      expect(await drawn(profile, state)).toBe(
+        `${expected} | registers: catalogs reports settings`,
+      );
+    });
+
+    it('answers the members of an entry and nothing of the data file besides', async () => {
+      const answer = await scenarioFetch('workshop').fetch('/api/v1/rail');
+      const { groups } = (await answer.json()) as {
+        groups: { name: unknown; entries: unknown[] }[];
+      };
+      expect(groups[0]?.name).toEqual({ en: 'Work', de: 'Arbeit' });
+      expect(groups[0]?.entries[0]).toEqual({
+        element: 'due',
+        source: 'lens',
+        display: {
+          name: 'lens.due',
+          description: 'lens.due.description',
+          icon: 'lens-due',
+          color: 'grey',
+        },
+        address: '/',
+      });
+      expect(Object.keys(groups[0]?.entries[1] as object).sort()).toEqual([
+        'address',
+        'display',
+        'element',
+        'source',
+      ]);
+    });
+  });
+
   describe('the risk-draft handler of the mock', () => {
     const CHECKOUT = 'threat-models:threat-model/payment-api-checkout-flow';
     const draft = async (scenario: ReturnType<typeof scenarioFetch>, origin: string) => {
@@ -220,7 +301,10 @@ describe('scenarioFetch', () => {
         rights: [],
         answers: {
           read: (address: string) => bodies[address],
-          paths: (pattern: RegExp) => Object.keys(bodies).filter((key) => pattern.test(key)).sort(),
+          paths: (pattern: RegExp) =>
+            Object.keys(bodies)
+              .filter((key) => pattern.test(key))
+              .sort(),
         },
       };
       const handler = HANDLERS.get('risk-draft');
@@ -328,7 +412,9 @@ describe('scenarioFetch', () => {
     it('answers ORIGIN_HAS_RISK for a gap with a risk and for a transferred threat', async () => {
       const risk = { id: 'R-015', entry: 'r-015', title: 'Testing', address: '/isms/risks/r-015' };
       const gap = await handle('samm-assessments:assessment/a-1#st', {
-        '/api/v1/samm/a/gaps': { gaps: [{ reference: 'samm-assessments:assessment/a-1#st', risk }] },
+        '/api/v1/samm/a/gaps': {
+          gaps: [{ reference: 'samm-assessments:assessment/a-1#st', risk }],
+        },
       });
       expect(gap).toEqual({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
       const threat = await handle('threat-models:threat-model/m-1#T-7', {
@@ -336,9 +422,7 @@ describe('scenarioFetch', () => {
           parts: {
             model: {
               value: {
-                threats: [
-                  { id: 'T-7', attributes: { transferred: 'isms-register:risk/R-009' } },
-                ],
+                threats: [{ id: 'T-7', attributes: { transferred: 'isms-register:risk/R-009' } }],
               },
             },
           },
@@ -561,7 +645,9 @@ describe('scenarioFetch', () => {
         bodyText: '',
         url: new URL(`http://localhost/api/v1/search${query}`),
         data: {
-          entries: [{ repository: 'docs', id: 'n-1', title: 'Retention', tags: ['topic:retention'] }],
+          entries: [
+            { repository: 'docs', id: 'n-1', title: 'Retention', tags: ['topic:retention'] },
+          ],
         },
         captures: {},
         rights: [{ repository: 'docs', actions: ['read'] }],
@@ -578,9 +664,7 @@ describe('scenarioFetch', () => {
         status: 422,
         body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'REQUIRED' }] },
       });
-      expect(
-        await searchTiny('?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip'),
-      ).toEqual({
+      expect(await searchTiny('?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip')).toEqual({
         status: 422,
         body: {
           outcome: 'VALIDATION',
@@ -615,9 +699,9 @@ describe('scenarioFetch', () => {
       const located = async (query: string) => {
         const answer = await scenarioFetch('workshop').fetch(`/api/v1/search?${query}`);
         expect(answer.status, query).toBe(200);
-        return ((await answer.json()) as { results: { repository: string; id: string }[] }).results.map(
-          (hit) => `${hit.repository}/${hit.id}`,
-        );
+        return (
+          (await answer.json()) as { results: { repository: string; id: string }[] }
+        ).results.map((hit) => `${hit.repository}/${hit.id}`);
       };
 
       it('keeps every tag of tagAll', async () => {
@@ -631,13 +715,16 @@ describe('scenarioFetch', () => {
       it.each([
         ['topic%3Asupplier', SUPPLIER],
         ['topic%3Akey-management', KEY_MANAGEMENT],
-      ])('drops each document of %s by tagNone, while its id alone finds it', async (tag, documents) => {
-        for (const document of documents) {
-          const id = document.slice(document.indexOf('/') + 1);
-          expect(await located(`q=${id}`), document).toEqual([document]);
-          expect(await located(`q=${id}&tagNone=${tag}`), document).toEqual([]);
-        }
-      });
+      ])(
+        'drops each document of %s by tagNone, while its id alone finds it',
+        async (tag, documents) => {
+          for (const document of documents) {
+            const id = document.slice(document.indexOf('/') + 1);
+            expect(await located(`q=${id}`), document).toEqual([document]);
+            expect(await located(`q=${id}&tagNone=${tag}`), document).toEqual([]);
+          }
+        },
+      );
     });
 
     it('decodes a percent-encoded query key as the mock does: the origin of a risk with : / and #', async () => {
@@ -699,9 +786,9 @@ describe('scenarioFetch', () => {
       expect(untagged).toHaveLength(7);
       expect(untagged).not.toContain(N1);
       expect(untagged).not.toContain(RETENTION);
-      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle&tagNone=topic%3Aretention')).toEqual(
-        [N1],
-      );
+      expect(
+        await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle&tagNone=topic%3Aretention'),
+      ).toEqual([N1]);
     });
 
     it('accepts a retired tag, keeps kind and state, and counts an empty value as absent', async () => {
@@ -716,7 +803,9 @@ describe('scenarioFetch', () => {
     });
 
     it('refuses an unknown tag and a tag of a catalog that does not apply to documents, at the pointer of each value', async () => {
-      expect(await list('workshop', '?tagAll=company%3Agip&tagAll=topic%3Anope&tagNone=team%3Aplatform')).toEqual({
+      expect(
+        await list('workshop', '?tagAll=company%3Agip&tagAll=topic%3Anope&tagNone=team%3Aplatform'),
+      ).toEqual({
         status: 422,
         body: {
           outcome: 'VALIDATION',
