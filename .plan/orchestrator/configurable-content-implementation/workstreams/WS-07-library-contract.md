@@ -19,7 +19,7 @@ The schemas and the register follow what the library has built for the requireme
 |------|--------|-------|
 | PLAN-12-catalog-keyword-of-the-library | shipped (#265) | `gdr-person` for person fields was not part of it |
 | PLAN-19-catalog-references-in-the-path-form | staged | after PLAN-05, before PLAN-06; about 300 files in four parts |
-| PLAN-20-person-format-of-the-library | staged | about 26 files; may run beside PLAN-05, never beside PLAN-19 |
+| PLAN-20-person-format-of-the-library | shipped (#272) | |
 
 ## Sequencing and Surface Notes
 

@@ -69,14 +69,14 @@ something to draw.
 ## Claim Labels
 
 - OBSERVED: `module-samm.json` marks `ta` of `v2.2.0` with `"off": true`, and no file of the mock holds `tailoringDiffers`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: module-samm.json:52, practice ta off true; no tailoringDiffers in web-mock
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: module-samm.json:52, practice ta off true; no tailoringDiffers in web-mock
 - OBSERVED: the points and the questions for the owner are in `rest-api.adoc`, _Decided provisionally for the SAMM tailoring_, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:9545 and the points after it
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:9549 and the points after it
 - OBSERVED: the server validates `settings.tailoring` of the module file (`ModuleFileReader.java`) and has no SAMM request, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:133 and :158; no SAMM request among the resources of audit-notary/src/main
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:133 and :158; no SAMM request among the resources of audit-notary/src/main
 - OBSERVED: the server reads `off` of a function and of each practice apart from each other, so the format holds point 172 already; a function that is off, or whose practices are all off, gives the warning
   `FUNCTION_EMPTY` (`ModuleFileReader.function`), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:201; ViolationCode.java:83, a warning
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ModuleFileReader.java:201; ViolationCode.java:83, a warning
 
 ## Expected Surface
 
