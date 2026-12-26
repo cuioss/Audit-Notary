@@ -268,6 +268,16 @@
     // A list read before with the same filter stays when this read of its repository failed.
     const before = heldWith === key ? documents : {};
     readWith = key;
+    const forbidden = new Set(
+      repositoriesOf(current).filter((_, index) => {
+        const answer = answers[index];
+        return (
+          answer.status === 'rejected' &&
+          isApiError(answer.reason) &&
+          answer.reason.outcome === 'FORBIDDEN'
+        );
+      }),
+    );
     const refusals = answers.flatMap((answer) =>
       answer.status === 'rejected' &&
       isApiError(answer.reason) &&
@@ -278,6 +288,13 @@
     const placed = asked ? tagFilterErrors(refusals) : {};
     tagErrors = placed;
     if (Object.keys(placed).length > 0) {
+      // The documents held stay, but not those of a repository the person may no longer read.
+      documents = Object.fromEntries(
+        Object.entries(documents).map(([repository, held]) => [
+          repository,
+          forbidden.has(repository) ? { list: [], truncated: false } : held,
+        ]),
+      );
       reads.succeed('documents');
       return;
     }
@@ -289,7 +306,7 @@
         return;
       }
       const repository = repositoriesOf(current)[index];
-      if (isApiError(answer.reason) && answer.reason.outcome === 'FORBIDDEN') {
+      if (forbidden.has(repository)) {
         entries.push([repository, { list: [], truncated: false }]);
         return;
       }

@@ -810,6 +810,47 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(listed()).toHaveLength(8);
   });
 
+  it('gives up the documents of a repository that is refused beside a refused tag', async () => {
+    await useCutList();
+    vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
+      categories: [
+        {
+          id: 'test-note',
+          generic: true,
+          kinds: [
+            { id: 'note', repository: REPOSITORY },
+            { id: 'minutes', repository: 'meeting-minutes' },
+          ],
+        },
+      ],
+    } as never);
+    const answered = apiClient.listDocuments.bind(apiClient);
+    const list = vi
+      .spyOn(apiClient, 'listDocuments')
+      .mockImplementation((repository, ...rest) =>
+        repository === REPOSITORY
+          ? answered(repository, ...rest)
+          : Promise.resolve({ repository, documents: [], truncated: false } as never),
+      );
+    await openList();
+    // The right to the notes goes while the other repository refuses the tag of the filter.
+    list.mockImplementation((repository) =>
+      Promise.reject(
+        repository === REPOSITORY
+          ? new ApiError('FORBIDDEN', 403)
+          : new ApiError('VALIDATION', 422, [
+              { pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' },
+            ]),
+      ),
+    );
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('filter-tags-refused');
+    list.mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await screen.findByTestId('reads-failed');
+    expect(screen.queryByTestId('document-list')).toBeNull();
+  });
+
   it('known gap: when the tag catalogs cannot be read, shows the tags as references, offers no tag filter and says nothing of it', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/catalogs/company': Response.json(
