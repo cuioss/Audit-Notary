@@ -405,7 +405,7 @@ describe('an origin that cannot be made into a risk', () => {
       query: { origin: GAP_SM },
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('draft-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     await prepared('Strategy and Metrics');
   });
 
@@ -421,7 +421,7 @@ describe('an origin that cannot be made into a risk', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('schema-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('new-document-sheet')).toBeInTheDocument();
   });
 });

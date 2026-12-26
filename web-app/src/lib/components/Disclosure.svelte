@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import Icon from './Icon.svelte';
   import { uniqueId } from './uniqueId';
 
@@ -50,6 +51,18 @@
 
   const bodyId = uniqueId('disclosure');
 
+  // What folds and unfolds the content, read when a holder asks for it (a plain `let`: UA-120).
+  let toggle: HTMLElement | undefined;
+  const holdToggle: Attachment<HTMLElement> = (element) => {
+    toggle = element;
+    return () => (toggle = undefined);
+  };
+
+  /** @returns what folds and unfolds the content and takes the focus: the summary, or the button in the heading */
+  export function control(): HTMLElement | undefined {
+    return toggle;
+  }
+
   /** @param next whether the folded content is shown from now on */
   function show(next: boolean): void {
     expanded = next;
@@ -63,6 +76,7 @@
   >
     <svelte:element this={`h${heading}`} class="disclosure__heading" id={headingId}>
       <button
+        {@attach holdToggle}
         type="button"
         class="disclosure__summary disclosure__toggle"
         aria-expanded={expanded}
@@ -84,7 +98,7 @@
   </div>
 {:else}
   <details class="disclosure" {open} data-testid={testId}>
-    <summary class="disclosure__summary">
+    <summary class="disclosure__summary" {@attach holdToggle}>
       <span class="disclosure__chevron"><Icon name="act.next" size={16} /></span>
       <span class="disclosure__label">{@render summary()}</span>
     </summary>

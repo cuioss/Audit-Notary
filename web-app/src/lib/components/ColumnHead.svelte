@@ -44,11 +44,19 @@
 
   const objectHref = getContext<(() => string) | undefined>(OBJECT_HREF);
   let level = $derived(objectHref?.() === href ? 'h1' : 'h2');
+
+  let headingEl: HTMLElement | undefined;
+
+  /** @returns the heading of the column, ready to take the focus from a script */
+  export function heading(): HTMLElement | undefined {
+    if (headingEl) headingEl.tabIndex = -1;
+    return headingEl;
+  }
 </script>
 
 <header class="column-head">
   <KindMark {kind} label={kindLabel} />
-  <svelte:element this={level} class="column-head__title"
+  <svelte:element this={level} bind:this={headingEl} class="column-head__title"
     ><Link {href} quiet hoverUnderline touchTarget="flush">{title}</Link></svelte:element
   >
   {#if meta}

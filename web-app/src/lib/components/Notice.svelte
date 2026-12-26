@@ -24,6 +24,8 @@
      * with its text is not read out.
      */
     live?: boolean;
+    /** What stands under the title besides the sentence, such as the list of the reads that failed. */
+    details?: Snippet;
     /** An optional act. */
     actions?: Snippet;
     /** Whether the act stands under the text at every width: for a row of acts rather than one. */
@@ -40,6 +42,7 @@
     title,
     body,
     live = false,
+    details,
     actions,
     stacked = false,
     actionsShrink = false,
@@ -66,7 +69,10 @@
   <div class="notice__main">
     <div class={['notice__row', stacked && 'notice__row--stacked']}>
       <div class="notice__text">
-        <strong class={['notice__title', !body && 'notice__title--lone']}>{title}</strong>
+        <strong class={['notice__title', !body && !details && 'notice__title--lone']}
+          >{title}</strong
+        >
+        {@render details?.()}
         {#if body}
           <p>{body}</p>
         {/if}

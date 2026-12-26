@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import Button from '../../components/Button.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import type { CategorySchema, DocumentRead, Revision } from '../../api/types';
   import { actionsOn, kindName } from '../../documents/categories';
-  import { IsmsLists } from '../../isms/lists.svelte';
+  import { IsmsLists, type ListLoad } from '../../isms/lists.svelte';
   import {
     DOCUMENTS_REPOSITORY,
     ISMS_ADDRESS,
@@ -22,8 +22,8 @@
     releaseAddress,
   } from '../../isms/model';
   import { reviewFacts } from '../../isms/review';
-  import { focusAfter } from '../../focus';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { now } from '../../stores/clock';
@@ -66,8 +66,20 @@
   let documentId = $derived(route === 'isms.document' ? params.ismsdocument : undefined);
   let at = $derived(query.at);
 
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  type Load = ListLoad | 'schema' | 'document';
+  const reads: ReadFailures<Load> = new ReadFailures<Load>({
+    documents: { text: 'read.failed.isms.documents', again: () => lists.readDocuments() },
+    filtered: { text: 'read.failed.isms.filtered', again: () => lists.readFilteredDocuments() },
+    register: { text: 'read.failed.isms.register', again: () => lists.readRegister() },
+    document: { text: 'read.failed.document', again: () => readDocument() },
+    schema: { text: 'read.failed.isms.schema', again: () => readSchema() },
+  });
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
+
   // The documents and the register of the first column.
-  const lists = new IsmsLists();
+  const lists: IsmsLists = new IsmsLists(reads);
   let documents = $derived(lists.documents);
   let forbidden = $derived(lists.documentsForbidden);
   let schemas = $state<CategorySchema | null>(null);
@@ -80,42 +92,11 @@
   let missing = $state(false);
   let documentForbidden = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
-  type Load = 'schema' | 'document';
-  let failures = $state<Partial<Record<Load, string>>>({});
   /** The document of the address has no title to wait for: its read failed or was refused. */
-  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
-  // The documents lens does not need the register but for the count on its row: a register that cannot be read leaves the
-  // count out and is not told here (the register lens tells it, in its own column). The order is that of the retries below,
-  // so the notice offers the retry of the failure it names.
-  let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
+  let documentUnreadable = $derived(documentForbidden || reads.has('document'));
 
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
-
-  /** The notice of the failure above the page, and the refusal in the place of the object. */
-  let failureEl: HTMLElement | undefined = $state();
+  /** The refusal in the place of the object: it takes the focus of the retry it answers. */
   let refusalEl: HTMLElement | undefined = $state();
-
-  /**
-   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
-   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
-   * a person who went elsewhere, keep it.
-   */
-  function refuse(load: Load) {
-    const named = failures.schema ? 'schema' : failures.document ? 'document' : null;
-    const onRetry = named === load && (failureEl?.contains(document.activeElement) ?? false);
-    succeed(load);
-    if (onRetry) void focusAfter(() => refusalEl);
-  }
 
   let rights = $derived(actionsOn($session, DOCUMENTS_REPOSITORY));
   let canCreate = $derived(rights.includes('edit'));
@@ -156,7 +137,7 @@
       doc = loaded;
       docKey = `${id}@${state ?? ''}`;
       documentForbidden = false;
-      succeed('document');
+      reads.succeed('document');
       void readRevisions(loaded);
     } catch (error) {
       if (read !== latestRead) return;
@@ -164,9 +145,9 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
-        refuse('document');
+        reads.refuse('document');
       } else {
-        fail('document', error);
+        reads.fail('document', error, () => ({ document: id }));
       }
     }
   }
@@ -195,30 +176,31 @@
     };
   });
 
-  /** The number of the reads of the schema the person asked for again after one failed. */
-  let schemaAttempt = $state(0);
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+
+  async function readSchema() {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(ISMS_CATEGORY);
+      if (read !== latestSchema) return;
+      schemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read === latestSchema) reads.fail('schema', error);
+    }
+  }
 
   // The schema of the category, for the form of a document or of a new one.
   $effect(() => {
-    void schemaAttempt;
     if (route !== 'isms.document' && route !== 'isms.documents.new') {
-      untrack(() => succeed('schema'));
+      untrack(() => reads.succeed('schema'));
       return;
     }
     if (untrack(() => schemas) !== null) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(ISMS_CATEGORY)
-      .then((answer) => {
-        if (!live) return;
-        schemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema());
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -238,10 +220,10 @@
       if (id) {
         documentForbidden = false;
         // The failure of a read belongs to the document asked: it does not stay over the next one, whose own is said anew.
-        succeed('document');
+        reads.succeed('document');
         void readDocument();
       } else {
-        succeed('document');
+        reads.succeed('document');
       }
     });
   });
@@ -314,27 +296,11 @@
 {#if notFound}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="isms__failure" bind:this={failureEl}>
-      <Notice tone="danger" title={$t(failure)} live>
-        {#snippet actions()}
-          {#if failures.schema}
-            <Button onclick={() => (schemaAttempt += 1)} data-testid="schema-retry">
-              {$t('common.retry')}
-            </Button>
-          {:else if failures.document}
-            <Button onclick={() => void readDocument()} data-testid="document-retry">
-              {$t('common.retry')}
-            </Button>
-          {:else}
-            <Button onclick={() => lists.retry()} data-testid="lists-retry">
-              {$t('common.retry')}
-            </Button>
-          {/if}
-        {/snippet}
-      </Notice>
-    </div>
-  {/if}
+  <FailedReads
+    {reads}
+    focusTo={() => page?.objectPlace()}
+    refusals={{ document: () => refusalEl }}
+  />
   <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
   {#snippet blocked(spoken: boolean)}
     <div class="isms__forbidden" data-testid="isms-forbidden">
@@ -347,6 +313,7 @@
     </div>
   {/snippet}
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -436,7 +403,6 @@
 {/snippet}
 
 <style>
-  .isms__failure,
   .isms__forbidden {
     padding: var(--space-4) var(--space-6) 0;
   }

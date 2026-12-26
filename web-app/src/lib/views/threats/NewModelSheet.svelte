@@ -28,10 +28,8 @@
     oncreated?: () => void;
     /** Called after the draft of the recipe was kept, so the service page lists it. */
     onkept?: () => void;
-    /** The catalogue key of the failure of the read of the schema, `null` while it did not fail. */
-    schemaFailure?: string | null;
-    /** Reads the schema again. */
-    onretryschema?: () => void;
+    /** Whether the read of the schema failed: the lens says it above its columns, with its retry (`FailedReads`). */
+    schemaFailed?: boolean;
   }
 
   let {
@@ -42,8 +40,7 @@
     onnavigate,
     oncreated,
     onkept,
-    schemaFailure = null,
-    onretryschema,
+    schemaFailed = false,
   }: Props = $props();
 </script>
 
@@ -78,8 +75,7 @@
       {onnavigate}
       {oncreated}
       {onkept}
-      {schemaFailure}
-      {onretryschema}
+      {schemaFailed}
     />
   {/key}
 {:else}

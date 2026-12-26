@@ -81,6 +81,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   /** On a phone the documents come first: the filter stands folded, one tap away. */
@@ -123,6 +126,7 @@
 
 <div class={['column', object && 'column--object']} data-testid="documents-column">
   <ColumnHead
+    bind:this={head}
     kind="category"
     kindLabel={$t('isms.kind.type')}
     title={kind ? kindName($messagesStore, ISMS_CATEGORY, kind) : $t('isms.types.all')}
@@ -157,7 +161,7 @@
   </div>
 
   {#if filterable && tagCatalogs && tagCatalogs.length > 0}
-    <Disclosure open={object && roomForFilters} testId="document-filters">
+    <Disclosure bind:this={filters} open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
         <TagFilter
@@ -171,7 +175,12 @@
     </Disclosure>
   {/if}
   {#if readCatalogs.failed && filterable}
-    <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
+    <div class="column__refused">
+      <TagsUnread
+        reader={readCatalogs}
+        focusTo={[() => filters?.control(), () => head?.heading()]}
+      />
+    </div>
   {/if}
 
   {#if documents === null}

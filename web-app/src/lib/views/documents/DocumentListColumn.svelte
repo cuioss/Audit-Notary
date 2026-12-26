@@ -73,6 +73,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
   let refused = $derived(Object.keys(tagErrors).length > 0);
 
@@ -139,6 +142,7 @@
 
 <div class={['column', object && 'column--object']}>
   <ColumnHead
+    bind:this={head}
     kind="category"
     kindLabel={$t('kind.category')}
     title={name}
@@ -195,7 +199,7 @@
         : $t('documents.list.empty.read-only')}
     />
   {:else}
-    <Disclosure open={object && roomForFilters} testId="document-filters">
+    <Disclosure bind:this={filters} open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
         <Select
@@ -224,7 +228,12 @@
       </div>
     </Disclosure>
     {#if readCatalogs.failed}
-      <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
+      <div class="column__refused">
+        <TagsUnread
+          reader={readCatalogs}
+          focusTo={[() => filters?.control(), () => head?.heading()]}
+        />
+      </div>
     {/if}
     {#if refused}
       <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->

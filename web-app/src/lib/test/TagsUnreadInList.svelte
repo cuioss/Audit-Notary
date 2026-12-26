@@ -20,13 +20,16 @@
   let { title, filters, row, noticed = true }: Props = $props();
 
   const reader = readTagCatalogs();
+
+  let headEl: HTMLElement | undefined = $state();
+  let filtersEl: HTMLElement | undefined = $state();
 </script>
 
 <section data-testid="list">
-  <h2>{title}</h2>
+  <h2 bind:this={headEl} tabindex="-1">{title}</h2>
   {#if reader.current && reader.current.length > 0}
-    <details data-testid="filters"><summary>{filters}</summary></details>
+    <details data-testid="filters"><summary bind:this={filtersEl}>{filters}</summary></details>
   {/if}
-  {#if noticed}<div><TagsUnread {reader} /></div>{/if}
+  {#if noticed}<div><TagsUnread {reader} focusTo={[() => filtersEl, () => headEl]} /></div>{/if}
   <a href="/row" data-testid="row">{row}</a>
 </section>

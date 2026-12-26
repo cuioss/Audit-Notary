@@ -74,10 +74,8 @@
     oncreated?: () => void;
     /** Called after the draft was kept, so the service page lists it. */
     onkept?: () => void;
-    /** The catalogue key of the failure of the read of the schema, `null` while it did not fail. */
-    schemaFailure?: string | null;
-    /** Reads the schema again; the recipe and the draft are not read again. */
-    onretryschema?: () => void;
+    /** Whether the read of the schema failed: the lens says it above its columns, with its retry (`FailedReads`). */
+    schemaFailed?: boolean;
   }
 
   let {
@@ -87,8 +85,7 @@
     onnavigate,
     oncreated,
     onkept,
-    schemaFailure = null,
-    onretryschema,
+    schemaFailed = false,
   }: Props = $props();
 
   const wizard = new RecipeWizard(
@@ -242,16 +239,8 @@
   }
 </script>
 
-{#if wizard.phase === 'ready' && schema === null && schemaFailure}
-  <Sheet testId="recipe-schema-failed">
-    <Notice tone="danger" title={$t(schemaFailure)}>
-      {#snippet actions()}
-        <Button onclick={() => onretryschema?.()} data-testid="schema-retry">
-          {$t('common.retry')}
-        </Button>
-      {/snippet}
-    </Notice>
-  </Sheet>
+{#if wizard.phase === 'ready' && schema === null && schemaFailed}
+  <!-- The steps are drawn by the schema: while it cannot be read, the notice above the page says so. -->
 {:else if wizard.phase === 'loading' || (wizard.phase === 'ready' && schema === null)}
   <Sheet testId="recipe-wizard-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
 {:else if wizard.phase === 'missing'}

@@ -95,6 +95,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   let tagFilter = $state<TagFilterState>(emptyTagFilter());
@@ -109,6 +112,7 @@
 </script>
 
 <ColumnHead
+  bind:this={head}
   kind="entry"
   kindLabel={$t('incidents.kind.year')}
   title={$t('incidents.year.title', { year })}
@@ -130,7 +134,7 @@
 {:else}
   {#if tagCatalogs && tagCatalogs.length > 0}
     <div class="column__filters">
-      <Disclosure testId="incident-filters">
+      <Disclosure bind:this={filters} testId="incident-filters">
         {#snippet summary()}{$t('documents.list.filter')}{/snippet}
         <div class="column__filter">
           <TagFilter
@@ -144,7 +148,12 @@
     </div>
   {/if}
   {#if readCatalogs.failed}
-    <div class="column__filters"><TagsUnread reader={readCatalogs} /></div>
+    <div class="column__filters">
+      <TagsUnread
+        reader={readCatalogs}
+        focusTo={[() => filters?.control(), () => head?.heading()]}
+      />
+    </div>
   {/if}
   {#if shown.length === 0 && tagFilterSet(tagFilter)}
     <p class="column__empty" data-testid="incident-none-match">

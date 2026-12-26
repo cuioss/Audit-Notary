@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import Button from '../../components/Button.svelte';
   import EmptyState from '../../components/EmptyState.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Link from '../../components/Link.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError, type ApiError } from '../../api/errors';
   import type {
     CategorySchema,
     DocumentRead,
@@ -17,7 +17,7 @@
   } from '../../api/types';
   import { actionsOn } from '../../documents/categories';
   import { applyFields } from '../../documents/fields';
-  import { IsmsLists } from '../../isms/lists.svelte';
+  import { IsmsLists, type ListLoad } from '../../isms/lists.svelte';
   import {
     ISMS_ADDRESS,
     ISMS_CATEGORY,
@@ -38,8 +38,8 @@
     riskReleaseAddress,
     tryNewRiskAddress,
   } from '../../isms/risks';
-  import { focusAfter } from '../../focus';
   import { currentLocale, t } from '../../i18n';
+  import { ReadFailures } from '../../reads/failures.svelte';
   import { linkTarget } from '../../reports/reports';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -88,8 +88,21 @@
   let at = $derived(query.at);
   let origin = $derived(route === 'isms.risks.new' ? query.origin : undefined);
 
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  type Load = ListLoad | 'schema' | 'document' | 'draft';
+  const reads: ReadFailures<Load> = new ReadFailures<Load>({
+    documents: { text: 'read.failed.isms.documents', again: () => lists.readDocuments() },
+    filtered: { text: 'read.failed.isms.filtered', again: () => lists.readFilteredDocuments() },
+    register: { text: 'read.failed.isms.register', again: () => lists.readRegister() },
+    document: { text: 'read.failed.isms.risk', again: () => readDocument() },
+    schema: { text: 'read.failed.isms.risk-schema', again: () => readSchema() },
+    draft: { text: 'read.failed.isms.draft', again: () => readDraft() },
+  });
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
+
   // The documents and the register of the first column and of the second.
-  const lists = new IsmsLists();
+  const lists: IsmsLists = new IsmsLists(reads);
   let risks = $derived(lists.register?.risks ?? null);
 
   let schemas = $state<CategorySchema | null>(null);
@@ -109,39 +122,11 @@
   /** The server refused the draft for want of the right to record a risk. */
   let draftForbidden = $state(false);
 
-  type Load = 'schema' | 'document' | 'draft';
-  let failures = $state<Partial<Record<Load, string>>>({});
   /** The risk of the address has no title to wait for: its read failed or was refused. */
-  let documentUnreadable = $derived(documentForbidden || Boolean(failures.document));
-  // The register's own failure stands in its column, with its retry; the others stand above the page.
-  let failure = $derived(failures.schema ?? failures.document ?? lists.documentsFailure);
+  let documentUnreadable = $derived(documentForbidden || reads.has('document'));
 
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
-
-  /** The notice of the failure above the page, and the refusal in the place of the object. */
-  let failureEl: HTMLElement | undefined = $state();
+  /** The refusal in the place of the object: it takes the focus of the retry it answers. */
   let refusalEl: HTMLElement | undefined = $state();
-
-  /**
-   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
-   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
-   * a person who went elsewhere, keep it.
-   */
-  function refuse(load: Load) {
-    const named = failures.schema ? 'schema' : failures.document ? 'document' : null;
-    const onRetry = named === load && (failureEl?.contains(document.activeElement) ?? false);
-    succeed(load);
-    if (onRetry) void focusAfter(() => refusalEl);
-  }
 
   let rights = $derived(actionsOn($session, REGISTER_REPOSITORY));
   let canCreate = $derived(rights.includes('edit'));
@@ -168,7 +153,7 @@
       doc = loaded;
       docKey = `${segment}@${state ?? ''}`;
       documentForbidden = false;
-      succeed('document');
+      reads.succeed('document');
       void readRevisions(loaded);
     } catch (error) {
       if (read !== latestRead) return;
@@ -176,9 +161,9 @@
         missing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         documentForbidden = true;
-        refuse('document');
+        reads.refuse('document');
       } else {
-        fail('document', error);
+        reads.fail('document', error, () => ({ risk: id }));
       }
     }
   }
@@ -207,30 +192,31 @@
     };
   });
 
-  /** The number of the reads of the schema and the draft the person asked for again after one failed. */
-  let attempt = $state(0);
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+
+  async function readSchema() {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(ISMS_CATEGORY);
+      if (read !== latestSchema) return;
+      schemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read === latestSchema) reads.fail('schema', error);
+    }
+  }
 
   // The schema of the category, for the form of a risk or of a new one.
   $effect(() => {
-    void attempt;
     if (route !== 'isms.risk' && route !== 'isms.risks.new') {
-      untrack(() => succeed('schema'));
+      untrack(() => reads.succeed('schema'));
       return;
     }
     if (untrack(() => schemas) !== null) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(ISMS_CATEGORY)
-      .then((answer) => {
-        if (!live) return;
-        schemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema());
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -250,49 +236,56 @@
       if (id) {
         documentForbidden = false;
         // The failure of a read belongs to the document asked: it does not stay over the next one, whose own is said anew.
-        succeed('document');
+        reads.succeed('document');
         void readDocument();
       } else {
-        succeed('document');
+        reads.succeed('document');
       }
     });
   });
 
+  /** The number of the latest read of the draft; the answer of an older read, or of an address left, is dropped. */
+  let latestDraft = 0;
+
+  async function readDraft() {
+    const reference = origin;
+    if (!reference || !canCreate) return;
+    const read = ++latestDraft;
+    try {
+      const answer = await apiClient.getRiskDraft(reference);
+      if (read !== latestDraft) return;
+      draft = answer;
+      reads.succeed('draft');
+    } catch (error) {
+      if (read !== latestDraft) return;
+      if (isApiError(error) && answeredWithoutDraft(error)) reads.succeed('draft');
+      else reads.fail('draft', error, () => ({ origin: reference }));
+    }
+  }
+
+  /** @returns whether the refusal is the answer to the origin of the address, which the page then says in place of the form */
+  function answeredWithoutDraft(error: ApiError): boolean {
+    const key = originRefusalKey(error);
+    if (key) refusal = { key, risk: riskOfRefusal(error) };
+    else if (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION') draftMissing = true;
+    else if (error.outcome === 'FORBIDDEN') draftForbidden = true;
+    else return false;
+    return true;
+  }
+
   // The draft of a new risk from its origin: read before the form is drawn, because the form starts from it.
   $effect(() => {
-    const reference = origin;
-    void attempt;
-    const allowed = canCreate;
+    void origin;
+    void canCreate;
     untrack(() => {
+      latestDraft += 1;
       draft = null;
       refusal = null;
       draftMissing = false;
       draftForbidden = false;
-      succeed('draft');
+      reads.succeed('draft');
+      void readDraft();
     });
-    if (!reference || !allowed) return;
-    let live = true;
-    apiClient
-      .getRiskDraft(reference)
-      .then((answer) => {
-        if (live) draft = answer;
-      })
-      .catch((error: unknown) => {
-        if (!live) return;
-        if (!isApiError(error)) {
-          fail('draft', error);
-          return;
-        }
-        const key = originRefusalKey(error);
-        if (key) refusal = { key, risk: riskOfRefusal(error) };
-        else if (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')
-          draftMissing = true;
-        else if (error.outcome === 'FORBIDDEN') draftForbidden = true;
-        else fail('draft', error);
-      });
-    return () => {
-      live = false;
-    };
   });
 
   let notFound = $derived(missing || draftMissing);
@@ -368,27 +361,11 @@
 {#if notFound}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="risks__failure" bind:this={failureEl}>
-      <Notice tone="danger" title={$t(failure)} live>
-        {#snippet actions()}
-          {#if failures.schema}
-            <Button onclick={() => (attempt += 1)} data-testid="schema-retry">
-              {$t('common.retry')}
-            </Button>
-          {:else if failures.document}
-            <Button onclick={() => void readDocument()} data-testid="document-retry">
-              {$t('common.retry')}
-            </Button>
-          {:else}
-            <Button onclick={() => lists.retry()} data-testid="lists-retry">
-              {$t('common.retry')}
-            </Button>
-          {/if}
-        {/snippet}
-      </Notice>
-    </div>
-  {/if}
+  <FailedReads
+    {reads}
+    focusTo={() => page?.objectPlace()}
+    refusals={{ document: () => refusalEl }}
+  />
   <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
   {#snippet blocked(spoken: boolean)}
     <div class="risks__forbidden" data-testid="risks-forbidden">
@@ -401,6 +378,7 @@
     </div>
   {/snippet}
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -429,8 +407,7 @@
           selected={entry ?? null}
           {canCreate}
           {object}
-          failure={lists.registerFailure}
-          onretry={() => lists.retry()}
+          failed={reads.has('register')}
         />
       {:else if level.key === 'new'}
         {#if refusal}
@@ -455,16 +432,8 @@
               {/snippet}
             </EmptyState>
           </Sheet>
-        {:else if failures.draft}
-          <Sheet testId="risk-draft-failed">
-            <Notice tone="danger" title={$t(failures.draft)} live>
-              {#snippet actions()}
-                <Button onclick={() => (attempt += 1)} data-testid="draft-retry">
-                  {$t('common.retry')}
-                </Button>
-              {/snippet}
-            </Notice>
-          </Sheet>
+        {:else if reads.has('draft')}
+          <!-- The form starts from the draft: while that cannot be read, the notice above the page says so. -->
         {:else if origin && draft === null && canCreate && !draftForbidden}
           <Sheet testId="risk-draft-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
         {:else}
@@ -552,7 +521,6 @@
 {/snippet}
 
 <style>
-  .risks__failure,
   .risks__forbidden {
     padding: var(--space-4) var(--space-6) 0;
   }

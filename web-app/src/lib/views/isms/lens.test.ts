@@ -366,10 +366,10 @@ describe('the document in the chain', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('document-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
     expect(read).toHaveBeenCalledTimes(2);
-    expect(screen.queryByTestId('document-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 
   it('refuses the document to a person who may not read the repository', async () => {
@@ -388,14 +388,23 @@ describe('the document in the chain', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await screen.findByTestId('document-retry');
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await screen.findByTestId('reads-retry');
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${POLICY}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     // The next document fails the same way: its failure is its own, and is said for it.
     await view.rerender({ params: { ismsdocument: ACCESS } });
-    await screen.findByTestId('document-retry');
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await screen.findByTestId('reads-retry');
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${ACCESS}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 
@@ -428,7 +437,7 @@ describe('the document in the chain', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('document-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     await fireEvent.click(retry);
     const refusal = await screen.findByTestId('isms-forbidden');
@@ -437,7 +446,7 @@ describe('the document in the chain', () => {
       expect(document.body).not.toHaveFocus();
       expect(document.activeElement).toContainElement(refusal);
     });
-    expect(screen.queryByTestId('document-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 
   it('leaves the focus on the retry of another load when a read is refused meanwhile', async () => {
@@ -457,7 +466,7 @@ describe('the document in the chain', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('schema-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     refuse(new ApiError('FORBIDDEN', 403));
     await screen.findByTestId('isms-forbidden');
@@ -676,19 +685,21 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
 });
 
 describe('a register that cannot be read', () => {
-  it('is no failure of the documents: no banner, and the documents are drawn', async () => {
+  it('is said above the documents, which are drawn', async () => {
     await open('workshop', 'isms', {}, {}, 'en', {
       'GET /api/v1/isms/register': new Response('{}', { status: 503 }),
     });
     expect(await screen.findByTestId('type-list')).toBeInTheDocument();
-    expect(screen.queryByText(/could not be read|cannot be read/)).toBeNull();
+    expect(await screen.findByTestId('reads-failed')).toHaveTextContent(
+      'The risk register could not be read.',
+    );
   });
 
   it('is a failure of the documents, in words of a read, when they cannot be read', async () => {
     await open('workshop', 'isms', {}, {}, 'en', {
       'GET /api/v1/documents/isms-core': new Response('{}', { status: 503 }),
     });
-    expect(await screen.findByTestId('lists-retry')).toBeInTheDocument();
+    expect(await screen.findByTestId('reads-retry')).toBeInTheDocument();
     expect(screen.queryByText(/save again/)).toBeNull();
   });
 });

@@ -3,11 +3,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -557,7 +553,10 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     const inner = globalThis.fetch;
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost');
-      if (url.pathname !== `/api/v1/documents/${REPOSITORY}` || !/tag(All|Any|None)=/.test(url.search))
+      if (
+        url.pathname !== `/api/v1/documents/${REPOSITORY}` ||
+        !/tag(All|Any|None)=/.test(url.search)
+      )
         return inner(input, init);
       kit.requests.push(`GET ${url.pathname}${url.search}`);
       return tagged ? tagged(input, init) : kit.scenario.fetch(input, init);
@@ -935,15 +934,23 @@ describe('the document of an address', () => {
     clearAnnouncements();
     await useProfile();
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
     const view = render(DocumentsView, {
       ...CATEGORY,
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-list');
-    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N2 } });
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N2} opened`]));
-    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N6 } });
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N6 },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N6} opened`]));
     clearAnnouncements();
   });
@@ -957,11 +964,20 @@ describe('the document of an address', () => {
       params: { category: 'test-note', document: N2 },
       onnavigate: vi.fn(),
     });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${N2}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { category: 'test-note', document: N6 } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${N6}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 

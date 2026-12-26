@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import Notice from '../../components/Notice.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import type {
     CategorySchema,
     DocumentSavedEvent,
@@ -15,6 +15,7 @@
   import { LIFECYCLE_EVENTS } from '../../api/types';
   import { actionsOn } from '../../documents/categories';
   import { t } from '../../i18n';
+  import { ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -71,21 +72,16 @@
   /** The address names a service or a model that does not exist (or an earlier state that does not). */
   let missing = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'evaluation' | 'service' | 'model' | 'schema';
-  let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
-
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
+  const reads = new ReadFailures<Load>({
+    evaluation: { text: 'read.failed.threats.evaluation', again: () => reloadEvaluation() },
+    service: { text: 'read.failed.threats.service', again: () => reloadService() },
+    model: { text: 'read.failed.threats.model', again: () => readModel() },
+    schema: { text: 'read.failed.threats.schema', again: () => readSchema() },
+  });
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
   let canCreate = $derived(actionsOn($session, THREAT_REPOSITORY).includes('edit'));
   let schema = $derived(schemas?.kinds.find((entry) => entry.id === THREAT_KIND)?.schema ?? null);
@@ -94,25 +90,23 @@
   let latestEvaluation = 0;
 
   /** Reads the evaluation again: after a creation, a save or a step, here or in another tab. */
-  function reloadEvaluation() {
+  async function reloadEvaluation() {
     const read = ++latestEvaluation;
-    apiClient
-      .getThreatEvaluation()
-      .then((loaded) => {
-        if (read !== latestEvaluation) return;
-        evaluation = loaded;
-        forbidden = false;
-        succeed('evaluation');
-      })
-      .catch((error) => {
-        if (read !== latestEvaluation) return;
-        if (isApiError(error) && error.outcome === 'FORBIDDEN') {
-          forbidden = true;
-          succeed('evaluation');
-        } else {
-          fail('evaluation', error);
-        }
-      });
+    try {
+      const loaded = await apiClient.getThreatEvaluation();
+      if (read !== latestEvaluation) return;
+      evaluation = loaded;
+      forbidden = false;
+      reads.succeed('evaluation');
+    } catch (error) {
+      if (read !== latestEvaluation) return;
+      if (isApiError(error) && error.outcome === 'FORBIDDEN') {
+        forbidden = true;
+        reads.succeed('evaluation');
+      } else {
+        reads.fail('evaluation', error);
+      }
+    }
   }
 
   /** The number of the latest read of the service; the answer of an older read is dropped. */
@@ -127,11 +121,11 @@
       const loaded = await apiClient.getThreatModelService(id);
       if (read !== latestService || loaded.service.id !== params.service) return;
       service = loaded;
-      succeed('service');
+      reads.succeed('service');
     } catch (error) {
       if (read !== latestService) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') missing = true;
-      else fail('service', error);
+      else reads.fail('service', error, () => ({ service: id }));
     }
   }
 
@@ -149,14 +143,14 @@
       if (read !== latestModel) return;
       model = loaded;
       modelKey = `${serviceId}/${segment}@${at ?? ''}`;
-      succeed('model');
+      reads.succeed('model');
       void readRevisions(loaded.id);
     } catch (error) {
       if (read !== latestModel) return;
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
         missing = true;
       } else {
-        fail('model', error);
+        reads.fail('model', error, () => ({ model: segment }));
       }
     }
   }
@@ -176,14 +170,14 @@
   }
 
   onMount(() => {
-    reloadEvaluation();
+    void reloadEvaluation();
     // A document of the threat models that is created, saved or moved along its workflow changes the evaluation and the
     // page of its service; the open model follows by its own sheet, which reads it again when the stream names it.
     const stop = apiClient.subscribeEvents((event, data) => {
       const named = data as DocumentSavedEvent | null;
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event)) return;
       if (!named || named.repository !== THREAT_REPOSITORY) return;
-      reloadEvaluation();
+      void reloadEvaluation();
       void reloadService();
     });
     return () => {
@@ -200,14 +194,14 @@
       if (!id) {
         service = null;
         missing = false;
-        succeed('service');
+        reads.succeed('service');
         return;
       }
       if (service?.service.id === id) return;
       service = null;
       missing = false;
       // The failure of a read belongs to the service asked: it does not stay over the next one, whose own is said anew.
-      succeed('service');
+      reads.succeed('service');
       void reloadService();
     });
   });
@@ -227,47 +221,42 @@
       // A model or an earlier state that was missing must not keep the page at "not found" for the next address.
       missing = false;
       if (route !== 'threat-models.model' || !serviceId || !segment) {
-        succeed('model');
+        reads.succeed('model');
         return;
       }
       // An earlier address of this view may have found nothing (a state that does not exist): the new one is read afresh.
       missing = false;
       // The failure of a read belongs to the model asked: it does not stay over the next one, whose own is said anew.
-      succeed('model');
+      reads.succeed('model');
       void readModel();
     });
   });
 
-  /** The number of the reads of the schema the person asked for again after one failed. */
-  let schemaAttempt = $state(0);
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
 
-  /** Reads the schema again after it failed; nothing else of the page is read again. */
-  function retrySchema() {
-    succeed('schema');
-    schemaAttempt += 1;
+  async function readSchema() {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(THREAT_CATEGORY);
+      if (read !== latestSchema) return;
+      schemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read === latestSchema) reads.fail('schema', error);
+    }
   }
 
   // The schema of the document type, for the sheet of a model and for the forms of the wizard.
   $effect(() => {
-    void schemaAttempt;
     if (route !== 'threat-models.model' && route !== 'threat-models.new') {
-      untrack(() => succeed('schema'));
+      untrack(() => reads.succeed('schema'));
       return;
     }
     if (untrack(() => schemas) !== null) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(THREAT_CATEGORY)
-      .then((answer) => {
-        if (!live) return;
-        schemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema());
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -289,8 +278,8 @@
         kind: 'entry',
         kindLabel: $t('threats.kind.service'),
         // A service whose read failed is named by its id, as a model is below.
-        title: service?.service.name ?? (failures.service ? params.service : loading),
-        pending: !service && !failures.service,
+        title: service?.service.name ?? (reads.has('service') ? params.service : loading),
+        pending: !service && !reads.has('service'),
         href: serviceAddress(params.service),
       });
     }
@@ -308,8 +297,8 @@
         kind: 'threat-model',
         kindLabel: $t('threats.kind.model'),
         // A model whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: model?.title ?? (failures.model ? params.model : loading),
-        pending: !model && !failures.model,
+        title: model?.title ?? (reads.has('model') ? params.model : loading),
+        pending: !model && !reads.has('model'),
         href: modelAddress(params.service, params.model),
       });
     }
@@ -335,12 +324,9 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="threats__failure">
-      <Notice tone="danger" title={$t(failure)} live />
-    </div>
-  {/if}
+  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -360,12 +346,11 @@
           {schema}
           {onnavigate}
           oncreated={() => {
-            reloadEvaluation();
+            void reloadEvaluation();
             void reloadService();
           }}
           onkept={() => void reloadService()}
-          schemaFailure={failures.schema ?? null}
-          onretryschema={retrySchema}
+          schemaFailed={reads.has('schema')}
         />
       {:else if level.key.startsWith('service:')}
         <ServiceColumn {service} selected={params.model ?? null} {canCreate} />
@@ -392,10 +377,6 @@
 {/if}
 
 <style>
-  .threats__failure {
-    padding: var(--space-4) var(--space-6) 0;
-  }
-
   .muted {
     padding: var(--space-4);
     color: var(--color-text-muted);

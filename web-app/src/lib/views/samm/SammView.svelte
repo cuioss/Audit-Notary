@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import Notice from '../../components/Notice.svelte';
+  import { get } from 'svelte/store';
+  import FailedReads from '../../components/FailedReads.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey } from '../../api/errors';
   import type {
     DocumentSavedEvent,
     SammAssessment,
@@ -12,6 +12,7 @@
     SammScopeList,
   } from '../../api/types';
   import { currentLocale, t } from '../../i18n';
+  import { ReadFailures } from '../../reads/failures.svelte';
   import { bindingLang } from '../../samm/language';
   import { canEditSamm } from '../../samm/rights';
   import { findPractice } from '../../samm/scores';
@@ -64,21 +65,22 @@
   let assessment = $state<SammAssessment | null>(null);
   let model = $state<SammModel | null>(null);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'scopes' | 'models' | 'scope' | 'model' | 'assessment';
-  let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
-
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
+  const reads = new ReadFailures<Load>({
+    scopes: { text: 'read.failed.samm.scopes', again: () => reloadScopes() },
+    models: { text: 'read.failed.samm.models', again: () => readModels() },
+    scope: { text: 'read.failed.samm.scope', again: () => reloadScope() },
+    model: { text: 'read.failed.samm.model', again: () => readModel() },
+    assessment: {
+      text: 'read.failed.samm.assessment',
+      again: async () => {
+        if (summary) await reloadAssessment(summary.document);
+      },
+    },
+  });
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
   let summary = $derived(
     scope?.assessments.find((entry) => entry.id === params.assessment) ?? null,
@@ -90,7 +92,7 @@
    * The practice of the address has no name to wait for: its scope or the model it is named from could not be read. The
    * read of the assessment gives it no name, so its failure does not end the wait.
    */
-  let practiceUnreadable = $derived(Boolean(failures.scope || failures.model));
+  let practiceUnreadable = $derived(reads.has('scope') || reads.has('model'));
 
   let assessmentAddress = $derived(`${params.scope ?? ''}/${params.assessment ?? ''}`);
   /** The visit of the address: another object for every change of it, so the same address opened again is another visit. */
@@ -110,7 +112,7 @@
    * keeps its model version, so an earlier read of the scope is enough to say that the practice does not exist.
    */
   let missing = $derived.by(() => {
-    if (failures.scope) return false;
+    if (reads.has('scope')) return false;
     if (unlisted) return scopeReadIn === visit;
     if (!summary || !params.practice || scope?.id !== params.scope) return false;
     return model?.version === summary.modelVersion && !practiceEntry;
@@ -120,18 +122,26 @@
   let latestScopesRead = 0;
 
   /** Reads the scopes again: after a creation or a transition, here or in another tab. */
-  function reloadScopes() {
+  async function reloadScopes() {
     const read = ++latestScopesRead;
-    apiClient
-      .getSammScopes()
-      .then((list) => {
-        if (read !== latestScopesRead) return;
-        scopes = list;
-        succeed('scopes');
-      })
-      .catch((error) => {
-        if (read === latestScopesRead) fail('scopes', error);
-      });
+    try {
+      const list = await apiClient.getSammScopes();
+      if (read !== latestScopesRead) return;
+      scopes = list;
+      reads.succeed('scopes');
+    } catch (error) {
+      if (read === latestScopesRead) reads.fail('scopes', error);
+    }
+  }
+
+  /** Reads the pinned model versions: a new scope and a new assessment choose among them. */
+  async function readModels() {
+    try {
+      models = await apiClient.getSammModels();
+      reads.succeed('models');
+    } catch (error) {
+      reads.fail('models', error);
+    }
   }
 
   /** The number of the latest read of the scope of the address; the answer of an older read is dropped. */
@@ -148,23 +158,16 @@
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
         scopeReadIn = readIn;
-        succeed('scope');
+        reads.succeed('scope');
       }
     } catch (error) {
-      if (read === latestScopeRead) fail('scope', error);
+      if (read === latestScopeRead) reads.fail('scope', error, () => ({ scope: id }));
     }
   }
 
   onMount(() => {
-    reloadScopes();
-    // The pinned model versions: a new scope and a new assessment choose among them.
-    apiClient
-      .getSammModels()
-      .then((list) => {
-        models = list;
-        succeed('models');
-      })
-      .catch((error) => fail('models', error));
+    void reloadScopes();
+    void readModels();
     // A save to the document of the address is read again, also while its first read is still under way: the reads
     // are ordered, so the newer snapshot wins.
     const stop = apiClient.subscribeEvents((event, data) => {
@@ -177,12 +180,12 @@
         void reloadScope();
       } else if (event === 'document-created') {
         // A scope or an assessment was created, here or in another tab: the lists follow.
-        reloadScopes();
+        void reloadScopes();
         void reloadScope();
       } else if (event === 'document-transitioned') {
         // A submit or a release, by someone else or here: the state of the assessment, of its scope (the open
         // assessment, the trend) and of the lists follow, whichever sheet is open.
-        reloadScopes();
+        void reloadScopes();
         void reloadScope();
         if (summary && saved.id === summary.document) void reloadAssessment(saved.id);
       }
@@ -199,14 +202,14 @@
     const id = params.scope;
     if (!id) {
       scope = null;
-      succeed('scope');
+      reads.succeed('scope');
       return;
     }
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
     // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
-    untrack(() => succeed('scope'));
+    untrack(() => reads.succeed('scope'));
     let current = true;
     // The first read of a scope and the reads that follow share one numbering: an older answer never replaces a newer
     // snapshot (a refresh that finished first).
@@ -218,10 +221,12 @@
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
         scopeReadIn = readIn;
-        succeed('scope');
+        reads.succeed('scope');
       })
       .catch((error) => {
-        if (current && read === latestScopeRead) fail('scope', error);
+        if (current && read === latestScopeRead) {
+          reads.fail('scope', error, () => ({ scope: id }));
+        }
       });
     return () => {
       current = false;
@@ -238,32 +243,45 @@
   /** The generation of the models the shown model was read in: a newer one means it is read again. */
   let modelRead = -1;
 
-  // The model the scope's assessments are taken with. It is read again, and replaced without being left out first, when
-  // every model was forgotten (the content language may have changed): the sheets stay drawn with their unsaved edits.
+  /** The version of the model the scope's assessments are taken with. */
+  let modelVersion = $derived(summary?.modelVersion ?? scope?.modelVersion);
+  /** The number of the latest read of the model; the answer of an older read, or of an address left, is dropped. */
+  let latestModel = 0;
+
+  /** Reads the model of the address again, and replaces the one shown without leaving it out first. */
+  async function readModel() {
+    const version = modelVersion;
+    if (!version) return;
+    const read = ++latestModel;
+    const generation = get(modelGeneration);
+    try {
+      const loaded = await loadModel(version);
+      if (read !== latestModel) return;
+      model = loaded;
+      modelRead = generation;
+      reads.succeed('model');
+    } catch (error) {
+      if (read === latestModel) reads.fail('model', error, () => ({ version }));
+    }
+  }
+
+  // The model is read again, and replaced without being left out first, when every model was forgotten (the content
+  // language may have changed): the sheets stay drawn with their unsaved edits.
   $effect(() => {
-    const version = summary?.modelVersion ?? scope?.modelVersion;
+    const version = modelVersion;
     const generation = $modelGeneration;
+    // A failure of an earlier read belongs to the model asked then, or to the address that was left.
     if (!version) {
-      // No model is asked for: a failure of an earlier read belongs to the address that was left.
-      untrack(() => succeed('model'));
+      untrack(() => reads.succeed('model'));
       return;
     }
     if (untrack(() => model?.version) === version && modelRead === generation) return;
-    let current = true;
-    // The failure of a read belongs to the model asked: it does not stand for the one read now.
-    untrack(() => succeed('model'));
-    loadModel(version)
-      .then((loaded) => {
-        if (!current) return;
-        model = loaded;
-        modelRead = generation;
-        succeed('model');
-      })
-      .catch((error) => {
-        if (current) fail('model', error);
-      });
+    untrack(() => {
+      reads.succeed('model');
+      void readModel();
+    });
     return () => {
-      current = false;
+      latestModel += 1;
     };
   });
 
@@ -277,7 +295,7 @@
       assessment = null;
       // No assessment is asked for: a failure of an earlier read belongs to the address that was left.
       askedAssessment = undefined;
-      untrack(() => succeed('assessment'));
+      untrack(() => reads.succeed('assessment'));
       return;
     }
     if (untrack(() => assessment?.id) === id) return;
@@ -286,7 +304,7 @@
     // is dropped only for another assessment, not for the same one asked again.
     if (askedAssessment !== id) {
       askedAssessment = id;
-      untrack(() => succeed('assessment'));
+      untrack(() => reads.succeed('assessment'));
     }
     void reloadAssessment(id);
   });
@@ -296,13 +314,15 @@
 
   async function reloadAssessment(id: string) {
     const read = ++latestRead;
+    // The scope names the assessment before it is read; the id stands for it where it does not.
+    const title = summary?.title ?? id;
     try {
       const loaded = await apiClient.getSammAssessment(id);
       if (read !== latestRead || summary?.document !== loaded.id) return;
       assessment = loaded;
-      succeed('assessment');
+      reads.succeed('assessment');
     } catch (error) {
-      if (read === latestRead) fail('assessment', error);
+      if (read === latestRead) reads.fail('assessment', error, () => ({ assessment: title }));
     }
   }
 
@@ -351,8 +371,8 @@
       kind: 'scope',
       kindLabel: $t('kind.scope'),
       // A scope whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-      title: scope?.title ?? (failures.scope ? params.scope : loading),
-      pending: !scope && !failures.scope,
+      title: scope?.title ?? (reads.has('scope') ? params.scope : loading),
+      pending: !scope && !reads.has('scope'),
       href: `/samm/${params.scope}`,
     });
     if (isNewAssessment) {
@@ -371,8 +391,8 @@
         kind: 'assessment',
         kindLabel: $t('kind.assessment'),
         // The assessment is named from its scope: without the scope it is named by its id.
-        title: summary?.title ?? (failures.scope ? params.assessment : loading),
-        pending: !summary && !failures.scope,
+        title: summary?.title ?? (reads.has('scope') ? params.assessment : loading),
+        pending: !summary && !reads.has('scope'),
         href: `/samm/${params.scope}/${params.assessment}`,
       });
     }
@@ -429,12 +449,9 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="samm__failure">
-      <Notice tone="danger" title={$t(failure)} live />
-    </div>
-  {/if}
+  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -449,7 +466,7 @@
       {:else if level.key === 'overview'}
         <SammOverview {scopes} {models} {canCreate} />
       {:else if level.key === 'new-scope'}
-        <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={reloadScopes} />
+        <NewScopeSheet {models} {canCreate} {onnavigate} oncreated={() => void reloadScopes()} />
       {:else if level.key === 'new-assessment'}
         <NewAssessmentSheet
           {scope}
@@ -457,7 +474,7 @@
           {canCreate}
           {onnavigate}
           oncreated={() => {
-            reloadScopes();
+            void reloadScopes();
             void reloadScope();
           }}
         />
@@ -501,9 +518,3 @@
     {/snippet}
   </TriagePage>
 {/if}
-
-<style>
-  .samm__failure {
-    padding: var(--space-4) var(--space-6) 0;
-  }
-</style>

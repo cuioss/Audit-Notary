@@ -535,11 +535,20 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The incident “${CARD}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { year: '2026', incident: STUFFING } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The incident “${STUFFING}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 
@@ -564,10 +573,10 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('schema-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('incident-sheet')).toBeInTheDocument();
     expect(schema).toHaveBeenCalledTimes(2);
-    expect(screen.queryByTestId('schema-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 
   it('is the not-found view for an incident the person has no right on', async () => {
@@ -587,8 +596,8 @@ describe('the address of an incident', () => {
   });
 
   it.each([
-    ['an incident', 'getIncident', 'incident-retry', 'incidents.incident', CARD],
-    ['a year', 'getIncidentYear', 'year-retry', 'incidents.year', undefined],
+    ['an incident', 'getIncident', 'reads-retry', 'incidents.incident', CARD],
+    ['a year', 'getIncidentYear', 'reads-retry', 'incidents.year', undefined],
   ] as const)(
     'moves the focus from the retry of a failed read of %s to the refusal that answers it',
     async (_case, request, button, route, incident) => {
@@ -632,7 +641,7 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('schema-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     refuse(new ApiError('FORBIDDEN', 403));
     await screen.findByTestId('incidents-forbidden');
@@ -659,7 +668,7 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('schema-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     refuse(new ApiError('FORBIDDEN', 403));
     await screen.findByTestId('incidents-forbidden');
@@ -680,7 +689,7 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('year-retry');
+    const retry = await screen.findByTestId('reads-retry');
     await screen.findByTestId('incidents-forbidden');
     retry.focus();
     await fireEvent.click(retry);
@@ -706,10 +715,10 @@ describe('the address of an incident', () => {
       onnavigate: vi.fn(),
     });
     const sheet = await screen.findByTestId('incident-sheet');
-    const retry = await screen.findByTestId('year-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     await fireEvent.click(retry);
-    await vi.waitFor(() => expect(screen.queryByTestId('year-retry')).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
     await vi.waitFor(() => expect(within(sheet).getByRole('heading', { level: 1 })).toHaveFocus());
   });
 
@@ -725,10 +734,10 @@ describe('the address of an incident', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('year-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     await fireEvent.click(retry);
-    await vi.waitFor(() => expect(screen.queryByTestId('year-retry')).toBeNull());
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
     await vi.waitFor(() => expect(container.querySelector('[data-object-column]')).toHaveFocus());
   });
 

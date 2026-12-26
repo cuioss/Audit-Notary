@@ -70,7 +70,7 @@ describe('SammView', () => {
     );
     await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
     // The read of the assessment failed, which the notice says; the practice has no name yet and is not named by its id.
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
+    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(2));
     await new Promise((resolve) => setTimeout(resolve, 150));
     expect(announcements.polite).toEqual([]);
     release();
@@ -98,11 +98,20 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     const view = render(SammView, { params: { scope: 'payments' } });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The scope “payments” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { scope: 'ledger' } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The scope “ledger” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 
@@ -328,7 +337,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScopes').mockRejectedValue(new Error('down'));
     render(SammView, { params: {} });
-    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+    expect(await findAlert()).toHaveTextContent('The list of the scopes could not be read.');
   });
 
   it('says when a scope cannot be read', async () => {
@@ -342,7 +351,8 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(new Error('down'));
     render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
-    expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
+    await screen.findByTestId('read-failed-model');
+    expect(await findAlert()).toHaveTextContent('The assessment “');
   });
 
   it('shows the whole chain as columns on a wide screen and reads again after a save', async () => {
@@ -370,12 +380,12 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new ApiError('NETWORK', 0));
     const read = vi.spyOn(apiClient, 'getSammAssessment');
     render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
-    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('There is no connection to Audit Notary.');
     // The assessment's own read succeeds after the model failed; the model's failure stays said.
     await vi.waitFor(() => expect(read).toHaveBeenCalled());
     await read.mock.results[0].value;
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(getAlert()).toHaveTextContent('No connection to Audit Notary');
+    expect(getAlert()).toHaveTextContent('There is no connection to Audit Notary.');
   });
 
   it('reads a save that arrives during the first read, and drops an older answer', async () => {
@@ -583,7 +593,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammModels').mockRejectedValue(new ApiError('NETWORK', 0));
     render(SammView, { params: {} });
-    expect(await findAlert()).toHaveTextContent('No connection to Audit Notary');
+    expect(await findAlert()).toHaveTextContent('There is no connection to Audit Notary.');
   });
 
   it('keeps the scope when a read after a save fails', async () => {

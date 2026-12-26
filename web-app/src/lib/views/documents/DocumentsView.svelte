@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { get } from 'svelte/store';
-  import Notice from '../../components/Notice.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import type {
     Category,
     CategorySchema,
@@ -31,6 +31,7 @@
   import { canAdminister } from '../../categories/model';
   import { openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
+  import { ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -90,22 +91,30 @@
   /** Whether the lists are being read again for the tag filter. */
   let filtering = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'categories' | 'documents' | 'schema' | 'document';
-  let failures = $state<Partial<Record<Load, string>>>({});
+  const reads = new ReadFailures<Load>({
+    categories: { text: 'read.failed.documents.categories', again: () => readCategories() },
+    documents: {
+      text: 'read.failed.documents.documents',
+      again: async () => {
+        // With the filter the lists were last asked for: only a list that is cut asks the server for one.
+        if (category) {
+          await readLists(category, askedWith === '' ? undefined : $state.snapshot(tagFilter));
+        }
+      },
+    },
+    schema: {
+      text: 'read.failed.documents.schema',
+      again: async () => {
+        if (category && wantsSchema) await readSchema(category);
+      },
+    },
+    document: { text: 'read.failed.document', again: () => reloadDocument() },
+  });
   let revisionsFailed = $state(false);
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
-
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
   /** A category administrator also finds the definitions in the first column, so the list stays even with one category. */
   let administer = $derived(canAdminister($session));
@@ -153,19 +162,24 @@
       : false,
   );
 
+  /** Reads the categories; with one category the lens opens it. */
+  async function readCategories() {
+    try {
+      const list = await loadCategories();
+      categories = list.categories;
+      reads.succeed('categories');
+      const only = list.categories.filter(isShown);
+      if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
+        openingByPage(`/categories/${only[0].id}`);
+        onnavigate(`/categories/${only[0].id}`, { replace: true });
+      }
+    } catch (error) {
+      reads.fail('categories', error);
+    }
+  }
+
   onMount(() => {
-    loadCategories()
-      .then((list) => {
-        categories = list.categories;
-        succeed('categories');
-        const only = list.categories.filter(isShown);
-        // With one category the lens opens it.
-        if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
-          openingByPage(`/categories/${only[0].id}`);
-          onnavigate(`/categories/${only[0].id}`, { replace: true });
-        }
-      })
-      .catch((error) => fail('categories', error));
+    void readCategories();
     // A document of the category that is created, saved or moved along its workflow is read again, also while its first
     // read is still under way: the reads are ordered, so the newer snapshot wins.
     const stop = apiClient.subscribeEvents((event, data) => {
@@ -236,7 +250,7 @@
     const placed = asked ? tagFilterErrors(refusals) : {};
     tagErrors = placed;
     if (Object.keys(placed).length > 0) {
-      succeed('documents');
+      reads.succeed('documents');
       return;
     }
     const entries: [string, { list: DocumentSummary[]; truncated: boolean }][] = [];
@@ -253,8 +267,11 @@
     });
     documents = Object.fromEntries(entries);
     if (!asked) cut = entries.some(([, value]) => value.truncated);
-    if (failed === null) succeed('documents');
-    else fail('documents', failed);
+    if (failed === null) reads.succeed('documents');
+    else
+      reads.fail('documents', failed, () => ({
+        category: categoryName($messagesStore, current.id),
+      }));
   }
 
   // The lists of the category of the address; another category drops the lists of the last at once, and its filter.
@@ -297,28 +314,35 @@
     });
   });
 
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+  let wantsSchema = $derived(route === 'categories.document' || route === 'categories.new');
+
+  async function readSchema(current: Category) {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(current.id);
+      if (read !== latestSchema) return;
+      loadedSchemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read !== latestSchema) return;
+      reads.fail('schema', error, () => ({ category: categoryName($messagesStore, current.id) }));
+    }
+  }
+
   // The schema of the category, for the form of a document or of a new one.
   $effect(() => {
     const current = category;
-    if (!current || (route !== 'categories.document' && route !== 'categories.new')) {
+    if (!current || !wantsSchema) {
       // The failure of the schema belongs to the address that needed it: the list does not show it.
-      untrack(() => succeed('schema'));
+      untrack(() => reads.succeed('schema'));
       return;
     }
     if (untrack(() => loadedSchemas)?.category === current.id) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(current.id)
-      .then((answer) => {
-        if (!live) return;
-        loadedSchemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema(current));
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -332,14 +356,14 @@
       if (read !== latestRead) return;
       doc = loaded;
       docKey = `${id}@${at ?? ''}`;
-      succeed('document');
+      reads.succeed('document');
       void readRevisions(loaded);
     } catch (error) {
       if (read !== latestRead) return;
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
         missing = true;
       } else {
-        fail('document', error);
+        reads.fail('document', error, () => ({ document: id }));
       }
     }
   }
@@ -375,7 +399,7 @@
       revisions = null;
       missing = false;
       // The failure of a read belongs to the document asked: it does not stay over the list or the new document.
-      untrack(() => succeed('document'));
+      untrack(() => reads.succeed('document'));
       return;
     }
     untrack(() => {
@@ -385,14 +409,14 @@
       revisionsFailed = false;
       missing = false;
       // The failure of a read belongs to the document asked: it does not stay over the next one, whose own is said anew.
-      succeed('document');
+      reads.succeed('document');
       void readDocument(current, id, at);
     });
   });
 
-  function reloadDocument() {
+  async function reloadDocument() {
     if (route !== 'categories.document' || !params.document || !category) return;
-    void readDocument(category, params.document, query.at);
+    await readDocument(category, params.document, query.at);
   }
 
   let schema = $derived(
@@ -420,10 +444,10 @@
         // A category that could not be read is named by its id, as a document is below.
         title: category
           ? categoryName($messagesStore, category.id)
-          : failures.categories
+          : reads.has('categories')
             ? params.category
             : loading,
-        pending: !category && !failures.categories,
+        pending: !category && !reads.has('categories'),
         href: `/categories/${params.category}`,
       });
     }
@@ -442,8 +466,8 @@
         kind: 'document',
         kindLabel: $t('kind.document'),
         // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? params.document : loading),
-        pending: !doc && !failures.document,
+        title: doc?.title ?? (reads.has('document') ? params.document : loading),
+        pending: !doc && !reads.has('document'),
         href: `/categories/${params.category}/${params.document}`,
       });
     }
@@ -471,12 +495,9 @@
 {#if notFound}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="documents__failure">
-      <Notice tone="danger" title={$t(failure)} live />
-    </div>
-  {/if}
+  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -525,7 +546,7 @@
               revisions={revisions?.list ?? null}
               revisionsTruncated={revisions?.truncated ?? false}
               {revisionsFailed}
-              onrefresh={reloadDocument}
+              onrefresh={() => void reloadDocument()}
               {onnavigate}
               keepFocus
             />
@@ -552,10 +573,6 @@
 {/if}
 
 <style>
-  .documents__failure {
-    padding: var(--space-4) var(--space-6) 0;
-  }
-
   .muted {
     padding: var(--space-4);
     color: var(--color-text-muted);

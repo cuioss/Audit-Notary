@@ -1,0 +1,133 @@
+/**
+ * The reads of a lens that failed (AUN-WEB-3). A lens reads several things for one address, and each of them can fail for
+ * itself: every failure is kept under the name of its read, so that one that succeeds takes its own failure away and no
+ * other, and one *Try again* repeats exactly the reads that failed. `FailedReads` draws them.
+ */
+import { readFailureReasonKey } from '../api/errors';
+
+/** The values of a sentence: the name or the id of what could not be read. */
+export type ReadValues = Record<string, string | number>;
+
+/** What a lens states of one of its reads. */
+export interface ReadOf {
+  /** The catalogue key of the sentence that says what could not be read. */
+  text: string;
+  /** Asks for it again, for the address now open; the promise ends when the read ended, whatever its outcome. */
+  again: () => Promise<unknown>;
+}
+
+/** A read that failed, as the page says it. */
+export interface FailedRead<L extends string> {
+  /** The name of the read in its lens. */
+  load: L;
+  /** The catalogue key of the sentence that says what could not be read. */
+  text: string;
+  /** The values of the sentence, read as it is drawn: a name follows the language of the page. */
+  values: () => ReadValues;
+  /** The catalogue key of the reason. */
+  reason: string;
+}
+
+/** Where a read reports how it ended; a piece that reads for a lens is handed this, never the whole. */
+export interface ReadReports<L extends string> {
+  /** Says that a read failed. */
+  fail(load: L, error: unknown, values?: () => ReadValues): void;
+  /** Says that a read succeeded, or that its failure belongs to an address that was left. */
+  succeed(load: L): void;
+}
+
+const NO_VALUES = (): ReadValues => ({});
+
+/** The failed reads of one lens. */
+export class ReadFailures<L extends string> implements ReadReports<L> {
+  readonly #reads: Record<L, ReadOf>;
+  #failed = $state.raw<Partial<Record<L, FailedRead<L>>>>({});
+  /** The failed reads that a refusal answered since the last retry began; nothing is drawn from them. */
+  #refused = new Set<L>();
+  /** The number of the latest retry; the end of an older one is not the end of what the person asked for. */
+  #latestRetry = 0;
+
+  /** The reads that failed, in the order in which the lens states its reads. */
+  readonly list: FailedRead<L>[] = $derived.by(() => {
+    const failed = this.#failed;
+    return (Object.keys(this.#reads) as L[]).flatMap((load) => failed[load] ?? []);
+  });
+
+  /**
+   * @param reads the reads of the lens by name; their order is the order of the sentences
+   */
+  constructor(reads: Record<L, ReadOf>) {
+    this.#reads = reads;
+  }
+
+  /**
+   * @param load the name of a read
+   * @returns whether it failed and did not succeed since
+   */
+  has(load: L): boolean {
+    return this.#failed[load] !== undefined;
+  }
+
+  /**
+   * Says that a read failed. The failures of the other reads stay.
+   *
+   * @param load the name of the read
+   * @param error what it failed with
+   * @param values the name or the id of what could not be read, for the sentence
+   */
+  fail(load: L, error: unknown, values: () => ReadValues = NO_VALUES): void {
+    const read: FailedRead<L> = {
+      load,
+      text: this.#reads[load].text,
+      values,
+      reason: readFailureReasonKey(error),
+    };
+    this.#refused.delete(load);
+    this.#failed = { ...this.#failed, [load]: read };
+  }
+
+  /**
+   * Takes the failure of a read away: it succeeded, or the address that needed it was left.
+   *
+   * @param load the name of the read
+   */
+  succeed(load: L): void {
+    if (!this.has(load)) return;
+    const rest = { ...this.#failed };
+    delete rest[load];
+    this.#failed = rest;
+  }
+
+  /**
+   * Says that the server refused a read for want of a right. The refusal stands in the page where the content would, so
+   * the failure of the read before does not stand beside it; that the refusal answered it decides where the focus goes.
+   *
+   * @param load the name of the read
+   */
+  refuse(load: L): void {
+    if (!this.has(load)) return;
+    this.succeed(load);
+    this.#refused.add(load);
+  }
+
+  /**
+   * @returns the failed reads that a refusal answered, in the order of the reads; they are given once
+   */
+  takeRefused(): L[] {
+    const refused = (Object.keys(this.#reads) as L[]).filter((load) => this.#refused.has(load));
+    this.#refused.clear();
+    return refused;
+  }
+
+  /**
+   * Repeats every read that failed; one that succeeded is left as it is.
+   *
+   * @returns whether this was still the latest retry when its reads had ended
+   */
+  async retry(): Promise<boolean> {
+    const attempt = ++this.#latestRetry;
+    this.#refused.clear();
+    await Promise.all(this.list.map(({ load }) => this.#reads[load].again()));
+    return attempt === this.#latestRetry;
+  }
+}
