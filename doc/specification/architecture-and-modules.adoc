@@ -121,8 +121,9 @@ Each module and each document category has a category definition, the files of `
 numbering, and the three files below
 
 |`<kind>/schema.json`
-|JSON Schema of the kind's YAML documents; a field that names a person carries `"x-person": true` and holds a
-pseudonym
+|JSON Schema of the kind's YAML documents; a field that names a person carries the library's
+`"format": "gdr-person"` and holds a pseudonym
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13])
 
 |`<kind>/template.adoc`
 |Template that generates the AsciiDoc output from YAML and fragments; optional for a numbered kind

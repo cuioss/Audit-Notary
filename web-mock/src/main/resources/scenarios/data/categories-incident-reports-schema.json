@@ -108,7 +108,7 @@
                   },
                   "by": {
                     "type": "string",
-                    "x-person": true
+                    "format": "gdr-person"
                   }
                 }
               }
@@ -189,7 +189,7 @@
                   },
                   "by": {
                     "type": "string",
-                    "x-person": true
+                    "format": "gdr-person"
                   }
                 }
               }
@@ -287,7 +287,7 @@
                   },
                   "by": {
                     "type": "string",
-                    "x-person": true
+                    "format": "gdr-person"
                   }
                 }
               }
@@ -586,7 +586,7 @@
                   },
                   "by": {
                     "type": "string",
-                    "x-person": true
+                    "format": "gdr-person"
                   }
                 }
               }
@@ -706,7 +706,7 @@
                   },
                   "by": {
                     "type": "string",
-                    "x-person": true
+                    "format": "gdr-person"
                   }
                 }
               }

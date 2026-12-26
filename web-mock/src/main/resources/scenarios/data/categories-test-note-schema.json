@@ -41,7 +41,7 @@
           },
           "owner": {
             "type": "string",
-            "x-person": true
+            "format": "gdr-person"
           },
           "tags": {
             "type": "array",
@@ -84,7 +84,7 @@
                 },
                 "who": {
                   "type": "string",
-                  "x-person": true
+                  "format": "gdr-person"
                 },
                 "due": {
                   "type": "string",

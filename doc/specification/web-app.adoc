@@ -207,7 +207,8 @@ catalog reference, xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`CatalogPicker
 several catalogs (`["service", "external"]`) list their entries grouped by catalog
 (xref:rest-api.adoc#_decided_directory[REST API Register, Open Questions]) |`SPECIFIED`
 |`x-asciidoc: true` |`AsciiDocField` with server-rendered preview |`SPECIFIED`
-|`x-person: true` |`PersonPicker` (a `Combobox`) over the person directory; stores the pseudonym |`SPECIFIED`
+|`format: gdr-person`, the library's format of a person field
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13]) |`PersonPicker` (a `Combobox`) over the person directory; stores the pseudonym |`SPECIFIED`
 |`x-free-text: true` |Hint `form.hint.no-personal-notes` shown with the field (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]) |`SPECIFIED`
 |`format: gdr-link` without `gdr-catalogs` (a reference to a document,
 xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`DocumentRefField` |`PROVISIONAL`
@@ -216,7 +217,7 @@ tag field (`TagField`, <<AUN-WEB-12>>): a `Combobox` with the held tags as chips
 |`string` with `format: date` |`DateTimeField` in its date-only mode |`PROVISIONAL`
 |`x-free-text: true` on a `string` |`Field` as a text area |`PROVISIONAL`
 |`integer`, `number` |`Field` (number) |`PROVISIONAL`
-|`array` of scalars (`string`, `enum`, `x-person`, `gdr-link` with or without `gdr-catalogs`) |`DataTable` with one column
+|`array` of scalars (`string`, `enum`, `gdr-person`, `gdr-link` with or without `gdr-catalogs`) |`DataTable` with one column
 |`PROVISIONAL`
 |`object` with `properties` |A headed group of fields (a section); no component of its own |`PROVISIONAL`
 |`readOnly: true` |The value, shown and not editable |`PROVISIONAL`
@@ -229,7 +230,7 @@ tag field (`TagField`, <<AUN-WEB-12>>): a `Combobox` with the held tags as chips
 The form reads the schema of a document's kind with `GET /api/v1/categories/{category}/schema`
 (xref:rest-api.adoc#_form_kit_requests[REST API Register, Form Kit Requests]; PROVISIONAL). The schema is the kind's
 `<kind>/schema.json` as the library reads it: plain JSON Schema of the dialect Draft 2020-12, every marker an `x-`
-keyword or the library's own: the formats `gdr-link` and `gdr-tag` and the keyword `gdr-catalogs`
+keyword or the library's own: the formats `gdr-link`, `gdr-person` and `gdr-tag` and the keyword `gdr-catalogs`
 (xref:data-protection.adoc#AUN-DP-2[AUN-DP-2], xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1],
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
 The form resolves a `$ref` that selects a schema of the same file, as the library does, and nothing else; it ignores
@@ -252,7 +253,7 @@ with another value, or with `x-catalog`, it has no catalog and is not shown as a
 |2 |`format: gdr-tag`, either `type: string` with `x-catalog: <catalog>` naming its tag catalog, or `type: array` whose
 `items` are such a string |The tag field of <<AUN-WEB-12>> (a `Combobox` with the held tags as chips); `PROVISIONAL`
 |3 |`type: string` with `format: gdr-link` and `gdr-catalogs: [<catalog>, …]` |`CatalogPicker`
-|4 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
+|4 |`type: string` with `format: gdr-person` |`PersonPicker` (a `Combobox`)
 |5 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
 |6 |`type: string` with `format: gdr-link` |`DocumentRefField`
 |7 |`type: string` with `format: date-time` or `format: date` |`DateTimeField`
@@ -269,7 +270,8 @@ with another value, or with `x-catalog`, it has no catalog and is not shown as a
 Rule 2 reads the library's format `gdr-tag`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
 The library has no keyword for the one tag catalog a field takes its tags from: `x-catalog` is the application's. The
-library takes `gdr-tag` and `gdr-link` of a list on the array or on its items; the form reads both on the items only.
+library takes `gdr-tag`, `gdr-link` and `gdr-person` of a list on the array or on its items; the form reads them on the
+items only.
 The rule comes before rules 10 and 13, which would otherwise take a tag for a text and a list of tags for a `DataTable`.
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
@@ -506,7 +508,9 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   An erased person resolves to a former member
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-4[GDR-DIR-4]):
   the field shows the mark *former* with the team and the role the entry held, never a name, and the picker does
-  not offer such a person. A pseudonym that does not resolve is shown as *unknown person*.
+  not offer such a person. A pseudonym that does not resolve is shown as *unknown person*. The server refuses a newly
+  entered pseudonym of no current member on save with `PSEUDONYM_UNKNOWN`
+  (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]).
 
 * *`DocumentRefField`* is a text field for the reference. It resolves what it holds with
   `GET /api/v1/references/resolve` and shows the title of the target and, when the target has a canonical address

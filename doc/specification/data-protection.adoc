@@ -244,8 +244,21 @@ configuration administrator removes it.
   administrator must configure a reverse
   proxy in front of the application the same way.
 
-A schema field with `"x-person": true` holds a pseudonym (`p-…`); validation refuses a value that is no known
-pseudonym. There is no encrypted field type. Fields with `"x-free-text": true` show the hint text
+A schema field with the library's `"format": "gdr-person"` holds a pseudonym (`p-…`), a list of persons one in each item.
+The library checks it on every save and every finalizing transition
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13]),
+and the application relies on its verdict:
+
+* A newly entered value that is no current member of the person directory, an unknown pseudonym or a former member, is
+  refused at the pointer of the field or of its item with the field error `PSEUDONYM_UNKNOWN`.
+
+* A value the document already holds in the field stays valid, also of a former member. In a list it may move; a further
+  occurrence is newly entered
+  (https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-13[GDR-FORMS-13, the design]).
+
+* While the directory cannot answer, the save answers `503 GIT_UNAVAILABLE` and nothing is written.
+
+There is no encrypted field type. Fields with `"x-free-text": true` show the hint text
 `form.hint.no-personal-notes`.
 
 A tag set on a person is personal data in the same sense: it is held only with the person entry in the repository of
