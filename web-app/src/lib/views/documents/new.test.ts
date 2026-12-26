@@ -15,6 +15,7 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { apiClient } from '../../api/client';
+import { ApiError } from '../../api/errors';
 import { findAlert } from '../../test/notices';
 import DocumentsView from './DocumentsView.svelte';
 import { REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
@@ -111,6 +112,23 @@ describe('the form of a new document', () => {
     answer({ address: ADDRESS });
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(kit.onnavigate).not.toHaveBeenCalled();
+  });
+
+  it('does not leave for the provider when the form is gone before the server asks for step-up', async () => {
+    let refuse: (error: ApiError) => void = () => {};
+    await open();
+    vi.spyOn(apiClient, 'createDocument').mockReturnValueOnce(
+      new Promise((_, reject) => (refuse = reject)),
+    );
+    const leave = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
+    await screen.findByTestId('new-document-sheet');
+    await fireEvent.input(title(), { target: { value: 'Phishing drill notes' } });
+    await fireEvent.click(screen.getByTestId('save-everyone'));
+    await vi.waitFor(() => expect(apiClient.createDocument).toHaveBeenCalled());
+    cleanup();
+    refuse(new ApiError('STEP_UP_REQUIRED', 403, [], { stepUp: '/api/v1/auth/login?step-up=mfa' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(leave).not.toHaveBeenCalled();
   });
 
   it('shows the errors of the server at the fields and keeps the text on the page', async () => {

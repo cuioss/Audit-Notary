@@ -120,7 +120,8 @@ Design:: the web-app sections that show it.
 |A security officer, CISO or service owner who releases documents: right `approve`, with step-up.
 
 |*Incident responder*
-|Writes the report after the live phase of an incident: right `edit` on the incident repository of the year.
+|Writes the report after the live phase of an incident: right `edit` on the repository that holds the
+incident; for a new incident, on the one of the current year.
 
 |*Catalog administrator*
 |Maintains the catalogs, prefills and erases person entries, deletes expired repositories: right

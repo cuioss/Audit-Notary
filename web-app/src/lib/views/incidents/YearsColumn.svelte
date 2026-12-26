@@ -5,15 +5,16 @@
   import ReasonBadge from '../../components/ReasonBadge.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import StatusLabel from '../../components/StatusLabel.svelte';
-  import type { IncidentYears } from '../../api/types';
+  import type { IncidentYear, IncidentYears } from '../../api/types';
   import { formatDate } from '../../format';
-  import { INCIDENTS_ADDRESS, yearAddress } from '../../incidents/model';
+  import { INCIDENTS_ADDRESS, repositoryInForce, yearAddress } from '../../incidents/model';
   import { currentLocale, t } from '../../i18n';
 
   /**
    * The first column of the lens Incidents (UC-IR-1, UC-IR-2): the years the person may read, newest first, each with
    * the incidents it holds, how many are not released yet, how many have a deadline that was missed, and how long the
-   * repository is kept. A year with no repository for the year of today is told, since a new incident needs it.
+   * repository is kept: until a date, without an end, or not known because no repository is set for the year. The row leads
+   * to the year only, never to a repository. When none is set up for today it is told, since a new incident needs it.
    */
   interface Props {
     /** The years, or `null` while they are read. */
@@ -27,8 +28,15 @@
   /** The year of today, when the server says it; the repository of that year is the one a new incident needs. */
   let todayYear = $derived(years?.today ? years.today.slice(0, 4) : null);
   let missingCurrent = $derived(
-    years !== null && years.years.length > 0 && !years.years.some((year) => year.current),
+    years !== null && years.years.length > 0 && repositoryInForce(years) === null,
   );
+
+  /** @returns how long the repository of the year is kept, in words */
+  function retentionOf(year: IncidentYear): string {
+    if (year.repository === null) return $t('incidents.year.no-repository');
+    if (year.retentionEnd === null) return $t('incidents.year.retention-unlimited');
+    return $t('incidents.year.retention', { date: formatDate(year.retentionEnd, $currentLocale) });
+  }
 </script>
 
 <ColumnHead
@@ -86,9 +94,7 @@
               {$t('incidents.year.counts', { count: year.incidents, open: year.open })}
             </span>
             <span class="row__meta">
-              {$t('incidents.year.retention', {
-                date: formatDate(year.retentionEnd, $currentLocale),
-              })}
+              {retentionOf(year)}
             </span>
           </RowLink>
         </li>

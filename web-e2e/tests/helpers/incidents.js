@@ -211,9 +211,25 @@ export const CREATED = {
   title: 'Suspicious logins from the VPN gateway',
 };
 
+/**
+ * The incident of 2025 that the mock adds in `incident-year-two-repositories`: started for the year before, it lies in the
+ * repository of the current year.
+ */
+export const YEAR_BEFORE = {
+  id: '01JZA9G1J3M5P7R9T1V3X5Z7B9',
+  year: 2025,
+  repository: 'isms-incidents-2026',
+  title: "Sign-ins with a revoked account on New Year's Eve",
+};
+
+/** @returns the repository that holds an incident of the mock: the one it names, else the one of its year */
+function repositoryOf(incident) {
+  return incident.repository ?? `isms-incidents-${incident.year}`;
+}
+
 /** @returns the path of a request of an incident at the mock; `tail` starts with a `/` */
 export function documentPath(incident, tail = '') {
-  return `/api/v1/documents/isms-incidents-${incident.year}/${incident.id}${tail}`;
+  return `/api/v1/documents/${repositoryOf(incident)}/${incident.id}${tail}`;
 }
 
 /** @returns the path of the save of an incident at the mock */
@@ -223,7 +239,7 @@ export function savePath(incident) {
 
 /** @returns the path of the draft of an incident at the mock */
 export function draftPath(incident) {
-  return `/api/v1/drafts/isms-incidents-${incident.year}/${incident.id}`;
+  return `/api/v1/drafts/${repositoryOf(incident)}/${incident.id}`;
 }
 
 /** @returns the path of the completion of a stage at the mock */
@@ -243,7 +259,7 @@ export function submitPath(incident) {
 
 /** @returns the path of the release of an incident at the mock */
 export function releasePath(incident) {
-  return `/api/v1/releases/isms-incidents-${incident.year}/${incident.id}`;
+  return `/api/v1/releases/${repositoryOf(incident)}/${incident.id}`;
 }
 
 /** @returns the path of the diff against the last release of an incident at the mock */
@@ -454,4 +470,21 @@ export async function withOpenDeadlines(page, incident) {
     ...body,
     deadlines: OPEN_DEADLINES,
   }));
+}
+
+/**
+ * Adds the year 2024 to the page: the mock lists 2026 and 2025, which both take a new incident, so the older year is the
+ * one of 2025 once more, answered under 2024. Call it before the page is opened.
+ *
+ * @param page the page
+ */
+export async function withOlderYear(page) {
+  await patchRead(page, `**${YEARS_PATH}`, (body) => ({
+    ...body,
+    years: [...body.years, { ...body.years[1], year: 2024, address: yearAddress(2024) }],
+  }));
+  await page.route(`**${yearPath(2024)}`, async (route) => {
+    const answer = await route.fetch({ url: route.request().url().replace(/2024$/, '2025') });
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), year: 2024 } });
+  });
 }

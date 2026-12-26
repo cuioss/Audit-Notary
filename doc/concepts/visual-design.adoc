@@ -512,10 +512,11 @@ by side, and the review date as a date.
 
 The lens *Incidents* is a chain of columns (`TriagePage`, xref:../specification/rest-api.adoc#_incident_report_requests[REST API Register, Incident Report Requests]):
 the years, the incidents of a year, the incident as a sheet. The first column lists the years the person may read, each with
-its count, the incidents not yet released, a box when an incident has a missed deadline, and how long the year is kept; the
+its count, the incidents not yet released, a box when an incident has a missed deadline, and how long the year is kept (until a
+date, without an end date, or that no repository is set for the year); the
 second lists the incidents newest awareness first, each row with its state, its severity, the status of each of its stages (a
 check, an empty ring, a dash, and always the word for a screen reader), a box for the deadlines that were missed and the next
-open one. *New incident* is a link in the primary look at the top of the column, offered only for the current year.
+open one. *New incident* is a link in the primary look at the top of the column, offered for the current year and the year before it.
 
 *The sheet of an incident* stands in the order of the work: the head, the steps of the workflow (*Submit for review*, disabled
 with the stages still open as its reason), the deadline clock, the stages, the report, and in the margin the save state, the
@@ -564,7 +565,8 @@ do not block the release.
 
 *A new incident* is a sheet in the last column (`NewIncidentSheet`, `/incidents/{year}/new`): the title and the time the organisation
 became aware as two forms of the form kit, the primary act *Create incident* with the reason it waits (the title), and the leave guard
-of the unsaved. A person without the right, or a year that is not the current one, gets a sentence and the way back to the year.
+of the unsaved. A person without the right, a year older than the one before the current year, and a listed year while
+no repository is set up for the current year get a sentence and the way back to the year; a year that is not listed is not found.
 
 == The ISMS Documents
 

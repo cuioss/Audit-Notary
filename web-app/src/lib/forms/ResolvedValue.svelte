@@ -163,6 +163,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-1) var(--space-3);
+    max-inline-size: 100%;
+  }
+
+  /*
+   * A reference stands for its name while the name is read, and where there is none. In a narrow column it is longer than
+   * the line, so it may break anywhere there (the custom properties of `Chip`).
+   */
+  @container (max-width: 40rem) {
+    .resolved {
+      --chip-white-space: normal;
+      --chip-overflow-wrap: anywhere;
+    }
   }
 
   .resolved__detail {

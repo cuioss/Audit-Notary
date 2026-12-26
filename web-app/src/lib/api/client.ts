@@ -1132,7 +1132,7 @@ export class ApiClient {
    * Completes a stage (PROVISIONAL): signs off its part. The review asks for step-up, with local users the password
    * travels as the member `password`.
    *
-   * @param repository the repository of the year
+   * @param repository the repository that holds the incident
    * @param id the incident's document id
    * @param stage the stage
    * @param body the blob id the form loaded, if any
@@ -1158,7 +1158,7 @@ export class ApiClient {
   /**
    * Reopens a completed stage (PROVISIONAL): the stages after it stay completed and read as signed off before.
    *
-   * @param repository the repository of the year
+   * @param repository the repository that holds the incident
    * @param id the incident's document id
    * @param stage the stage
    * @param body the blob id the form loaded, if any

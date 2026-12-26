@@ -208,8 +208,9 @@ year, nine incidents with their revisions and reports and the Due items of the d
 today, walks the stages (`incident-triage-reopened`, `-triage-recompleted`, `-privacy-completed`, `-review-completed` with
 `-review-step-up`), the submit and the release of one incident (`incident-submitted`, `-released`, `-release-step-up`,
 `-release-changed`, `-release-released-meanwhile`), the clock (`incident-notification-recorded`, `-clock-advanced`), the refusals
-(`incident-saved-by-other`, `-stage-locked`, `-invalid`, `-git-unavailable`, `-complete-changed`) and the create (`incident-created`,
-`-create-invalid`, `-year-missing`); `read-only` answers every write `403 FORBIDDEN`, `release` (no right on the incident
+(`incident-saved-by-other`, `-stage-locked`, `-invalid`, `-git-unavailable`, `-complete-changed`) the create (`incident-created`,
+`-create-invalid`, `-create-year-before`, `-year-missing`) and the years (`-year-no-entry`, `-year-two-repositories`,
+`-retention-unlimited`); `read-only` answers every write `403 FORBIDDEN`, `release` (no right on the incident
 repositories) answers no year and `403 FORBIDDEN` for the rest, `empty` has no year (`404 NOT_FOUND`) and serves the schema,
 `degraded` answers a save, the completion of a stage and a create `503 GIT_UNAVAILABLE` until `recovered`, and `local` has no write
 route; the lens *ISMS*: `workshop`, `read-only`, `degraded` and `local` answer the schema, the register of risks and the generic lists,
