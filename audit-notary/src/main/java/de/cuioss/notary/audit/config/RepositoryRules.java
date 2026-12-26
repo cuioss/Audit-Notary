@@ -24,6 +24,11 @@ public interface RepositoryRules {
      */
     RepositoryRules NONE = new RepositoryRules() {
         @Override
+        public boolean isReservedAlias(String alias) {
+            return false;
+        }
+
+        @Override
         public List<Finding> remotes(List<Remote> remotes) {
             return List.of();
         }
@@ -33,6 +38,14 @@ public interface RepositoryRules {
             return Optional.empty();
         }
     };
+
+    /**
+     * Says whether the library keeps an alias for itself.
+     *
+     * @param alias the alias, of the form the validation asks for
+     * @return whether no repository may take it
+     */
+    boolean isReservedAlias(String alias);
 
     /**
      * Checks the remotes, each alone and all against each other.

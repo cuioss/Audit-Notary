@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.service;
 
+import de.cuioss.git.document.store.TypedLink;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.ViolationCode;
@@ -28,6 +29,15 @@ import java.util.Optional;
  */
 @ApplicationScoped
 public class LibraryRepositoryRules implements RepositoryRules {
+
+    /**
+     * The first segment of a catalog link is no alias
+     * (GDR-STORE-28, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
+     */
+    @Override
+    public boolean isReservedAlias(String alias) {
+        return TypedLink.CATALOGS.equals(alias);
+    }
 
     @Override
     public List<Finding> remotes(List<Remote> remotes) {

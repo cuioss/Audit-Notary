@@ -173,6 +173,7 @@ class LibraryRepositoryRulesTest {
     @CsvSource(delimiter = '|', value = {
             "https://git.example.org/${A}.git ; https://git.example.org/${B}.git|0 PLACEHOLDER, 1 PLACEHOLDER",
             "https://${A}/a.git|0 PLACEHOLDER",
+            "${A}|0 PLACEHOLDER",
             "https://${A}/a.git ; https://git.example.org/a.git ; https://other.example.org/b.git|0 PLACEHOLDER, 2 REMOTE_ORIGIN",
             "file:/srv/${A} ; file:/srv/a.git ; file:/srv/a|0 PLACEHOLDER, 2 DUPLICATE_REMOTE"})
     @DisplayName("a remote with a placeholder without a value is reported as that only, and the others are checked")
@@ -189,6 +190,15 @@ class LibraryRepositoryRulesTest {
                 .replaceFirst("credential-ref: [^,}\n]+", "credential-ref: \"file:\\${A}\"");
 
         assertEquals(List.of("/repositories/0/credential-ref PLACEHOLDER", "/repositories/1/remote REMOTE_ORIGIN"),
+                places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @Test
+    @DisplayName("an https remote with a placeholder without a value still needs its credential")
+    void unresolvedRemoteWithoutCredential() throws Exception {
+        var text = withRepositories(entries("https://${A}/a.git")).replaceFirst(", credential-ref: [^,}\n]+", "");
+
+        assertEquals(List.of("/repositories/0/remote PLACEHOLDER", "/repositories/0/credential-ref REQUIRED"),
                 places(validate(text, new LibraryRepositoryRules())));
     }
 
@@ -217,6 +227,11 @@ class LibraryRepositoryRulesTest {
 
     /** Rules that find nothing in the remotes and refuse every list. */
     private static final RepositoryRules REFUSING = new RepositoryRules() {
+        @Override
+        public boolean isReservedAlias(String alias) {
+            return false;
+        }
+
         @Override
         public List<Finding> remotes(List<Remote> remotes) {
             return List.of();

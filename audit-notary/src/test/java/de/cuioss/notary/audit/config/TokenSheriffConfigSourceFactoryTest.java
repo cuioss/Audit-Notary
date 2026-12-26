@@ -13,6 +13,8 @@ package de.cuioss.notary.audit.config;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68,16 +70,17 @@ class TokenSheriffConfigSourceFactoryTest {
         assertEquals("s", TokenSheriffConfigSourceFactory.withoutTrailingLineBreak("s"));
     }
 
-    @Test
+    @ParameterizedTest
+    @CsvSource({"directory, samm-assessments", "catalogs, directory"})
     @DisplayName("derives the keys also when only the Git library refuses the repositories, which stops the boot later")
-    void repositoriesTheLibraryRefuses(@TempDir Path directory) throws Exception {
+    void repositoriesTheLibraryRefuses(String alias, String remote, @TempDir Path directory) throws Exception {
         ExampleConfiguration.copyTo(directory);
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "rights:", """
-                  - alias: directory
-                    remote: file:target/test-remotes/samm-assessments
+                  - alias: %s
+                    remote: file:target/test-remotes/%s
                     confidentiality: restricted
                     retention: unlimited
-                rights:""");
+                rights:""".formatted(alias, remote));
 
         assertEquals("audit-notary-web",
                 TokenSheriffConfigSourceFactory.derive(directory, _ -> null).get("sheriff.client.client-id"));

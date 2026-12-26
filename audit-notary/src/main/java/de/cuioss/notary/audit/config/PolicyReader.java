@@ -41,11 +41,6 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
     private static final String REPOSITORIES = "repositories";
     private static final String ALIAS_KEY = "alias";
     private static final Pattern ALIAS = Pattern.compile("[a-z0-9-]+");
-    /**
-     * The first segment of a catalog link, which the library allows no repository
-     * (GDR-STORE-28, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
-     */
-    private static final String RESERVED_ALIAS = "catalogs";
     private static final Set<String> CONFIDENTIALITY = Set.of("public-internal", "restricted", "strongly-restricted");
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
     private static final List<String> REFERENCE_FORMS = List.of("file:");
@@ -92,8 +87,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
             List<RepositoryRules.Remote> remotes) {
         var alias = entry.child(ALIAS_KEY).text();
         alias.ifPresent(name -> alias(entry.child(ALIAS_KEY), name, seen));
-        var remote = entry.child("remote").text();
-        remote.ifPresent(url -> remote(entry.child("remote"), url, remotes));
+        var remote = remote(entry.child("remote"), remotes);
         var confidentiality = entry.child("confidentiality").text();
         confidentiality.filter(value -> !CONFIDENTIALITY.contains(value)).ifPresent(_ -> entry.child("confidentiality")
                 .report(ViolationCode.ENUM, "must be public-internal, restricted or strongly-restricted"));
@@ -111,26 +105,30 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
                 retention.orElse(null), credentialRef.orElse(null)));
     }
 
-    private static void alias(YamlNode node, String name, Set<String> seen) {
+    private void alias(YamlNode node, String name, Set<String> seen) {
         if (!ALIAS.matcher(name).matches()) {
             node.report(ViolationCode.PATTERN, "must match [a-z0-9-]+");
-        } else if (RESERVED_ALIAS.equals(name)) {
+        } else if (rules.isReservedAlias(name)) {
             node.report(ViolationCode.RESERVED_ALIAS, "is reserved for the links to catalog entries");
         } else if (!seen.add(name)) {
             node.report(ViolationCode.DUPLICATE_ALIAS, "is used by another repository");
         }
     }
 
-    private void remote(YamlNode node, String url, List<RepositoryRules.Remote> remotes) {
+    private Optional<String> remote(YamlNode node, List<RepositoryRules.Remote> remotes) {
         if (unresolved.contains(node.pointer())) {
             // Reported already, and without the value it is not the remote the administrator means.
-            return;
+            return Optional.ofNullable(node.value()).map(String::valueOf);
         }
-        if (url.startsWith(HTTPS) || url.startsWith("file:")) {
-            remotes.add(new RepositoryRules.Remote(node.pointer(), url));
-        } else {
-            node.report(ViolationCode.PATTERN, "must be an https or a file: URL");
-        }
+        var remote = node.text();
+        remote.ifPresent(url -> {
+            if (url.startsWith(HTTPS) || url.startsWith("file:")) {
+                remotes.add(new RepositoryRules.Remote(node.pointer(), url));
+            } else {
+                node.report(ViolationCode.PATTERN, "must be an https or a file: URL");
+            }
+        });
+        return remote;
     }
 
     /** The period; empty for {@code unlimited}. */
