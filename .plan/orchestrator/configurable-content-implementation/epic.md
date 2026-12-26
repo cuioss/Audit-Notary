@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-05 (running), PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-05 (running), PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-20 is small (about 26 files) and may run beside PLAN-05: at its staging the two shared `rest-api.adoc` and `web-app.adoc` only. It never runs beside PLAN-19, which changes the same schemas.
 - **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10** waits for PLAN-06 and PLAN-09.
@@ -121,14 +121,12 @@ Work that is known and not staged, each with what it waits for:
   stamped, because the call was denied; the stamps in the specs are of `f780bfa9`, and PLAN-19 has none.
 - 2026-12-26 — PLAN-05 is emitted while PLAN-12 is in review. Its two dependencies have landed. It runs since #265 has merged (owner).
 - 2026-12-26 — PLAN-12 (#265, `4d654a2c`) is analyzed: five of five, no blocker, no major. Its minors stay in `landings/PLAN-12.md`.
-- 2026-12-26 — The claims of the staged specs were read again at `4d654a2c`, and the library at `5e1fbbf`: none is contradicted. PLAN-19 named `gdr-person` as the mark of a person field, which nothing here uses yet; corrected to `x-person`, and it depends on PLAN-05 as well, as the order says. The verdicts are still not stamped.
+- 2026-12-26 — The claims of the staged specs were read again at `4d654a2c`, and the library at `5e1fbbf`: none is contradicted. PLAN-19 named `gdr-person` as the mark of a person field, which nothing here uses yet; corrected, and it depends on PLAN-05 as well, as the order says.
+- 2026-12-26 — **PLAN-20 is staged, and the verdicts of the staged specs are stamped** (owner: "yes"). PLAN-20 changes `x-person` to the library's `gdr-person`. The 48 claims carry the check at `d6ca37b8`; 40 hold, 8 are hypotheses a run settles, none is contradicted.
 
 ## Open Defects
 
-- **A person field carries a keyword the library does not know.** The schemas, the form kit and the register mark it with `x-person`; the library checks the format `gdr-person` only (GDR-FORMS-13). No staged plan changes it (landings/PLAN-12.md, L1-1). It waits for the owner's word on a plan.
-  [keep: open_item — no plan carries it]
-
-The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
+None without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
 
 ## Watches
 
@@ -152,6 +150,7 @@ Open, each with its trigger:
 
 Carried by a staged plan, to be closed by its landing:
 
+- **The mark of a person field**, `x-person`, which the library does not know: PLAN-20. (landings/PLAN-12.md, L1-1)
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
 - **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
   [keep: open_item — three staged plans carry it]

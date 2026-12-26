@@ -61,9 +61,9 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
 ## Claim Labels
 
 - OBSERVED: the section and its texts are described in `category-samm.adoc`, _The Tailoring in SAMM's Configuration View_, and drawn in `doc/resources/diagrams/admin-module-view-samm.svg`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: concepts/category-samm.adoc:217-231; admin-module-view-samm.svg:162-205
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: concepts/category-samm.adoc:218; admin-module-view-samm.svg is there
 - HYPOTHESIS: the generic view of PLAN-08 has a place for a section of a module's own; confirm at `web-app/src/lib/modules/` after its landing.
-  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: web-app/src/lib/modules/ does not exist before PLAN-05 and PLAN-08 have landed
+  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: web-app/src/lib/modules/ does not exist before PLAN-05 and PLAN-08 have landed
 
 ## Expected Surface
 
