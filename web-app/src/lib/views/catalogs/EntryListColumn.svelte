@@ -13,6 +13,7 @@
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
   import { announce } from '../../shell/announcer.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The entries of one catalog as a list column (UC-CAT-1): each by the label of its descriptor (name, icon, colour, the
@@ -36,6 +37,9 @@
   }
 
   let { declared, entries, selected, canAdminister, object = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('catalogs', 'entries');
 
   /** The address of the configuration, where a module tailors its catalogs. */
   const CONFIGURATION_ADDRESS = formatAddress({ route: 'settings.configuration', params: {} });
@@ -101,12 +105,7 @@
 
   <div class="column__acts" data-testid="catalog-new">
     {#if newReason === null}
-      <Link
-        href="/catalogs/{catalog}/new"
-        look="primary"
-        shortcut="create"
-        data-testid="new-entry"
-      >
+      <Link href="/catalogs/{catalog}/new" look="primary" shortcut="create" data-testid="new-entry">
         {$t('catalogs.new')}
       </Link>
     {:else}
@@ -140,7 +139,9 @@
   {/if}
 
   {#if entries === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if entries.length === 0}
     <EmptyState
       icon="state.na"

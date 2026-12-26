@@ -23,7 +23,7 @@
   } from '../../isms/model';
   import { reviewFacts } from '../../isms/review';
   import { currentLocale, messagesStore, t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { now } from '../../stores/clock';
@@ -75,6 +75,7 @@
     document: { text: 'read.failed.document', again: () => readDocument() },
     schema: { text: 'read.failed.isms.schema', again: () => readSchema() },
   });
+  provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
@@ -388,7 +389,7 @@
             aside={compareBlock}
           />
         {/key}
-      {:else}
+      {:else if !(reads.has('document') || reads.has('schema'))}
         <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
       {/if}
     {/snippet}

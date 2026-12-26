@@ -13,6 +13,7 @@
   import { currentLocale, t } from '../../i18n';
   import { formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The object of the SAMM lens before a scope is chosen: every scope as one line of a register, with its latest
@@ -28,13 +29,18 @@
 
   let { scopes, models = null, canCreate = false }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scopes');
+  /** Whether the pinned model versions are still being read, and did not fail. */
+  const waitingForModels = stillReading('models');
+
   let reason = $derived(
     !canCreate
       ? $t('samm.new.scope.no-right')
       : models !== null && models.models.length === 0
         ? $t('samm.new.scope.no-model')
         : models === null
-          ? $t('common.loading')
+          ? $t(waitingForModels() ? 'common.loading' : 'read.failed.samm.models')
           : null,
   );
 
@@ -66,7 +72,9 @@
     {/snippet}
   </SheetHead>
   {#if scopes === null}
-    <p class="muted">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="muted">{$t('common.loading')}</p>
+    {/if}
   {:else}
     <p class="summary">
       {$t('samm.overview.summary', { count: scopes.scopes.length, released })}
@@ -86,7 +94,9 @@
           <th scope="row">
             <span class="cell">
               <span class="register__name"><Link href="/samm/{entry.id}">{entry.title}</Link></span>
-              <span class="register__meta">{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span>
+              <span class="register__meta"
+                >{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span
+              >
             </span>
           </th>
           <td data-label={$t('samm.overview.latest')}>

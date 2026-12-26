@@ -31,6 +31,7 @@
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { session } from '../../stores/app';
   import { stateTone } from '../samm/workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The documents of a category as a list column (UC-DOC-1): title, state, version, the last change and the tags as
@@ -70,6 +71,9 @@
     tagErrors = {},
     reading = false,
   }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('documents');
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
@@ -188,7 +192,9 @@
   {/if}
 
   {#if documents === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if documents.length === 0 && !tagFilterSet(tagFilter) && !refused}
     <!-- A list read again for a tag filter may come back empty: that is no empty category, and the filter stays. -->
     <EmptyState

@@ -9,6 +9,7 @@
   import { formatDate } from '../../format';
   import { INCIDENTS_ADDRESS, repositoryInForce, yearAddress } from '../../incidents/model';
   import { currentLocale, t } from '../../i18n';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the lens Incidents (UC-IR-1, UC-IR-2): the years the person may read, newest first, each with
@@ -24,6 +25,9 @@
   }
 
   let { years, selected }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('years');
 
   /** The year of today, when the server says it; the repository of that year is the one a new incident needs. */
   let todayYear = $derived(years?.today ? years.today.slice(0, 4) : null);
@@ -47,7 +51,9 @@
 />
 <div class="column" data-testid="years-column">
   {#if years === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if years.years.length === 0}
     <div data-testid="years-none">
       <EmptyState title={$t('incidents.years.none.title')} body={$t('incidents.years.none.body')} />

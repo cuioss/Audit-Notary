@@ -355,12 +355,20 @@ describe('what the register may not show', () => {
     expect(screen.getByTestId('risks-column')).toHaveTextContent('At least 8 risks');
   });
 
-  it('keeps the list read before when a refresh fails', async () => {
+  it('keeps the list read before when a refresh fails, and says the failure above the page', async () => {
     await useProfile('workshop');
-    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
-      risks: RegisterRisk[];
-    };
-    render(RiskListColumn, { risks, selected: null, canCreate: true, failed: true });
+    let saved: (event: string, data: unknown) => void = () => undefined;
+    vi.spyOn(apiClient, 'subscribeEvents').mockImplementation((listener) => {
+      saved = listener;
+      return () => undefined;
+    });
+    render(RisksView, { route: 'isms.risks', params: {}, query: {}, onnavigate: vi.fn() });
+    expect(within(await screen.findByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
+    vi.spyOn(apiClient, 'getRiskList').mockRejectedValue(new ApiError('NETWORK', 0));
+    saved('document-saved', { repository: 'isms-register', id: 'R-004' });
+    expect(await screen.findByTestId('reads-failed')).toHaveTextContent(
+      'The risk register could not be read. There is no connection to Audit Notary.',
+    );
     expect(within(screen.getByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
   });
 

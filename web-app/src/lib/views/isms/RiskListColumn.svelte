@@ -55,6 +55,7 @@
   import { ratingTone } from '../../reports/reports';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { now } from '../../stores/clock';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The list of the risk register (UC-ISMS-2): every entry in every state, ordered by its running number. A row says what the
@@ -78,8 +79,6 @@
     canCreate: boolean;
     /** Whether the list is the page's object, with no risk beside it: it has room. */
     object?: boolean;
-    /** Whether the read of the register failed: the lens says it above its columns, with its retry (`FailedReads`). */
-    failed?: boolean;
   }
 
   let {
@@ -89,8 +88,10 @@
     selected,
     canCreate,
     object = false,
-    failed = false,
   }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('register');
 
   /** On a phone the risks come first: the filters stand folded, one tap away. */
   // A media query of the window, not a container query, on purpose: it decides the first state of the disclosure once,
@@ -216,7 +217,7 @@
       />
     </div>
   {:else if risks === null}
-    {#if !failed}
+    {#if waiting()}
       <p class="column__loading">{$t('common.loading')}</p>
     {/if}
   {:else if risks.length === 0}

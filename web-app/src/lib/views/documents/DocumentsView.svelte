@@ -31,7 +31,7 @@
   import { canAdminister } from '../../categories/model';
   import { openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -112,6 +112,11 @@
     },
     document: { text: 'read.failed.document', again: () => reloadDocument() },
   });
+  provideReads(reads);
+  /** The sheet of the document of the address cannot be drawn: a read it waits for failed. */
+  let documentUnreadable = $derived(
+    reads.has('categories') || reads.has('schema') || reads.has('document'),
+  );
   let revisionsFailed = $state(false);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
@@ -531,7 +536,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !reads.has('categories')}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('document:')}
@@ -551,7 +556,7 @@
               keepFocus
             />
           {/key}
-        {:else}
+        {:else if !documentUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if category}
@@ -565,7 +570,7 @@
           {tagErrors}
           reading={filtering}
         />
-      {:else}
+      {:else if !reads.has('categories')}
         <p class="muted">{$t('common.loading')}</p>
       {/if}
     {/snippet}

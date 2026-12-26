@@ -15,6 +15,7 @@
     documentsAddress,
   } from '../../isms/model';
   import { inReviewCount } from '../../isms/risks';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the lens ISMS (UC-ISMS-1): the document types with how many documents each holds and how many are
@@ -56,6 +57,9 @@
     all = false,
   }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('documents');
+
   /** @returns the documents of a type, or of every type */
   function of(kind: string | null): DocumentSummary[] {
     return (documents ?? []).filter((entry) => kind === null || entry.kind === kind);
@@ -86,7 +90,9 @@
       <Notice tone="info" title={$t('isms.forbidden.title')} body={$t('isms.forbidden.body')} />
     </div>
   {:else if documents === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else}
     <ul class="column__list" data-testid="type-list">
       <li>

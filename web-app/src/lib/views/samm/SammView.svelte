@@ -12,7 +12,7 @@
     SammScopeList,
   } from '../../api/types';
   import { currentLocale, t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { bindingLang } from '../../samm/language';
   import { canEditSamm } from '../../samm/rights';
   import { findPractice } from '../../samm/scores';
@@ -79,6 +79,7 @@
       },
     },
   });
+  provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 

@@ -53,6 +53,17 @@ describe('ColumnHead under a template of columns (UA-095)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Years');
   });
 
+  it('hands out its heading ready to take the focus', () => {
+    const { component } = render(ColumnHead, {
+      kind: 'samm',
+      kindLabel: 'Scope',
+      title: 'Scopes',
+      href: '/samm',
+    });
+    component.heading()?.focus();
+    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+  });
+
   it('is an h2 outside a template of columns', () => {
     render(ColumnHead, { kind: 'samm', kindLabel: 'Scope', title: 'Scopes', href: '/samm' });
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Scopes');
@@ -85,6 +96,43 @@ describe('TriagePage', () => {
     upLabel: (parent: Level) => `Up to ${parent.title}`,
     announce: (object: Level) => `Now showing ${object.title}`,
     testId: 'triage',
+  });
+
+  describe('the place of the object, for the focus of an act above the columns', () => {
+    /** A column with a heading of the given level, or with a line of text only. */
+    const headed = (heading: (object: boolean) => string | null) =>
+      createRawSnippet((current: () => Level, options: () => { object: boolean }) => ({
+        render: () => {
+          const tag = heading(options().object);
+          return tag
+            ? `<div><${tag}>${current().title}</${tag}></div>`
+            : `<p>${current().title}</p>`;
+        },
+      }));
+
+    it('is the heading of the object', () => {
+      const { component } = render(TriagePage, props(chain('a', 'b')));
+      component.objectPlace()?.focus();
+      expect(screen.getByRole('heading', { level: 1, name: 'Title b' })).toHaveFocus();
+    });
+
+    it('is the head of the column beside an object without a heading', () => {
+      const { component } = render(TriagePage, {
+        ...props(chain('a', 'b')),
+        column: headed((object) => (object ? null : 'h2')),
+      });
+      component.objectPlace()?.focus();
+      expect(screen.getByRole('heading', { level: 2, name: 'Title a' })).toHaveFocus();
+    });
+
+    it('is the column of the object where no heading and no way up are drawn', () => {
+      const { component } = render(TriagePage, {
+        ...props(chain('a')),
+        column: headed(() => null),
+      });
+      component.objectPlace()?.focus();
+      expect(document.querySelector('[data-object-column]')).toHaveFocus();
+    });
   });
 
   it('shows the last two levels at the fallback width and names the hidden ones in a strip', () => {

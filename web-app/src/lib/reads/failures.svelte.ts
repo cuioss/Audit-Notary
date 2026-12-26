@@ -3,6 +3,7 @@
  * itself: every failure is kept under the name of its read, so that one that succeeds takes its own failure away and no
  * other, and one *Try again* repeats exactly the reads that failed. `FailedReads` draws them.
  */
+import { getContext, setContext } from 'svelte';
 import { readFailureReasonKey } from '../api/errors';
 
 /** The values of a sentence: the name or the id of what could not be read. */
@@ -130,4 +131,28 @@ export class ReadFailures<L extends string> implements ReadReports<L> {
     await Promise.all(this.list.map(({ load }) => this.#reads[load].again()));
     return attempt === this.#latestRetry;
   }
+}
+
+const CONTEXT = Symbol('the failed reads of the lens');
+
+/**
+ * Hands the failed reads of a lens to the columns and sheets it draws ({@link stillReading}); called while the lens is set
+ * up.
+ *
+ * @param reads the failed reads of the lens
+ */
+export function provideReads(reads: Pick<ReadFailures<string>, 'has'>): void {
+  setContext(CONTEXT, reads);
+}
+
+/**
+ * Whether what a column or a sheet waits for is still being read. A place whose read failed shows nothing instead of
+ * *Loading…*: the notice above the columns says what could not be read. Called while the component is set up.
+ *
+ * @param loads the names, in the lens, of the reads the place waits for
+ * @returns `false` once one of them failed; always `true` outside a lens that provides its failed reads
+ */
+export function stillReading(...loads: string[]): () => boolean {
+  const reads = getContext<Pick<ReadFailures<string>, 'has'> | undefined>(CONTEXT);
+  return () => !loads.some((load) => reads?.has(load));
 }

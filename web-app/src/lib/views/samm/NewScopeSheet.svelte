@@ -24,6 +24,7 @@
   import { loadModel, modelGeneration } from '../../samm/store';
   import { targetErrorsOf } from '../../samm/targets';
   import TargetsEditor from './TargetsEditor.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A new scope (UC-SAMM-1): its title, who is assessed (a team, a service or the whole organisation), the pinned model
@@ -45,6 +46,9 @@
   }
 
   let { models, canCreate, onnavigate, oncreated }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('models');
 
   /**
    * Who a scope assesses: `team` and `service` are a reference into the catalog of the same id, `organisation` is the
@@ -205,7 +209,9 @@
     </EmptyState>
   </Sheet>
 {:else if models === null}
-  <Sheet testId="new-scope-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting()}
+    <Sheet testId="new-scope-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else if models.models.length === 0}
   <Sheet testId="new-scope-no-model">
     <EmptyState

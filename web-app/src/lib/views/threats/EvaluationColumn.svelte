@@ -5,6 +5,7 @@
   import { t } from '../../i18n';
   import { EVALUATION_ADDRESS } from '../../threats/model';
   import ThreatEvaluationTable from '../reports/ThreatEvaluationTable.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the lens Threat models (UC-TM-4): every threat model of the services with its review and its
@@ -21,6 +22,9 @@
   }
 
   let { evaluation, forbidden = false, canCreate = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('evaluation');
 </script>
 
 <ColumnHead
@@ -39,7 +43,9 @@
       />
     </div>
   {:else if evaluation === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else}
     <ThreatEvaluationTable {evaluation} sortable={false} offerNew={canCreate} />
   {/if}

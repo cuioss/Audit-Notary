@@ -15,7 +15,7 @@
   import { LIFECYCLE_EVENTS } from '../../api/types';
   import { actionsOn } from '../../documents/categories';
   import { t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -80,6 +80,7 @@
     model: { text: 'read.failed.threats.model', again: () => readModel() },
     schema: { text: 'read.failed.threats.schema', again: () => readSchema() },
   });
+  provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
@@ -350,7 +351,6 @@
             void reloadService();
           }}
           onkept={() => void reloadService()}
-          schemaFailed={reads.has('schema')}
         />
       {:else if level.key.startsWith('service:')}
         <ServiceColumn {service} selected={params.model ?? null} {canCreate} />
@@ -369,7 +369,7 @@
             keepFocus
           />
         {/key}
-      {:else}
+      {:else if !(reads.has('model') || reads.has('schema'))}
         <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
       {/if}
     {/snippet}

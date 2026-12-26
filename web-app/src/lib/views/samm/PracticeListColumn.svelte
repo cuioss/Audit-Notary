@@ -8,6 +8,7 @@
   import { bindingLang } from '../../samm/language';
   import { assessmentScore, formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The practices of an assessment as a list column, grouped by business function: how far each is answered, its
@@ -23,13 +24,18 @@
 
   let { scope, assessment, model, selected }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope', 'assessment', 'model');
+
   let score = $derived(model && assessment ? assessmentScore(model, assessment.answers) : null);
   /** The `lang` of the model's texts: set where they differ from the interface, else none. */
   let modelLang = $derived(model ? bindingLang(model.language, $currentLocale) : undefined);
 </script>
 
 {#if !scope || !assessment || !model || !score}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else}
   <ColumnHead
     kind="assessment"

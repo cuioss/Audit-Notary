@@ -32,7 +32,7 @@
   } from '../../catalogs/catalogs';
   import { openingByPage } from '../../focus';
   import { currentLocale, t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -89,6 +89,7 @@
     },
     entry: { text: 'read.failed.catalogs.entry', again: () => reloadEntry() },
   });
+  provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 

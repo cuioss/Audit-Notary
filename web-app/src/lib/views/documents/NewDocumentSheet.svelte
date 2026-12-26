@@ -21,6 +21,7 @@
   import { formatAddress } from '../../routes';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A new document (UC-DOC-3): the form of a document type with its value held in the page. Nothing is stored before the
@@ -82,6 +83,9 @@
     aside,
     oncreated,
   }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('schema');
 
   /** The single part of a document type with one file. */
   const PART = 'data';
@@ -191,7 +195,9 @@
     </EmptyState>
   </Sheet>
 {:else if kind !== null && schema === null}
-  <Sheet testId="new-document-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting()}
+    <Sheet testId="new-document-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else if kind === null || schema === null}
   <Sheet testId="new-document-choice">
     <SheetHead

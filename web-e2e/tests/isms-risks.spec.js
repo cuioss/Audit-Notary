@@ -1520,11 +1520,11 @@ test('the draft of a risk that cannot be read is told with a retry', async ({ pa
       : route.continue(),
   );
   await loginToIsms(page, newRiskAddress(GAP_SM), 'risks-view');
-  await expect(page.getByTestId('risk-draft-failed')).toContainText(
-    'The Git server cannot be reached',
-  );
+  const failed = page.getByTestId('reads-failed');
+  await expect(failed).toContainText(/The template of the risk from “.+” could not be read\./);
+  await expect(failed).toContainText('The Git server cannot be reached.');
   refuse = false;
-  await page.getByTestId('draft-retry').click();
+  await page.getByTestId('reads-retry').click();
   await expect(page.getByTestId('new-document-sheet')).toBeVisible();
   await expect(page.getByTestId('new-risk-origin')).toBeVisible();
 });

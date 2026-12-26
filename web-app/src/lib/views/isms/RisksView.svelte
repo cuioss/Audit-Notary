@@ -39,7 +39,7 @@
     tryNewRiskAddress,
   } from '../../isms/risks';
   import { currentLocale, t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { linkTarget } from '../../reports/reports';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -98,6 +98,7 @@
     schema: { text: 'read.failed.isms.risk-schema', again: () => readSchema() },
     draft: { text: 'read.failed.isms.draft', again: () => readDraft() },
   });
+  provideReads(reads);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
@@ -407,7 +408,6 @@
           selected={entry ?? null}
           {canCreate}
           {object}
-          failed={reads.has('register')}
         />
       {:else if level.key === 'new'}
         {#if refusal}
@@ -483,7 +483,7 @@
             aside={riskAside}
           />
         {/key}
-      {:else}
+      {:else if !(reads.has('document') || reads.has('schema'))}
         <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
       {/if}
     {/snippet}

@@ -27,7 +27,7 @@
     yearAddress,
   } from '../../incidents/model';
   import { t } from '../../i18n';
-  import { ReadFailures } from '../../reads/failures.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -95,6 +95,7 @@
     incident: { text: 'read.failed.incidents.incident', again: () => readIncident() },
     schema: { text: 'read.failed.incidents.schema', again: () => readSchema() },
   });
+  provideReads(reads);
   /** The incident of the address has no title to wait for: its read failed or was refused. */
   let incidentUnreadable = $derived(incidentForbidden || reads.has('incident'));
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
@@ -453,7 +454,7 @@
             keepFocus
           />
         {/key}
-      {:else}
+      {:else if !(reads.has('incident') || reads.has('schema'))}
         <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
       {/if}
     {/snippet}

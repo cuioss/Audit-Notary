@@ -257,6 +257,14 @@ describe.each(LENSES)(
       await vi.waitFor(() => expect(document.body).not.toHaveFocus());
     });
 
+    it('are not told as still being read', async () => {
+      await useProfile(profile, 'en');
+      breakReads(first.read, second.read);
+      render(view, { ...props, onnavigate: vi.fn() });
+      await screen.findByTestId('reads-failed');
+      await vi.waitFor(() => expect(screen.queryAllByText('Loading…')).toEqual([]));
+    });
+
     it('are named in German', async () => {
       await useProfile(profile, 'de');
       breakReads(first.read, second.read);

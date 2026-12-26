@@ -33,6 +33,7 @@
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The second column of the lens Incidents (UC-IR-1, UC-IR-2): the incidents of a year, newest awareness first. Each
@@ -53,6 +54,9 @@
   }
 
   let { list, year, selected, canCreate = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('year');
 
   /** @returns the words of a stage: its name */
   function stageName(id: string): string {
@@ -126,7 +130,9 @@
   </p>
 {/if}
 {#if list === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else if list.incidents.length === 0}
   <p class="column__empty" data-testid="year-no-incidents">
     {$t('incidents.year.empty', { year })}

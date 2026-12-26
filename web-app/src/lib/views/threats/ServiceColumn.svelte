@@ -36,6 +36,7 @@
     THREAT_CATEGORY,
     THREAT_KIND,
   } from '../../threats/model';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each, its review and its
@@ -53,6 +54,9 @@
   }
 
   let { service, selected, canCreate = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('service');
 
   let months = $derived(service ? intervalMonths(service.service.reviewInterval) : null);
   /** The words of a protection need, as the directory serves them. */
@@ -80,7 +84,9 @@
 </script>
 
 {#if service === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else}
   <ColumnHead
     bind:this={head}

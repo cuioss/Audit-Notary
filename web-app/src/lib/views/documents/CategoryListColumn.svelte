@@ -7,6 +7,7 @@
   import { formatList } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import DefinitionsSection from '../categories/DefinitionsSection.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the documents lens: the categories whose documents it shows (UC-DOC-1). A row opens the
@@ -25,6 +26,9 @@
   }
 
   let { categories, selected, administer = false, onnavigate = () => {} }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('categories');
 </script>
 
 <ColumnHead
@@ -34,7 +38,9 @@
   href="/categories"
 />
 {#if categories === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else if categories.length === 0}
   <EmptyState
     icon="state.na"
