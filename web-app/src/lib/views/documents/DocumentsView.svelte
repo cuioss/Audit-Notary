@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { get } from 'svelte/store';
-  import Notice from '../../components/Notice.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import type {
     Category,
     CategorySchema,
@@ -31,6 +31,7 @@
   import { canAdminister } from '../../categories/model';
   import { openingByPage } from '../../focus';
   import { messagesStore, t } from '../../i18n';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -87,25 +88,48 @@
   let cut = $state(false);
   /** The tag filter the lists shown were read with, as a key; empty for none. */
   let readWith = $state('');
+  /**
+   * The tag filter the documents held were read with, as a key: a refused filter is answered (`readWith`) but replaces no
+   * documents.
+   */
+  let heldWith = '';
   /** Whether the lists are being read again for the tag filter. */
   let filtering = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'categories' | 'documents' | 'schema' | 'document';
-  let failures = $state<Partial<Record<Load, string>>>({});
+  const reads = new ReadFailures<Load>({
+    categories: { text: 'read.failed.documents.categories', again: () => readCategories() },
+    documents: {
+      text: 'read.failed.documents.documents',
+      again: async () => {
+        // With the filter the lists were last asked for: only a list that is cut asks the server for one.
+        if (category) {
+          await readLists(category, askedWith === '' ? undefined : $state.snapshot(tagFilter));
+        }
+      },
+    },
+    schema: {
+      text: 'read.failed.documents.schema',
+      again: async () => {
+        if (category && wantsSchema) await readSchema(category);
+      },
+    },
+    document: { text: 'read.failed.document', again: () => reloadDocument() },
+  });
+  provideReads(reads);
+  /** The sheet of the document of the address cannot be drawn: a read it waits for failed. */
+  let documentUnreadable = $derived(
+    reads.has('categories') || reads.has('schema') || reads.has('document'),
+  );
+  /**
+   * The title of the document of the address cannot be had: its own read failed, or the categories did, without which no
+   * document is read. A failed schema leaves the document's read under way, so its title still arrives.
+   */
+  let documentUnread = $derived(reads.has('categories') || reads.has('document'));
   let revisionsFailed = $state(false);
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
-
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
   /** A category administrator also finds the definitions in the first column, so the list stays even with one category. */
   let administer = $derived(canAdminister($session));
@@ -139,11 +163,11 @@
   let ofCategory = $derived.by(() => {
     if (!category) return null;
     const repositories = repositoriesOf(category);
-    if (!repositories.every((repository) => documents[repository])) return null;
+    if (!repositories.some((repository) => documents[repository])) return null;
     // Two categories may share a repository: the list holds the documents of the category's own document types.
     const kinds = new Set(category.kinds.map((entry) => entry.id));
     return repositories
-      .flatMap((repository) => documents[repository].list)
+      .flatMap((repository) => documents[repository]?.list ?? [])
       .filter((document) => kinds.has(document.kind))
       .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
   });
@@ -153,19 +177,35 @@
       : false,
   );
 
+  /** Whether the view is gone: a read or a retry that ends later opens nothing. */
+  let destroyed = false;
+  onDestroy(() => {
+    destroyed = true;
+  });
+
+  /** The number of the latest read of the categories; the answer of an older read is dropped. */
+  let latestCategories = 0;
+
+  /** Reads the categories; with one category the lens opens it. */
+  async function readCategories() {
+    const read = ++latestCategories;
+    try {
+      const list = await loadCategories();
+      if (destroyed || read !== latestCategories) return;
+      categories = list.categories;
+      reads.succeed('categories');
+      const only = list.categories.filter(isShown);
+      if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
+        openingByPage(`/categories/${only[0].id}`);
+        onnavigate(`/categories/${only[0].id}`, { replace: true });
+      }
+    } catch (error) {
+      if (read === latestCategories) reads.fail('categories', error);
+    }
+  }
+
   onMount(() => {
-    loadCategories()
-      .then((list) => {
-        categories = list.categories;
-        succeed('categories');
-        const only = list.categories.filter(isShown);
-        // With one category the lens opens it.
-        if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
-          openingByPage(`/categories/${only[0].id}`);
-          onnavigate(`/categories/${only[0].id}`, { replace: true });
-        }
-      })
-      .catch((error) => fail('categories', error));
+    void readCategories();
     // A document of the category that is created, saved or moved along its workflow is read again, also while its first
     // read is still under way: the reads are ordered, so the newer snapshot wins.
     const stop = apiClient.subscribeEvents((event, data) => {
@@ -225,7 +265,19 @@
     );
     if (read !== latestLists) return;
     filtering = false;
+    // A list read before with the same filter stays when this read of its repository failed.
+    const before = heldWith === key ? documents : {};
     readWith = key;
+    const forbidden = new Set(
+      repositoriesOf(current).filter((_, index) => {
+        const answer = answers[index];
+        return (
+          answer.status === 'rejected' &&
+          isApiError(answer.reason) &&
+          answer.reason.outcome === 'FORBIDDEN'
+        );
+      }),
+    );
     const refusals = answers.flatMap((answer) =>
       answer.status === 'rejected' &&
       isApiError(answer.reason) &&
@@ -236,7 +288,14 @@
     const placed = asked ? tagFilterErrors(refusals) : {};
     tagErrors = placed;
     if (Object.keys(placed).length > 0) {
-      succeed('documents');
+      // The documents held stay, but not those of a repository the person may no longer read.
+      documents = Object.fromEntries(
+        Object.entries(documents).map(([repository, held]) => [
+          repository,
+          forbidden.has(repository) ? { list: [], truncated: false } : held,
+        ]),
+      );
+      reads.succeed('documents');
       return;
     }
     const entries: [string, { list: DocumentSummary[]; truncated: boolean }][] = [];
@@ -246,22 +305,42 @@
         entries.push([...answer.value]);
         return;
       }
-      entries.push([repositoriesOf(current)[index], { list: [], truncated: false }]);
-      if (!(isApiError(answer.reason) && answer.reason.outcome === 'FORBIDDEN')) {
-        failed ??= answer.reason;
+      const repository = repositoriesOf(current)[index];
+      if (forbidden.has(repository)) {
+        entries.push([repository, { list: [], truncated: false }]);
+        return;
       }
+      failed ??= answer.reason;
+      if (before[repository]) entries.push([repository, before[repository]]);
+      // With a filter the column stays drawn, so that the person can take the filter back.
+      else if (asked) entries.push([repository, { list: [], truncated: false }]);
     });
     documents = Object.fromEntries(entries);
+    heldWith = key;
     if (!asked) cut = entries.some(([, value]) => value.truncated);
-    if (failed === null) succeed('documents');
-    else fail('documents', failed);
+    if (failed === null) reads.succeed('documents');
+    else
+      reads.fail('documents', failed, () => ({
+        category: categoryName($messagesStore, current.id),
+      }));
   }
 
   // The lists of the category of the address; another category drops the lists of the last at once, and its filter.
   $effect(() => {
     const current = category;
-    if (!current) return;
+    if (!current) {
+      // No category is open: a read still under way is dropped, and the failure of the last lists does not show over the
+      // list of the categories, which makes no request that could clear it.
+      untrack(() => {
+        latestLists += 1;
+        filtering = false;
+        reads.succeed('documents');
+      });
+      return;
+    }
     untrack(() => {
+      // The failure of a read belongs to the category asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('documents');
       documents = {};
       tagFilter = emptyTagFilter();
       tagErrors = {};
@@ -297,28 +376,33 @@
     });
   });
 
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+  let wantsSchema = $derived(route === 'categories.document' || route === 'categories.new');
+
+  async function readSchema(current: Category) {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(current.id);
+      if (read !== latestSchema) return;
+      loadedSchemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read !== latestSchema) return;
+      reads.fail('schema', error, () => ({ category: categoryName($messagesStore, current.id) }));
+    }
+  }
+
   // The schema of the category, for the form of a document or of a new one.
   $effect(() => {
     const current = category;
-    if (!current || (route !== 'categories.document' && route !== 'categories.new')) {
-      // The failure of the schema belongs to the address that needed it: the list does not show it.
-      untrack(() => succeed('schema'));
-      return;
-    }
+    // The failure of the schema belongs to the address that needed it: neither the list nor another category shows it.
+    untrack(() => reads.succeed('schema'));
+    if (!current || !wantsSchema) return;
     if (untrack(() => loadedSchemas)?.category === current.id) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(current.id)
-      .then((answer) => {
-        if (!live) return;
-        loadedSchemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema(current));
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
 
@@ -332,14 +416,14 @@
       if (read !== latestRead) return;
       doc = loaded;
       docKey = `${id}@${at ?? ''}`;
-      succeed('document');
+      reads.succeed('document');
       void readRevisions(loaded);
     } catch (error) {
       if (read !== latestRead) return;
       if (isApiError(error) && (error.outcome === 'NOT_FOUND' || error.outcome === 'VALIDATION')) {
         missing = true;
       } else {
-        fail('document', error);
+        reads.fail('document', error, () => ({ document: id }));
       }
     }
   }
@@ -375,7 +459,7 @@
       revisions = null;
       missing = false;
       // The failure of a read belongs to the document asked: it does not stay over the list or the new document.
-      untrack(() => succeed('document'));
+      untrack(() => reads.succeed('document'));
       return;
     }
     untrack(() => {
@@ -385,14 +469,14 @@
       revisionsFailed = false;
       missing = false;
       // The failure of a read belongs to the document asked: it does not stay over the next one, whose own is said anew.
-      succeed('document');
+      reads.succeed('document');
       void readDocument(current, id, at);
     });
   });
 
-  function reloadDocument() {
+  async function reloadDocument() {
     if (route !== 'categories.document' || !params.document || !category) return;
-    void readDocument(category, params.document, query.at);
+    await readDocument(category, params.document, query.at);
   }
 
   let schema = $derived(
@@ -420,10 +504,10 @@
         // A category that could not be read is named by its id, as a document is below.
         title: category
           ? categoryName($messagesStore, category.id)
-          : failures.categories
+          : reads.has('categories')
             ? params.category
             : loading,
-        pending: !category && !failures.categories,
+        pending: !category && !reads.has('categories'),
         href: `/categories/${params.category}`,
       });
     }
@@ -442,8 +526,8 @@
         kind: 'document',
         kindLabel: $t('kind.document'),
         // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (failures.document ? params.document : loading),
-        pending: !doc && !failures.document,
+        title: doc?.title ?? (documentUnread ? params.document : loading),
+        pending: !doc && !documentUnread,
         href: `/categories/${params.category}/${params.document}`,
       });
     }
@@ -471,12 +555,9 @@
 {#if notFound}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="documents__failure">
-      <Notice tone="danger" title={$t(failure)} live />
-    </div>
-  {/if}
+  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -510,7 +591,7 @@
               {onnavigate}
             />
           {/key}
-        {:else}
+        {:else if !reads.has('categories')}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if level.key.startsWith('document:')}
@@ -525,12 +606,12 @@
               revisions={revisions?.list ?? null}
               revisionsTruncated={revisions?.truncated ?? false}
               {revisionsFailed}
-              onrefresh={reloadDocument}
+              onrefresh={() => void reloadDocument()}
               {onnavigate}
               keepFocus
             />
           {/key}
-        {:else}
+        {:else if !documentUnreadable}
           <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
         {/if}
       {:else if category}
@@ -544,7 +625,7 @@
           {tagErrors}
           reading={filtering}
         />
-      {:else}
+      {:else if !reads.has('categories')}
         <p class="muted">{$t('common.loading')}</p>
       {/if}
     {/snippet}
@@ -552,10 +633,6 @@
 {/if}
 
 <style>
-  .documents__failure {
-    padding: var(--space-4) var(--space-6) 0;
-  }
-
   .muted {
     padding: var(--space-4);
     color: var(--color-text-muted);

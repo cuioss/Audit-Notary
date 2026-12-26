@@ -68,9 +68,9 @@ describe('when the schema cannot be read', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('schema-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
-    expect(screen.queryByTestId('schema-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 });
 

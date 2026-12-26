@@ -355,23 +355,21 @@ describe('what the register may not show', () => {
     expect(screen.getByTestId('risks-column')).toHaveTextContent('At least 8 risks');
   });
 
-  it('keeps the list read before when a refresh fails, and shows the failure above it with its retry', async () => {
+  it('keeps the list read before when a refresh fails, and says the failure above the page', async () => {
     await useProfile('workshop');
-    const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
-      risks: RegisterRisk[];
-    };
-    const onretry = vi.fn();
-    render(RiskListColumn, {
-      risks,
-      selected: null,
-      canCreate: true,
-      failure: 'error.read.unexpected',
-      onretry,
+    let saved: (event: string, data: unknown) => void = () => undefined;
+    vi.spyOn(apiClient, 'subscribeEvents').mockImplementation((listener) => {
+      saved = listener;
+      return () => undefined;
     });
-    expect(screen.getByTestId('register-failure')).toHaveTextContent('could not be read');
+    render(RisksView, { route: 'isms.risks', params: {}, query: {}, onnavigate: vi.fn() });
+    expect(within(await screen.findByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
+    vi.spyOn(apiClient, 'getRiskList').mockRejectedValue(new ApiError('NETWORK', 0));
+    saved('document-saved', { repository: 'isms-register', id: 'R-004' });
+    expect(await screen.findByTestId('reads-failed')).toHaveTextContent(
+      'The risk register could not be read. There is no connection to Audit Notary.',
+    );
     expect(within(screen.getByTestId('risk-list')).getAllByRole('link')).toHaveLength(8);
-    await fireEvent.click(screen.getByTestId('register-retry'));
-    expect(onretry).toHaveBeenCalledTimes(1);
   });
 
   it('says when the options of the filters could not be read and offers them again after a retry', async () => {
@@ -394,22 +392,6 @@ describe('what the register may not show', () => {
       ).not.toBeNull(),
     );
     expect(screen.queryByText('The choices of the filters could not be read.')).toBeNull();
-  });
-
-  it('shows the failure of a refresh above the empty answer when the register read before was empty', async () => {
-    await useProfile('workshop');
-    const onretry = vi.fn();
-    render(RiskListColumn, {
-      risks: [],
-      selected: null,
-      canCreate: true,
-      failure: 'error.read.unexpected',
-      onretry,
-    });
-    expect(screen.getByTestId('register-failure')).toHaveTextContent('could not be read');
-    expect(screen.getByTestId('register-empty')).toBeInTheDocument();
-    await fireEvent.click(screen.getByTestId('register-retry'));
-    expect(onretry).toHaveBeenCalledTimes(1);
   });
 
   it('says that no loaded risk matches, and that the list is cut off, when a filter finds nothing in a cut-off list', async () => {
@@ -438,17 +420,17 @@ describe('what the register may not show', () => {
     expect(screen.getByTestId('register-truncated')).toBeInTheDocument();
   });
 
-  it('shows the failure of the read in the column, in words of a read, and reads again when asked', async () => {
+  it('says the failure of the read in words of a read, never as a list still read, and reads again when asked', async () => {
     const kit = await open('workshop', 'en', {
       'GET /api/v1/isms/register': new Response('{}', { status: 503 }),
     });
-    const failure = await screen.findByTestId('register-failure');
-    expect(failure).toHaveTextContent('could not be read');
+    const failure = await screen.findByTestId('reads-failed');
+    expect(failure).toHaveTextContent('The risk register could not be read.');
     expect(failure).not.toHaveTextContent('save again');
     expect(screen.getByTestId('risks-column')).not.toHaveTextContent('Loading');
     const reads = () => kit.requests.filter((r) => r === 'GET /api/v1/isms/register').length;
     const before = reads();
-    await fireEvent.click(screen.getByTestId('register-retry'));
+    await fireEvent.click(screen.getByTestId('reads-retry'));
     await vi.waitFor(() => expect(reads()).toBeGreaterThan(before));
   });
 });
@@ -484,11 +466,20 @@ describe('a risk that is refused to the person who chose it', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The risk “R-004” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { entry: 'r-007' } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The risk “R-007” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
   });
 
   it('moves the focus from the retry of a failed read to the refusal that answers it', async () => {
@@ -502,7 +493,7 @@ describe('a risk that is refused to the person who chose it', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('document-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     await fireEvent.click(retry);
     const refusal = await screen.findByTestId('risks-forbidden');
@@ -511,7 +502,7 @@ describe('a risk that is refused to the person who chose it', () => {
       expect(document.body).not.toHaveFocus();
       expect(document.activeElement).toContainElement(refusal);
     });
-    expect(screen.queryByTestId('document-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 
   it('leaves the focus on the retry of another load when a read is refused meanwhile', async () => {
@@ -531,7 +522,7 @@ describe('a risk that is refused to the person who chose it', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    const retry = await screen.findByTestId('schema-retry');
+    const retry = await screen.findByTestId('reads-retry');
     retry.focus();
     refuse(new ApiError('FORBIDDEN', 403));
     await screen.findByTestId('risks-forbidden');

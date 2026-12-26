@@ -3,11 +3,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -557,7 +553,10 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     const inner = globalThis.fetch;
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = new URL(String(input), 'http://localhost');
-      if (url.pathname !== `/api/v1/documents/${REPOSITORY}` || !/tag(All|Any|None)=/.test(url.search))
+      if (
+        url.pathname !== `/api/v1/documents/${REPOSITORY}` ||
+        !/tag(All|Any|None)=/.test(url.search)
+      )
         return inner(input, init);
       kit.requests.push(`GET ${url.pathname}${url.search}`);
       return tagged ? tagged(input, init) : kit.scenario.fetch(input, init);
@@ -673,6 +672,18 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(listed()).not.toContain(N1);
   });
 
+  it('keeps the filter within reach when the read with it fails, and does not say that nothing matches', async () => {
+    await useCutList(async () => new Response('{"outcome":"GIT_UNAVAILABLE"}', { status: 503 }));
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('reads-failed');
+    expect(screen.queryByText('No document matches')).toBeNull();
+    // Without the filter the list is read again as it was, and the failure goes with the read that needed it.
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await vi.waitFor(() => expect(listed()).toHaveLength(8));
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
+  });
+
   it('reads a cut list with the filter again when a document changes while the first read for the filter is out', async () => {
     let release: () => void = () => {};
     const gate = new Promise<void>((resolve) => (release = resolve));
@@ -777,6 +788,67 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(await screen.findByTestId('document-list')).toBeInTheDocument();
     expect(screen.queryByTestId('filter-tags-refused')).toBeNull();
     expect(screen.getByTestId('filter-tags-all')).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('keeps the documents when the list cannot be read after a refused tag was removed', async () => {
+    await useCutList(async () =>
+      Response.json(
+        {
+          outcome: 'VALIDATION',
+          errors: [{ pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' }],
+        },
+        { status: 422 },
+      ),
+    );
+    await openList();
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('filter-tags-refused');
+    vi.spyOn(apiClient, 'listDocuments').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await screen.findByTestId('reads-failed');
+    // The refused filter replaced nothing: the documents shown are those read without a filter.
+    expect(listed()).toHaveLength(8);
+  });
+
+  it('gives up the documents of a repository that is refused beside a refused tag', async () => {
+    await useCutList();
+    vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
+      categories: [
+        {
+          id: 'test-note',
+          generic: true,
+          kinds: [
+            { id: 'note', repository: REPOSITORY },
+            { id: 'minutes', repository: 'meeting-minutes' },
+          ],
+        },
+      ],
+    } as never);
+    const answered = apiClient.listDocuments.bind(apiClient);
+    const list = vi
+      .spyOn(apiClient, 'listDocuments')
+      .mockImplementation((repository, ...rest) =>
+        repository === REPOSITORY
+          ? answered(repository, ...rest)
+          : Promise.resolve({ repository, documents: [], truncated: false } as never),
+      );
+    await openList();
+    // The right to the notes goes while the other repository refuses the tag of the filter.
+    list.mockImplementation((repository) =>
+      Promise.reject(
+        repository === REPOSITORY
+          ? new ApiError('FORBIDDEN', 403)
+          : new ApiError('VALIDATION', 422, [
+              { pointer: '/tagAll/0', code: 'REFERENCE_NOT_FOUND' },
+            ]),
+      ),
+    );
+    await choose('all', 'gip', /GIP/);
+    await screen.findByTestId('filter-tags-refused');
+    list.mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
+    await screen.findByTestId('reads-failed');
+    expect(screen.queryByTestId('document-list')).toBeNull();
   });
 
   it('known gap: when the tag catalogs cannot be read, shows the tags as references, offers no tag filter and says nothing of it', async () => {
@@ -935,15 +1007,23 @@ describe('the document of an address', () => {
     clearAnnouncements();
     await useProfile();
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    vi.spyOn(apiClient, 'getCategorySchema').mockRejectedValue(
+      new ApiError('GIT_UNAVAILABLE', 503),
+    );
     const view = render(DocumentsView, {
       ...CATEGORY,
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-list');
-    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N2 } });
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N2} opened`]));
-    await view.rerender({ route: 'categories.document', params: { category: 'test-note', document: N6 } });
+    await view.rerender({
+      route: 'categories.document',
+      params: { category: 'test-note', document: N6 },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N6} opened`]));
     clearAnnouncements();
   });
@@ -957,11 +1037,20 @@ describe('the document of an address', () => {
       params: { category: 'test-note', document: N2 },
       onnavigate: vi.fn(),
     });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${N2}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { category: 'test-note', document: N6 } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        `The document “${N6}” could not be read.`,
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 

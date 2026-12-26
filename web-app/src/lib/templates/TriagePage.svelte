@@ -149,6 +149,27 @@
   });
 
   /**
+   * Where the focus goes when an act above the columns goes away (`FailedReads`): the heading of the object now shown, or
+   * what stands nearest to it while it has none, because a sheet that is still read is a line of text. That is the head of
+   * the column beside it (the last heading the columns show), where the page has room for the object only the link one level
+   * up, else the column of the object itself.
+   *
+   * @returns that element, ready to take the focus from a script; `undefined` while the template is not drawn
+   */
+  export function objectPlace(): HTMLElement | undefined {
+    const heading =
+      root?.querySelector<HTMLElement>('[data-object-column] h1') ??
+      [...(root?.querySelectorAll<HTMLElement>(':is(h1, h2)') ?? [])].at(-1);
+    if (!heading) {
+      const up = root?.querySelector<HTMLElement>('[data-testid="triage-up"]');
+      if (up) return up;
+    }
+    const place = heading ?? root?.querySelector<HTMLElement>('[data-object-column]') ?? undefined;
+    if (place) place.tabIndex = -1;
+    return place;
+  }
+
+  /**
    * Peeks at a hidden level, or returns from a peek. The strip button that was pressed goes away, so focus moves on:
    * to the heading of the first column now shown, or back to the object's heading.
    */

@@ -13,7 +13,7 @@
  * placed at the filter's field, never read as an empty list.
  */
 import { apiClient } from '../api/client';
-import { isApiError, readFailureKey } from '../api/errors';
+import { isApiError } from '../api/errors';
 import {
   LIFECYCLE_EVENTS,
   type DocumentSavedEvent,
@@ -27,30 +27,36 @@ import {
   type TagFilterField,
   type TagFilterState,
 } from '../catalogs/tags';
+import type { ReadReports } from '../reads/failures.svelte';
 import { DOCUMENTS_REPOSITORY, REGISTER_REPOSITORY } from './model';
 
 /** A list of documents and whether the server holds more. */
 type DocumentList = { list: DocumentSummary[]; truncated: boolean };
 
+/** The reads of the lists, as a lens names their failures; `filtered` is the read of the documents with the tag filter. */
+export type ListLoad = 'documents' | 'filtered' | 'register';
+
+/** What the answer of the full list left to do: the read with the tag filter it started, held so that it can be told apart. */
+interface ListAnswered {
+  filtered?: Promise<void>;
+}
+
 /** The lists of the lens ISMS. */
 export class IsmsLists {
+  /** Where the reads report how they ended: the failed reads of the lens that draws the lists. */
+  readonly #reads: ReadReports<ListLoad>;
+
+  /**
+   * @param reads where the reads of the lists report how they ended
+   */
+  constructor(reads: ReadReports<ListLoad>) {
+    this.#reads = reads;
+  }
+
   /** The documents of `isms-core` and whether the server holds more; `null` while they are read. */
   documents = $state.raw<DocumentList | null>(null);
   /** Whether the person may not read the documents. */
   documentsForbidden = $state(false);
-  /** The catalogue key of the failure to read the full list, `null` for none. */
-  #listFailure = $state<string | null>(null);
-  /** The catalogue key of the failure to read the documents with the tag filter, `null` for none. */
-  #filteredFailure = $state<string | null>(null);
-
-  /**
-   * The catalogue key of the failure to read the documents, `null` for none: that of the filtered read, which a later
-   * success or the removal of the filter clears, else that of the full list, which a successful read of it clears.
-   */
-  get documentsFailure(): string | null {
-    return this.#filteredFailure ?? this.#listFailure;
-  }
-
   /** The tag filter of the column of the documents. */
   #tagFilter = $state.raw<TagFilterState>(emptyTagFilter());
   /** The documents read with the tag filter while the full list is cut at its limit; `null` while none is asked. */
@@ -64,9 +70,9 @@ export class IsmsLists {
   register = $state.raw<RiskList | null>(null);
   /** Whether the person may not read the register. */
   registerForbidden = $state(false);
-  /** The catalogue key of the failure to read it, `null` for none. */
-  registerFailure = $state<string | null>(null);
 
+  /** The latest read of the full list of the documents; it ends whatever its outcome, before the read of its filter. */
+  #fullList: Promise<ListAnswered> = Promise.resolve({});
   private latestDocuments = 0;
   private latestFiltered = 0;
   private latestRegister = 0;
@@ -79,7 +85,7 @@ export class IsmsLists {
   /** Sets the tag filter: while the list of the documents is cut at its limit, the server is asked for it. */
   set documentsTagFilter(filter: TagFilterState) {
     this.#tagFilter = filter;
-    this.applyTagFilter();
+    void this.applyTagFilter();
   }
 
   /** The documents the column of the documents lists: those read with the tag filter, else every document read. */
@@ -88,20 +94,20 @@ export class IsmsLists {
   }
 
   /** Asks the server for the tag filter while the list is cut, else drops what an earlier filter read. */
-  private applyTagFilter(): void {
+  private async applyTagFilter(): Promise<void> {
     if (tagFilterSet(this.#tagFilter) && this.documents?.truncated === true) {
-      void this.readFilteredDocuments();
+      await this.readFilteredDocuments();
       return;
     }
     this.latestFiltered += 1;
     this.filteredDocuments = null;
     this.documentsTagErrors = {};
-    this.#filteredFailure = null;
+    this.#reads.succeed('filtered');
     this.filteringDocuments = false;
   }
 
   /** Reads the documents with the tag filter; a refused tag is placed at its field, the documents shown stay. */
-  private async readFilteredDocuments(): Promise<void> {
+  async readFilteredDocuments(): Promise<void> {
     const read = ++this.latestFiltered;
     this.filteringDocuments = true;
     try {
@@ -109,39 +115,59 @@ export class IsmsLists {
       if (read !== this.latestFiltered) return;
       this.filteredDocuments = { list: answer.documents, truncated: answer.truncated };
       this.documentsTagErrors = {};
-      this.#filteredFailure = null;
+      this.#reads.succeed('filtered');
     } catch (error) {
       if (read !== this.latestFiltered) return;
       const placed =
         isApiError(error) && error.outcome === 'VALIDATION' ? tagFilterErrors(error.errors) : {};
       this.documentsTagErrors = placed;
-      this.#filteredFailure = Object.keys(placed).length === 0 ? readFailureKey(error) : null;
+      if (Object.keys(placed).length === 0) this.#reads.fail('filtered', error);
+      else this.#reads.succeed('filtered');
     } finally {
       if (read === this.latestFiltered) this.filteringDocuments = false;
     }
   }
 
+  /**
+   * Repeats the read with the tag filter after it failed. A read of the full list under way asks for the filter again
+   * itself once it succeeded, so its answer is waited for, and the filter is asked for here only when it did not. A read
+   * of an earlier filter is not waited for.
+   */
+  async repeatFilteredDocuments(): Promise<void> {
+    const asked = this.latestFiltered;
+    await this.#fullList;
+    if (asked === this.latestFiltered) await this.readFilteredDocuments();
+  }
+
   /** Reads the documents again, without dropping the list shown: after a creation, a save, a step, here or elsewhere. */
   async readDocuments(): Promise<void> {
+    this.#fullList = this.#readFullList();
+    const { filtered } = await this.#fullList;
+    await filtered;
+  }
+
+  /** @returns the read with the tag filter the answer started, if it started one */
+  async #readFullList(): Promise<ListAnswered> {
     const read = ++this.latestDocuments;
     try {
       const answer = await apiClient.listDocuments(DOCUMENTS_REPOSITORY);
-      if (read !== this.latestDocuments) return;
+      if (read !== this.latestDocuments) return {};
       this.documents = { list: answer.documents, truncated: answer.truncated };
       this.documentsForbidden = false;
-      this.#listFailure = null;
-      if (tagFilterSet(this.#tagFilter)) this.applyTagFilter();
+      this.#reads.succeed('documents');
+      if (tagFilterSet(this.#tagFilter)) return { filtered: this.applyTagFilter() };
     } catch (error) {
-      if (read !== this.latestDocuments) return;
+      if (read !== this.latestDocuments) return {};
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.documents = null;
         this.documentsForbidden = true;
-        this.#listFailure = null;
+        this.#reads.refuse('documents');
       } else {
         this.documentsForbidden = false;
-        this.#listFailure = readFailureKey(error);
+        this.#reads.fail('documents', error);
       }
     }
+    return {};
   }
 
   /** Reads the register again, without dropping the list shown. */
@@ -152,24 +178,18 @@ export class IsmsLists {
       if (read !== this.latestRegister) return;
       this.register = answer;
       this.registerForbidden = false;
-      this.registerFailure = null;
+      this.#reads.succeed('register');
     } catch (error) {
       if (read !== this.latestRegister) return;
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.register = null;
         this.registerForbidden = true;
-        this.registerFailure = null;
+        this.#reads.refuse('register');
       } else {
         this.registerForbidden = false;
-        this.registerFailure = readFailureKey(error);
+        this.#reads.fail('register', error);
       }
     }
-  }
-
-  /** Reads both lists again, after a read failed and the person asked for it. */
-  retry(): void {
-    void this.readDocuments();
-    void this.readRegister();
   }
 
   /**

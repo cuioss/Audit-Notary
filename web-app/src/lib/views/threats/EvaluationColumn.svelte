@@ -5,6 +5,7 @@
   import { t } from '../../i18n';
   import { EVALUATION_ADDRESS } from '../../threats/model';
   import ThreatEvaluationTable from '../reports/ThreatEvaluationTable.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the lens Threat models (UC-TM-4): every threat model of the services with its review and its
@@ -21,6 +22,17 @@
   }
 
   let { evaluation, forbidden = false, canCreate = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('evaluation');
+
+  /** What says that the person may not read the threat models. */
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /** @returns that place while it is drawn: it takes the focus of the retry it answers */
+  export function refusal(): HTMLElement | undefined {
+    return refusalEl;
+  }
 </script>
 
 <ColumnHead
@@ -31,7 +43,7 @@
 />
 <div class="column" data-testid="evaluation-column">
   {#if forbidden}
-    <div data-testid="threat-forbidden">
+    <div data-testid="threat-forbidden" tabindex="-1" bind:this={refusalEl}>
       <Notice
         tone="info"
         title={$t('reports.threat.forbidden.title')}
@@ -39,7 +51,9 @@
       />
     </div>
   {:else if evaluation === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else}
     <ThreatEvaluationTable {evaluation} sortable={false} offerNew={canCreate} />
   {/if}

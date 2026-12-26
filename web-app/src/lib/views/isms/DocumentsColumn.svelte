@@ -30,6 +30,7 @@
   import { ISMS_CATEGORY, documentsAddress, newDocumentAddress } from '../../isms/model';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The second column of the lens ISMS (UC-ISMS-1): the documents of one type, or of every type, newest change first. A row
@@ -73,6 +74,9 @@
     reading = false,
   }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('documents', 'filtered');
+
   /**
    * The words of the workflow states as the server serves them per document type (AUN-WEB-4, Choices by Their Source), as
    * the sheet of a document shows them; while they are not read, the words of the catalogue.
@@ -81,6 +85,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   /** On a phone the documents come first: the filter stands folded, one tap away. */
@@ -123,6 +130,7 @@
 
 <div class={['column', object && 'column--object']} data-testid="documents-column">
   <ColumnHead
+    bind:this={head}
     kind="category"
     kindLabel={$t('isms.kind.type')}
     title={kind ? kindName($messagesStore, ISMS_CATEGORY, kind) : $t('isms.types.all')}
@@ -157,7 +165,7 @@
   </div>
 
   {#if filterable && tagCatalogs && tagCatalogs.length > 0}
-    <Disclosure open={object && roomForFilters} testId="document-filters">
+    <Disclosure bind:this={filters} open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
         <TagFilter
@@ -171,11 +179,18 @@
     </Disclosure>
   {/if}
   {#if readCatalogs.failed && filterable}
-    <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
+    <div class="column__refused">
+      <TagsUnread
+        reader={readCatalogs}
+        focusTo={[() => filters?.control(), () => head?.heading()]}
+      />
+    </div>
   {/if}
 
   {#if documents === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if refused}
     <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
     <div class="column__refused" data-testid="filter-tags-refused">

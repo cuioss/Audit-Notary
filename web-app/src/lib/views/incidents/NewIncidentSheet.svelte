@@ -25,6 +25,7 @@
   } from '../../incidents/model';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A new incident of a year (UC-IR-1): the form of the title and of the time the organisation became aware, in a sheet of
@@ -55,6 +56,9 @@
   }
 
   let { year, access, repository, schema, onnavigate, oncreated }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('years', 'schema');
 
   /** A form that is gone does not leave for the provider: the person may be writing on the page they went to. */
   const stepUp = new StepUpHandler(apiClient, undefined, () =>
@@ -151,7 +155,9 @@
     </EmptyState>
   </Sheet>
 {:else if access === 'loading' || schema === null}
-  <Sheet testId="new-incident-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting(access !== 'loading' && 'years', schema && 'schema')}
+    <Sheet testId="new-incident-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else}
   <LeaveGuard dirty={() => dirty && !created} />
   <StepUpDialog

@@ -210,7 +210,9 @@ describe('a service', () => {
 
   it('names a started recipe by the title the page names, in its language, never by its id (UA-063)', async () => {
     const path = '/api/v1/threat-models/report-scheduler';
-    const page = (await (await scenarioFetch('workshop#recipe-draft-saved').fetch(path)).json()) as {
+    const page = (await (
+      await scenarioFetch('workshop#recipe-draft-saved').fetch(path)
+    ).json()) as {
       drafts: { recipe: string; title: string }[];
     };
     expect(page.drafts).toHaveLength(1);
@@ -370,9 +372,16 @@ describe('the sheet of a model', () => {
     });
     await screen.findByTestId('model-list');
     await view.rerender({ route: 'threat-models.model', params: CHECKOUT });
-    await vi.waitFor(() => expect(announcements.polite).toEqual(['Threat model checkout-flow opened']));
-    await view.rerender({ route: 'threat-models.model', params: { ...CHECKOUT, model: 'refund-flow' } });
-    await vi.waitFor(() => expect(announcements.polite).toEqual(['Threat model refund-flow opened']));
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual(['Threat model checkout-flow opened']),
+    );
+    await view.rerender({
+      route: 'threat-models.model',
+      params: { ...CHECKOUT, model: 'refund-flow' },
+    });
+    await vi.waitFor(() =>
+      expect(announcements.polite).toEqual(['Threat model refund-flow opened']),
+    );
     clearAnnouncements();
   });
 
@@ -386,11 +395,20 @@ describe('the sheet of a model', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await vi.waitFor(() => expect(announcements.assertive).toHaveLength(1));
-    const said = [...announcements.assertive];
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The threat model “checkout-flow” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
     await view.rerender({ params: { ...CHECKOUT, model: 'refund-flow' } });
-    await vi.waitFor(() => expect(announcements.assertive).toEqual(said));
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The threat model “refund-flow” could not be read.',
+        'The Git server cannot be reached.',
+      ]),
+    );
     clearAnnouncements();
   });
 

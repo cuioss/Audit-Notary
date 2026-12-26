@@ -349,8 +349,8 @@ xref:../specification/rest-api.adoc#_directory_addresses[REST API Register, The 
 catalogs: the first column is the declared list (`GET /api/v1/catalogs`) in its declared order, so a sixth catalog appears
 without a change of the app. Each row is the catalog's label with the description of its descriptor as the line under it.
 A tag catalog adds a short list of terms, what its tags apply to (*Persons*, *Documents*) and how many one holds (*One
-each*, *Several each*); a read-only catalog carries the dot *Read-only*. A list that cannot be read is said where the
-column would stand, with *Try again*. The list of entries holds the label and the id of each in the catalog's declared
+each*, *Several each*); a read-only catalog carries the dot *Read-only*. A list that cannot be read is said above
+the columns, with *Try again* (_Focus and Announcements_). The list of entries holds the label and the id of each in the catalog's declared
 order, a dot for a retired one (nobody has to act) and the action *New*, which says why it cannot be taken for a person
 without the right. The sheet of an entry is the form of the catalog's schema in the layout of the record, with the one
 primary act *Save*; the id is read, never edited, once the entry exists, and the fields of the descriptor (name,
@@ -668,6 +668,12 @@ refusal, the count of what a search found or that it found nothing. A state in b
   leaves the page within the pause takes back its own sentences that still wait (the act `announceOwned()` returns), so the
   page that took its place does not say them. A sentence another notice announced as well stays for that one, and a sentence
   that is written already stays;
+* the notice of the reads of a lens that failed (`FailedReads`) names each of them in a sentence of its own, by its title
+  or its id, and says each as it appears. It has one act, *Try again*, and stays while the retry runs, so the act keeps the
+  focus. What fails again with the same words is said again, because nothing on the screen changed for the person who
+  asked. Once nothing is left to repeat, the focus goes to the refusal that answered, else to the object of the page. No
+  column and no sheet says *Loading…* for a read the notice names;
+
 * `SaveState` is shown and is no `role="status"`: *Saved for you*, *Saved for everyone* and a failed save are announced;
 * the person picker announces the end state of a search only: the count of the persons offered for the typed text or the
   chosen team, or the sentence that nobody matches, once the answer is known (not while the typing goes on or the server is

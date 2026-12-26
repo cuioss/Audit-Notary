@@ -32,6 +32,7 @@
   import { session } from '../../stores/app';
   import SinceList from './SinceList.svelte';
   import { previousRelease, stateTone, versionOf } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * An assessment as a sheet (UC-SAMM-3, UC-SAMM-4, UC-SAMM-6): its maturity seal — or the same figures as a table —
@@ -48,6 +49,9 @@
   }
 
   let { scope, assessment, model, onchanged }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope', 'assessment', 'model');
 
   let view: 'seal' | 'table' = $state('seal');
   let comparison = $state<SammComparison | null>(null);
@@ -200,7 +204,9 @@
 </script>
 
 {#if !assessment || !model || !score || !scope}
-  <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting(scope && 'scope', assessment && 'assessment', model && 'model')}
+    <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else}
   <Sheet testId="assessment-sheet" marginLabel={$t('sheet.margin')}>
     <SheetHead

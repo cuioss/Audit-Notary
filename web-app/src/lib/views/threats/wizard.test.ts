@@ -1,11 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { currentLocale, messagesStore } from '../../i18n';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { findAlert, getAlert } from '../../test/notices';
 import { mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -473,14 +469,15 @@ describe('the steps', () => {
       ),
     };
     await open('workshop', { recipe: 'quick-start' }, 'en', answers);
-    const failed = await screen.findByTestId('recipe-schema-failed');
+    const failed = await screen.findByTestId('reads-failed');
+    expect(failed).toHaveTextContent('The form of a threat model could not be read.');
     expect(failed).toHaveTextContent('Git server');
-    expect(screen.queryByTestId('recipe-wizard-loading')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('recipe-wizard-loading')).toBeNull());
     delete answers['GET /api/v1/categories/threat-models/schema'];
-    await fireEvent.click(screen.getByTestId('schema-retry'));
+    await fireEvent.click(screen.getByTestId('reads-retry'));
     await screen.findByTestId('recipe-step');
     await waitFor(() => expect(field(/^Name/)).toBeInTheDocument());
-    expect(screen.queryByTestId('recipe-schema-failed')).toBeNull();
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
   });
 });
 

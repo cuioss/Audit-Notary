@@ -143,9 +143,9 @@ describe('reading a risk', () => {
       query: {},
       onnavigate: vi.fn(),
     });
-    await fireEvent.click(await screen.findByTestId('document-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
-    expect(screen.queryByTestId('document-retry')).toBeNull();
+    expect(screen.queryByTestId('reads-retry')).toBeNull();
   });
 
   it('is the not-found view for a risk that does not exist, and for a release that does not', async () => {

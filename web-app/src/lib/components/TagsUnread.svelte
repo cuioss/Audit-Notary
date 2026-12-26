@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ReadTagCatalogs } from '../catalogs/tagCatalogs.svelte';
-  import { focusAfter } from '../focus';
+  import { focusAfter, type FocusTarget } from '../focus';
   import { t } from '../i18n';
   import { announceOwned } from '../shell/announcer.svelte';
   import Button from './Button.svelte';
@@ -13,18 +13,22 @@
    *
    * The notice stays while the retry runs, so the act keeps the focus. A retry that fails again changes nothing on the
    * screen, so the failure is announced again here; the first one is said by the notice. A retry that succeeds removes
-   * the notice and its act: the focus goes to the filters of the list, which now offer the tags (the first disclosure of
-   * the list), or to the head of the list where there is none, unless the person moved it elsewhere meanwhile
-   * (doc/concepts/visual-design.adoc, Focus).
+   * the notice and its act: the focus goes to the place the list names (`focusTo`), its filters, which now offer the tags,
+   * or its head where it has none, unless the person moved it elsewhere meanwhile (doc/concepts/visual-design.adoc, Focus).
    */
   interface Props {
     /** The read of the tag catalogs of the list (`readTagCatalogs`). */
     reader: ReadTagCatalogs;
+    /**
+     * Where the focus goes once a retry has read the tags, in order of preference: the control of the filters of the list
+     * (`Disclosure`, `control`), then its head (`ColumnHead`, `heading`).
+     */
+    focusTo: FocusTarget[];
     /** A test id; the act carries `<testId>-retry`. */
     testId?: string;
   }
 
-  let { reader, testId = 'tags-unread' }: Props = $props();
+  let { reader, focusTo, testId = 'tags-unread' }: Props = $props();
 
   /** Takes back what a failed retry announced and is not yet said; no state, nothing is drawn from it. */
   let takeBack: (() => void) | undefined;
@@ -34,40 +38,9 @@
   $effect(() => () => takeBack?.());
 
   /**
-   * @param act the act of the notice
-   * @returns the list the notice stands in: the nearest ancestor of the act that holds a heading, the head of the list
-   */
-  function listOf(act: HTMLElement): HTMLElement | null {
-    for (let box = act.parentElement; box; box = box.parentElement) {
-      if (box.querySelector('h1, h2')) return box;
-    }
-    return null;
-  }
-
-  /**
-   * @param list the list the notice stood in
-   * @returns the summary of the filters of the list, its first disclosure
-   */
-  function filtersOf(list: HTMLElement | null): HTMLElement | null {
-    return list?.querySelector<HTMLElement>('details > summary') ?? null;
-  }
-
-  /**
-   * @param list the list the notice stood in
-   * @returns the head of the list, focusable by script
-   */
-  function headOf(list: HTMLElement | null): HTMLElement | null {
-    const heading = list?.querySelector<HTMLElement>('h1, h2') ?? null;
-    if (heading) heading.tabIndex = -1;
-    return heading;
-  }
-
-  /**
    * @param act the act of the notice, the button that was taken
    */
   async function retry(act: HTMLElement) {
-    // Read before the retry: the notice and its act are gone once it succeeded.
-    const list = listOf(act);
     const outcome = await reader.retry();
     if (outcome === 'failed') {
       // The notice is said again only while it stands: a list can take it away while its reader lives on.
@@ -83,11 +56,7 @@
     // The act is gone with the notice: the focus it held fell to the page, which counts as still on the act.
     const active = globalThis.document.activeElement;
     const onAct = !active || active === globalThis.document.body || active === act;
-    if (onAct)
-      void focusAfter(
-        () => filtersOf(list),
-        () => headOf(list),
-      );
+    if (onAct) void focusAfter(focusTo);
   }
 </script>
 

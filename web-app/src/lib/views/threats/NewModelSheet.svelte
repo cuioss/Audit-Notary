@@ -7,6 +7,7 @@
   import { serviceAddress } from '../../threats/model';
   import RecipeChoice from './RecipeChoice.svelte';
   import RecipeWizardSheet from './RecipeWizardSheet.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The address of a new threat model of a service (`/threat-models/{service}/new`, UC-TM-1). Without `recipe` the page
@@ -28,27 +29,18 @@
     oncreated?: () => void;
     /** Called after the draft of the recipe was kept, so the service page lists it. */
     onkept?: () => void;
-    /** The catalogue key of the failure of the read of the schema, `null` while it did not fail. */
-    schemaFailure?: string | null;
-    /** Reads the schema again. */
-    onretryschema?: () => void;
   }
 
-  let {
-    service,
-    recipe,
-    canCreate,
-    schema,
-    onnavigate,
-    oncreated,
-    onkept,
-    schemaFailure = null,
-    onretryschema,
-  }: Props = $props();
+  let { service, recipe, canCreate, schema, onnavigate, oncreated, onkept }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('service');
 </script>
 
 {#if service === null}
-  <Sheet testId="new-threat-model-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting()}
+    <Sheet testId="new-threat-model-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else if !canCreate}
   <Sheet testId="new-threat-model-no-right">
     <EmptyState icon="state.lock" title={$t('threats.new.no-right')}>
@@ -71,16 +63,7 @@
   </Sheet>
 {:else if recipe}
   {#key `${service.service.id}/${recipe}`}
-    <RecipeWizardSheet
-      {service}
-      recipeId={recipe}
-      {schema}
-      {onnavigate}
-      {oncreated}
-      {onkept}
-      {schemaFailure}
-      {onretryschema}
-    />
+    <RecipeWizardSheet {service} recipeId={recipe} {schema} {onnavigate} {oncreated} {onkept} />
   {/key}
 {:else}
   <RecipeChoice {service} />

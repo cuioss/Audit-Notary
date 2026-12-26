@@ -31,6 +31,7 @@
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { session } from '../../stores/app';
   import { stateTone } from '../samm/workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The documents of a category as a list column (UC-DOC-1): title, state, version, the last change and the tags as
@@ -71,8 +72,14 @@
     reading = false,
   }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('documents');
+
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
   let refused = $derived(Object.keys(tagErrors).length > 0);
 
@@ -139,6 +146,7 @@
 
 <div class={['column', object && 'column--object']}>
   <ColumnHead
+    bind:this={head}
     kind="category"
     kindLabel={$t('kind.category')}
     title={name}
@@ -184,7 +192,9 @@
   {/if}
 
   {#if documents === null}
-    <p class="column__loading">{$t('common.loading')}</p>
+    {#if waiting()}
+      <p class="column__loading">{$t('common.loading')}</p>
+    {/if}
   {:else if documents.length === 0 && !tagFilterSet(tagFilter) && !refused}
     <!-- A list read again for a tag filter may come back empty: that is no empty category, and the filter stays. -->
     <EmptyState
@@ -195,7 +205,7 @@
         : $t('documents.list.empty.read-only')}
     />
   {:else}
-    <Disclosure open={object && roomForFilters} testId="document-filters">
+    <Disclosure bind:this={filters} open={object && roomForFilters} testId="document-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
         <Select
@@ -224,7 +234,12 @@
       </div>
     </Disclosure>
     {#if readCatalogs.failed}
-      <div class="column__refused"><TagsUnread reader={readCatalogs} /></div>
+      <div class="column__refused">
+        <TagsUnread
+          reader={readCatalogs}
+          focusTo={[() => filters?.control(), () => head?.heading()]}
+        />
+      </div>
     {/if}
     {#if refused}
       <!-- The refusal stands at its field and here: the list of an earlier filter is not shown under it. -->
@@ -232,11 +247,14 @@
         <Notice tone="danger" title={$t('tags.filter.refused')} />
       </div>
     {:else if shown.length === 0}
-      <EmptyState
-        icon="state.na"
-        title={$t('documents.list.none-match.title')}
-        body={$t('documents.list.none-match.body')}
-      />
+      <!-- Nothing is said of the matches while the list could not be read: the notice above the columns says that. -->
+      {#if waiting()}
+        <EmptyState
+          icon="state.na"
+          title={$t('documents.list.none-match.title')}
+          body={$t('documents.list.none-match.body')}
+        />
+      {/if}
     {:else}
       <ul class="column__list" data-testid="document-list">
         {#each shown as entry (entry.id)}

@@ -41,6 +41,7 @@
   import { now } from '../../stores/clock';
   import EvidenceEditor from './EvidenceEditor.svelte';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * One practice as the workshop's sheet (UC-SAMM-3, AUN-SAMM-3, AUN-WEB-5): its two streams, three questions each,
@@ -68,6 +69,9 @@
   }
 
   let { scope, assessment, model, practiceId, onsaved, onrefresh }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope', 'assessment', 'model');
 
   let sheetEl: HTMLElement | undefined = $state();
   let statusEl: HTMLElement | undefined = $state();
@@ -309,7 +313,9 @@
         ...(questions.length === 0
           ? {}
           : {
-              answer: locked ? undefined : (_event: KeyboardEvent, digit?: number) => answerByKey(digit ?? 0),
+              answer: locked
+                ? undefined
+                : (_event: KeyboardEvent, digit?: number) => answerByKey(digit ?? 0),
               'question-next': () => moveQuestion(1),
               'question-previous': () => moveQuestion(-1),
             }),
@@ -333,7 +339,9 @@
 </script>
 
 {#if !assessment || !model || !practice || !entry || !score}
-  <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting(scope && 'scope', assessment && 'assessment', model && 'model')}
+    <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else}
   <Sheet testId="practice-sheet" marginLabel={$t('sheet.margin')}>
     <div data-practice-sheet bind:this={sheetEl}>

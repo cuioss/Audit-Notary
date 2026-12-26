@@ -83,7 +83,8 @@ Decided against a lens; do not raise these again:
    `components.test.ts`; what they share (the filter's shape, the tags a filter offers, a held tag as a chip, the guard
    against a tag listed twice) is `catalogs/tags.ts`, and a list reads the tag catalogs through `readTagCatalogs`
    (`catalogs/tagCatalogs.svelte.ts`), never by a copy in a lens, and says a failed read with `TagsUnread`
-   (`components/TagsUnread.svelte`: one notice where the tag filter stands, with *Try again*; the rows stay); a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
+   (`components/TagsUnread.svelte`: one notice where the tag filter stands, with *Try again*; the rows stay; the column hands
+   it the places the focus goes to, `focusTo`); a list's filter count is said through `filterAnnouncer` (`shell/filterAnnouncer.ts`), never by
    a list of its own. What the screen hides is explained by a `Tooltip` (`Tooltip.svelte`, its tests in
    `components.test.ts`; the rules are §3 Tooltips): it wraps its trigger and hands it the id for `aria-describedby`, or,
    without a wrapped trigger, explains an `anchor` it does not hold with an `open` the caller controls (a lobe of
@@ -122,8 +123,12 @@ Decided against a lens; do not raise these again:
 - What stands in a sheet asks the width of its container (`@container`), not of the window: the sheet's width depends on
   the columns beside it. The window's width is for the shell and the templates; the size of a target follows the one
   phone trigger through `--target-min` (§3 Forms).
-- A read that fails says so where its content would stand and offers *Try again* (`common.retry`), as `RisksView` does;
-  a page never stays at *Loading…*.
+- A lens says every read that failed in one notice above its columns: `ReadFailures` (`reads/failures.svelte.ts`) holds the
+  reads by name, each with its sentence and the act that repeats it, and `FailedReads` draws them with one *Try again*. A
+  new read of a lens gets a name there and a sentence `read.failed.*` that names what could not be read; a lens
+  draws no failure notice of its own. A page outside the lenses says a failed read where its content would stand, with
+  *Try again* (`common.retry`).
+- A page never stays at *Loading…*: a column or a sheet asks `stillReading(<reads>)` before it draws the word.
 
 **Colour** (only through `tokens.css`; stylelint fails the build on a named colour anywhere and, outside `tokens.css`, on
 a hex colour and the functions `rgb()`, `rgba()`, `hsl()`, `hsla()`, `hwb()`, `lab()`, `lch()`, `oklab()` and `oklch()`,

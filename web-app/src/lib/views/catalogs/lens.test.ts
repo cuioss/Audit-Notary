@@ -3,11 +3,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile } from '../documents/testkit';
 import CatalogsView, { resetFirstVisit } from './CatalogsView.svelte';
@@ -80,7 +76,7 @@ describe('the catalogs', () => {
       .spyOn(apiClient, 'listCatalogs')
       .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
-    await fireEvent.click(await screen.findByTestId('catalogs-retry'));
+    await fireEvent.click(await screen.findByTestId('reads-retry'));
     expect(await screen.findByTestId('catalog-team')).toBeInTheDocument();
     expect(read).toHaveBeenCalledTimes(2);
   });
@@ -139,7 +135,9 @@ describe('the catalogs', () => {
       await useProfile('catalog-admin', 'en');
       render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
       expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
-      expect(await screen.findByRole('heading', { level: 1, name: 'Services' })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Services' }),
+      ).toBeInTheDocument();
       // The catalog is known only once the declared list is read: it is the object of the address all the same, not a
       // second object the person opened.
       await new Promise((resolve) => setTimeout(resolve, ANNOUNCE_DELAY_MS + 20));
@@ -205,7 +203,7 @@ describe('the catalogs', () => {
       await useProfile('catalog-admin', 'en');
       vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new Error('down'));
       render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
-      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(await screen.findByTestId('reads-retry')).toBeInTheDocument();
       expect(document.activeElement).toBe(document.body);
       // The page does not stay at "Loading…" where the read failed: the notice says it and offers to read again.
       expect(screen.queryByText('Loading…')).toBeNull();
@@ -220,7 +218,7 @@ describe('the catalogs', () => {
         params: { catalog: 'service', id: 'payment-api' },
         onnavigate: vi.fn(),
       });
-      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(await screen.findByTestId('reads-retry')).toBeInTheDocument();
       expect(screen.queryByText('Loading…')).toBeNull();
       await waitFor(() =>
         expect(get(breadcrumb)).toEqual([
@@ -319,7 +317,7 @@ describe('the catalogs', () => {
       vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValue(new TypeError('Failed to fetch'));
       const heard = listen();
       await chooseEntry();
-      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(await screen.findByTestId('reads-retry')).toBeInTheDocument();
       await pause();
       heard.stop();
       expect(heard.said).toEqual(['Entry payment-api opened']);
@@ -341,7 +339,7 @@ describe('the catalogs', () => {
       const view = render(CatalogsView, { ...CATALOG('service'), onnavigate: vi.fn() });
       expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
       await view.rerender(ENTRY);
-      expect(await screen.findByTestId('catalogs-retry')).toBeInTheDocument();
+      expect(await screen.findByTestId('reads-retry')).toBeInTheDocument();
       await pause();
       clearAnnouncements();
       const heard = listen();
@@ -352,7 +350,7 @@ describe('the catalogs', () => {
       await pause();
       // The failure belonged to the entry that was left: the new one is still read, and nothing is said of it yet.
       expect(heard.said).toEqual([]);
-      expect(screen.queryByTestId('catalogs-retry')).toBeNull();
+      expect(screen.queryByTestId('reads-retry')).toBeNull();
       release();
       expect(await screen.findByTestId('entry-sheet')).toBeInTheDocument();
       await pause();
@@ -702,12 +700,12 @@ describe('the entries of a catalog', () => {
       .spyOn(apiClient, 'getCatalog')
       .mockRejectedValueOnce(new TypeError('Failed to fetch'));
     render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
-    const again = await screen.findByTestId('catalogs-retry');
+    const again = await screen.findByTestId('reads-retry');
     expect(again).toHaveTextContent('Try again');
     await fireEvent.click(again);
     expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
     expect(read).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
   });
 
   describe('the end of a retry', () => {
@@ -725,26 +723,26 @@ describe('the entries of a catalog', () => {
         .mockRejectedValueOnce(new TypeError('Failed to fetch'))
         .mockRejectedValueOnce(new TypeError('Failed to fetch'));
       render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
-      const again = await screen.findByTestId('catalogs-retry');
+      const again = await screen.findByTestId('reads-retry');
       // The notice says the first refusal as it appears.
       await waitFor(() => expect(announcements.assertive).not.toEqual([]));
       const said = [...announcements.assertive];
       clearAnnouncements();
       await fireEvent.click(again);
       await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(announcements.assertive).toEqual([said[0]]));
-      expect(screen.getByTestId('catalogs-retry')).toBeInTheDocument();
+      await waitFor(() => expect(announcements.assertive).toEqual(said));
+      expect(screen.getByTestId('reads-retry')).toBeInTheDocument();
     });
 
     it('moves the focus from Try again to the heading of what a retry that succeeded shows', async () => {
       await useProfile('catalog-admin', 'en');
       vi.spyOn(apiClient, 'getCatalog').mockRejectedValueOnce(new TypeError('Failed to fetch'));
       render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
-      const again = await screen.findByTestId('catalogs-retry');
+      const again = await screen.findByTestId('reads-retry');
       again.focus();
       await fireEvent.click(again);
       expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
       await waitFor(() => expect(document.activeElement).toBe(objectHeading()));
       expect(objectHeading()).not.toBeNull();
     });
@@ -754,17 +752,19 @@ describe('the entries of a catalog', () => {
       // The entry cannot be read at first, and the schema its sheet needs is still under way when the retry ends: the
       // sheet has no heading yet, and the focus must not fall to the page with the notice that goes. The test page has
       // room for the object only, so the link one level up is what stands nearest to it.
-      vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      vi.spyOn(apiClient, 'getCatalogEntry').mockRejectedValueOnce(
+        new TypeError('Failed to fetch'),
+      );
       vi.spyOn(apiClient, 'getCatalogSchema').mockImplementation(() => new Promise(() => {}));
       render(CatalogsView, {
         route: 'catalogs.entry',
         params: { catalog: 'service', id: 'payment-api' },
         onnavigate: vi.fn(),
       });
-      const again = await screen.findByTestId('catalogs-retry');
+      const again = await screen.findByTestId('reads-retry');
       again.focus();
       await fireEvent.click(again);
-      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
       expect(objectHeading()).toBeNull();
       await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('triage-up')));
     });
@@ -783,14 +783,14 @@ describe('the entries of a catalog', () => {
           return original(catalog);
         });
       render(CatalogsView, { ...CATALOG('team'), onnavigate: vi.fn() });
-      const again = await screen.findByTestId('catalogs-retry');
+      const again = await screen.findByTestId('reads-retry');
       again.focus();
       await fireEvent.click(again);
       const elsewhere = screen.getByTestId('catalog-service');
       elsewhere.focus();
       release();
       expect(await screen.findByTestId('entry-list')).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByTestId('catalogs-retry')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('reads-retry')).toBeNull());
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(document.activeElement).toBe(elsewhere);
     });

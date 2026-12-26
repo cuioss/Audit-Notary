@@ -10,6 +10,7 @@
   import { currentLocale, t } from '../../i18n';
   import { formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The first column of the SAMM lens: every scope, with the score of its latest released assessment and the state
@@ -26,6 +27,9 @@
 
   let { scopes, selected, canCreate = false }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scopes');
+
   /** The words of the kind of a scope's subject (team, service, organisation), as the SAMM module serves them. */
   const sammLabels = servedLabels('samm');
   let subjectLabels = $derived(labelsOf(sammLabels.current, 'scope.subject'));
@@ -33,14 +37,18 @@
 
 <ColumnHead kind="samm" kindLabel={$t('lens.samm')} title={$t('samm.scopes.title')} href="/samm" />
 {#if scopes === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else}
   <ul class="column__list" data-testid="scope-list">
     {#each scopes.scopes as entry (entry.id)}
       <li>
         <RowLink href="/samm/{entry.id}" selected={entry.id === selected} testId="scope-{entry.id}">
           <span class="row__title">{entry.title}</span>
-          <span class="row__meta">{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span>
+          <span class="row__meta"
+            >{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span
+          >
           {#if entry.latest}
             <ScoreMeter
               value={entry.latest.overall}

@@ -57,6 +57,12 @@ whose two live regions `LiveRegions` draws from the root layout), the page templ
 `WizardPage`, and the window of columns in `columnWindow.ts`) and the closed vocabulary of components (_The Component Kit_);
 `src/lib/focus.ts` holds `focusAfter`
 
+|`src/lib/reads/`
+|The reads of a lens that failed (`failures.svelte.ts`): `ReadFailures` keeps each failure under the name of its read with
+the sentence that names what could not be read, and repeats the reads that failed; `provideReads` and `stillReading` tell a
+column or a sheet that what it waits for is no longer being read. `components/FailedReads.svelte` draws them in one notice,
+announces them and moves the focus
+
 |`src/lib/forms/`
 |The form kit (AUN-WEB-4): `SchemaForm` and its fields (`DateTimeField`, `TableField` with the `DataTable` and its `RowEditor`,
 `CatalogPicker`, which offers each entry with its icon, colour and description, `PersonPicker`, which finds a person by
@@ -92,7 +98,8 @@ field, the tags editor of a person, the tag filter and `orderTags` pass the held
 the tag, and Svelte refuses a keyed `each` block with a key that occurs twice (`each_key_duplicate`,
 https://svelte.dev/e/each_key_duplicate). The list columns read the catalogs
 through `readTagCatalogs` (`catalogs/tagCatalogs.svelte.ts`), which also says that the read failed and reads again on
-request; a column shows that with `TagsUnread` (`components/TagsUnread.svelte`) and keeps its rows. `catalogs/tags.ts` holds no list of tag catalogs of its own
+request; a column shows that with `TagsUnread` (`components/TagsUnread.svelte`), hands it the places the focus goes to after a retry
+that succeeds, and keeps its rows. `catalogs/tags.ts` holds no list of tag catalogs of its own
 
 |`src/lib/views/`, `src/routes/`
 |The views and the router; one catch-all route stub (`src/routes/[...path]`) renders `AppRouter`. The views are grouped by

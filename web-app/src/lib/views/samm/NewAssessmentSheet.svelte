@@ -23,6 +23,7 @@
   import { parseAddress } from '../../routes';
   import { session } from '../../stores/app';
   import { now } from '../../stores/clock';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A new assessment of a scope (UC-SAMM-2): its title, its date, the pinned model version it is taken with and the
@@ -49,6 +50,9 @@
   }
 
   let { scope, models, canCreate, onnavigate, oncreated }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope', 'models');
 
   /** The most further assessors of one assessment. */
   const MAX_ASSESSORS = 30;
@@ -240,7 +244,9 @@
     </EmptyState>
   </Sheet>
 {:else if scope === null || models === null}
-  <Sheet testId="new-assessment-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting(scope && 'scope', models && 'models')}
+    <Sheet testId="new-assessment-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else if pins.length === 0}
   <Sheet testId="new-assessment-no-model">
     <EmptyState

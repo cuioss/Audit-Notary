@@ -50,6 +50,7 @@
   import { RecipeWizard } from '../../threats/wizard.svelte';
   import CountermeasureEditor from './CountermeasureEditor.svelte';
   import ThreatTable from './ThreatTable.svelte';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The recipe wizard of a new threat model (UC-TM-1): the steps of a recipe, each with its guidance and the form of the
@@ -74,22 +75,12 @@
     oncreated?: () => void;
     /** Called after the draft was kept, so the service page lists it. */
     onkept?: () => void;
-    /** The catalogue key of the failure of the read of the schema, `null` while it did not fail. */
-    schemaFailure?: string | null;
-    /** Reads the schema again; the recipe and the draft are not read again. */
-    onretryschema?: () => void;
   }
 
-  let {
-    service,
-    recipeId,
-    schema,
-    onnavigate,
-    oncreated,
-    onkept,
-    schemaFailure = null,
-    onretryschema,
-  }: Props = $props();
+  let { service, recipeId, schema, onnavigate, oncreated, onkept }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('schema');
 
   const wizard = new RecipeWizard(
     untrack(() => service.service.id),
@@ -242,16 +233,8 @@
   }
 </script>
 
-{#if wizard.phase === 'ready' && schema === null && schemaFailure}
-  <Sheet testId="recipe-schema-failed">
-    <Notice tone="danger" title={$t(schemaFailure)}>
-      {#snippet actions()}
-        <Button onclick={() => onretryschema?.()} data-testid="schema-retry">
-          {$t('common.retry')}
-        </Button>
-      {/snippet}
-    </Notice>
-  </Sheet>
+{#if wizard.phase === 'ready' && schema === null && !waiting()}
+  <!-- The steps are drawn by the schema: while it cannot be read, the notice above the page says so. -->
 {:else if wizard.phase === 'loading' || (wizard.phase === 'ready' && schema === null)}
   <Sheet testId="recipe-wizard-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
 {:else if wizard.phase === 'missing'}

@@ -784,6 +784,68 @@ show the fixed state, where a reference that has the room stays on one line.
 Not captured: Firefox and WebKit (not run); a state under forced colours; the blocked form of an older year, whose layout is
 that of the two captured ones.
 
+== The Reads of a Lens That Failed, Captured
+
+The one notice of the reads that failed, with two failures for one reason, with two failures for two reasons and with one
+failure, captured in the profile `workshop`. A failure is an answer `503 GIT_UNAVAILABLE` or a broken connection put in
+place of the read.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-26
+
+|State
+|The branch of the change, `feature/05-rail-from-the-configuration`, before its merge; the merge squashes its commits
+
+|Population
+|`/catalogs/service/payment-api` without its form and its entry; `/threat-models/payment-api/checkout-flow` without the
+evaluation (the Git server) and without the model (no connection); `/isms/risks` without the register
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium only
+
+|Captures
+|36 of 36 taken (3 pages × 3 widths × 2 themes × 2 languages); none showed sideways overflow
+|===
+
+[cols="1,1,3"]
+|===
+|Point |Answer |What was found
+
+|Two failures for one reason
+|Seen, fine
+|The sentences stand as a list under one title and the reason once below them; one act stands beside them, below them at
+390 px, where it is 44 px high.
+
+|Two failures for two reasons
+|Seen, fine
+|Each sentence is followed by its own reason, so neither is read as the reason of the other.
+
+|One failure
+|Seen, fine
+|The sentence is the title and the reason the line under it; there is no list of one.
+
+|The place of what could not be read
+|Seen, defect, fixed
+|The sheet of the threat model said _Loading…_ under the notice that said the model could not be read; so did columns and
+sheets of five other lenses. A place whose read failed is now empty (`stillReading`,
+`web-app/src/lib/reads/failures.svelte.ts`); the captures show the fixed state.
+|===
+
+Not captured: Firefox and WebKit (not run); a state under forced colours; the four other lenses, which draw the same notice.
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's

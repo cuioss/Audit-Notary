@@ -216,7 +216,7 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 . The gaps of a scope are a section of the scope sheet with *Create risk* per gap; a threat that is accepted, or open without a
   countermeasure, and not transferred offers *Transfer to risk register* in its row of the threat table, from the saved model only.
 . The sheet of a risk names its number as a plain fact; a list that cannot be read says so in words of a read, with *Try again*, in
-  its own column; the page of a new risk is titled *New risk*, as its act; a field the server owns and that holds nothing is not
+  the notice above the columns; the page of a new risk is titled *New risk*, as its act; a field the server owns and that holds nothing is not
   drawn; the German texts never name a right by its name (`edit`, `approve`). Owner questions: whether the English texts should say *the
   right to edit* too, and whether the register column should fold away beside an open risk at 1440 px (points 100 and 101).
 

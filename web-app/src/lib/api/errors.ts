@@ -248,3 +248,27 @@ export function readFailureKey(error: unknown, subject: 'list' | 'page' = 'list'
       return `${prefix}.unexpected`;
   }
 }
+
+/**
+ * The catalogue key of the reason a read failed for, as a sentence of its own: it stands after the sentence that names what
+ * could not be read (`FailedReads`), so it names nothing itself.
+ *
+ * @param error the failure
+ * @returns the message key
+ */
+export function readFailureReasonKey(error: unknown): string {
+  if (!isApiError(error)) return 'read.failed.reason.unexpected';
+  switch (error.outcome) {
+    case 'GIT_UNAVAILABLE':
+      return 'read.failed.reason.git-unavailable';
+    case 'TIMEOUT':
+    case 'NETWORK':
+      return 'read.failed.reason.network';
+    case 'FORBIDDEN':
+      return 'read.failed.reason.forbidden';
+    case 'NOT_FOUND':
+      return 'read.failed.reason.not-found';
+    default:
+      return 'read.failed.reason.unexpected';
+  }
+}

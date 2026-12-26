@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import Button from '../../components/Button.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Notice from '../../components/Notice.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import type {
     CategorySchema,
     DocumentSavedEvent,
@@ -26,8 +26,8 @@
     repositoryInForce,
     yearAddress,
   } from '../../incidents/model';
-  import { focusAfter } from '../../focus';
   import { t } from '../../i18n';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -87,48 +87,23 @@
   let yearForbidden = $state(false);
   let incidentForbidden = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'years' | 'year' | 'incident' | 'schema';
-  let failures = $state<Partial<Record<Load, string>>>({});
+  const reads = new ReadFailures<Load>({
+    years: { text: 'read.failed.incidents.years', again: () => reloadYears() },
+    year: { text: 'read.failed.incidents.year', again: () => reloadYear() },
+    incident: { text: 'read.failed.incidents.incident', again: () => readIncident() },
+    schema: { text: 'read.failed.incidents.schema', again: () => readSchema() },
+  });
+  provideReads(reads);
   /** The incident of the address has no title to wait for: its read failed or was refused. */
-  let incidentUnreadable = $derived(incidentForbidden || Boolean(failures.incident));
-  /** The load whose failure the notice names, in a fixed order, so that its retry is the one offered. */
-  let failed = $derived(
-    (['schema', 'incident', 'year', 'years'] as const).find((load) => failures[load]) ?? null,
-  );
-  let failure = $derived(failed ? (failures[failed] ?? null) : null);
+  let incidentUnreadable = $derived(incidentForbidden || reads.has('incident'));
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
-
-  /** The notice of the failure above the page, and the refusal in the place of the object. */
-  let failureEl: HTMLElement | undefined = $state();
+  /** The refusals in the places of the year and of the incident: they take the focus of the retry they answer. */
   let refusalEl: HTMLElement | undefined = $state();
   let yearRefusalEl: HTMLElement | undefined = $state();
-
-  /**
-   * A refusal answers the read of a load: the failure of the read before a retry does not stand beside it. When the retry
-   * of this load has the focus and goes with that failure, the focus moves to the refusal; the retry of another load, and
-   * a person who went elsewhere, keep it.
-   * The column of the year may be hidden beside an open incident: the focus then goes to the incident.
-   */
-  function refuse(load: 'year' | 'incident') {
-    const onRetry = failed === load && (failureEl?.contains(document.activeElement) ?? false);
-    succeed(load);
-    if (!onRetry) return;
-    void focusAfter(
-      load === 'year' ? [() => yearRefusalEl, () => refusalEl] : () => refusalEl,
-      openIncident,
-    );
-  }
 
   /** @returns the heading of the open incident, or its column while it is read, ready to take the focus */
   function openIncident(): HTMLElement | null {
@@ -157,18 +132,16 @@
   let latestYears = 0;
 
   /** Reads the years again: after a creation, a save or a completion, here or in another tab. */
-  function reloadYears() {
+  async function reloadYears() {
     const read = ++latestYears;
-    apiClient
-      .getIncidentYears()
-      .then((loaded) => {
-        if (read !== latestYears) return;
-        years = loaded;
-        succeed('years');
-      })
-      .catch((error) => {
-        if (read === latestYears) fail('years', error);
-      });
+    try {
+      const loaded = await apiClient.getIncidentYears();
+      if (read !== latestYears) return;
+      years = loaded;
+      reads.succeed('years');
+    } catch (error) {
+      if (read === latestYears) reads.fail('years', error);
+    }
   }
 
   let latestYear = 0;
@@ -183,14 +156,14 @@
       if (read !== latestYear || String(loaded.year) !== yearId) return;
       list = loaded;
       yearForbidden = false;
-      succeed('year');
+      reads.succeed('year');
     } catch (error) {
       if (read !== latestYear) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') yearMissing = true;
       else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         yearForbidden = true;
-        refuse('year');
-      } else fail('year', error);
+        reads.refuse('year');
+      } else reads.fail('year', error, () => ({ year }));
     }
   }
 
@@ -208,7 +181,7 @@
       incident = loaded;
       incidentKey = `${year}/${id}@${state ?? ''}`;
       incidentForbidden = false;
-      succeed('incident');
+      reads.succeed('incident');
       void readRevisions(loaded.repository, loaded.id);
     } catch (error) {
       if (read !== latestIncident) return;
@@ -216,9 +189,9 @@
         incidentMissing = true;
       } else if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         incidentForbidden = true;
-        refuse('incident');
+        reads.refuse('incident');
       } else {
-        fail('incident', error);
+        reads.fail('incident', error, () => ({ incident: id }));
       }
     }
   }
@@ -250,7 +223,7 @@
   }
 
   onMount(() => {
-    reloadYears();
+    void reloadYears();
     // A document of a repository the lists name that is created, saved or moved along its workflow changes the years, the
     // list of its year and the clock of the open incident; the open incident follows by its own sheet, which reads it again
     // when the stream names it.
@@ -259,7 +232,7 @@
       if (!(LIFECYCLE_EVENTS as readonly string[]).includes(event)) return;
       if (!named || typeof named.repository !== 'string') return;
       if (!concerns(named)) return;
-      reloadYears();
+      void reloadYears();
       void reloadYear();
     });
     return () => {
@@ -277,13 +250,15 @@
         list = null;
         yearMissing = false;
         yearForbidden = false;
-        succeed('year');
+        reads.succeed('year');
         return;
       }
       if (list !== null && String(list.year) === year) return;
       list = null;
       yearMissing = false;
       yearForbidden = false;
+      // The failure of a read belongs to the year asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('year');
       void reloadYear();
     });
   });
@@ -306,48 +281,41 @@
       if (route === 'incidents.incident' && year && id) {
         incidentForbidden = false;
         // The failure of a read belongs to the incident asked: it does not stay over the next one, whose own is said anew.
-        succeed('incident');
+        reads.succeed('incident');
         void readIncident();
       } else {
-        succeed('incident');
+        reads.succeed('incident');
       }
     });
   });
 
-  /** The number of the reads of the schema the person asked for again after one failed. */
-  let schemaAttempt = $state(0);
+  /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
+  let latestSchema = 0;
+
+  async function readSchema() {
+    const read = ++latestSchema;
+    try {
+      const answer = await apiClient.getCategorySchema(INCIDENT_CATEGORY);
+      if (read !== latestSchema) return;
+      schemas = answer;
+      reads.succeed('schema');
+    } catch (error) {
+      if (read === latestSchema) reads.fail('schema', error);
+    }
+  }
 
   // The schema of the document type, for the forms of the stages.
   $effect(() => {
-    void schemaAttempt;
     if (route !== 'incidents.incident' && route !== 'incidents.new') {
-      untrack(() => succeed('schema'));
+      untrack(() => reads.succeed('schema'));
       return;
     }
     if (untrack(() => schemas) !== null) return;
-    let live = true;
-    apiClient
-      .getCategorySchema(INCIDENT_CATEGORY)
-      .then((answer) => {
-        if (!live) return;
-        schemas = answer;
-        succeed('schema');
-      })
-      .catch((error) => {
-        if (live) fail('schema', error);
-      });
+    untrack(() => void readSchema());
     return () => {
-      live = false;
+      latestSchema += 1;
     };
   });
-
-  /** Reads again the load whose failure the notice names; a failure never ends the page without a way on. */
-  function retry(load: Load) {
-    if (load === 'schema') schemaAttempt += 1;
-    else if (load === 'incident') void readIncident();
-    else if (load === 'year') void reloadYear();
-    else reloadYears();
-  }
 
   const loading = $derived($t('common.loading'));
 
@@ -412,18 +380,15 @@
 {#if missing}
   <NotFoundView />
 {:else}
-  {#if failure && failed}
-    {@const load = failed}
-    <div class="incidents__failure" bind:this={failureEl}>
-      <Notice tone="danger" title={$t(failure)} live>
-        {#snippet actions()}
-          <Button onclick={() => retry(load)} data-testid="{load}-retry">
-            {$t('common.retry')}
-          </Button>
-        {/snippet}
-      </Notice>
-    </div>
-  {/if}
+  <FailedReads
+    {reads}
+    focusTo={() => page?.objectPlace()}
+    refusals={{
+      // The column of the year may be hidden beside an open incident: the focus then goes to the incident.
+      year: [() => yearRefusalEl, () => refusalEl, openIncident],
+      incident: [() => refusalEl, openIncident],
+    }}
+  />
   <!-- `spoken`: the refusal of an object the person chose is said, since no title of the object will follow. -->
   {#snippet blocked(spoken: boolean)}
     <div class="incidents__forbidden" data-testid="incidents-forbidden">
@@ -436,6 +401,7 @@
     </div>
   {/snippet}
   <TriagePage
+    bind:this={page}
     {levels}
     {objectMin}
     stripLabel={$t('triage.strip')}
@@ -465,7 +431,7 @@
             {schema}
             {onnavigate}
             oncreated={() => {
-              reloadYears();
+              void reloadYears();
               void reloadYear();
             }}
           />
@@ -490,7 +456,7 @@
             keepFocus
           />
         {/key}
-      {:else}
+      {:else if !(reads.has('incident') || reads.has('schema'))}
         <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
       {/if}
     {/snippet}
@@ -498,7 +464,6 @@
 {/if}
 
 <style>
-  .incidents__failure,
   .incidents__forbidden {
     padding: var(--space-4) var(--space-6) 0;
   }

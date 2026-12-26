@@ -10,11 +10,10 @@
 
 <script lang="ts">
   import { onDestroy, onMount, untrack } from 'svelte';
-  import Button from '../../components/Button.svelte';
-  import Notice from '../../components/Notice.svelte';
+  import FailedReads from '../../components/FailedReads.svelte';
   import Sheet from '../../components/Sheet.svelte';
   import { apiClient } from '../../api/client';
-  import { errorMessageKey, isApiError } from '../../api/errors';
+  import { isApiError } from '../../api/errors';
   import {
     CATALOG_CHANGED_EVENT,
     type CatalogChangedEvent,
@@ -31,9 +30,9 @@
     isCatalog,
     loadDeclaredCatalogs,
   } from '../../catalogs/catalogs';
-  import { focusAfter, openingByPage } from '../../focus';
+  import { openingByPage } from '../../focus';
   import { currentLocale, t } from '../../i18n';
-  import { announce } from '../../shell/announcer.svelte';
+  import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
@@ -72,32 +71,40 @@
   /** The server knows no schema for the catalog. */
   let missingSchema = $state(false);
 
-  /** The loads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
+  /** The reads of the view; each keeps its own failure, so one that succeeds never hides another that failed. */
   type Load = 'catalogs' | 'entries' | 'schema' | 'entry';
-  let failures = $state<Partial<Record<Load, string>>>({});
-  let failure = $derived(Object.values(failures).find(Boolean) ?? null);
+  const reads = new ReadFailures<Load>({
+    catalogs: { text: 'read.failed.catalogs.catalogs', again: () => readCatalogs() },
+    entries: {
+      text: 'read.failed.catalogs.entries',
+      again: async () => {
+        if (catalog) await readEntries(catalog);
+      },
+    },
+    schema: {
+      text: 'read.failed.catalogs.schema',
+      again: async () => {
+        if (catalog && wantsEntry) await readSchema(catalog);
+      },
+    },
+    entry: { text: 'read.failed.catalogs.entry', again: () => reloadEntry() },
+  });
+  provideReads(reads);
+  /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
+  let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
 
   /**
    * Whether a read failed that the sheet of an entry needs: the declared list, the schema or the entry. Such a sheet is
    * not drawn then. The list of the entries is not among them: a sheet stands without it.
    */
-  let sheetUnreadable = $derived(Boolean(failures.catalogs || failures.schema || failures.entry));
+  let sheetUnreadable = $derived(
+    reads.has('catalogs') || reads.has('schema') || (entry === null && reads.has('entry')),
+  );
   /**
    * The name of the entry of the address cannot be had: its own read failed, or the declared catalogs did, without
    * which no entry is read. A failed schema leaves the entry's read under way, so its name still arrives.
    */
-  let entryUnreadable = $derived(Boolean(failures.catalogs || failures.entry));
-
-  function fail(load: Load, error: unknown) {
-    failures = { ...failures, [load]: errorMessageKey(error) };
-  }
-
-  function succeed(load: Load) {
-    if (!failures[load]) return;
-    const rest = { ...failures };
-    delete rest[load];
-    failures = rest;
-  }
+  let entryUnreadable = $derived(reads.has('catalogs') || reads.has('entry'));
 
   let catalog = $derived(
     params.catalog && isCatalog(params.catalog, $declaredCatalogs) ? params.catalog : null,
@@ -119,6 +126,10 @@
   let unknownCatalog = $derived(
     !!params.catalog && $declaredCatalogs.state === 'read' && catalog === null,
   );
+  /** @returns the name of a catalog in the language of the page, or its id in words while the list does not hold it */
+  function titleOf(id: string): string {
+    return catalogTitle(declaredCatalog(id, $declaredCatalogs) ?? id, $currentLocale);
+  }
   let notFound = $derived(unknownCatalog || missingEntry || missingSchema);
   let administer = $derived(canAdminister($session));
   /** The entries of the catalog of the address: those read for another catalog are no entries here. */
@@ -143,10 +154,10 @@
     const result = await loadDeclaredCatalogs();
     if (destroyed) return;
     if (result.state === 'failed') {
-      fail('catalogs', result.error);
+      reads.fail('catalogs', result.error);
       return;
     }
-    succeed('catalogs');
+    reads.succeed('catalogs');
     if (firstVisit && route === 'catalogs' && result.state === 'read') {
       firstVisit = false;
       const first = result.catalogs[0];
@@ -185,9 +196,10 @@
       const answer = await apiClient.getCatalog(current);
       if (read !== latestEntries) return;
       entries = { catalog: current, list: answer.entries };
-      succeed('entries');
+      reads.succeed('entries');
     } catch (error) {
-      if (read === latestEntries) fail('entries', error);
+      if (read === latestEntries)
+        reads.fail('entries', error, () => ({ catalog: titleOf(current) }));
     }
   }
 
@@ -199,11 +211,13 @@
       // list of the catalogs, which makes no request that could clear it.
       untrack(() => {
         latestEntries += 1;
-        succeed('entries');
+        reads.succeed('entries');
       });
       return;
     }
     untrack(() => {
+      // The failure of a read belongs to the catalog asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('entries');
       void readEntries(current);
     });
   });
@@ -217,11 +231,11 @@
       const answer = await apiClient.getCatalogSchema(current);
       if (read !== latestSchema) return;
       loadedSchema = answer;
-      succeed('schema');
+      reads.succeed('schema');
     } catch (error) {
       if (read !== latestSchema) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') missingSchema = true;
-      else fail('schema', error);
+      else reads.fail('schema', error, () => ({ catalog: titleOf(current) }));
     }
   }
 
@@ -229,12 +243,12 @@
   $effect(() => {
     const current = catalog;
     const needed = wantsEntry;
-    untrack(() => (missingSchema = false));
-    if (!current || !needed) {
-      // The failure of the schema belongs to the address that needed it: the list does not show it.
-      untrack(() => succeed('schema'));
-      return;
-    }
+    untrack(() => {
+      missingSchema = false;
+      // The failure of the schema belongs to the address that needed it: neither the list nor another catalog shows it.
+      reads.succeed('schema');
+    });
+    if (!current || !needed) return;
     if (untrack(() => loadedSchema)?.catalog === current) return;
     untrack(() => void readSchema(current));
     return () => {
@@ -253,11 +267,11 @@
       entry = loaded;
       // An entry that was missing and is created by someone else is there now.
       missingEntry = false;
-      succeed('entry');
+      reads.succeed('entry');
     } catch (error) {
       if (read !== latestRead) return;
       if (isApiError(error) && error.outcome === 'NOT_FOUND') missingEntry = true;
-      else fail('entry', error);
+      else reads.fail('entry', error, () => ({ entry: id }));
     }
   }
 
@@ -270,7 +284,7 @@
       entry = null;
       missingEntry = false;
       // The failure of a read belongs to the entry asked: it does not stay over the list or the new entry.
-      succeed('entry');
+      reads.succeed('entry');
     });
     if (route !== 'catalogs.entry' || !id || !current) return;
     untrack(() => void readEntry(current, id));
@@ -279,73 +293,6 @@
   function reloadEntry(): Promise<void> {
     if (route === 'catalogs.entry' && catalog && params.id) return readEntry(catalog, params.id);
     return Promise.resolve();
-  }
-
-  /** The notice of a failed read with its act *Try again*: whether the focus stands in it. */
-  let failureBox: HTMLElement | undefined = $state();
-  /** The number of the latest retry; the end of an older one says and moves nothing. */
-  let latestRetry = 0;
-
-  /**
-   * The heading of the object now shown, the page's `h1` (`TriagePage`): it takes the focus when a retry that
-   * succeeded removed *Try again*.
-   *
-   * @returns the heading, focusable by script, or `undefined` while none stands
-   */
-  function objectHeading(): HTMLElement | undefined {
-    const heading = globalThis.document.querySelector<HTMLElement>(
-      '[data-testid="catalogs-view"] [data-object-column] h1',
-    );
-    if (!heading) return undefined;
-    heading.tabIndex = -1;
-    return heading;
-  }
-
-  /**
-   * What stands nearest to the object while the object has no heading: a sheet that is still read is a line of text. It
-   * is the head of the column beside it (the last heading the columns show) or, where the page has room for the object
-   * only, the link one level up above it.
-   *
-   * @returns that heading, focusable by script, or the link; `undefined` when the page shows neither
-   */
-  function nearestToObject(): HTMLElement | undefined {
-    const view = globalThis.document.querySelector<HTMLElement>('[data-testid="catalogs-view"]');
-    const heading = [...(view?.querySelectorAll<HTMLElement>(':is(h1, h2)') ?? [])].at(-1);
-    if (heading) {
-      heading.tabIndex = -1;
-      return heading;
-    }
-    return view?.querySelector<HTMLElement>('[data-testid="triage-up"]') ?? undefined;
-  }
-
-  /**
-   * Every load that failed is asked again; one that succeeded is left as it is. When the reads end, the result is
-   * said and the focus follows the act (doc/concepts/visual-design.adoc, Focus): a retry that fails with the same
-   * refusal is announced here, because the notice's text does not change and so the notice says nothing; a changed
-   * refusal is said by the notice itself. A retry that succeeded removes the notice and its act: the focus goes to the
-   * heading of the content that is shown now, unless the person has moved it elsewhere meanwhile. A sheet that another
-   * read still holds back has no heading yet: the focus then goes to what stands nearest to it, not to the page.
-   */
-  async function retry() {
-    const attempt = ++latestRetry;
-    const before = failure;
-    const box = failureBox;
-    const reads: Promise<void>[] = [];
-    if (failures.catalogs) reads.push(readCatalogs());
-    if (failures.entries && catalog) reads.push(readEntries(catalog));
-    if (failures.schema && catalog && wantsEntry) reads.push(readSchema(catalog));
-    if (failures.entry) reads.push(reloadEntry());
-    await Promise.all(reads);
-    if (destroyed || attempt !== latestRetry) return;
-    if (failure) {
-      if (failure === before) announce($t(failure), { assertive: true });
-      return;
-    }
-    // The notice may already be gone: the focus it held fell to the page, which counts as still on the act.
-    const active = globalThis.document.activeElement;
-    const onAct =
-      !active || active === globalThis.document.body || (box?.contains(active) ?? false);
-    if (onAct) void focusAfter(objectHeading, nearestToObject);
   }
 
   /** A save, a creation or a retirement on the sheet: the list and the entry follow at once. */
@@ -416,18 +363,9 @@
 {#if notFound}
   <NotFoundView />
 {:else}
-  {#if failure}
-    <div class="catalogs__failure" bind:this={failureBox}>
-      <Notice tone="danger" title={$t(failure)} live>
-        {#snippet actions()}
-          <Button onclick={() => void retry()} data-testid="catalogs-retry"
-            >{$t('common.retry')}</Button
-          >
-        {/snippet}
-      </Notice>
-    </div>
-  {/if}
+  <FailedReads {reads} focusTo={() => page?.objectPlace()} />
   <TriagePage
+    bind:this={page}
     {levels}
     objectMin={wantsEntry ? 780 : undefined}
     stripLabel={$t('triage.strip')}
@@ -489,10 +427,6 @@
 {/if}
 
 <style>
-  .catalogs__failure {
-    padding: var(--space-4) var(--space-6) 0;
-  }
-
   .muted {
     padding: var(--space-4);
     color: var(--color-text-muted);

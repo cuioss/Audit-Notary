@@ -12,6 +12,7 @@
   import { assessmentScore, formatScore } from '../../samm/scores';
   import { loadModel } from '../../samm/store';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The assessments of a scope as a list column, newest first. A draft says how far it is answered against the questions
@@ -25,6 +26,9 @@
   }
 
   let { scope, selected }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope');
 
   /** The words of the kind of a scope's subject (team, service, organisation), as the SAMM module serves them. */
   const sammLabels = servedLabels('samm');
@@ -56,7 +60,9 @@
 </script>
 
 {#if scope === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else}
   <ColumnHead kind="scope" kindLabel={$t('kind.scope')} title={scope.title} href="/samm/{scope.id}">
     {#snippet meta()}{valueLabel(scope.subject.kind, subjectLabels, $currentLocale)}{/snippet}

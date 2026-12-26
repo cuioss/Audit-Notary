@@ -37,6 +37,7 @@
   import GapsSection from './GapsSection.svelte';
   import TargetsEditor from './TargetsEditor.svelte';
   import { stateTone } from './workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A scope as a sheet (AUN-SAMM-2, AUN-SAMM-6, UC-SAMM-1): its subject, the trend of its released assessments, the
@@ -56,6 +57,9 @@
   }
 
   let { scope, models = null, onsaved, onrefresh }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('scope');
 
   let model = $state<SammModel | null>(null);
   let failed = $state(false);
@@ -328,7 +332,9 @@
 <LeaveGuard dirty={() => controller.dirty || incompleteDue} />
 
 {#if scope === null}
-  <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {#if waiting()}
+    <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
+  {/if}
 {:else}
   <Sheet testId="scope-sheet" marginLabel={$t('sheet.margin')}>
     <SheetHead

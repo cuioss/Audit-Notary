@@ -33,6 +33,7 @@
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { stateTone } from '../samm/workflow';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The second column of the lens Incidents (UC-IR-1, UC-IR-2): the incidents of a year, newest awareness first. Each
@@ -53,6 +54,9 @@
   }
 
   let { list, year, selected, canCreate = false }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('year');
 
   /** @returns the words of a stage: its name */
   function stageName(id: string): string {
@@ -95,6 +99,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   let tagFilter = $state<TagFilterState>(emptyTagFilter());
@@ -109,6 +116,7 @@
 </script>
 
 <ColumnHead
+  bind:this={head}
   kind="entry"
   kindLabel={$t('incidents.kind.year')}
   title={$t('incidents.year.title', { year })}
@@ -122,7 +130,9 @@
   </p>
 {/if}
 {#if list === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else if list.incidents.length === 0}
   <p class="column__empty" data-testid="year-no-incidents">
     {$t('incidents.year.empty', { year })}
@@ -130,7 +140,7 @@
 {:else}
   {#if tagCatalogs && tagCatalogs.length > 0}
     <div class="column__filters">
-      <Disclosure testId="incident-filters">
+      <Disclosure bind:this={filters} testId="incident-filters">
         {#snippet summary()}{$t('documents.list.filter')}{/snippet}
         <div class="column__filter">
           <TagFilter
@@ -144,7 +154,12 @@
     </div>
   {/if}
   {#if readCatalogs.failed}
-    <div class="column__filters"><TagsUnread reader={readCatalogs} /></div>
+    <div class="column__filters">
+      <TagsUnread
+        reader={readCatalogs}
+        focusTo={[() => filters?.control(), () => head?.heading()]}
+      />
+    </div>
   {/if}
   {#if shown.length === 0 && tagFilterSet(tagFilter)}
     <p class="column__empty" data-testid="incident-none-match">

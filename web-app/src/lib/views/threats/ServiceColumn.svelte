@@ -36,6 +36,7 @@
     THREAT_CATEGORY,
     THREAT_KIND,
   } from '../../threats/model';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * A service of the lens Threat models (UC-TM-1, UC-TM-2): its threat models with the state of each, its review and its
@@ -54,6 +55,9 @@
 
   let { service, selected, canCreate = false }: Props = $props();
 
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('service');
+
   let months = $derived(service ? intervalMonths(service.service.reviewInterval) : null);
   /** The words of a protection need, as the directory serves them. */
   const directoryLabels = servedLabels('directory');
@@ -63,6 +67,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   let tagFilter = $state<TagFilterState>(emptyTagFilter());
@@ -77,9 +84,12 @@
 </script>
 
 {#if service === null}
-  <p class="column__loading">{$t('common.loading')}</p>
+  {#if waiting()}
+    <p class="column__loading">{$t('common.loading')}</p>
+  {/if}
 {:else}
   <ColumnHead
+    bind:this={head}
     kind="entry"
     kindLabel={$t('threats.kind.service')}
     title={service.service.name}
@@ -111,7 +121,7 @@
   {/if}
   {#if service.models.length > 0 && tagCatalogs && tagCatalogs.length > 0}
     <div class="column__filters">
-      <Disclosure testId="model-filters">
+      <Disclosure bind:this={filters} testId="model-filters">
         {#snippet summary()}{$t('documents.list.filter')}{/snippet}
         <div class="column__filter">
           <TagFilter
@@ -125,7 +135,12 @@
     </div>
   {/if}
   {#if readCatalogs.failed && service.models.length > 0}
-    <div class="column__notice"><TagsUnread reader={readCatalogs} /></div>
+    <div class="column__notice">
+      <TagsUnread
+        reader={readCatalogs}
+        focusTo={[() => filters?.control(), () => head?.heading()]}
+      />
+    </div>
   {/if}
   {#if service.models.length === 0}
     <p class="column__empty" data-testid="service-no-models">{$t('threats.service.no-models')}</p>

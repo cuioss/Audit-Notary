@@ -55,6 +55,7 @@
   import { ratingTone } from '../../reports/reports';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { now } from '../../stores/clock';
+  import { stillReading } from '../../reads/failures.svelte';
 
   /**
    * The list of the risk register (UC-ISMS-2): every entry in every state, ordered by its running number. A row says what the
@@ -78,10 +79,6 @@
     canCreate: boolean;
     /** Whether the list is the page's object, with no risk beside it: it has room. */
     object?: boolean;
-    /** The catalogue key of the failure to read the register, `null` for none. */
-    failure?: string | null;
-    /** Reads the register again, after it failed. */
-    onretry?: () => void;
   }
 
   let {
@@ -91,9 +88,18 @@
     selected,
     canCreate,
     object = false,
-    failure = null,
-    onretry,
   }: Props = $props();
+
+  /** Whether what is drawn here is still being read, and did not fail. */
+  const waiting = stillReading('register');
+
+  /** What says that the person may not read the register. */
+  let refusalEl: HTMLElement | undefined = $state();
+
+  /** @returns that place while it is drawn: it takes the focus of the retry it answers */
+  export function refusal(): HTMLElement | undefined {
+    return refusalEl;
+  }
 
   /** On a phone the risks come first: the filters stand folded, one tap away. */
   // A media query of the window, not a container query, on purpose: it decides the first state of the disclosure once,
@@ -141,6 +147,9 @@
 
   /** The tag catalogs of the documents; `null` while they are read. A failed read leaves the tags as references, unfiltered. */
   const readCatalogs = readTagCatalogs();
+  /** The head of the list and its filters: the focus goes there once a retry has read the tags. */
+  let head: ColumnHead | undefined = $state();
+  let filters: Disclosure | undefined = $state();
   let tagCatalogs = $derived(readCatalogs.current);
 
   const announcer = filterAnnouncer(() =>
@@ -170,18 +179,9 @@
   }
 </script>
 
-{#snippet failed(key: string)}
-  <div class="column__failure" data-testid="register-failure">
-    <Notice tone="danger" title={$t(key)} live>
-      {#snippet actions()}
-        <Button onclick={onretry} data-testid="register-retry">{$t('common.retry')}</Button>
-      {/snippet}
-    </Notice>
-  </div>
-{/snippet}
-
 <div class={['column', object && 'column--object']} data-testid="risks-column">
   <ColumnHead
+    bind:this={head}
     kind="category"
     kindLabel={$t('isms.register.kind')}
     title={$t('isms.register.title')}
@@ -217,7 +217,7 @@
   </div>
 
   {#if forbidden}
-    <div data-testid="register-forbidden">
+    <div data-testid="register-forbidden" tabindex="-1" bind:this={refusalEl}>
       <EmptyState
         icon="state.lock"
         title={$t('isms.register.forbidden.title')}
@@ -225,15 +225,10 @@
       />
     </div>
   {:else if risks === null}
-    {#if failure}
-      {@render failed(failure)}
-    {:else}
+    {#if waiting()}
       <p class="column__loading">{$t('common.loading')}</p>
     {/if}
   {:else if risks.length === 0}
-    {#if failure}
-      {@render failed(failure)}
-    {/if}
     <div data-testid="register-empty">
       <EmptyState
         icon="state.na"
@@ -242,11 +237,7 @@
       />
     </div>
   {:else}
-    <!-- A refresh that failed leaves the list read before it: the failure stands above it, with its retry. -->
-    {#if failure}
-      {@render failed(failure)}
-    {/if}
-    <Disclosure open={object && roomForFilters} testId="risk-filters">
+    <Disclosure bind:this={filters} open={object && roomForFilters} testId="risk-filters">
       {#snippet summary()}{$t('documents.list.filter')}{/snippet}
       <div class="column__filters">
         {#if optionsFailed}
@@ -294,7 +285,12 @@
       </div>
     </Disclosure>
     {#if readCatalogs.failed}
-      <div class="column__failure"><TagsUnread reader={readCatalogs} /></div>
+      <div class="column__failure">
+        <TagsUnread
+          reader={readCatalogs}
+          focusTo={[() => filters?.control(), () => head?.heading()]}
+        />
+      </div>
     {/if}
 
     {#if shown.length === 0}
