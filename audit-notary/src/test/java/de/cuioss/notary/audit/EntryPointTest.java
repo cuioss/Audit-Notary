@@ -60,14 +60,14 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         ExampleConfiguration.replace(directory.resolve("audit-notary.yaml"),
                 "    remote: file:target/test-remotes/samm-assessments.git\n", """
-                            remote: %s
-                            credential-ref: file:/run/secrets/git/token
-                            confidentiality: restricted
-                            retention: unlimited
-                          - alias: %s
-                            remote: %s
-                            credential-ref: file:/run/secrets/git/token
-                        """.formatted(first, alias, remote));
+                    remote: %s
+                    credential-ref: file:/run/secrets/git/token
+                    confidentiality: restricted
+                    retention: unlimited
+                  - alias: %s
+                    remote: %s
+                    credential-ref: file:/run/secrets/git/token
+                """.formatted(first, alias, remote));
 
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null), name);
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
