@@ -679,15 +679,16 @@ the contribution of `web-app` when its resources are newer than the last build).
   `doc/specification/rest-api.adoc` states it, over a data file
   `{"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo", "entries": [{"id", "retired"}]}], "persons": [...]}`
   whose persons carry `tags`:
-  `q` keeps the persons whose name contains the text or whose initials start with it, upper and lower case alike and
-  regardless of diacritics; `team` keeps the persons with a membership in that team or in a team below it (`parent`), and
-  an unknown or retired team answers an empty list. The tag filter (_The Tag Filter_ of the register) reads each of
-  `tagAll`, `tagAny` and `tagNone` as often as it is given: `tagAll` keeps the persons whose `tags` hold every tag named,
-  `tagAny` those holding at least one, `tagNone` those holding none; all filters are combined with "and", and an empty
-  value counts as absent. A tag that is in no tag catalog of the handler's data, or in one whose `appliesTo` does not
-  name `persons`, answers `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of each such value (`/tagAny/1`),
-  never an empty list; a retired tag is accepted. The answer is ordered by name, holds at most 100 persons and sets `truncated`
-  when more matched. No log line of the handler names a tag or the tags of a person.
+  `q` keeps the persons whose name or initials contain the text, upper and lower case alike and
+  regardless of diacritics, and answers `422 VALIDATION` with `/q` `MAX_LENGTH` above 128 characters; `team` keeps the
+  persons with a membership in that team or in a team below it (`parent`), and an unknown or retired team answers an
+  empty list. The tag filter (_The Tag Filter_ of the register) reads each of `tagAll`, `tagAny` and `tagNone` as often
+  as it is given: `tagAll` keeps the persons whose `tags` hold every tag named, `tagAny` those holding at least one,
+  `tagNone` those holding none; all filters are combined with "and", and an empty value counts as absent. A tag that is
+  in no tag catalog of the handler's data, or in one whose `appliesTo` does not name `persons`, answers
+  `422 VALIDATION` with `REFERENCE_NOT_FOUND` and the pointer of each such value (`/tagAny/1`), never an empty list; a
+  retired tag is accepted. The answer is ordered by name, holds at most 100 persons and sets `truncated` when more
+  matched. No log line of the handler names a tag or the tags of a person.
 
 * `directory_confirmation_due` (a boolean, default `false`) is a member of the scenario and, as an override like
   `first_login_required`, of a state: the answer of `GET /api/v1/session` carries it as `directoryConfirmationDue`.
@@ -838,7 +839,7 @@ teams with `parent` and 138 persons with `initials`) and the team list of that s
 |`catalog-schema-<catalog>.json`, `catalog-<catalog>-entries.json`, `catalog-<catalog>-empty.json`
 |The schema, the entries (the data file of the handler `catalog-entry`, with `value`, `effective` and `history`) and the
 empty data file (`empty`) of each catalog; the schema of `external` declares `kind` as a reference into
-`external-party-type` (`x-catalog`)
+`external-party-type` (`gdr-catalogs`)
 
 |`module-<module>.json`, `labels-directory.json`
 |The answers of `GET /api/v1/labels/{element}`: per module (`samm`, `threat-models`,
@@ -927,10 +928,10 @@ filters `tagAll`, `tagAny` and `tagNone` together before it answers, orders the 
 `directory-persons-admin.json` (eight persons) whatever the query, so the client filters there, and `empty` answers an
 empty list. In the state `large-directory` the same handler answers over `directory-persons-large.json` (138 persons
 over the hierarchy Platform > Payments > Checkout and Billing, Identity Platform > Accounts, Mobile Apps > iOS and
-Android, and the Security Office; "Zoë Müller" and "Zara Meyer" share the initials `ZM`, "José Álvarez" carries
-diacritics; the rows of the four persons whose read holds tags carry the same `tags` as that read), so that the cap of 100 sets
-`truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with `parent` and the retired
-`legacy-billing`
+Android, and the Security Office; the initials are unique, so "Zoë Müller" has `ZM` and "Zara Meyer" `ZMR`; "José
+Álvarez" carries diacritics; the rows of the four persons whose read holds tags carry the same `tags` as that read), so
+that the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catalogs-team-large.json`, the teams with
+`parent` and the retired `legacy-billing`
 
 |`GET /api/v1/directory/persons/<pseudonym>`
 |`directory-person-<pseudonym>.json`: `p-4c1a9e`, `p-2b7f10`, `p-61c0d4`, `p-9e33a1` bound, `p-7d52e8` unbound,
@@ -2995,7 +2996,7 @@ the next save answers `SAVED` with blob `5d1e9a1`
 
 |`note-tags-invalid`
 |A save and a draft of N2 and a create answer `422 VALIDATION` with the four refusals of a tag field: `/tags/0`
-`REFERENCE_NOT_FOUND`, `/tags/1` `TAG_NOT_APPLICABLE`, `/tags/2` `TAG_RETIRED` and `/tags` `MAX_ITEMS`
+`REFERENCE_NOT_FOUND`, `/tags/1` `TAG_NOT_APPLICABLE`, `/tags/2` `TAG_RETIRED` and `/tags/3` `MAX_ITEMS`
 
 |`note-released-meanwhile`
 |A save of N2 answers `409 DOCUMENT_RELEASED` with the version

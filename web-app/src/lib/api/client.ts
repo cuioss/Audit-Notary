@@ -697,8 +697,8 @@ export class ApiClient {
    * follows).
    *
    * @param filter what narrows the list; an empty value is left out of the request
-   * @param filter.query the typed text (`q`); the server keeps the entries whose name contains it or whose initials
-   * start with it, upper and lower case and diacritics alike
+   * @param filter.query the typed text (`q`); the server keeps the entries whose name or initials contain it, upper
+   * and lower case and diacritics alike, and refuses a text of more than 128 characters
    * @param filter.team the id of a team (`team`); the server keeps the members of the team and of the teams below it
    * @param filter.tags the tag filter, the one of the document lists and the search: the tags (`company:gip`) the
    * person must all carry (`tagAll`), of which the person must carry at least one (`tagAny`) and none (`tagNone`)
@@ -756,8 +756,8 @@ export class ApiClient {
    * @param entry the first-login entry, or the change of the own entry; its `tags`, when given, are the whole list of
    * the entry's tag references (PROVISIONAL), and left out they stay as they are
    * @returns the saved entry's pseudonym (and, for a change, the day it is confirmed)
-   * @throws ApiError `VALIDATION` (for a tag `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE` or `MAX_ITEMS`
-   * at `/tags/<n>`), `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`, `REJECTED`
+   * @throws ApiError `VALIDATION` (for a tag `REFERENCE_NOT_FOUND`, `TAG_RETIRED`, `TAG_NOT_APPLICABLE`, `MAX_ITEMS` or
+   * `UNIQUE_ITEMS` at `/tags/<n>`), `BINDING_CANDIDATES` (`details.candidates`), `NOT_BINDABLE`, `GIT_UNAVAILABLE`, `REJECTED`
    */
   putDirectoryMe(entry: DirectoryEntry | OwnEntryChange): Promise<DirectorySaved> {
     return this.request<DirectorySaved>('PUT', '/api/v1/directory/me', entry);

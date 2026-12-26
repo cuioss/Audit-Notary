@@ -161,7 +161,7 @@ persons, several each) and `topic` (applies to documents, several each), the cat
 of a service refer to, and the four module catalogs that the incident reports tailor
 (`incident-severity`, `response-action`, `notification-channel`, `root-cause-category`), whose writes `catalog-admin`
 refuses with `409 READ_ONLY`; `degraded`, `empty`, `first-login`, `local` and `release` answer the lists of `team` and
-`role` with plain names (`{id, name}`), the shape before the library delivers the descriptor, and `empty` answers
+`role` with plain names (`{id, name}`), the shape of entries that hold no descriptor, and `empty` answers
 `service`, `system` and `external` as empty lists (`empty.json`); `workshop`, `read-only` and `catalog-admin` answer the effective protection needs of a service
 (with one cycle), and the four answer the person directory;
 `read-only` refuses every catalog and directory write with `403 FORBIDDEN` (no right `administer-catalogs`);

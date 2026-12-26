@@ -134,7 +134,7 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
   });
 });
 
-describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONAL)', () => {
+describe('CatalogPicker over several catalogs (gdr-catalogs with several names)', () => {
   /** Opens the form of the service catalog's own schema, whose `dependsOn` names two catalogs. */
   async function openService(value: JsonObject, profile = 'workshop') {
     const kit = useProfile(profile);
@@ -156,7 +156,7 @@ describe('CatalogPicker over several catalogs (x-catalog as an array, PROVISIONA
     const kit = useProfile('workshop');
     const { schema } = await kit.client.getCatalogSchema('service');
     const properties = schema.properties as Record<string, { items: Record<string, unknown> }>;
-    expect(properties.dependsOn.items['x-catalog']).toEqual(['service', 'external']);
+    expect(properties.dependsOn.items['gdr-catalogs']).toEqual(['service', 'external']);
     await openService({ dependsOn: [] });
     expect(screen.getByTestId('table--dependsOn')).toBeInTheDocument();
   });
@@ -286,7 +286,10 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
       catalog === 'team' ? { entries: DECLARED } : original(catalog),
     );
     const { container } = render(SchemaForm, {
-      schema: { type: 'object', properties: { team: { type: 'string', 'x-catalog': 'team' } } },
+      schema: {
+        type: 'object',
+        properties: { team: { type: 'string', format: 'gdr-link', 'gdr-catalogs': ['team'] } },
+      },
       category: 'catalog',
       kind: 'service',
       value: value === undefined ? {} : { team: value },

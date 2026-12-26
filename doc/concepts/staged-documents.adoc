@@ -54,8 +54,8 @@ layout taken from the nesting of the schema
 |A headed group of fields within the tab
 
 |Field
-|A field of the schema, with the markers the form knows (`x-catalog`, `x-person`, `x-asciidoc`, `x-free-text`,
-xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4])
+|A field of the schema, with the markers the form knows (`gdr-catalogs`, `x-catalog`, `x-person`, `x-asciidoc`,
+`x-free-text`, xref:../specification/web-app.adoc#AUN-WEB-4[AUN-WEB-4])
 |A form component
 |===
 

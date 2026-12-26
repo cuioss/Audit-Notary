@@ -52,7 +52,9 @@
                 "items": {
                   "type": "string",
                   "format": "gdr-link",
-                  "x-catalog": "team"
+                  "gdr-catalogs": [
+                    "team"
+                  ]
                 }
               },
               "services": {
@@ -60,7 +62,9 @@
                 "items": {
                   "type": "string",
                   "format": "gdr-link",
-                  "x-catalog": "service"
+                  "gdr-catalogs": [
+                    "service"
+                  ]
                 }
               },
               "reviewers": {

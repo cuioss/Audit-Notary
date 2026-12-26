@@ -50,7 +50,9 @@
               "severity": {
                 "type": "string",
                 "format": "gdr-link",
-                "x-catalog": "incident-severity"
+                "gdr-catalogs": [
+                  "incident-severity"
+                ]
               },
               "occurred-at": {
                 "type": "string",
@@ -77,7 +79,9 @@
                 "items": {
                   "type": "string",
                   "format": "gdr-link",
-                  "x-catalog": "service"
+                  "gdr-catalogs": [
+                    "service"
+                  ]
                 }
               },
               "tickets": {
@@ -212,7 +216,9 @@
                     "kind": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "response-action"
+                      "gdr-catalogs": [
+                        "response-action"
+                      ]
                     },
                     "what": {
                       "type": "string",
@@ -221,7 +227,9 @@
                     "role": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "role"
+                      "gdr-catalogs": [
+                        "role"
+                      ]
                     },
                     "issues": {
                       "type": "array",
@@ -305,12 +313,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -333,12 +345,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -361,12 +377,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -389,12 +409,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -421,12 +445,16 @@
                     "recipient": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "external"
+                      "gdr-catalogs": [
+                        "external"
+                      ]
                     },
                     "channel": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "notification-channel"
+                      "gdr-catalogs": [
+                        "notification-channel"
+                      ]
                     },
                     "reference": {
                       "type": "string",
@@ -454,12 +482,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -482,12 +514,16 @@
                   "recipient": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "external"
+                    "gdr-catalogs": [
+                      "external"
+                    ]
                   },
                   "channel": {
                     "type": "string",
                     "format": "gdr-link",
-                    "x-catalog": "notification-channel"
+                    "gdr-catalogs": [
+                      "notification-channel"
+                    ]
                   },
                   "reference": {
                     "type": "string",
@@ -513,12 +549,16 @@
                     "recipient": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "external"
+                      "gdr-catalogs": [
+                        "external"
+                      ]
                     },
                     "channel": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "notification-channel"
+                      "gdr-catalogs": [
+                        "notification-channel"
+                      ]
                     },
                     "reference": {
                       "type": "string",
@@ -576,7 +616,9 @@
                     "category": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "root-cause-category"
+                      "gdr-catalogs": [
+                        "root-cause-category"
+                      ]
                     },
                     "description": {
                       "type": "string",
@@ -602,7 +644,9 @@
                     "role": {
                       "type": "string",
                       "format": "gdr-link",
-                      "x-catalog": "role"
+                      "gdr-catalogs": [
+                        "role"
+                      ]
                     },
                     "issues": {
                       "type": "array",

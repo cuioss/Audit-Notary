@@ -333,6 +333,16 @@ class DocumentLifecycleTest {
         }
 
         @Test
+        @DisplayName("answers an empty list for a document type or a state the repository does not know")
+        void shouldListNothingForAnUnknownKindOrState() {
+            try (var client = MockClient.start("workshop").login()) {
+                assertAll(
+                        () -> assertEquals(List.of(), listed(client, "?kind=no-such-type")),
+                        () -> assertEquals(List.of(), listed(client, "?state=no-such-state")));
+            }
+        }
+
+        @Test
         @DisplayName("accepts a retired tag, and refuses an unknown tag and one of a catalog that does not apply to documents")
         void shouldRefuseUnknownTags() {
             try (var client = MockClient.start("workshop").login()) {
@@ -368,7 +378,7 @@ class DocumentLifecycleTest {
         @DisplayName("refuses a save, a draft and a create for their tags in note-tags-invalid, with the four codes")
         void shouldRefuseTheTagsOfTheWrites() {
             var expected = List.of("/tags/0:REFERENCE_NOT_FOUND", "/tags/1:TAG_NOT_APPLICABLE", "/tags/2:TAG_RETIRED",
-                    "/tags:MAX_ITEMS");
+                    "/tags/3:MAX_ITEMS");
             try (var client = MockClient.start("workshop").login()) {
                 goTo(client, "note-tags-invalid");
                 for (var write : List.of(List.of("POST", save(N2)), List.of("PUT", draft(N2)), List.of("POST", DOCS))) {

@@ -27,7 +27,9 @@
       "system": {
         "type": "string",
         "format": "gdr-link",
-        "x-catalog": "system"
+        "gdr-catalogs": [
+          "system"
+        ]
       },
       "lifecycle": {
         "type": "string",
@@ -47,12 +49,16 @@
           "team": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "team"
+            "gdr-catalogs": [
+              "team"
+            ]
           },
           "role": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "role"
+            "gdr-catalogs": [
+              "role"
+            ]
           }
         }
       },
@@ -72,7 +78,7 @@
         "items": {
           "type": "string",
           "format": "gdr-link",
-          "x-catalog": [
+          "gdr-catalogs": [
             "service",
             "external"
           ]
@@ -118,7 +124,9 @@
         "items": {
           "type": "string",
           "format": "gdr-link",
-          "x-catalog": "data-class"
+          "gdr-catalogs": [
+            "data-class"
+          ]
         }
       }
     }

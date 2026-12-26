@@ -5,7 +5,7 @@ Read the paragraph of every lens you change, and of a lens whose pieces you reus
 `web-app/src/lib/views/catalogs/` is the Catalogs lens (`CatalogsView`, `EntryListColumn`, `EntrySheet`,
 `ServiceNeeds`): an entry is a sheet over `SchemaForm` with the category `catalog` and the catalog as the kind, and has
 no draft (the last save wins); a retirement is a destructive act behind a confirmation, in the margin. The mark of an
-entry is `KindMark` kind `entry`. A field that names several catalogs (`x-catalog` as an array) is a `CatalogPicker`
+entry is `KindMark` kind `entry`. A field that names several catalogs (`gdr-catalogs` with more than one) is a `CatalogPicker`
 whose `Select` groups the options by catalog (`SelectOption.group`). The chain of the levels names the catalog and the
 entry of the address from the first draw (`addressed`), also before the declared list is read: a level that only an
 answer adds is a new object to `TriagePage`, which moves the focus to its heading although nobody acted.

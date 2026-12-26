@@ -195,18 +195,49 @@ export function nameKey(name: string): string {
 }
 
 /**
- * @param text a text
- * @returns it as a person is matched: the name key with its diacritics removed (decomposed, NFD, without the combining
- * marks), so `Zoë Müller` reads `zoe muller`
+ * The letters NFD does not decompose, with the letters the library's text criterion reads them as
+ * (https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13). The ß needs no
+ * entry: its upper case is SS.
  */
-function foldedKey(text: string): string {
-  return nameKey(text.normalize('NFD').replace(/\p{M}+/gu, ''));
+const LETTERS_WITHOUT_DECOMPOSITION: ReadonlyMap<string, string> = new Map([
+  ['Ł', 'L'],
+  ['ł', 'L'],
+  ['Ø', 'O'],
+  ['ø', 'O'],
+  ['Đ', 'D'],
+  ['đ', 'D'],
+  ['Ð', 'D'],
+  ['ð', 'D'],
+  ['Ħ', 'H'],
+  ['ħ', 'H'],
+  ['Æ', 'AE'],
+  ['æ', 'AE'],
+  ['Œ', 'OE'],
+  ['œ', 'OE'],
+  ['Þ', 'TH'],
+  ['þ', 'TH'],
+  ['ı', 'I'],
+  ['ẞ', 'SS'],
+]);
+
+/**
+ * @param text a text
+ * @returns it as a person is matched, as the server matches `q`: the name key with its diacritics removed (decomposed,
+ * NFD, without the combining marks), the letters without a decomposition replaced, the ß as two s and one form of the
+ * sigma, so `Zoë Müller` reads `zoe muller` and `Łukasz Strauß` reads `lukasz strauss`
+ */
+export function foldedKey(text: string): string {
+  const letters = Array.from(
+    text.normalize('NFD').replace(/\p{M}+/gu, ''),
+    (letter) => LETTERS_WITHOUT_DECOMPOSITION.get(letter) ?? letter,
+  );
+  return nameKey(letters.join('').toUpperCase()).replaceAll('ς', 'σ');
 }
 
 /**
  * @param name a name
- * @returns its initials by the server's rule (rest-api.adoc, the row of `GET /api/v1/directory/persons`): the first
- * letter of the first and of the last word, upper case; one letter for a one-word name; empty for a blank name
+ * @returns initials to show for a person whose row carries none: the first letter of the first and of the last word,
+ * upper case; one letter for a one-word name; empty for a blank name
  */
 function initialsOfName(name: string): string {
   const words = name.trim().split(/\s+/);
@@ -218,8 +249,8 @@ function initialsOfName(name: string): string {
 
 /**
  * @param person a person of the directory
- * @returns the initials the row carries; for a row of an older server without them, the initials derived from the name
- * by the server's rule; empty for a former member
+ * @returns the initials the row carries; for a row of an older server without them, the initials derived from the name;
+ * empty for a former member
  */
 export function personInitials(person: PersonSummary): string {
   if (typeof person.initials === 'string' && person.initials !== '') return person.initials;
@@ -229,24 +260,23 @@ export function personInitials(person: PersonSummary): string {
 /**
  * @param person a person of the directory
  * @param typed what was typed
- * @returns whether the name contains it or the initials start with it, upper and lower case and diacritics alike, as the
- * server matches `q` (rest-api.adoc, the row of `GET /api/v1/directory/persons`); nothing typed matches every person
+ * @returns whether the name or the initials contain it, upper and lower case and diacritics alike, as the server
+ * matches `q` (rest-api.adoc, the row of `GET /api/v1/directory/persons`); nothing typed matches every person
  */
 export function personMatches(person: PersonSummary, typed: string): boolean {
   const needle = foldedKey(typed);
   if (needle === '') return true;
   return (
     foldedKey(person.name ?? '').includes(needle) ||
-    foldedKey(personInitials(person)).startsWith(needle)
+    foldedKey(personInitials(person)).includes(needle)
   );
 }
 
 /**
  * @param persons the persons of the directory
  * @param typed what was typed in the search
- * @returns the persons {@link personMatches} keeps: the name contains it or the initials start with it; the server's
- * filter is the same, a complete answer is narrowed here as well (rest-api.adoc, the row of
- * `GET /api/v1/directory/persons` with `q`)
+ * @returns the persons {@link personMatches} keeps: the name or the initials contain it; the server's filter is the
+ * same, a complete answer is narrowed here as well (rest-api.adoc, the row of `GET /api/v1/directory/persons` with `q`)
  */
 export function narrowPersons(persons: PersonSummary[], typed: string): PersonSummary[] {
   if (foldedKey(typed) === '') return persons;

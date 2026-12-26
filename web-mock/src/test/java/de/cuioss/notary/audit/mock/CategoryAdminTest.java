@@ -453,7 +453,8 @@ class CategoryAdminTest {
                     () -> assertFalse(property.isMissingNode(), "the property is missing"),
                     () -> assertFalse(property.has("enum"), "a fixed enum is left"),
                     () -> assertEquals("gdr-link", property.path("format").asText()),
-                    () -> assertEquals(catalogs.get(field.substring(field.lastIndexOf('/') + 1)), property.path("x-catalog").asText())));
+                    () -> assertEquals(List.of(catalogs.get(field.substring(field.lastIndexOf('/') + 1))),
+                            texts(property.path("gdr-catalogs")))));
         }
 
         @Test

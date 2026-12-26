@@ -29,6 +29,7 @@
   const APPLIES_TO: Record<string, string> = {
     persons: 'catalogs.tag.applies-to.persons',
     documents: 'catalogs.tag.applies-to.documents',
+    entries: 'catalogs.tag.applies-to.entries',
   };
 
   /** The texts of how many entries of a tag catalog one holds. */

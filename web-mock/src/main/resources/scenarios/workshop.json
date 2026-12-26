@@ -6185,7 +6185,7 @@
               },
               {
                 "part": "data",
-                "pointer": "/tags",
+                "pointer": "/tags/3",
                 "code": "MAX_ITEMS"
               }
             ]
@@ -6213,7 +6213,7 @@
               },
               {
                 "part": "data",
-                "pointer": "/tags",
+                "pointer": "/tags/3",
                 "code": "MAX_ITEMS"
               }
             ]
@@ -6241,7 +6241,7 @@
               },
               {
                 "part": "data",
-                "pointer": "/tags",
+                "pointer": "/tags/3",
                 "code": "MAX_ITEMS"
               }
             ]

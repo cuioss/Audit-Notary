@@ -147,8 +147,25 @@ public final class MockEngine implements AutoCloseable {
     private static final int SEARCH_LIMIT = 20;
     /** The most persons the person list answers (doc/specification/rest-api.adoc). */
     private static final int PERSONS_LIMIT = 100;
+
+    /**
+     * The most characters {@code q} of the person list may hold, the bound of the library's person search
+     * (https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13).
+     */
+    private static final int PERSONS_QUERY_MAX = 128;
     private static final String TEAM_PREFIX = "team:";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
+
+    /**
+     * The letters NFD does not decompose, with the letters the library's text criterion reads them as. The ß needs no
+     * entry: its upper case is SS. Source:
+     * https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13
+     */
+    private static final Map<Character, String> LETTERS_WITHOUT_DECOMPOSITION = Map.ofEntries(Map.entry('Ł', "L"),
+            Map.entry('ł', "L"), Map.entry('Ø', "O"), Map.entry('ø', "O"), Map.entry('Đ', "D"), Map.entry('đ', "D"),
+            Map.entry('Ð', "D"), Map.entry('ð', "D"), Map.entry('Ħ', "H"), Map.entry('ħ', "H"), Map.entry('Æ', "AE"),
+            Map.entry('æ', "AE"), Map.entry('Œ', "OE"), Map.entry('œ', "OE"), Map.entry('Þ', "TH"), Map.entry('þ', "TH"),
+            Map.entry('ı', "I"), Map.entry('ẞ', "SS"));
     /**
      * The blanks of the web app: the white space and the line terminators of ECMAScript, which is what the {@code \s}
      * of a JavaScript pattern matches (https://tc39.es/ecma262/#sec-white-space, #sec-line-terminators and the
@@ -395,8 +412,9 @@ public final class MockEngine implements AutoCloseable {
      * {@code GET /api/v1/directory/persons?q=<text>&team=<id>&tagAll=<tag>&tagAny=<tag>&tagNone=<tag>} over its data
      * file {@code {"teams": [{"id", "parent", "retired"}], "tagCatalogs": [{"id", "appliesTo", "entries": [{"id",
      * "retired"}]}], "persons": [...]}} (doc/specification/rest-api.adoc, the row of the request and its section
-     * <em>The Tag Filter</em>): {@code q} keeps the persons whose name contains the text or whose initials start with
-     * it, upper and lower case alike and regardless of diacritics; {@code team} keeps the persons with a membership in
+     * <em>The Tag Filter</em>): {@code q} keeps the persons whose name or initials contain the text, upper and
+     * lower case alike and regardless of diacritics, and is refused with {@code 422 VALIDATION} and {@code MAX_LENGTH}
+     * above {@value #PERSONS_QUERY_MAX} characters; {@code team} keeps the persons with a membership in
      * that team or in a team below it, and an unknown or retired team answers an empty list. {@code tagAll},
      * {@code tagAny} and {@code tagNone} are read as often as they are given and keep the persons whose {@code tags}
      * hold every, at least one or none of the tags named. All filters narrow together, and an empty value counts as
@@ -407,8 +425,11 @@ public final class MockEngine implements AutoCloseable {
      * {@value #PERSONS_LIMIT} persons and says with {@code truncated} whether more matched. No tag is logged.
      */
     private MockResponse directoryPersons(MockRequest request, JsonNode data) {
-        String text = request.queryParameter("q").map(MockEngine::folded).filter(value -> !value.isEmpty())
-                .orElse(null);
+        String typed = request.queryParameter("q").map(MockEngine::blanksTrimmed).orElse("");
+        if (typed.length() > PERSONS_QUERY_MAX) {
+            return invalid("/q", "MAX_LENGTH");
+        }
+        String text = folded(typed);
         String team = request.queryParameter("team").map(MockEngine::blanksTrimmed).filter(value -> !value.isEmpty())
                 .orElse(null);
         var tagFilter = TagFilter.of(request);
@@ -419,9 +440,8 @@ public final class MockEngine implements AutoCloseable {
         Set<String> teams = team == null ? Set.of() : teamAndBelow(data.path("teams"), team);
         List<JsonNode> hits = new ArrayList<>();
         for (var person : data.path(PERSONS)) {
-            String name = person.path("name").asText();
-            boolean textMatches = text == null || folded(name).contains(text)
-                    || folded(initials(name)).startsWith(text);
+            boolean textMatches = folded(person.path("name").asText()).contains(text)
+                    || folded(person.path("initials").asText()).contains(text);
             boolean teamMatches = team == null || memberOf(person, teams);
             if (textMatches && teamMatches && tagFilter.keeps(person.path("tags"))) {
                 hits.add(person);
@@ -498,32 +518,17 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * The initials of a name as the server derives them: the first letter of the first and of the last word, upper
-     * case; a one-word name gives one letter.
-     *
-     * @param name the name
-     * @return the initials, empty for a blank name
-     */
-    static String initials(String name) {
-        String[] words = blanksCollapsed(name).split(" ");
-        if (words[0].isEmpty()) {
-            return "";
-        }
-        String first = words[0].substring(0, words[0].offsetByCodePoints(0, 1));
-        if (words.length == 1) {
-            return first.toUpperCase(Locale.ROOT);
-        }
-        String last = words[words.length - 1];
-        return (first + last.substring(0, last.offsetByCodePoints(0, 1))).toUpperCase(Locale.ROOT);
-    }
-
-    /**
-     * Text as it is compared: decomposed (NFD), the combining marks removed, every run of blanks one space and none at
-     * the ends, lower case, as the web app's {@code foldedKey} compares it.
+     * Text as it is compared: decomposed (NFD), the combining marks removed, the letters without a decomposition
+     * replaced, every run of blanks one space and none at the ends, lower case by way of the upper case (which makes the
+     * ß two s) and with one form of the sigma, as the web app's {@code foldedKey} compares it.
      */
     private static String folded(String text) {
         String decomposed = Normalizer.normalize(text, Normalizer.Form.NFD);
-        return blanksCollapsed(COMBINING_MARKS.matcher(decomposed).replaceAll("")).toLowerCase(Locale.ROOT);
+        var letters = new StringBuilder(decomposed.length());
+        for (char letter : COMBINING_MARKS.matcher(decomposed).replaceAll("").toCharArray()) {
+            letters.append(LETTERS_WITHOUT_DECOMPOSITION.getOrDefault(letter, String.valueOf(letter)));
+        }
+        return blanksCollapsed(letters.toString()).toUpperCase(Locale.ROOT).toLowerCase(Locale.ROOT).replace('ς', 'σ');
     }
 
     /**

@@ -128,7 +128,7 @@ file
 |The severity, `/triage/severity`
 |`low`, `medium`, `high`, `critical`
 |The module catalog `incident-severity`, tailored by the installation; delivered with these four ids; stored as a
-catalog reference `incident-severity:<id>` (`x-catalog: incident-severity`)
+catalog reference `incident-severity:<id>` (`gdr-catalogs: [incident-severity]`)
 
 |The risk to the persons affected, `/privacy-assessment/risk`
 |`unlikely`, `risk`, `high-risk`
@@ -138,21 +138,21 @@ configuration, under `labels` of the module file
 |The kind of a response action, `/response/actions/*/kind`
 |`containment`, `recovery`, `other`
 |The module catalog `response-action`, tailored by the installation; delivered with these three ids; stored as a
-catalog reference `response-action:<id>` (`x-catalog: response-action`)
+catalog reference `response-action:<id>` (`gdr-catalogs: [response-action]`)
 
 |The channel of a notification, `channel` of each notice in `/notifications`
 |`reporting-portal`, `email`, `phone`, `post`, `other`
 |The module catalog `notification-channel`, tailored by the installation; delivered with these five ids; stored as a
-catalog reference `notification-channel:<id>` (`x-catalog: notification-channel`)
+catalog reference `notification-channel:<id>` (`gdr-catalogs: [notification-channel]`)
 
 |The recipient of a notification, `recipient` of each notice in `/notifications`
 |An entry of the catalog of external parties
-|A catalog reference `external:<id>` (`x-catalog: external`), no free text
+|A catalog reference `external:<id>` (`gdr-catalogs: [external]`), no free text
 
 |The category of a root cause, `/review/root-causes/*/category`
 |`configuration`, `software-defect`, `process`, `access-control`, `third-party`, `other`
 |The module catalog `root-cause-category`, tailored by the installation; delivered with these six ids; stored as a
-catalog reference `root-cause-category:<id>` (`x-catalog: root-cause-category`)
+catalog reference `root-cause-category:<id>` (`gdr-catalogs: [root-cause-category]`)
 |===
 
 A catalog reference is stored in the form `<catalog>:<id>` until the libraries build logical references

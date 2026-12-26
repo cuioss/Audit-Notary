@@ -25,7 +25,7 @@ A field that offers a choice stores one of three things:
 
 * *A workflow state* of the document's own type, reached only through the type's transitions. A list that filters by
   state offers the states of the type it lists.
-* *A catalog reference*, an entry of a catalog the field names (`x-catalog`).
+* *A catalog reference*, an entry of a catalog the field names (`gdr-catalogs`).
 * *A value of a JSON-schema `enum`* declared in the schema of the document type that holds the field.
 
 It never stores a value from a constant in the application's code, and never free text where a choice is meant. Free
@@ -105,7 +105,7 @@ web app holds no list of its own (<<_declared_and_delivered_catalogs>>)
 |--
 
 |What a SAMM scope is about
-|The scope schema's subject field: a reference into `team` or `service` (`x-catalog` naming both), or the value
+|The scope schema's subject field: a reference into `team` or `service` (`gdr-catalogs` naming both), or the value
 `organisation`, which is a literal and no reference: the reference check of
 xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] applies to the two reference forms only, and
 xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] rules the literal
@@ -200,7 +200,7 @@ configuration)
 |--
 
 |The data classes of a service, `data-classes`
-|References into the organisation catalog `data-class` (`data-class:<id>`, format `gdr-link` with `x-catalog`), in
+|References into the organisation catalog `data-class` (`data-class:<id>`, format `gdr-link` with `gdr-catalogs`), in
 the mock and the web app
 |An organisation names its own data classes; a choice, so no free text
 |--
@@ -239,8 +239,8 @@ the mock and the web app
 
 These choices take their values from a catalog, the directory or a list the server serves:
 
-* *A catalog reference field* (`x-catalog`, `CatalogPicker`): the entries of the named catalogs. The picker shows each
-  entry by its display descriptor and in the catalog's declared order.
+* *A catalog reference field* (`gdr-catalogs`, `CatalogPicker`): the entries of the named catalogs. The picker shows
+  each entry by its display descriptor and in the catalog's declared order.
 * *A person field* (`x-person`, `PersonPicker`): the person directory, which is no catalog.
 * *The team and the role of a membership* (the first-login form, the memberships of the own entry): the catalogs `team`
   and `role`.
@@ -374,17 +374,15 @@ declared `order` of the entries
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]),
 and every entry `color` and `icon`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-10[GDR-DIR-10]).
-Both are design of the libraries, implemented by the libraries' PLAN-19 of `libraries-iteration-2`; the localised names
-and the declared order answer a requirement of Audit Notary to that iteration. The parts of this page that use them --
-localised names, declared order, colour and icon of an entry -- _depend on that implementation_; until it lands, an
-entry shows its plain name in id order, with no colour and no icon. The library chooses no language: the application
+Each is optional beside the plain name: an entry that holds none of them shows its plain name, with no colour and no
+icon, and a catalog that declares no order is in id order. The library chooses no language: the application
 shows the user's language and falls back to the plain text.
 
 [#_tags]
 == Tags
 
-A tag is an entry of a tag catalog: a catalog with a `tag` block stating what may carry its tags (`applies-to`) and
-whether one carrier holds `one` of its tags or `many` (`cardinality`)
+A tag is an entry of a tag catalog: a catalog with a `tag` block stating what may carry its tags (`applies-to`:
+persons, documents, entries of other catalogs) and whether one carrier holds `one` of its tags or `many` (`cardinality`)
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-11[GDR-DIR-11]).
 This concept covers tags on persons and on documents; a tag catalog is an organisation catalog, and its entries are
 maintained with *administer catalogs* like every other.

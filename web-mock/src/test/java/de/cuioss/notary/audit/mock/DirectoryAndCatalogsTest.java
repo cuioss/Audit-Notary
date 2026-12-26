@@ -31,10 +31,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -357,16 +357,17 @@ class DirectoryAndCatalogsTest {
                                 texts(service.path("required"))),
                         () -> assertEquals(List.of("planned", "active", "deprecated"),
                                 texts(service.path("properties").path("lifecycle").path("enum"))),
-                        () -> assertEquals("system", service.path("properties").path("system").path("x-catalog").asText()),
+                        () -> assertEquals(List.of("system"),
+                                texts(service.path("properties").path("system").path("gdr-catalogs"))),
                         () -> assertEquals(List.of("service", "external"),
-                                texts(service.path("properties").path("dependsOn").path("items").path("x-catalog"))),
+                                texts(service.path("properties").path("dependsOn").path("items").path("gdr-catalogs"))),
                         () -> assertTrue(service.path("properties").path("dependsOn").path("uniqueItems").asBoolean()),
                         () -> assertEquals(List.of("normal", "high", "very-high"), texts(service.path("properties")
                                 .path("protection-needs").path("properties").path("integrity").path("enum"))),
-                        () -> assertEquals("team", team.path("parent").path("x-catalog").asText()),
+                        () -> assertEquals(List.of("team"), texts(team.path("parent").path("gdr-catalogs"))),
                         () -> assertEquals("string", kind.path("type").asText()),
                         () -> assertEquals("gdr-link", kind.path("format").asText()),
-                        () -> assertEquals(EXTERNAL_PARTY_TYPE, kind.path("x-catalog").asText()),
+                        () -> assertEquals(List.of(EXTERNAL_PARTY_TYPE), texts(kind.path("gdr-catalogs"))),
                         () -> assertNull(kind.findValue("enum"), "the kind of an external party names no values: " + kind),
                         () -> assertFalse(get(client, CATALOG + "role/schema").path("schema").path("properties").has("parent")));
             }
@@ -1157,16 +1158,17 @@ class DirectoryAndCatalogsTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"workshop", "read-only", "catalog-admin", "workshop#large-directory"})
-        @DisplayName("give every listed person the initials of its name: the first letter of the first and of the last word")
+        @DisplayName("give every listed person initials of their own: 2 to 6 letters A-Z that no other person of the list holds")
         void shouldCarryTheInitials(String reference) {
             try (var client = start(reference)) {
                 var persons = get(client, DIRECTORY + "persons").path("persons");
                 assertFalse(persons.isEmpty(), reference);
+                Set<String> held = new HashSet<>();
                 for (var person : persons) {
-                    String[] words = person.path("name").asText().strip().split("\\s+");
-                    String expected = (words[0].substring(0, 1) + words[words.length - 1].substring(0, 1))
-                            .toUpperCase(Locale.ROOT);
-                    assertEquals(expected, person.path("initials").asText(), reference + " " + person.path("name"));
+                    String initials = person.path("initials").asText();
+                    assertAll(reference + " " + person.path("name"),
+                            () -> assertTrue(initials.matches("[A-Z]{2,6}"), initials),
+                            () -> assertTrue(held.add(initials), initials + " is held twice"));
                 }
             }
         }
@@ -2154,7 +2156,7 @@ class DirectoryAndCatalogsTest {
                     () -> assertTrue(marker >= 0, "the register has no section The Schemas of the Catalogs"),
                     () -> assertEquals(block, schema),
                     () -> assertEquals("gdr-link", items.path("format").asText()),
-                    () -> assertEquals("data-class", items.path("x-catalog").asText()));
+                    () -> assertEquals(List.of("data-class"), texts(items.path("gdr-catalogs"))));
         }
 
         @Test
@@ -2192,7 +2194,7 @@ class DirectoryAndCatalogsTest {
                     () -> assertEquals(Set.of("external-party-type:supplier", "external-party-type:provider",
                             "external-party-type:other"), Set.copyOf(kinds)),
                     () -> assertEquals("gdr-link", kind.path("format").asText()),
-                    () -> assertEquals(EXTERNAL_PARTY_TYPE, kind.path("x-catalog").asText()),
+                    () -> assertEquals(List.of(EXTERNAL_PARTY_TYPE), texts(kind.path("gdr-catalogs"))),
                     () -> assertNull(schema.findValue("enum"), "the schema of external names an enum: " + schema));
         }
 

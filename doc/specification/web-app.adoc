@@ -184,8 +184,8 @@ them: a login does not return to the page that started it.
   differ.
 
 * A field that offers a choice must take its values from one of three sources: the workflow states of the document's
-  type, a catalog the field names (`x-catalog`), or the `enum` of the schema. It must never take them from a constant
-  of the web app's code, and it must never be free text where a choice is meant
+  type, a catalog the field names (`gdr-catalogs`, for a tag field `x-catalog`), or the `enum` of the schema. It must
+  never take them from a constant of the web app's code, and it must never be free text where a choice is meant
   (xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags]; <<_choices_by_their_source>>).
 
 `src/lib/forms/SchemaForm.svelte` renders a JSON Schema. The requirement fixes the constructs of the first nine rows;
@@ -201,20 +201,22 @@ the other rows are PROVISIONAL, decided so that the forms of every category can 
 |`enum` |`Select` |`SPECIFIED`
 |`boolean` |`Toggle` |`SPECIFIED`
 |`array` of objects |`DataTable` with row editor |`SPECIFIED`
-|`x-catalog: <catalog>` (catalog reference, xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`CatalogPicker` over
-that catalog; `PROVISIONAL`: an array of catalog ids (`["service", "external"]`) lists their entries grouped by catalog
+|`format: gdr-link` with `gdr-catalogs: [<catalog>, …]`, the library's keyword for the catalogs of a reference
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12];
+catalog reference, xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`CatalogPicker` over the catalog; `PROVISIONAL`:
+several catalogs (`["service", "external"]`) list their entries grouped by catalog
 (xref:rest-api.adoc#_decided_directory[REST API Register, Open Questions]) |`SPECIFIED`
 |`x-asciidoc: true` |`AsciiDocField` with server-rendered preview |`SPECIFIED`
 |`x-person: true` |`PersonPicker` (a `Combobox`) over the person directory; stores the pseudonym |`SPECIFIED`
 |`x-free-text: true` |Hint `form.hint.no-personal-notes` shown with the field (xref:data-protection.adoc#AUN-DP-5[AUN-DP-5]) |`SPECIFIED`
-|`format: gdr-link` without `x-catalog` (a reference to a document,
+|`format: gdr-link` without `gdr-catalogs` (a reference to a document,
 xref:data-protection.adoc#AUN-DP-2[AUN-DP-2]) |`DocumentRefField` |`PROVISIONAL`
 |`format: gdr-tag`: a `string` with `x-catalog: <catalog>` naming its tag catalog, or an `array` of such strings |The
 tag field (`TagField`, <<AUN-WEB-12>>): a `Combobox` with the held tags as chips |`PROVISIONAL`
 |`string` with `format: date` |`DateTimeField` in its date-only mode |`PROVISIONAL`
 |`x-free-text: true` on a `string` |`Field` as a text area |`PROVISIONAL`
 |`integer`, `number` |`Field` (number) |`PROVISIONAL`
-|`array` of scalars (`string`, `enum`, `x-catalog`, `x-person`, `gdr-link`) |`DataTable` with one column
+|`array` of scalars (`string`, `enum`, `x-person`, `gdr-link` with or without `gdr-catalogs`) |`DataTable` with one column
 |`PROVISIONAL`
 |`object` with `properties` |A headed group of fields (a section); no component of its own |`PROVISIONAL`
 |`readOnly: true` |The value, shown and not editable |`PROVISIONAL`
@@ -227,8 +229,8 @@ tag field (`TagField`, <<AUN-WEB-12>>): a `Combobox` with the held tags as chips
 The form reads the schema of a document's kind with `GET /api/v1/categories/{category}/schema`
 (xref:rest-api.adoc#_form_kit_requests[REST API Register, Form Kit Requests]; PROVISIONAL). The schema is the kind's
 `<kind>/schema.json` as the library reads it: plain JSON Schema of the dialect Draft 2020-12, every marker an `x-`
-keyword or the library's `format: gdr-link` (xref:data-protection.adoc#AUN-DP-2[AUN-DP-2],
-xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1],
+keyword or the library's own: the formats `gdr-link` and `gdr-tag` and the keyword `gdr-catalogs`
+(xref:data-protection.adoc#AUN-DP-2[AUN-DP-2], xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1],
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-2[GDR-FORMS-2]).
 The form resolves a `$ref` that selects a schema of the same file, as the library does, and nothing else; it ignores
 `title`, `description` and `default`, because every text of the form comes from the message catalogue
@@ -238,7 +240,9 @@ The form resolves a `$ref` that selects a schema of the same file, as the librar
 === Choosing the Component
 
 The component of a property is the first rule that matches, after `$ref` has been resolved. A marker on a schema of
-another type than the one named (`x-catalog` on a number) is ignored.
+another type than the one named (`gdr-catalogs` on a number) is ignored. A `gdr-link` field names its catalogs only
+with a `gdr-catalogs` the library takes, a non-empty list of different names of lower-case letters, digits and hyphens;
+with another value, or with `x-catalog`, it has no catalog and is not shown as a `CatalogPicker`.
 
 [cols="1,3,2"]
 |===
@@ -247,7 +251,7 @@ another type than the one named (`x-catalog` on a number) is ignored.
 |1 |`readOnly: true` |The value as the kind of the following rules would show it, not editable
 |2 |`format: gdr-tag`, either `type: string` with `x-catalog: <catalog>` naming its tag catalog, or `type: array` whose
 `items` are such a string |The tag field of <<AUN-WEB-12>> (a `Combobox` with the held tags as chips); `PROVISIONAL`
-|3 |`type: string` with `x-catalog: <catalog>` |`CatalogPicker`
+|3 |`type: string` with `format: gdr-link` and `gdr-catalogs: [<catalog>, …]` |`CatalogPicker`
 |4 |`type: string` with `x-person: true` |`PersonPicker` (a `Combobox`)
 |5 |`type: string` with `x-asciidoc: true` |`AsciiDocField`
 |6 |`type: string` with `format: gdr-link` |`DocumentRefField`
@@ -262,9 +266,11 @@ another type than the one named (`x-catalog` on a number) is ignored.
 |14 |Anything else, an array of objects inside a row of a `DataTable` included |The value as plain data, read-only
 |===
 
-Rule 2 is the application's reading of the schema shape: it stands until the libraries' `GDR-FORMS-10` is confirmed
-against it, and it comes before rules 3 and 13 because a tag is a string with `x-catalog` and a list of tags is an
-array, which those rules would otherwise take for a `CatalogPicker` and a `DataTable`.
+Rule 2 reads the library's format `gdr-tag`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+The library has no keyword for the one tag catalog a field takes its tags from: `x-catalog` is the application's. The
+library takes `gdr-tag` and `gdr-link` of a list on the array or on its items; the form reads both on the items only.
+The rule comes before rules 10 and 13, which would otherwise take a tag for a text and a list of tags for a `DataTable`.
 
 `x-free-text: true` adds the hint to the property whatever its component, to an `AsciiDocField` too. A `DataTable`
 shows the first four scalar properties of a row as columns; the row editor, a dialog, edits every property of one
@@ -328,7 +334,7 @@ documents of a category, the ISMS documents, the risks, the incidents and the th
 server serves no states, names a state by the application's word. The sheet of a released document and its row in
 the lists of the modules say the version in its place (*Released as v3*), a sentence of the application
 
-|A catalog (`x-catalog`)
+|A catalog (`gdr-catalogs`; `x-catalog` of a tag field)
 |`CatalogPicker`; a tag field (<<AUN-WEB-12>>)
 |The entries that are not retired, each shown by its display descriptor (name and description in the user's language,
 icon, colour) in the catalog's declared order; stores the reference
@@ -348,8 +354,8 @@ the server serves no label for shows the text of its message key, and without a 
 A list of catalogs (the Catalogs lens) comes from the server (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]), never from a
 constant. A colour is drawn as a swatch beside the name and never alone; a colour or an icon outside the closed sets
 of the concept draws grey or no icon (xref:../concepts/choices-and-catalogs.adoc#_the_colours[Choices, Catalogs and
-Tags, The Colours]). Until the libraries deliver localised names and the declared order, an entry shows its plain name
-in id order.
+Tags, The Colours]). An entry that holds no names per language shows its plain name, and a catalog without a declared
+order is in id order.
 
 [#_values]
 === Values
@@ -487,7 +493,7 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   unresolvable reference on save with `REFERENCE_NOT_FOUND`.
 
 * *`PersonPicker`* is a `Combobox` over the persons from `GET /api/v1/directory/persons`, and resolves a held pseudonym
-  with `GET /api/v1/directory/persons/{pseudonym}`. The typed text matches a part of the name or the start of the
+  with `GET /api/v1/directory/persons/{pseudonym}`. The typed text matches a part of the name or of the
   initials, upper and lower case and diacritics alike. With nothing typed the teams come first, in the order of their
   hierarchy and named by their path (`Platform › Payments`); choosing one keeps the persons of that team and of the
   teams below it. The persons are grouped by team under its path, a person once in the group of each team they belong

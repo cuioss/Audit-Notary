@@ -20,7 +20,9 @@
           "owner": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "role"
+            "gdr-catalogs": [
+              "role"
+            ]
           },
           "purpose": {
             "type": "string",
@@ -82,7 +84,9 @@
           "owner": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "role"
+            "gdr-catalogs": [
+              "role"
+            ]
           },
           "boundaries": {
             "type": "string",
@@ -290,7 +294,9 @@
                 "role": {
                   "type": "string",
                   "format": "gdr-link",
-                  "x-catalog": "role"
+                  "gdr-catalogs": [
+                    "role"
+                  ]
                 },
                 "due": {
                   "type": "string",
@@ -375,12 +381,16 @@
           "owner": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "team"
+            "gdr-catalogs": [
+              "team"
+            ]
           },
           "owner-role": {
             "type": "string",
             "format": "gdr-link",
-            "x-catalog": "role"
+            "gdr-catalogs": [
+              "role"
+            ]
           },
           "review-due": {
             "type": "string",

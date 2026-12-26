@@ -25,6 +25,11 @@ import {
   type JsonSchema,
 } from './schema';
 
+/** The keywords of a link field restricted to the catalogs named (GDR-FORMS-12). */
+function linkTo(...catalogs: string[]): JsonSchema {
+  return { format: 'gdr-link', 'gdr-catalogs': catalogs };
+}
+
 /** The component of every property of a schema, by pointer, as "Choosing the Component" picks it. */
 function kinds(root: JsonSchema): Record<string, FieldKind> {
   const found: Record<string, FieldKind> = {};
@@ -132,13 +137,11 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
 
   it('ignores a marker on a schema of another type, and takes the first rule that matches', () => {
     const root = {};
-    expect(chooseKind({ type: 'number', 'x-catalog': 'service' }, root)).toBe('number');
+    expect(chooseKind({ type: 'number', ...linkTo('service') }, root)).toBe('number');
     expect(chooseKind({ type: 'integer', 'x-person': true }, root)).toBe('number');
     expect(chooseKind({ type: 'boolean', 'x-asciidoc': true }, root)).toBe('toggle');
-    // x-catalog beats x-person beats x-asciidoc beats gdr-link beats the date formats.
-    expect(
-      chooseKind({ type: 'string', 'x-catalog': 'a', 'x-person': true, format: 'gdr-link' }, root),
-    ).toBe('catalog');
+    // gdr-catalogs beats x-person beats x-asciidoc beats a gdr-link without it beats the date formats.
+    expect(chooseKind({ type: 'string', ...linkTo('a'), 'x-person': true }, root)).toBe('catalog');
     expect(chooseKind({ type: 'string', 'x-person': true, 'x-asciidoc': true }, root)).toBe(
       'person',
     );
@@ -346,27 +349,43 @@ describe('isScalarKind', () => {
   });
 });
 
-describe('catalogsOf (x-catalog as a catalog or an array of them, PROVISIONAL)', () => {
-  it('reads a catalog, an array of catalogs and nothing else', () => {
-    expect(catalogsOf({ 'x-catalog': 'service' })).toEqual(['service']);
-    expect(catalogsOf({ 'x-catalog': ['service', 'external'] })).toEqual(['service', 'external']);
-    expect(catalogsOf({ 'x-catalog': ['service', 3, '', null, 'external'] })).toEqual([
-      'service',
-      'external',
-    ]);
-    expect(catalogsOf({ 'x-catalog': '' })).toEqual([]);
-    expect(catalogsOf({ 'x-catalog': 7 })).toEqual([]);
-    expect(catalogsOf({})).toEqual([]);
+describe('catalogsOf (gdr-catalogs beside the format gdr-link)', () => {
+  it('reads the list of one catalog or of several, in the order of the schema', () => {
+    expect(catalogsOf(linkTo('data-class'))).toEqual(['data-class']);
+    expect(catalogsOf(linkTo('service', 'external'))).toEqual(['service', 'external']);
+  });
+
+  it.each([
+    ['no keyword', {}],
+    ['a text', { 'gdr-catalogs': 'service' }],
+    ['a number', { 'gdr-catalogs': 7 }],
+    ['an empty list', { 'gdr-catalogs': [] }],
+    ['a name twice', { 'gdr-catalogs': ['service', 'external', 'service'] }],
+    ['an entry that is no text', { 'gdr-catalogs': ['service', 3] }],
+    ['an empty name', { 'gdr-catalogs': ['service', ''] }],
+    ['a name of another form', { 'gdr-catalogs': ['Service'] }],
+    ['the keyword of a tag field', { 'x-catalog': 'service' }],
+    ['both keywords', { 'gdr-catalogs': ['service'], 'x-catalog': 'service' }],
+  ])('finds no usable catalog for a link field with %s: the field picks a document', (_, named) => {
+    const schema = { type: 'string', format: 'gdr-link', ...named };
+    expect(catalogsOf(schema)).toEqual([]);
+    expect(chooseKind(schema, {})).toBe('docref');
+  });
+
+  it('finds no usable catalog without the format gdr-link', () => {
+    for (const format of [undefined, 'gdr-tag', 'uri']) {
+      const schema = { type: 'string', format, 'gdr-catalogs': ['service'] };
+      expect(catalogsOf(schema), String(format)).toEqual([]);
+      expect(chooseKind(schema, {}), String(format)).toBe('text');
+    }
   });
 
   it('chooses the catalog picker for a string with several catalogs, and a table for a list of them', () => {
     const root = {};
-    expect(chooseKind({ type: 'string', 'x-catalog': ['a', 'b'] }, root)).toBe('catalog');
-    expect(chooseKind({ type: 'string', 'x-catalog': [] }, root)).toBe('text');
-    expect(
-      chooseKind({ type: 'array', items: { type: 'string', 'x-catalog': ['a', 'b'] } }, root),
-    ).toBe('table');
-    expect(chooseKind({ type: 'number', 'x-catalog': ['a'] }, root)).toBe('number');
+    const several = { type: 'string', ...linkTo('a', 'b') };
+    expect(chooseKind(several, root)).toBe('catalog');
+    expect(chooseKind({ type: 'array', items: several }, root)).toBe('table');
+    expect(chooseKind({ ...several, type: 'number' }, root)).toBe('number');
   });
 });
 
@@ -376,8 +395,8 @@ describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', (
   it('chooses the tag field for one tag, before the catalog picker of rule 3', () => {
     const root = {};
     expect(chooseKind(ONE_TAG, root)).toBe('tag');
-    // The same string without the format is the catalog picker: the format is what makes it a tag.
-    expect(chooseKind({ type: 'string', 'x-catalog': 'topic' }, root)).toBe('catalog');
+    // The same string without the format is a text: the format is what makes it a tag.
+    expect(chooseKind({ type: 'string', 'x-catalog': 'topic' }, root)).toBe('text');
     expect(tagFieldOf(ONE_TAG, root)).toEqual({ catalog: 'topic', list: false });
   });
 
@@ -386,10 +405,10 @@ describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', (
     const list = { type: 'array', items: ONE_TAG };
     expect(chooseKind(list, root)).toBe('tag');
     expect(chooseKind(list, root, { inRow: true })).toBe('tag');
-    // The same list without the format is a table of the catalog picker.
-    expect(
-      chooseKind({ type: 'array', items: { type: 'string', 'x-catalog': 'topic' } }, root),
-    ).toBe('table');
+    // A list of links into a catalog is a table of the catalog picker.
+    expect(chooseKind({ type: 'array', items: { type: 'string', ...linkTo('topic') } }, root)).toBe(
+      'table',
+    );
     expect(tagFieldOf(list, root)).toEqual({ catalog: 'topic', list: true });
   });
 
@@ -405,8 +424,8 @@ describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', (
     const bare = { type: 'string', format: 'gdr-tag' };
     expect(chooseKind(bare, root)).toBe('text');
     expect(chooseKind({ ...bare, 'x-catalog': '' }, root)).toBe('text');
-    // Several catalogs are no tag field: the catalog picker over several catalogs takes them.
-    expect(chooseKind({ ...bare, 'x-catalog': ['topic', 'company'] }, root)).toBe('catalog');
+    // A tag field names one tag catalog, and only a link field is a catalog picker.
+    expect(chooseKind({ ...bare, 'x-catalog': ['topic', 'company'] }, root)).toBe('text');
     expect(chooseKind({ type: 'array', items: bare }, root)).toBe('table');
     expect(chooseKind({ type: 'integer', format: 'gdr-tag', 'x-catalog': 'topic' }, root)).toBe(
       'number',
