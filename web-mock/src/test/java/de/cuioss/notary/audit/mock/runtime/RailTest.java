@@ -122,6 +122,17 @@ class RailTest {
         return levels;
     }
 
+    /** The configuration a level serves; empty where the read is refused or the installation has none. */
+    private static Optional<JsonNode> servedConfiguration(Level level) {
+        return Optional.ofNullable(level.routes().get(CONFIGURATION_ROUTE)).filter(route -> route.has("body_file"))
+                .map(route -> data(route.path("body_file").asText()).path("value")).filter(value -> !value.isEmpty());
+    }
+
+    /** The levels that serve a configuration. */
+    static List<Level> configuredLevels() {
+        return levels().stream().filter(level -> servedConfiguration(level).isPresent()).toList();
+    }
+
     private static JsonNode answerOf(Level level) {
         return Rail.answer(data(level.routes().get(RAIL_ROUTE).path("data_file").asText()),
                 rights(read(SCENARIOS.resolve(level.profile() + ".json"))));
@@ -216,6 +227,10 @@ class RailTest {
             return RailTest.levels();
         }
 
+        static List<Level> configuredLevels() {
+            return RailTest.configuredLevels();
+        }
+
         @ParameterizedTest
         @MethodSource("levels")
         @DisplayName("every profile answers the rail, with canonical addresses")
@@ -229,16 +244,16 @@ class RailTest {
         }
 
         @ParameterizedTest
-        @MethodSource("levels")
+        @MethodSource("configuredLevels")
         @DisplayName("a state that serves a configuration answers the rail of that configuration")
         void shouldBeTheRailOfTheConfiguration(Level level) {
-            // Most profiles refuse the read of the configuration; there is nothing to compare then.
-            var served = Optional.ofNullable(level.routes().get(CONFIGURATION_ROUTE)).filter(route -> route.has("body_file"))
-                    .map(route -> data(route.path("body_file").asText()).path("value")).filter(value -> !value.isEmpty());
-            var file = data(level.routes().get(RAIL_ROUTE).path("data_file").asText());
-            var ofTheConfiguration = ((ObjectNode) file.deepCopy()).set("configuration", served.orElse(file.path("configuration")));
+            var served = servedConfiguration(level).orElseThrow();
+            var configuration = data(level.routes().get(RAIL_ROUTE).path("data_file").asText()).path("configuration");
 
-            assertEquals(Rail.answer(ofTheConfiguration, rights(read(SCENARIOS.resolve(level.profile() + ".json")))), answerOf(level));
+            // The data is compared, not the answer: whoever administers the configuration may read none of the elements.
+            assertAll(
+                    () -> assertEquals(served.path("categories"), configuration.path("categories")),
+                    () -> assertEquals(served.path("rail"), configuration.path("rail")));
         }
 
         @ParameterizedTest
@@ -261,19 +276,16 @@ class RailTest {
         }
 
         @Test
-        @DisplayName("the data file of the profiles holds the rail and the switches of the configuration")
-        void shouldHoldTheServedConfiguration() {
-            var served = data("admin-configuration.json").path("value");
-            var configuration = data("rail.json").path("configuration");
-
-            assertAll(
-                    () -> assertEquals(served.path("categories"), configuration.path("categories")),
-                    () -> assertEquals(served.path("rail"), configuration.path("rail")));
+        @DisplayName("the states compared are those before and after a save")
+        void shouldCompareTheSavedStates() {
+            assertTrue(configuredLevels().stream().map(Level::toString).toList().containsAll(List.of("category-admin", "config-admin",
+                    "config-admin#configuration-saved", "new-installation#first-configuration-saved")));
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"rail.json", "rail-category-two.json", "rail-no-category.json", "rail-module-off.json",
-                "rail-category-placed.json", "rail-unlisted.json", "rail-reordered.json", "rail-long-name.json", "rail-icon-unknown.json"})
+                "rail-category-placed.json", "rail-unlisted.json", "rail-reordered.json", "rail-long-name.json", "rail-icon-unknown.json",
+                "rail-saved.json", "rail-first.json"})
         @DisplayName("the descriptor of a module is the one of its module file")
         void shouldHoldTheDescriptorsOfTheModules(String file) {
             var modules = list(data(file).path("elements")).stream().filter(element -> "module".equals(element.path("source").asText())).toList();

@@ -565,7 +565,8 @@ test.describe('the history of the configuration (UC-OPS-6)', () => {
       await expect(row).toContainText(entry.at);
       await expect(row).toContainText(entry.by);
       await expect(row).toContainText(entry.state);
-      await expect(row).toContainText(entry.changes);
+      // The cell of its own: the date of the row holds digits as well.
+      await expect(row.locator('td').nth(2)).toHaveText(entry.changes);
       // The hash is only in the address; no hash is shown.
       await expect(row).not.toContainText(entry.commit);
       await expect(page.getByTestId(`history-show-${entry.commit}`)).toHaveAttribute(

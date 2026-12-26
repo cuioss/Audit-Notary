@@ -46,8 +46,8 @@ Built in the server only:
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
 Nothing else is built yet: the web app holds its lenses as constants, and the server reads these files, shows nothing of
-them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> one part is open: the migration
-that writes `content-language`.
+them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are open: the migration
+that writes `content-language`, and the display block in the files of a category that the mock serves.
 
 == Three Kinds of Rail Item
 
@@ -1044,8 +1044,9 @@ separate.
    (xref:../specification/configuration.adoc#_migration[Configuration, Migration]).
 
 +
-Built are the format and its validation in the server, with the refusal of the `content-language`, and the mock's part. Open
-is the migration step.
+Built are the format and its validation in the server, with the refusal of the `content-language`, and in the mock the key
+`rail`, the module files and the request of the rail's entries. Open are the migration step and the display block in the
+`category.yaml` and the `kinds.yaml` that the mock serves.
 
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
   lenses, modules and document categories; the module registry in the web app; the address form of <<_addresses>> with

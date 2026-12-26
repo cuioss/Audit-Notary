@@ -379,8 +379,9 @@ draft stays `200`), and after `recovered` they answer as in `workshop` (_ISMS_)
 
 |`empty`
 |`ready`, `scope-created`, `assessment-created`, `no-model`, `risk-created`
-|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, so the rail has no document category
-(as in `degraded`, `release`, `local` and `login-trouble`). The user holds `administer-catalogs`: the lists of `service`,
+|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, and the user may read none of the
+repositories of the document categories, so the rail has none (as in `degraded`, `release`, `local` and `login-trouble`).
+The user holds `administer-catalogs`: the lists of `service`,
 `system` and `external` and the person list are empty, every entry read answers `404`, and the catalog and directory
 writes answer as in `catalog-admin` `ready` (_Directory and Catalogs_). No scope exists and one model is pinned; creating
 the scope *Mobile Apps* (`scope-created`) and then its first assessment (`assessment-created`) is the flow of a first
@@ -2527,9 +2528,10 @@ Every profile answers `GET /api/v1/rail` (`doc/specification/rest-api.adoc`, _Th
 * *Due* is the first entry of the first group; *Catalogs*, *Reports* and *Settings* are the last group. A group without an
   entry is absent.
 
-The profiles read `rail.json`, whose `configuration` is the one of `admin-configuration.json`. `RailTest` compares it with
-that file, the descriptors of the modules with their module files, the document categories with `GET /api/v1/categories`
-of the same state, and the rail of every state that serves a configuration with the rail of that configuration;
+The profiles read `rail.json`, whose `configuration` is the one of `admin-configuration.json`; the states of `config-admin`
+after a save read `rail-saved.json`, and those of `new-installation` after the first configuration `rail-first.json`.
+`RailTest` compares the `configuration` of these files with the one the same state serves, the descriptors of the modules
+with their module files, and the document categories with `GET /api/v1/categories` of the same state;
 `scenarioFetch.test.ts` asserts the same answers of the unit tests' own implementation. Before the first login is done the
 request answers `403 FIRST_LOGIN_REQUIRED`.
 
@@ -2542,7 +2544,7 @@ request answers `403 FIRST_LOGIN_REQUIRED`.
 fixed lenses
 
 |`rail-module-off`
-|*Threat models* is switched off and has no entry
+|*Threat models* is switched off and has no entry; every other answer, the Due list among them, is the one of `ready`
 
 |`rail-category-placed`
 |*Test notes* stands between *SAMM* and *Threat models*; the group *Documents* has no entry and is absent
@@ -2553,7 +2555,7 @@ fixed lenses
 
 |`rail-reordered`
 |The group *Documents* is first and so begins with *Due*; the modules follow in another order. The event
-`configuration-applied` is pushed on entry
+`configuration-applied` of the commit `e8b41c6` is pushed on entry
 
 |`rail-long-name`
 |*Test notes* has a long name in both languages

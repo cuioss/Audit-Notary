@@ -1081,6 +1081,35 @@ function fixedLens(id: string, address: string): Record<string, unknown> {
   return { element: id, source: 'lens', display, address };
 }
 
+/** Whether the user may read a repository of the rail's data; `<year>` stands for four digits. */
+function mayRead(repository: string, rights: HandlerContext['rights']): boolean {
+  const [prefix = '', year] = repository.split('<year>');
+  const named = (alias: string): boolean =>
+    year === undefined
+      ? alias === prefix
+      : alias.startsWith(prefix) && /^\d{4}$/.test(alias.slice(prefix.length));
+  return rights.some((right) => right.actions.includes('read') && named(right.repository));
+}
+
+/** The entries of the switched-on elements the user may read, by their id, in the order of `categories`. */
+function shownElements(
+  categories: Record<string, unknown>[],
+  elements: Record<string, unknown>[],
+  rights: HandlerContext['rights'],
+): Map<string, Record<string, unknown>> {
+  const shown = new Map<string, Record<string, unknown>>();
+  for (const { id, off } of categories) {
+    const found = elements.find((candidate) => candidate.element === id);
+    if (off === true || found === undefined) continue;
+    const { element, source, display, address, repositories } = found;
+    const readable =
+      Array.isArray(repositories) &&
+      repositories.some((repository) => mayRead(asText(repository), rights));
+    if (readable) shown.set(asText(id), { element, source, display, address });
+  }
+  return shown;
+}
+
 /**
  * The answer of `GET /api/v1/rail` by the rules of the mock's `rail` handler (`Rail.java`; rest-api.adoc, the row of the
  * request): an element that is switched off, or none of whose repositories the user may read, has no entry; a module no
@@ -1093,25 +1122,7 @@ function fixedLens(id: string, address: string): Record<string, unknown> {
 function railAnswer({ data, rights }: HandlerContext): Response {
   const { configuration, elements } = asObject(data);
   const { categories, rail } = asObject(configuration);
-  const readable = (repository: unknown): boolean => {
-    const [prefix = '', year] = asText(repository).split('<year>');
-    return rights.some(
-      (right) =>
-        right.actions.includes('read') &&
-        (year === undefined
-          ? right.repository === prefix
-          : right.repository.startsWith(prefix) &&
-            /^\d{4}$/.test(right.repository.slice(prefix.length))),
-    );
-  };
-  const shown = new Map<string, Record<string, unknown>>();
-  for (const { id, off } of asList(categories)) {
-    const found = asList(elements).find((candidate) => candidate.element === id);
-    if (off === true || found === undefined) continue;
-    const { element, source, display, address, repositories } = found;
-    if (Array.isArray(repositories) && repositories.some(readable))
-      shown.set(asText(id), { element, source, display, address });
-  }
+  const shown = shownElements(asList(categories), asList(elements), rights);
   const groups = asList(asObject(rail).groups).map(({ id, name, entries }) => ({
     id: asText(id),
     name,
@@ -1124,7 +1135,9 @@ function railAnswer({ data, rights }: HandlerContext): Response {
   for (const entry of shown.values()) {
     const group =
       entry.source === 'module' ? groups[0] : groups.find(({ id }) => id === 'documents');
-    group?.entries.push(entry);
+    // The mock refuses such a data file too: an entry that vanished here would leave a test green over it.
+    if (group === undefined) throw new Error('the rail of the data file has no group documents');
+    group.entries.push(entry);
   }
   groups[0]?.entries.unshift(fixedLens('due', '/'));
   groups.push({
@@ -1197,6 +1210,20 @@ const SHELL_REQUESTS = new Set([
   'POST /api/v1/directory/me/confirmation',
   'GET /api/v1/catalogs/team',
   'GET /api/v1/catalogs/role',
+]);
+
+/** The requests answered before the own entry is saved, as the mock's `FIRST_LOGIN_ALLOWED` (AUN-DIR-2). */
+const FIRST_LOGIN_REQUESTS = new Set([
+  'GET /api/v1/directory/me',
+  'PUT /api/v1/directory/me',
+  'GET /api/v1/catalogs/team',
+  'GET /api/v1/catalogs/role',
+  'GET /api/v1/session',
+  'GET /api/v1/messages',
+  'GET /api/v1/status',
+  'POST /api/v1/auth/logout',
+  'GET /api/v1/events',
+  'GET /api/v1/auth/login',
 ]);
 
 /** A request about one document, as the mock's `DOCUMENT_REQUEST`. */
@@ -1436,7 +1463,11 @@ export function scenarioFetch(reference: string): ScenarioFetch {
           },
         });
       }
-      if (scenario.rights.length === 0 && !SHELL_REQUESTS.has(key)) {
+      const firstLogin = current.first_login_required ?? scenario.first_login_required;
+      if (firstLogin && !FIRST_LOGIN_REQUESTS.has(key)) {
+        return answer({ status: 403, body: { outcome: 'FIRST_LOGIN_REQUIRED' } });
+      }
+      if (scenario.rights.length === 0 && !firstLogin && !SHELL_REQUESTS.has(key)) {
         return answer({ status: 403, body: { outcome: 'FORBIDDEN' } });
       }
     }

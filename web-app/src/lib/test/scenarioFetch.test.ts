@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { loadMessages } from '../../test/catalogue-fixture';
 import {
   bodyOf,
   HANDLERS,
@@ -275,6 +276,29 @@ describe('scenarioFetch', () => {
         'element',
         'source',
       ]);
+    });
+
+    it('names texts of the catalogue for every fixed lens and for their group, in both languages', async () => {
+      const answer = await scenarioFetch('no-rights').fetch('/api/v1/rail');
+      const { groups } = (await answer.json()) as {
+        groups: { name: unknown; entries: { display: { name: string; description: string } }[] }[];
+      };
+      const keys = groups.flatMap(({ entries }) =>
+        entries.flatMap(({ display }) => [display.name, display.description]),
+      );
+      expect(keys).toHaveLength(8);
+      for (const locale of ['en', 'de'] as const) {
+        const messages = loadMessages(locale);
+        expect([...keys, 'shell.group.registers'].filter((key) => !messages[key])).toEqual([]);
+      }
+    });
+
+    it('refuses the rail before the own entry is saved, and answers it afterwards', async () => {
+      const scenario = scenarioFetch('first-login');
+      const refused = await scenario.fetch('/api/v1/rail');
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toEqual({ outcome: 'FIRST_LOGIN_REQUIRED' });
+      expect((await scenario.fetch('/api/v1/directory/me')).status).toBe(200);
     });
   });
 

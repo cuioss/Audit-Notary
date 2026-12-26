@@ -398,6 +398,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-saved.json",
@@ -683,6 +687,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-saved-overtaken.json",
@@ -786,6 +794,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-saved-rejected.json",
@@ -888,6 +900,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
@@ -1096,6 +1112,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,

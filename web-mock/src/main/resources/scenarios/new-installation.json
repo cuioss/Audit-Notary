@@ -166,6 +166,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-first.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-first.json",
@@ -365,6 +369,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-first.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,

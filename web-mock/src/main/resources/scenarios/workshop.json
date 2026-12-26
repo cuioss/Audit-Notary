@@ -16009,7 +16009,7 @@
       }
     },
     "rail-module-off": {
-      "description": "The module Threat models is switched off: it has no entry in the rail.",
+      "description": "The module Threat models is switched off: it has no entry in the rail. Every other answer is the one of ready.",
       "routes": {
         "GET /api/v1/rail": {
           "handler": "rail",
@@ -16046,7 +16046,7 @@
           "after_ms": 200,
           "event": "configuration-applied",
           "data": {
-            "commit": "f2a5c88"
+            "commit": "e8b41c6"
           }
         }
       ],
