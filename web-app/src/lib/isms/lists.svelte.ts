@@ -36,6 +36,11 @@ type DocumentList = { list: DocumentSummary[]; truncated: boolean };
 /** The reads of the lists, as a lens names their failures; `filtered` is the read of the documents with the tag filter. */
 export type ListLoad = 'documents' | 'filtered' | 'register';
 
+/** What the answer of the full list left to do: the read with the tag filter it started, held so that it can be told apart. */
+interface ListAnswered {
+  filtered?: Promise<void>;
+}
+
 /** The lists of the lens ISMS. */
 export class IsmsLists {
   /** Where the reads report how they ended: the failed reads of the lens that draws the lists. */
@@ -66,8 +71,8 @@ export class IsmsLists {
   /** Whether the person may not read the register. */
   registerForbidden = $state(false);
 
-  /** The latest read of the documents; it ends whatever its outcome. */
-  #documentsRead: Promise<void> = Promise.resolve();
+  /** The latest read of the full list of the documents; it ends whatever its outcome, before the read of its filter. */
+  #fullList: Promise<ListAnswered> = Promise.resolve({});
   private latestDocuments = 0;
   private latestFiltered = 0;
   private latestRegister = 0;
@@ -124,32 +129,35 @@ export class IsmsLists {
   }
 
   /**
-   * Repeats the read with the tag filter after it failed. A read of the documents under way asks for the filter again
-   * itself once it succeeded, so it is waited for, and the filter is asked for here only when it did not.
+   * Repeats the read with the tag filter after it failed. A read of the full list under way asks for the filter again
+   * itself once it succeeded, so its answer is waited for, and the filter is asked for here only when it did not. A read
+   * of an earlier filter is not waited for.
    */
   async repeatFilteredDocuments(): Promise<void> {
     const asked = this.latestFiltered;
-    await this.#documentsRead;
+    await this.#fullList;
     if (asked === this.latestFiltered) await this.readFilteredDocuments();
   }
 
   /** Reads the documents again, without dropping the list shown: after a creation, a save, a step, here or elsewhere. */
-  readDocuments(): Promise<void> {
-    this.#documentsRead = this.#readDocuments();
-    return this.#documentsRead;
+  async readDocuments(): Promise<void> {
+    this.#fullList = this.#readFullList();
+    const { filtered } = await this.#fullList;
+    await filtered;
   }
 
-  async #readDocuments(): Promise<void> {
+  /** @returns the read with the tag filter the answer started, if it started one */
+  async #readFullList(): Promise<ListAnswered> {
     const read = ++this.latestDocuments;
     try {
       const answer = await apiClient.listDocuments(DOCUMENTS_REPOSITORY);
-      if (read !== this.latestDocuments) return;
+      if (read !== this.latestDocuments) return {};
       this.documents = { list: answer.documents, truncated: answer.truncated };
       this.documentsForbidden = false;
       this.#reads.succeed('documents');
-      if (tagFilterSet(this.#tagFilter)) await this.applyTagFilter();
+      if (tagFilterSet(this.#tagFilter)) return { filtered: this.applyTagFilter() };
     } catch (error) {
-      if (read !== this.latestDocuments) return;
+      if (read !== this.latestDocuments) return {};
       if (isApiError(error) && error.outcome === 'FORBIDDEN') {
         this.documents = null;
         this.documentsForbidden = true;
@@ -159,6 +167,7 @@ export class IsmsLists {
         this.#reads.fail('documents', error);
       }
     }
+    return {};
   }
 
   /** Reads the register again, without dropping the list shown. */

@@ -243,6 +243,32 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['a']);
   });
 
+  it('repeats the read of the filter without waiting for the read of an earlier one', async () => {
+    const { lists, reads } = readLists();
+    const asked: string[] = [];
+    let broken = true;
+    vi.spyOn(apiClient, 'listDocuments').mockImplementation((_, filter) => {
+      if (!filter) return Promise.resolve(answer([row('b')], true));
+      if (filter.all.length > 0) return new Promise(() => {});
+      asked.push(filter.any[0]);
+      return broken
+        ? Promise.reject(new ApiError('NETWORK', 0, [], {}))
+        : Promise.resolve(answer([row('r', ['topic:retention'])], false));
+    });
+    await lists.readDocuments();
+    lists.documentsTagFilter = GIP;
+    // The list is read again and asks for the filter once more; that read is never answered.
+    void lists.readDocuments();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['topic:retention'] };
+    await vi.waitFor(() => expect(reads.list.map(({ load }) => load)).toEqual(['filtered']));
+    broken = false;
+    void reads.retry();
+    await vi.waitFor(() => expect(asked).toHaveLength(2));
+    await vi.waitFor(() => expect(reads.list).toEqual([]));
+    expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['r']);
+  });
+
   it('drops the answer of a filter the person has already changed', async () => {
     const { lists } = readLists();
     const pending: ((value: DocumentList) => void)[] = [];

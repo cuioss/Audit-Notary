@@ -911,23 +911,36 @@ describe('the walk over every read', () => {
   /** The reads a test of their own fails and repeats: they need a cut list and a filter, not an address alone. */
   const ELSEWHERE = ['ISMS, filtered', 'Risks, filtered'];
 
-  it.each([
-    ['Catalogs', 'catalogs/CatalogsView'],
-    ['Documents', 'documents/DocumentsView'],
-    ['Incidents', 'incidents/IncidentsView'],
-    ['ISMS', 'isms/IsmsView'],
-    ['Risks', 'isms/RisksView'],
-    ['SAMM', 'samm/SammView'],
-    ['Threat models', 'threats/ThreatModelsView'],
-  ])('covers every read the lens %s states', (name, file) => {
-    const source = fs.readFileSync(path.resolve(__dirname, `${file}.svelte`), 'utf8');
+  /** Every view that keeps failed reads, as the sources have them: the name of the lens and its source. */
+  const views = fs
+    .readdirSync(__dirname, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('View.svelte'))
+    .map((file): [string, string] => [
+      path.basename(file, 'View.svelte').toLowerCase(),
+      fs.readFileSync(path.resolve(__dirname, file), 'utf8'),
+    ])
+    .filter(([, source]) => source.includes('new ReadFailures'));
+
+  /**
+   * @param read the name of a read in the walk
+   * @returns the name of its lens, as the file of the view has it
+   */
+  const lensOfRead = (read: string) => read.split(',')[0].replace(' ', '').toLowerCase();
+
+  it('knows no lens the sources do not have', () => {
+    expect([...new Set(EVERY_READ.map(([read]) => lensOfRead(read)))].toSorted()).toEqual(
+      views.map(([name]) => name).toSorted(),
+    );
+  });
+
+  it.each(views)('covers every read the lens %s states', (name, source) => {
     const start = source.indexOf('new ReadFailures<Load>({');
     const block = source.slice(start, source.indexOf('\n  });', start));
-    const stated = [...block.matchAll(/^ {4}(\w+): \{/gm)].map(([, load]) => `${name}, ${load}`);
+    const stated = [...block.matchAll(/^ {4}(\w+): \{/gm)].map(([, load]) => load);
     expect(stated.length).toBeGreaterThan(3);
-    const covered = [...EVERY_READ.map(([read]) => read), ...ELSEWHERE].filter((read) =>
-      read.startsWith(`${name}, `),
-    );
+    const covered = [...EVERY_READ.map(([read]) => read), ...ELSEWHERE]
+      .filter((read) => lensOfRead(read) === name)
+      .map((read) => read.split(', ')[1]);
     expect(covered.toSorted()).toEqual(stated.toSorted());
   });
 });
