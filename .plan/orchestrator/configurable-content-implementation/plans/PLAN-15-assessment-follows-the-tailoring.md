@@ -67,11 +67,11 @@ released assessment keeps the tailoring it recorded.
 ## Claim Labels
 
 - OBSERVED: `web-app/src/lib/samm/scores.ts` averages every practice of the model and knows no tailoring, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: scores.ts averages all practices and functions and names no tailoring
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: scores.ts averages all practices and functions and names no tailoring
 - OBSERVED: the handler of `configuration-applied` does not read an open sheet again (`rest-api.adoc`, _The Tailoring_), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:3186; web-app/src/lib/samm and views/samm are unchanged since f780bfa9
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:3190; web-app/src/lib/samm and views/samm are unchanged since f780bfa9
 - HYPOTHESIS: a save of the sheet sends one practice and not the whole assessment, so hidden answers are not touched; confirm at `controller.svelte.ts` and `PracticeSheet.svelte`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: controller.svelte.ts and PracticeSheet.svelte are unchanged since f780bfa9, where one part is sent
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: controller.svelte.ts and PracticeSheet.svelte are unchanged since f780bfa9, where one part is sent
 
 ## Expected Surface
 

@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-20",
+  "slug": "person-format-of-the-library",
+  "workstream": "WS-07",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "20-person-format-of-the-library",
+  "pr": "#272",
+  "landing": "landings/PLAN-20.md",
+  "seq": 20
+}

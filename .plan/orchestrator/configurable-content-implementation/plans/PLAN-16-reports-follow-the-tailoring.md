@@ -57,9 +57,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Claim Labels
 
 - OBSERVED: the views are `SammCompareView.svelte`, `SammTrendView.svelte` and `GapsSection.svelte`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, views/reports/SammTrendView.svelte, views/samm/GapsSection.svelte
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, views/reports/SammTrendView.svelte, views/samm/GapsSection.svelte
 - OBSERVED: only assessments of different model versions are refused by the comparison (`MODEL_VERSIONS_DIFFER`), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: specification/category-samm.adoc:164, rest-api.adoc:845
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: specification/category-samm.adoc:164, rest-api.adoc:849
 
 ## Expected Surface
 

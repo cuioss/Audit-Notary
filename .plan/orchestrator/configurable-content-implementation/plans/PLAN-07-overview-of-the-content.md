@@ -76,14 +76,14 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Claim Labels
 
 - OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep for baseStatus and settings/content over the three trees finds nothing
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep for baseStatus and settings/content over the three trees finds nothing
 - OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configuration/editor.svelte.ts and categories/activation.ts, beside client.ts, errors.ts and ActivationView.svelte
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configuration/editor.svelte.ts and categories/activation.ts, beside client.ts, errors.ts and ActivationView.svelte
 - HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
-  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
+  - verdict: unverifiable | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
 - OBSERVED: 14 codes the server reports have no text in the web app: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`, `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`,
   `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each of the 14 codes and the two of PLAN-18 is in audit-notary/src/main and in no messages_en.properties; REFERENCE_NOT_FOUND is found as a control
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each of the 14 codes and the two of PLAN-18 is in audit-notary/src/main and in no messages_en.properties; REFERENCE_NOT_FOUND is found as a control
 
 ## Expected Surface
 

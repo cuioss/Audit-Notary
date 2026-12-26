@@ -70,15 +70,15 @@ document types have one source, the descriptor, and no longer the message files.
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:735
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:735
 - OBSERVED: the root `pom.xml:73-77` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml modules: web-app, web-mock, audit-notary, web-e2e, integration-tests
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml modules: web-app, web-mock, audit-notary, web-e2e, integration-tests
 - OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:517` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: CategoryDefinitionReader.java:28 names the key only; 09-categories.adoc:518 places it per document type outside kinds.yaml
+  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: CategoryDefinitionReader.java:28 names the key only; 09-categories.adoc:518 places it per document type outside kinds.yaml
 - HYPOTHESIS: the mock's `requires` of a document type (`admin-category-samm.json`) can be derived from the `category.yaml` it serves; confirm there, and settle the place in the register before the edit.
-  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in the register first
+  - verdict: unverifiable | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in the register first
 
 ## Expected Surface
 
