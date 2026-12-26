@@ -49,6 +49,8 @@ fi
 # The fixture covers every rule group of the bootstrap; each of these places must be among the records.
 for place in 'audit-notary.yaml#/repositories/0/alias' 'audit-notary.yaml#/repositories/0/remote' \
         'audit-notary.yaml#/repositories/0/confidentiality' 'audit-notary.yaml#/repositories/0/retention' \
+        'audit-notary.yaml#/repositories/1/alias' 'audit-notary.yaml#/repositories/2/remote' \
+        'audit-notary.yaml#/repositories/3/remote' 'audit-notary.yaml#/repositories/4/remote' \
         'audit-notary.yaml#/rights/assessors/0/repository' 'audit-notary.yaml#/rights/assessors/0/actions/0' \
         'audit-notary.yaml#/oidc/issuer' 'audit-notary.yaml#/oidc/client-credential-ref' 'audit-notary.yaml#/web/origin' \
         'audit-notary.yaml#/content-language' 'audit-notary.yaml#/categories' 'audit-notary.yaml#/categories/2/id' \

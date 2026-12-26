@@ -1,0 +1,301 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import de.cuioss.notary.audit.config.ConfigurationLoader;
+import de.cuioss.notary.audit.config.ConfigurationProducer;
+import de.cuioss.notary.audit.config.ExampleConfiguration;
+import de.cuioss.notary.audit.config.InvalidConfigurationException;
+import de.cuioss.notary.audit.config.RepositoryRules;
+import de.cuioss.notary.audit.config.RepositorySettings;
+import de.cuioss.notary.audit.config.Violation;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@DisplayName("LibraryRepositoryRules: what the Git library refuses is a violation (AUN-CONF-1)")
+class LibraryRepositoryRulesTest {
+
+    private static final String REPOSITORIES = "/repositories";
+    /** The aliases of the entries, in order; the first is the one the rights of the example name. */
+    private static final List<String> ALIASES = List.of("samm-assessments", "second", "third", "fourth");
+
+    @TempDir
+    private Path directory;
+
+    private List<Violation> validate(String text, RepositoryRules rules) throws IOException {
+        ExampleConfiguration.copyTo(directory);
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), text);
+        return new ConfigurationLoader(name -> "CLIENT_ID".equals(name) ? "audit-notary-web" : null, rules)
+                .read(directory).violations();
+    }
+
+    /** The example with other repositories. */
+    private static String withRepositories(List<String> entries) throws IOException {
+        var text = Files.readString(ExampleConfiguration.DIRECTORY.resolve(ConfigurationLoader.FILE_NAME));
+        return text.substring(0, text.indexOf("repositories:")) + "repositories:\n" + String.join("", entries)
+                + text.substring(text.indexOf("rights:"));
+    }
+
+    private static String entry(String alias, String remote) {
+        return "  - {alias: " + alias + ", remote: \"" + remote
+                + "\", confidentiality: restricted, retention: unlimited, credential-ref: \"file:/run/secrets/git\"}\n";
+    }
+
+    private static List<String> entries(String remotes) {
+        var urls = remotes.replace("{cwd}", Path.of("").toAbsolutePath().toString()).split(" ; ");
+        var entries = new ArrayList<String>();
+        for (int index = 0; index < urls.length; index++) {
+            entries.add(entry(ALIASES.get(index), urls[index]));
+        }
+        return entries;
+    }
+
+    private static List<String> places(List<Violation> violations) {
+        return violations.stream().map(violation -> violation.pointer() + " " + violation.code()).toList();
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "one spelling|https://git.example.org/a.git ; https://git.example.org/a.git|/repositories/1/remote",
+            "without .git|https://git.example.org/a.git ; https://git.example.org/a|/repositories/1/remote",
+            "the case of the host|https://git.example.org/a.git ; https://GIT.Example.org/a.git|/repositories/1/remote",
+            "the default port|https://git.example.org/a.git ; https://git.example.org:443/a.git|/repositories/1/remote",
+            "file: relative and absolute|file:target/a.git ; file:{cwd}/target/a.git|/repositories/1/remote",
+            "file: with an empty host|file:/srv/a.git ; file:///srv/a|/repositories/1/remote",
+            "each later one|file:/srv/a ; file:/srv/b ; file:/srv/a ; file:/srv/a.git|/repositories/2/remote /repositories/3/remote"})
+    @DisplayName("two entries that name one repository: DUPLICATE_REMOTE at the later one, naming the first")
+    void duplicateRemote(String name, String remotes, String pointers) throws Exception {
+        var violations = validate(withRepositories(entries(remotes)), new LibraryRepositoryRules());
+
+        assertEquals(Stream.of(pointers.split(" ")).map(pointer -> pointer + " DUPLICATE_REMOTE").toList(),
+                places(violations), name);
+        assertTrue(violations.stream().allMatch(violation -> violation.rule().contains("/repositories/0/remote")), name);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "another host|https://git.example.org/a.git ; https://other.example.org/b.git",
+            "another port|https://git.example.org/a.git ; https://git.example.org:8443/b.git",
+            "the first of two others|https://git.example.org/a.git ; https://b.example.org/b.git ; https://c.example.org/c.git",
+            "a local repository beside an https one|https://git.example.org/a.git ; file:/srv/b.git",
+            "an https repository beside a local one|file:/srv/a.git ; https://git.example.org/b.git"})
+    @DisplayName("remotes of more than one origin: REMOTE_ORIGIN at the first remote of another one")
+    void remoteOrigin(String name, String remotes) throws Exception {
+        assertEquals(List.of("/repositories/1/remote REMOTE_ORIGIN"),
+                places(validate(withRepositories(entries(remotes)), new LibraryRepositoryRules())), name);
+    }
+
+    @Test
+    @DisplayName("the alias catalogs: RESERVED_ALIAS")
+    void reservedAlias() throws Exception {
+        var text = withRepositories(List.of(entry("samm-assessments", "file:/srv/a.git"), entry("catalogs", "file:/srv/b.git")));
+
+        assertEquals(List.of("/repositories/1/alias RESERVED_ALIAS"), places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://", "https:///a.git", "https://git.example.org:99999/a.git",
+            "https://git.example.org:99999999999/a.git", "https://git_host/a.git", "https://git.example.org/%zz.git",
+            "https://user:s3cret@git.example.org/a.git", "https://git.example.org?s3cret@other.example.org/a.git",
+            "file:/srv/\\0.git"})
+    @DisplayName("a remote the library cannot read: PATTERN, without the remote, and no exception at the start")
+    void unreadable(String remote) throws Exception {
+        var text = withRepositories(entries(remote + " ; https://git.example.org/b.git"));
+
+        var violations = validate(text, new LibraryRepositoryRules());
+
+        assertEquals(List.of("/repositories/0/remote PATTERN"), places(violations));
+        var refused = RepositoryService.create(settings(text), Path.of("target"));
+        assertNull(refused.value());
+        for (String part : List.of("s3cret", "git.example.org", "git_host", "srv")) {
+            assertFalse(violations.getFirst().rule().contains(part), violations.getFirst().rule());
+            assertFalse(String.valueOf(refused.detail()).contains(part), refused.detail());
+        }
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "two repositories of one origin|https://git.example.org/a.git ; https://GIT.example.org:443/b.git",
+            "two local repositories|file:target/a.git ; file:///srv/b.git",
+            "a space in the path|https://git.example.org/a b.git"})
+    @DisplayName("accepts what the library accepts")
+    void accepted(String name, String remotes) throws Exception {
+        var text = withRepositories(entries(remotes));
+
+        assertEquals(List.of(), validate(text, new LibraryRepositoryRules()), name);
+        var created = RepositoryService.create(settings(text), Path.of("target"));
+        assertNotNull(created.value(), created.detail());
+    }
+
+    @Test
+    @DisplayName("checks the remote of an entry that lacks another key")
+    void incompleteEntry() throws Exception {
+        var text = withRepositories(List.of(entry("samm-assessments", "file:/srv/a.git"),
+                "  - {remote: \"file:/srv/a\", confidentiality: restricted, retention: unlimited}\n"));
+
+        assertEquals(List.of("/repositories/1/alias REQUIRED", "/repositories/1/remote DUPLICATE_REMOTE"),
+                places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "https://git.example.org/${A}.git ; https://git.example.org/${B}.git|0 PLACEHOLDER, 1 PLACEHOLDER",
+            "https://${A}/a.git|0 PLACEHOLDER",
+            "${A}|0 PLACEHOLDER",
+            "https://${A}/a.git ; https://git.example.org/a.git ; https://other.example.org/b.git|0 PLACEHOLDER, 2 REMOTE_ORIGIN",
+            "file:/srv/${A} ; file:/srv/a.git ; file:/srv/a|0 PLACEHOLDER, 2 DUPLICATE_REMOTE"})
+    @DisplayName("a remote with a placeholder without a value is reported as that only, and the others are checked")
+    void unresolvedPlaceholder(String remotes, String expected) throws Exception {
+        assertEquals(Stream.of(expected.split(", ")).map(place -> place.replace(" ", "/remote "))
+                        .map(place -> "/repositories/" + place).toList(),
+                places(validate(withRepositories(entries(remotes)), new LibraryRepositoryRules())));
+    }
+
+    @Test
+    @DisplayName("a placeholder without a value beside the remotes leaves their check as it is")
+    void unresolvedCredential() throws Exception {
+        var text = withRepositories(entries("https://git.example.org/a.git ; https://other.example.org/b.git"))
+                .replaceFirst("credential-ref: [^,}\n]+", "credential-ref: \"file:\\${A}\"");
+
+        assertEquals(List.of("/repositories/0/credential-ref PLACEHOLDER", "/repositories/1/remote REMOTE_ORIGIN"),
+                places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @Test
+    @DisplayName("an https remote with a placeholder without a value still needs its credential")
+    void unresolvedRemoteWithoutCredential() throws Exception {
+        var text = withRepositories(entries("https://${A}/a.git")).replaceFirst(", credential-ref: [^,}\n]+", "");
+
+        assertEquals(List.of("/repositories/0/remote PLACEHOLDER", "/repositories/0/credential-ref REQUIRED"),
+                places(validate(text, new LibraryRepositoryRules())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"x", "", "ssh://git@git.example.org/a.git", "http://git.example.org/a.git"})
+    @DisplayName("the start refuses a remote of another scheme without an exception")
+    void otherScheme(String remote) {
+        var created = RepositoryService.create(
+                List.of(new RepositorySettings("notes", remote, "restricted", null, null)), Path.of("target"));
+
+        assertNull(created.value());
+        assertEquals("a remote cannot be read", created.detail());
+    }
+
+    @Test
+    @DisplayName("stops the boot in the producer of the configuration")
+    void producer() throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var producer = new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules());
+        assertTrue(producer.configuration().repositories().getFirst().isLocal());
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME),
+                withRepositories(entries("file:/srv/a.git ; file:/srv/a")));
+
+        assertThrows(InvalidConfigurationException.class, producer::configuration);
+    }
+
+    /** Rules that find nothing in the remotes and refuse every list. */
+    private static final RepositoryRules REFUSING = new RepositoryRules() {
+        @Override
+        public boolean isReservedAlias(String alias) {
+            return false;
+        }
+
+        @Override
+        public List<Finding> remotes(List<Remote> remotes) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<String> refusal(List<RepositorySettings> repositories) {
+            return Optional.of("repositories[0]: a new rule");
+        }
+    };
+
+    @Test
+    @DisplayName("a refusal no rule foresees is a violation of the list, and only when no rule found anything")
+    void unforeseenRefusal() throws Exception {
+        var violations = validate(withRepositories(entries("file:/srv/a.git")), REFUSING);
+
+        assertEquals(List.of(REPOSITORIES + " PATTERN"), places(violations));
+        assertTrue(violations.getFirst().rule().contains("repositories[0]: a new rule"));
+        assertEquals(List.of("/repositories/0/alias PATTERN"),
+                places(validate(withRepositories(List.of(entry("No_Alias", "file:/srv/a.git"))), REFUSING)).stream()
+                        .filter(place -> place.startsWith(REPOSITORIES)).toList());
+    }
+
+    @Test
+    @DisplayName("hands on the reason of the library for a list, and none for a list it takes")
+    void refusal() {
+        var rules = new LibraryRepositoryRules();
+
+        assertEquals(Optional.of("repositories[0]: reserved alias"), rules.refusal(
+                List.of(new RepositorySettings("catalogs", "file:/srv/a.git", "restricted", null, null))));
+        assertEquals(Optional.empty(), rules.refusal(
+                List.of(new RepositorySettings("notes", "file:/srv/a.git", "restricted", null, null))));
+    }
+
+    static Stream<String> testConfigurations() throws IOException {
+        var texts = new ArrayList<>(List.of(ExampleConfiguration.VALID, ExampleConfiguration.LOGIN));
+        for (Path root : List.of(Path.of("src/test/resources"), Path.of("../integration-tests/src"))) {
+            try (var files = Files.walk(root)) {
+                for (Path file : files.filter(path -> path.endsWith(ConfigurationLoader.FILE_NAME)).toList()) {
+                    texts.add(Files.readString(file));
+                }
+            }
+        }
+        // The example, and the valid and the invalid configuration of the integration tests.
+        assertTrue(texts.size() >= 5, "a configuration of the tests is not found: " + texts.size());
+        return texts.stream();
+    }
+
+    @ParameterizedTest
+    @MethodSource("testConfigurations")
+    @DisplayName("the library answers every list of repositories of the test configurations as the validation does")
+    void sameAnswer(String text) throws Exception {
+        var refused = places(validate(text, new LibraryRepositoryRules())).stream()
+                .filter(place -> place.startsWith(REPOSITORIES)).toList();
+        var created = RepositoryService.create(settings(text), Path.of("target"));
+
+        assertEquals(refused.isEmpty(), created.value() != null, refused + " / " + created.detail());
+    }
+
+    /** The repositories of a configuration as they are written, also those the validation refuses. */
+    private static List<RepositorySettings> settings(String text) throws IOException {
+        JsonNode list = new ObjectMapper(new YAMLFactory()).readTree(text).get("repositories");
+        return StreamSupport.stream(list.spliterator(), false)
+                .map(entry -> new RepositorySettings(entry.get("alias").asText(), entry.get("remote").asText(),
+                        entry.get("confidentiality").asText(), null, null)).toList();
+    }
+}

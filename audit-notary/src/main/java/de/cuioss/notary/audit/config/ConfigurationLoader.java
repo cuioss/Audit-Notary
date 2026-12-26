@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.ERROR;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.INFO;
@@ -39,19 +40,23 @@ public class ConfigurationLoader {
     public static final String FILE_NAME = "audit-notary.yaml";
 
     private final UnaryOperator<String> environment;
+    private final RepositoryRules repositoryRules;
 
     /**
-     * @param environment the environment the placeholders are resolved from
+     * @param environment     the environment the placeholders are resolved from
+     * @param repositoryRules the rules of the Git library on the repositories
      */
-    public ConfigurationLoader(UnaryOperator<String> environment) {
+    public ConfigurationLoader(UnaryOperator<String> environment, RepositoryRules repositoryRules) {
         this.environment = environment;
+        this.repositoryRules = repositoryRules;
     }
 
     /**
+     * @param repositoryRules the rules of the Git library on the repositories
      * @return a loader reading the process environment
      */
-    public static ConfigurationLoader fromProcessEnvironment() {
-        return new ConfigurationLoader(System::getenv);
+    public static ConfigurationLoader fromProcessEnvironment(RepositoryRules repositoryRules) {
+        return new ConfigurationLoader(System::getenv, repositoryRules);
     }
 
     /**
@@ -89,7 +94,9 @@ public class ConfigurationLoader {
             return new ConfigurationResult(null, findings, List.of());
         }
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
-        var policy = new PolicyReader(root);
+        var unresolved = findings.stream().filter(finding -> finding.code() == ViolationCode.PLACEHOLDER)
+                .map(Violation::pointer).collect(Collectors.toUnmodifiableSet());
+        var policy = new PolicyReader(root, repositoryRules, unresolved);
         var repositories = policy.repositories();
         var rights = policy.rights();
         var oidc = policy.oidc();

@@ -509,7 +509,14 @@ the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a Ge
 unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; and a business function of a pinned
 SAMM model version whose security practices are all switched off in `tailoring`. Every other rule is an error. Besides
 the schema, the rules refuse what the schema cannot see: two
-repositories with one alias; a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
+repositories with one alias; the alias `catalogs`; two repositories whose `remote` names one repository, compared by the
+normalised form of the Git library, so that upper and lower case, the default port, a trailing `.git` or the relative path
+of a `file:` URL makes no difference
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]);
+remotes of more than one HTTPS origin, or a `file:` URL beside an HTTPS one
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-2[GDR-CORE-2]);
+a `remote` that cannot be read as the address of a Git repository, or that carries a user or a password; any other list of
+`repositories` the Git library refuses (the violation names `/repositories`); a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
 `persons`, a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
@@ -525,9 +532,9 @@ not an absolute HTTPS URI without fragment, a `web.session.idle-timeout` longer 
 naming a module the release does not know; a module of the release or a document category under `categories/` that has
 no entry in `categories` (the violation names it, <<AUN-CONF-1>>); a module switched on in `categories` whose file
 `modules/<id>.yaml` is missing; a module file whose `module` differs from its file name; a setting or a part its module
-does not declare; a part its module declares, an entry of a module catalog that the release offers, or a business
-function or security practice of a pinned SAMM model version, that the module file does not list in `parts`, `catalogs`
-or the setting `tailoring` (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>;
+does not declare; a part its module declares, an entry of a module catalog that the release offers, a value of a label
+field its module declares, or a business function or security practice of a pinned SAMM model version, that the module
+file does not list in `parts`, `catalogs`, `labels` or the setting `tailoring` (an entry is switched off with its marker and stays listed, <<AUN-CONF-5>>;
 xref:../concepts/configurable-content.adoc#_removing_an_entry_and_migrating_the_file[Configurable Content, Removing an
 Entry and Migrating the File]); a part that is `off` while a part of the same module that relies on it is `used` or
 `shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` carries the
