@@ -40,7 +40,7 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 - Builds as `/land-spec` states, _Builds_; the review bots stay on; the merge condition is the one of `AGENTS.md`, step 6.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
-- A link to a document (`isms-register:risk/R-042`) keeps its form here and moves with PLAN-06; the check of a link accepts it until then. A person stays a pseudonym in a field with `gdr-person`.
+- A link to a document (`isms-register:risk/R-042`) keeps its form here and moves with PLAN-06; the check of a link accepts it until then. A person stays a pseudonym, in a field with `x-person`.
 - The look and the interaction do not change; a picture that changes is a defect.
 - A statement about the library cites its requirement by absolute address, read at the library's `main`, not from this spec.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
@@ -83,7 +83,7 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-12
+- Depends on: PLAN-05, PLAN-12
 - Overlaps with: every plan of the web app and the mock; nothing runs beside it except a plan of the server.
 - Adjacent to: PLAN-06, which moves the links to documents together with the ids they name.
 

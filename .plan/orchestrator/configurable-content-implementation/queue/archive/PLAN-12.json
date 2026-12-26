@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-12",
+  "slug": "catalog-keyword-of-the-library",
+  "workstream": "WS-07",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "12-catalog-keyword-of-the-library",
+  "pr": "#265",
+  "landing": "landings/PLAN-12.md",
+  "seq": 12
+}
