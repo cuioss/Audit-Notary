@@ -63,8 +63,9 @@ stage, created at `/incidents/<year>/new`, the stages are parts and the affected
 (xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]).
 Built: `IncidentsView` with `YearsColumn`, `YearColumn` and `IncidentSheet` (`StagePanel` on `StageTabs`) at
 `/incidents`, `/incidents/<year>` and `…/<incident>?stage=`, and `NewIncidentSheet` at `/incidents/<year>/new`. Mock:
-`workshop` (`incident-created`, `incident-create-invalid`, `incident-saved-by-other`, `incident-invalid`,
-`incident-year-missing`), `empty`, `read-only`.
+`workshop` (`incident-created`, `incident-create-invalid`, `incident-create-year-before`, `incident-saved-by-other`,
+`incident-invalid`, `incident-year-missing`, `incident-year-no-entry`, `incident-year-two-repositories`,
+`incident-retention-unlimited`), `empty`, `read-only`.
 
 [#UC-IR-2]
 == UC-IR-2: Meet the Notification Deadlines

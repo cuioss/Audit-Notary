@@ -1,5 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { IncidentDeadline, IncidentStage, JsonObject, JsonSchema } from '../api/types';
+import type {
+  IncidentDeadline,
+  IncidentRead,
+  IncidentStage,
+  IncidentYear,
+  IncidentYearList,
+  JsonObject,
+  JsonSchema,
+} from '../api/types';
 import { currentLocale, messagesStore, translate } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
 import {
@@ -10,14 +18,16 @@ import {
   defaultStage,
   incidentAddress,
   knownStage,
+  namedRepositories,
   newAddress,
   notificationRows,
+  offersNewIncident,
   openStages,
   partKind,
   partSchema,
   releaseAddress,
+  repositoryInForce,
   stageNames,
-  repositoryOf,
   spanOf,
   splitPointer,
   stageTabs,
@@ -76,9 +86,49 @@ const english = translate;
 const german = translate;
 const when = (instant: string) => `at ${instant}`;
 
+describe('the repositories of the incidents', () => {
+  const yearOf = (year: number, repository: string | null, current = false): IncidentYear => ({
+    year,
+    repository,
+    current,
+    incidents: 0,
+    open: 0,
+    withMissedDeadline: 0,
+    retentionEnd: null,
+    address: `/incidents/${year}`,
+  });
+  const years = { years: [yearOf(2027, 'reports-b', true), yearOf(2026, 'reports-a')] };
+
+  it('writes a new incident in the repository of the current year, whatever its name', () => {
+    expect(repositoryInForce(years)).toBe('reports-b');
+    expect(repositoryInForce({ years: [yearOf(2026, 'reports-a')] })).toBeNull();
+    expect(repositoryInForce(null)).toBeNull();
+  });
+
+  it('offers a new incident in the year of today and the year before it, and in no other', () => {
+    expect(offersNewIncident(years, 2027)).toBe(true);
+    expect(offersNewIncident(years, '2026')).toBe(true);
+    expect(offersNewIncident(years, 2025)).toBe(false);
+    expect(offersNewIncident(years, 2028)).toBe(false);
+    expect(offersNewIncident(years, undefined)).toBe(false);
+    expect(offersNewIncident({ years: [yearOf(2026, 'reports-a')] }, 2026)).toBe(false);
+  });
+
+  it('knows the repositories that the years, the list, its rows and the open incident name', () => {
+    const list = {
+      repository: null,
+      incidents: [{ repository: 'reports-c' }],
+    } as unknown as IncidentYearList;
+    const incident = { repository: 'reports-d' } as IncidentRead;
+    expect(namedRepositories(years, list, incident)).toEqual(
+      new Set(['reports-a', 'reports-b', 'reports-c', 'reports-d']),
+    );
+    expect(namedRepositories(null, null, null).size).toBe(0);
+  });
+});
+
 describe('the addresses', () => {
   it('writes the canonical address of every page of the lens', () => {
-    expect(repositoryOf(2026)).toBe('isms-incidents-2026');
     expect(yearAddress('2026')).toBe('/incidents/2026');
     expect(newAddress(2026)).toBe('/incidents/2026/new');
     expect(incidentAddress(2026, ID)).toBe(`/incidents/2026/${ID}`);

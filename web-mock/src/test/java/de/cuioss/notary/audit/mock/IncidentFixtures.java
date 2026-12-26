@@ -15,6 +15,8 @@ import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -92,6 +95,34 @@ final class IncidentFixtures {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+    }
+
+    /** The names of the files of {@code scenarios/data} that start with {@code prefix}, sorted. */
+    static List<String> dataFiles(String prefix) {
+        try (var files = Files.list(Path.of("src/main/resources/scenarios/data"))) {
+            return files.map(file -> file.getFileName().toString()).filter(name -> name.startsWith(prefix)).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The JSON example that follows an anchor of the register, doc/specification/rest-api.adoc. */
+    static JsonNode registerExample(String anchor) {
+        String open = "[source,json]\n----\n";
+        try {
+            String adoc = Files.readString(Path.of("../doc/specification/rest-api.adoc"));
+            int start = adoc.indexOf(open, adoc.indexOf("[#" + anchor + "]")) + open.length();
+            return MockClient.MAPPER.readTree(adoc.substring(start, adoc.indexOf("\n----\n", start)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** The names of the members of an object. */
+    static Set<String> members(JsonNode node) {
+        Set<String> names = new TreeSet<>();
+        node.fieldNames().forEachRemaining(names::add);
+        return names;
     }
 
     static int yearOf(String slug) {
@@ -416,6 +447,8 @@ final class IncidentFixtures {
         var deadlines = deadlinesOf(read);
         var write = newestWrite(read);
         assertAll(read.path("id").asText(),
+                () -> assertTrue(row.path("repository").isTextual(), "the row names the repository that holds the incident"),
+                () -> assertEquals(read.path("repository"), row.path("repository")),
                 () -> assertEquals(read.path("title"), row.path("title")),
                 () -> assertEquals(read.path("address"), row.path("address")),
                 () -> assertEquals(read.path("state"), row.path("state")),

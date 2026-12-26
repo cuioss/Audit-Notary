@@ -6,6 +6,7 @@
   "incidents": [
     {
       "id": "01JZ3B5D7F9H1K3N5Q7S9V1X3Z",
+      "repository": "isms-incidents-2025",
       "title": "Misdirected newsletter exposed the subscriber list",
       "address": "/incidents/2025/01JZ3B5D7F9H1K3N5Q7S9V1X3Z",
       "state": "released",
@@ -60,6 +61,7 @@
     },
     {
       "id": "01JZ2A4C6E8G0J2M4P6R8T0W2Y",
+      "repository": "isms-incidents-2025",
       "title": "Laptop with customer extracts lost",
       "address": "/incidents/2025/01JZ2A4C6E8G0J2M4P6R8T0W2Y",
       "state": "released",

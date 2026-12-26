@@ -139,12 +139,13 @@ describe('the first save of a new incident', () => {
     expect(awareSchema({ type: 'object', properties: {} }).properties).toEqual({});
   });
 
-  it('sends the trimmed title, and the awareness only when it is known', () => {
-    expect(newIncidentRequest('  Card data ', null)).toEqual({
+  it('sends the year of the address, the trimmed title, and the awareness only when it is known', () => {
+    expect(newIncidentRequest('  Card data ', '2025', null)).toEqual({
       kind: 'incident',
+      year: 2025,
       parts: { data: { fields: { '/title': 'Card data' } } },
     });
-    expect(newIncidentRequest('Card data', '2026-11-26T08:30:00Z').parts.triage).toEqual({
+    expect(newIncidentRequest('Card data', 2026, '2026-11-26T08:30:00Z').parts.triage).toEqual({
       fields: { '/aware-at': '2026-11-26T08:30:00Z' },
     });
   });

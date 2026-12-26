@@ -1,0 +1,19 @@
+{
+  "repository": "isms-incidents-2026",
+  "id": "01JZA9G1J3M5P7R9T1V3X5Z7B9",
+  "revisions": [
+    {
+      "ref": "d816e84",
+      "commit": "d816e84",
+      "kind": "create",
+      "tag": null,
+      "version": 1,
+      "at": "2026-11-26T09:41:00Z",
+      "by": {
+        "pseudonym": "p-4c1a9e",
+        "name": "Alex Example"
+      }
+    }
+  ],
+  "truncated": false
+}

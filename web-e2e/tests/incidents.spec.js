@@ -34,6 +34,7 @@ import {
   lastBody,
   loginToIncidents,
   loginToSheet,
+  newIncidentAddress,
   pinClock,
   readPath,
   refuseRead,
@@ -328,7 +329,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await expectNoSeriousViolations(page, 'incidents: a year');
   });
 
-  test('the year of the past lists its released incidents and has no way to a new one', async ({
+  test('the year before lists its released incidents and offers a new one, written in the repository of today', async ({
     page,
     request,
   }) => {
@@ -341,8 +342,11 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toContainText(
       'One deadline missed',
     );
-    // The person edits the year of today only: a new incident belongs to the current year.
-    await expect(page.getByTestId('new-incident-link')).toHaveCount(0);
+    // The person may not edit the repository of 2025: the offer follows the one of the entry in force today.
+    await expect(page.getByTestId('new-incident-link')).toHaveAttribute(
+      'href',
+      newIncidentAddress(2025),
+    );
   });
 
   test('the current year offers a new incident to a person who may edit, and the way leads to the form of the new incident', async ({
@@ -450,6 +454,33 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await page.goto(yearAddress(2026));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await expectNoSeriousViolations(page, 'incidents: year missing');
+  });
+
+  test('a year without a repository, an unlimited retention and a date read in three different ways', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'workshop#incident-year-no-entry');
+    await loginToIncidents(page);
+    const bare = page.getByTestId('year-2025');
+    await expect(bare).toContainText('No repository is set for this year');
+    await expect(bare).not.toContainText('Kept');
+    await expect(page.getByTestId('year-2026')).toContainText('Kept until Dec 31, 2031');
+    await expectNoSeriousViolations(page, 'incidents: a year without a repository');
+    // The row leads to the year, whose incidents are still read.
+    await bare.click();
+    await expect(page).toHaveURL(yearAddress(2025));
+    await expect(page.getByTestId(`incident-${NEWSLETTER.id}`)).toBeVisible();
+    await useLanguage(page, 'de');
+    await expect(page.getByTestId('year-2025')).toContainText(
+      'Für dieses Jahr ist kein Repository festgelegt',
+    );
+    await useScenario(request, 'workshop#incident-retention-unlimited');
+    await page.goto(LENS_ADDRESS);
+    await expect(page.getByTestId('year-2026')).toContainText('Unbefristet aufbewahrt');
+    await expect(page.getByTestId('year-2025')).toContainText('Aufbewahrt bis 31.12.2030');
+    await useLanguage(page, 'en');
+    await expect(page.getByTestId('year-2026')).toContainText('Kept without an end date');
   });
 
   test('a year without an incident says so', async ({ page, request }) => {
@@ -2091,7 +2122,14 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
 
   test('reads again for an event of an incident repository only', async ({ page, request }) => {
     await useScenario(request, 'workshop');
+    // Until both lists are read, the page cannot say that an event is not its own; beside the sheet they may be folded.
+    const listsRead = [YEARS_PATH, yearPath(2026)].map((path) =>
+      page
+        .waitForResponse((answer) => new URL(answer.url()).pathname === path)
+        .then((answer) => answer.finished()),
+    );
     await loginToSheet(page, CREDENTIAL_STUFFING);
+    await Promise.all(listsRead);
     const reads = { incident: 0, year: 0, years: 0 };
     page.on('request', (sent) => {
       if (sent.method() !== 'GET') return;

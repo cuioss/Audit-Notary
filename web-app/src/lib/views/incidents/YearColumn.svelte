@@ -48,7 +48,7 @@
     year: string;
     /** The selected incident. */
     selected: string | null;
-    /** Whether the person may create an incident of this year: the repository exists and they may edit it. */
+    /** Whether the year takes a new incident and the person may edit the repository it is written in. */
     canCreate?: boolean;
   }
 

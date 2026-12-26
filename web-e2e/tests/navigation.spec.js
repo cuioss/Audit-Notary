@@ -327,6 +327,8 @@ test.describe('the shell at 1024 px', () => {
   test('grows the top bar around its controls at a 32 px default font', async ({ page }) => {
     await login(page, '/samm/payments/2026-q4/sm');
     await expect(page.getByTestId('sign-out')).toBeVisible();
+    // The status of the sheet is measured below, and the shell is drawn before the sheet is read.
+    await expect(page.locator('.sheet__status')).toBeVisible();
     await page.evaluate(() => document.documentElement.style.setProperty('font-size', '32px'));
     const geometry = () =>
       page.evaluate(() => {

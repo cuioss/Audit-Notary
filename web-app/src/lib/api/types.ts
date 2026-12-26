@@ -1134,6 +1134,8 @@ export interface CreateRequest {
   kind: string;
   /** The reference of the SAMM practice or the threat a new risk is made from (rest-api.adoc, Risks from a Gap or a Threat). */
   origin?: string;
+  /** The year of awareness a new incident is listed under (rest-api.adoc, Creating and Saving). */
+  year?: number;
   parts: Record<string, { fields: Record<string, unknown> }>;
 }
 
@@ -1648,14 +1650,21 @@ export interface IncidentRead extends DocumentRead {
 /** One year of `GET /api/v1/incidents`. */
 export interface IncidentYear {
   year: number;
-  repository: string;
+  /**
+   * The repository of the entry in force on the last day of the year (for the current year, today), a value for display and
+   * for a new incident: an incident lies in the `repository` of its own row or read. `null` when no entry was in force.
+   */
+  repository: string | null;
   /** Whether it is the year of today. */
   current: boolean;
   incidents: number;
   open: number;
   withMissedDeadline: number;
-  /** The last day the year's repository is kept. */
-  retentionEnd: string;
+  /**
+   * The last day that repository is kept: `null` beside a `repository` for an unlimited retention, and `null` beside a
+   * `null` `repository`.
+   */
+  retentionEnd: string | null;
   address: string;
 }
 
@@ -1676,6 +1685,8 @@ export interface IncidentDeadlineCounts {
 /** One incident of a year's list. */
 export interface IncidentRow {
   id: string;
+  /** The repository that holds the incident; the rows of one year can name different ones. */
+  repository: string;
   title: string;
   address: string;
   state: WorkflowState;
@@ -1700,7 +1711,8 @@ export interface IncidentYearList {
   today?: string;
   asOf: string;
   year: number;
-  repository: string;
+  /** As in the row of the year: not the location of every incident, which its own row names. */
+  repository: string | null;
   incidents: IncidentRow[];
   truncated: boolean;
 }
@@ -1853,7 +1865,7 @@ export interface ActiveVersion {
 /** One document type of a category in the administration. */
 export interface DefinitionKind {
   id: string;
-  /** The repository alias; the incident reports keep the pattern `isms-incidents-<year>`. */
+  /** The repository alias; the incident reports keep a pattern with `<year>`. */
   repository: string;
   enabled: boolean;
   /** The ids of the document types of the category this one needs. */

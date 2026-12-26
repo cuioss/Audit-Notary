@@ -1785,6 +1785,22 @@ const INCIDENT_STATES = [
     async () => {},
   ],
   [
+    'the years with one without a repository',
+    'workshop#incident-year-no-entry',
+    '/incidents',
+    'incidents-view',
+    'year-list',
+    async () => {},
+  ],
+  [
+    'the years with an unlimited retention',
+    'workshop#incident-retention-unlimited',
+    '/incidents',
+    'incidents-view',
+    'year-list',
+    async () => {},
+  ],
+  [
     'the years of a person without a right',
     'release',
     '/incidents',
@@ -2412,18 +2428,12 @@ const INCIDENT_STATES = [
     async () => {},
   ],
   [
-    'a new incident of a year that is not the current one',
-    'workshop',
-    newIncidentAddress(2026),
+    'a new incident while no repository is set up for today',
+    'workshop#incident-year-missing',
+    newIncidentAddress(2025),
     'incidents-view',
     'new-incident-blocked',
-    async (page) => {
-      await patchRead(page, '**/api/v1/incidents', (body) => ({
-        ...body,
-        years: body.years.map((year) => (year.year === 2026 ? { ...year, current: false } : year)),
-      }));
-      await page.reload();
-    },
+    async () => {},
   ],
   [
     'a new incident in a year without a repository',
