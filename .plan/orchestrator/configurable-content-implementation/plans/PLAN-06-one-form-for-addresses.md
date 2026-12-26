@@ -83,14 +83,15 @@ return check of the login and the mock. The links to documents move with it: the
 ## Claim Labels
 
 - OBSERVED: 139 files of `web-mock/src` hold an `address` of a lens, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 139 files, git grep for the member address with a lens path
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 147 files hold a member address with a path, 140 at f780bfa9 with the same pattern; the size and the cut hold
 - OBSERVED: the three readers are `web-app/src/lib/routes.ts`, `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java` and the mock, over one `canonical-addresses.json`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:8, ReturnAddresses.java:35, mock CanonicalAddresses.java:40; config/SharedNames.java:39-42 reads the file as well, now in the surface
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts, ReturnAddresses.java and the mock CanonicalAddresses.java read canonical-addresses.json; config/SharedNames.java reads it as well
 - OBSERVED: the end-to-end tests open an assessment by a slug (`/samm/payments/2026-q4/sm`, `navigation.spec.js:328`), and AUN-WEB-3 and ADR-0008 `:341-346` give the ULIDs of the scope and the assessment.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:17 and :328; ULIDs in web-app.adoc:91 and ADR-0008:363-369
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:17 and :328; ULIDs in web-app.adoc:91 and ADR-0008:363-369
 - HYPOTHESIS: the grammar of an incident's address below `/incident-reports`, with its year, follows from the specification of the incident reports — confirm there and at `rest-api.adoc`, _The Years_, before the first edit of part 3.
-  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no page states a form below /incident-reports; web-app.adoc:96-98 leaves it to the module registry; the run settles it first
+  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no page states a form below /incident-reports; the run settles it first
 - OBSERVED: 98 files of `web-mock`, `web-app` and `web-e2e` name a document as `<alias>:<kind>/<id>`, 67 of them data of the mock, counted with one pattern over the aliases at `f780bfa9`.
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 131 files with a wider pattern, the same number at f780bfa9; the count depends on the pattern
 
 ## Expected Surface
 

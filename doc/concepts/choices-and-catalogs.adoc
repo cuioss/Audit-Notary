@@ -241,7 +241,7 @@ These choices take their values from a catalog, the directory or a list the serv
 
 * *A catalog reference field* (`gdr-catalogs`, `CatalogPicker`): the entries of the named catalogs. The picker shows
   each entry by its display descriptor and in the catalog's declared order.
-* *A person field* (`x-person`, `PersonPicker`): the person directory, which is no catalog.
+* *A person field* (`gdr-person`, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13], `PersonPicker`): the person directory, which is no catalog.
 * *The team and the role of a membership* (the first-login form, the memberships of the own entry): the catalogs `team`
   and `role`.
 * *A binding candidate* of the first login: the unbound person entries the server offers.

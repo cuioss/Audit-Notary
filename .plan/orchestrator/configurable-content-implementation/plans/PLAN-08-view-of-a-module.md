@@ -81,14 +81,14 @@ which follow this one; until then SAMM's view shows it read-only.
 ## Claim Labels
 
 - OBSERVED: the mock answers `history?element=` and `diff?…&element=` for `samm` and `test-note` only (`admin-configuration-history-element-*.json`), read at `fe938f4f`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: config-admin.json:282-346: samm, test-note, and nope for the refusal
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: config-admin.json:282-324: samm, test-note, and nope for the refusal
 - OBSERVED: the four `module-*.json` of the mock hold the content of the module files.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each holds module, display, parts, settings, catalogs, labels
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each holds module, display, parts, settings, catalogs, labels
 - HYPOTHESIS: the schema form of the web app draws the parts and the catalog entries without a new kind of field — confirm at `web-app/src/lib/forms/schema.ts`.
-  - verdict: unverifiable | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at forms/schema.ts
+  - verdict: unverifiable | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at forms/schema.ts
 - OBSERVED: the open catalog picker, the held retired entry and the person picker are marked _Not seen_ in `screenshot-critique.adoc`, _The Pickers and the Person Tags_, and
   `sweep-views.js` opens the list of the owner team only, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: f780bfa9c9ba50bc2b01ee301763e1d889474c04 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: screenshot-critique.adoc:200-233 Not seen for the three; sweep-views.js:88-91 and :417 open the owner team only
+  - verdict: corroborated | checked_at: d6ca37b83017f1c5b25894f53edfd9662a0734e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: screenshot-critique.adoc:200-233 Not seen; sweep-views.js:88-93 and :417 open the owner team only
 
 ## Expected Surface
 

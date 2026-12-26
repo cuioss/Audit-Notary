@@ -850,7 +850,7 @@ class ProfilesTest {
                                 IncidentFixtures.texts(properties.path("service").path("gdr-catalogs"))),
                         () -> assertEquals("gdr-link", properties.path("service").path("format").asText()),
                         () -> assertEquals("gdr-link", properties.path("related").path("format").asText()),
-                        () -> assertTrue(properties.path("owner").path("x-person").asBoolean()),
+                        () -> assertEquals("gdr-person", properties.path("owner").path("format").asText()),
                         () -> assertTrue(properties.path("body").path("x-asciidoc").asBoolean()),
                         () -> assertTrue(properties.path("summary").path("x-free-text").asBoolean()),
                         () -> assertEquals("sections", sections.path("kinds").get(0).path("id").asText()),

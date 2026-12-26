@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-12, PLAN-05, PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-05 may start while PLAN-12 (#265) waits for its review: 53 of the 76 files of #265 lie on PLAN-05's surface, but in the served configurations #265 changes only the lines of the keyword. The one that lands second merges `main` first.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-05 (running), PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16. PLAN-20 is small (about 26 files) and may run beside PLAN-05: at its staging the two shared `rest-api.adoc` and `web-app.adoc` only. It never runs beside PLAN-19, which changes the same schemas.
 - **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10** waits for PLAN-06 and PLAN-09.
@@ -119,7 +119,10 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-26 — PLAN-03 (#247) and PLAN-18 (#263) are analyzed: no blocker, no major. Their minors stay in the landing records.
 - 2026-12-26 — The claims of the eleven staged specs beside PLAN-12 were read again at `087865c8`: none is contradicted. The verdicts were not
   stamped, because the call was denied; the stamps in the specs are of `f780bfa9`, and PLAN-19 has none.
-- 2026-12-26 — PLAN-05 is emitted while PLAN-12 is in review. Its two dependencies have landed.
+- 2026-12-26 — PLAN-05 is emitted while PLAN-12 is in review. Its two dependencies have landed. It runs since #265 has merged (owner).
+- 2026-12-26 — PLAN-12 (#265, `4d654a2c`) is analyzed: five of five, no blocker, no major. Its minors stay in `landings/PLAN-12.md`.
+- 2026-12-26 — The claims of the staged specs were read again at `4d654a2c`, and the library at `5e1fbbf`: none is contradicted. PLAN-19 named `gdr-person` as the mark of a person field, which nothing here uses yet; corrected, and it depends on PLAN-05 as well, as the order says.
+- 2026-12-26 — **PLAN-20 is staged, and the verdicts of the staged specs are stamped** (owner: "yes"). PLAN-20 changes `x-person` to the library's `gdr-person`. The 48 claims carry the check at `d6ca37b8`; 40 hold, 8 are hypotheses a run settles, none is contradicted.
 
 ## Open Defects
 
@@ -141,16 +144,19 @@ Open, each with its trigger:
 - **A step-up after the view was left.** `ReleaseFlow` and `AssessmentSheet` can still send the browser to the identity provider (landings/PLAN-03.md, L3-2). It belongs to Token Sheriff's step-up (ADR-0004).
   [keep: owed_outside — Token Sheriff's step-up]
 - **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2.
+- **A missing catalog file.** Since the library's #250 a configured catalog without its file is unreadable, not empty, and an empty one is written `entries: []` (`git-directory.adoc`, read at `5e1fbbf`). The part of the server that writes catalogs has to follow it; look when that part is planned.
+- **The own entry and the prefill.** The library keeps the name and the memberships of a bound entry fixed, while `PUT /api/v1/directory/me` changes them; prefilled persons are saved one commit each, so a failure leaves the earlier ones. Both are in the register's list of questions for the owner; needed before the server answers these requests.
+  [keep: open_item — two questions for the owner]
 
 Carried by a staged plan, to be closed by its landing:
 
+- **The mark of a person field**, `x-person`, which the library does not know: PLAN-20. (landings/PLAN-12.md, L1-1)
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
-- **The library's keyword and the provisional rows** for tags, catalogs and persons, and the two open points on tags: PLAN-12. (history.md:130-137)
 - **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
   [keep: open_item — three staged plans carry it]
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
 - **Small behaviours of the lenses**: PLAN-05, deliverable 6. (history.md:161-162)
 
-Closed: `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
+Closed: the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
 
 <!-- condensed: history.md -->

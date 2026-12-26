@@ -16,7 +16,7 @@
             "properties": {
               "person": {
                 "type": "string",
-                "x-person": true
+                "format": "gdr-person"
               },
               "channel": {
                 "type": "string",
@@ -72,7 +72,7 @@
                 "maxItems": 5,
                 "items": {
                   "type": "string",
-                  "x-person": true
+                  "format": "gdr-person"
                 }
               },
               "tags": {
