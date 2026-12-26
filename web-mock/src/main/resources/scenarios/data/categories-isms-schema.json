@@ -177,7 +177,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "x-person": true
+              "format": "gdr-person"
             }
           },
           "audited": {
@@ -271,7 +271,7 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "x-person": true
+              "format": "gdr-person"
             }
           },
           "inputs": {

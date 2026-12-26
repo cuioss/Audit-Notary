@@ -83,10 +83,11 @@ categories/                       in the configuration area, beside
                                   optional numbering, its files below, and
                                   its display descriptor (display)
     <kind>/schema.json            JSON Schema of the document type, with
-                                  the markers the form knows: x-person,
-                                  x-asciidoc, x-free-text, format gdr-link
-                                  with gdr-catalogs for references, and
-                                  format gdr-tag with x-catalog for tags
+                                  the markers the form knows: x-asciidoc,
+                                  x-free-text, format gdr-person for
+                                  persons, format gdr-link with
+                                  gdr-catalogs for references, and format
+                                  gdr-tag with x-catalog for tags
     <kind>/workflow.yaml          states, transitions, step-up, deadlines
     <kind>/template.adoc          the template of the generated output;
                                   optional for a numbered document type
@@ -95,6 +96,9 @@ categories/                       in the configuration area, beside
     messages_de.properties        fields, options, states and transitions;
                                   both languages hold the same keys
 ----
+
+The format `gdr-person` marks a field that names a person
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13]).
 
 The unknown-key policy of each file, where its schema lives, where it is validated and who owns it are the contract of
 xref:../specification/configuration.adoc#_configuration_contracts[Configuration, The Configuration Files as

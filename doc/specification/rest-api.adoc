@@ -695,7 +695,11 @@ one the document already carries stays), as <<_the_refusals_of_a_tag>> states; P
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
 A reference field that names its catalogs is refused with `REFERENCE_NOT_FOUND` for a reference of another catalog and
 for a retired entry newly set; one the document already holds stays
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12])
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]).
+A `gdr-person` field is refused at the pointer of the field or of its item with `PSEUDONYM_UNKNOWN` for a newly entered
+value that is no current member of the directory; one the document already holds stays, also of a former member. While the
+directory cannot answer, the save answers `503 GIT_UNAVAILABLE`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13[GDR-FORMS-13])
 |xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5], xref:architecture-and-modules.adoc#operation-outcomes[AUN-GEN, Operation Outcomes]
 |`SPECIFIED`; body and answer `PROVISIONAL`
 
@@ -1545,7 +1549,7 @@ The values are those of the resources-only test category `test-note`
           "status":  { "type": "string", "enum": ["open", "agreed", "dropped"] },
           "pinned":  { "type": "boolean" },
           "service": { "type": "string", "format": "gdr-link", "gdr-catalogs": ["service"] },
-          "owner":   { "type": "string", "x-person": true },
+          "owner":   { "type": "string", "format": "gdr-person" },
           "related": { "type": "string", "format": "gdr-link" },
           "summary": { "type": "string", "maxLength": 500, "x-free-text": true },
           "body":    { "type": "string", "x-asciidoc": true },
@@ -1557,7 +1561,7 @@ The values are those of the resources-only test category `test-note`
               "required": ["what"],
               "properties": {
                 "what": { "type": "string", "maxLength": 200 },
-                "who":  { "type": "string", "x-person": true },
+                "who":  { "type": "string", "format": "gdr-person" },
                 "due":  { "type": "string", "format": "date" },
                 "done": { "type": "boolean" }
               }
@@ -4258,7 +4262,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "object",
                 "readOnly": true,
                 "required": ["at", "by"],
-                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "x-person": true}}
+                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "format": "gdr-person"}}
               }
             }
           },
@@ -4289,7 +4293,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "object",
                 "readOnly": true,
                 "required": ["at", "by"],
-                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "x-person": true}}
+                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "format": "gdr-person"}}
               }
             }
           },
@@ -4335,7 +4339,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "object",
                 "readOnly": true,
                 "required": ["at", "by"],
-                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "x-person": true}}
+                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "format": "gdr-person"}}
               }
             }
           },
@@ -4438,7 +4442,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "object",
                 "readOnly": true,
                 "required": ["at", "by"],
-                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "x-person": true}}
+                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "format": "gdr-person"}}
               }
             }
           },
@@ -4491,7 +4495,7 @@ Schemas of the Modules and Categories]); the classification and the risk of the 
                 "type": "object",
                 "readOnly": true,
                 "required": ["at", "by"],
-                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "x-person": true}}
+                "properties": {"at": {"type": "string", "format": "date-time"}, "by": {"type": "string", "format": "gdr-person"}}
               }
             }
           }
@@ -4522,7 +4526,7 @@ What the shape says (the rules the server enforces, and the mock follows):
 
 * *No person is named* (AUN-DP-5): the free-text fields carry the hint of the form kit (`x-free-text`); the narrative fields
   (`risk-assessment`, `course`, `root-cause-analysis`, `lessons`) are `x-asciidoc` and carry the hint as well, with a bound
-  of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only where a field is an `x-person` (`completion.by`). A recipient of a notification
+  of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only in a field of the format `gdr-person` (`completion.by`). A recipient of a notification
   is a reference `external:<id>` to an organisation or an office of the catalog of external parties, never a person.
 
 * *A notification* is an object with `sent-at`, `recipient` (a reference `external:<id>`, checked on save like every
@@ -5415,7 +5419,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
             "type": "array",
             "maxItems": 20,
             "uniqueItems": true,
-            "items": {"type": "string", "x-person": true}
+            "items": {"type": "string", "format": "gdr-person"}
           },
           "audited": {"type": "string", "x-asciidoc": true},
           "findings": {
@@ -5462,7 +5466,7 @@ vocabulary of the form kit (<<_form_kit_requests>>); the field names are lower c
             "type": "array",
             "maxItems": 30,
             "uniqueItems": true,
-            "items": {"type": "string", "x-person": true}
+            "items": {"type": "string", "format": "gdr-person"}
           },
           "inputs": {"type": "string", "x-asciidoc": true},
           "decisions": {

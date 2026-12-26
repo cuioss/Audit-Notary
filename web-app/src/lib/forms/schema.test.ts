@@ -138,11 +138,13 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
   it('ignores a marker on a schema of another type, and takes the first rule that matches', () => {
     const root = {};
     expect(chooseKind({ type: 'number', ...linkTo('service') }, root)).toBe('number');
-    expect(chooseKind({ type: 'integer', 'x-person': true }, root)).toBe('number');
+    expect(chooseKind({ type: 'integer', format: 'gdr-person' }, root)).toBe('number');
     expect(chooseKind({ type: 'boolean', 'x-asciidoc': true }, root)).toBe('toggle');
-    // gdr-catalogs beats x-person beats x-asciidoc beats a gdr-link without it beats the date formats.
-    expect(chooseKind({ type: 'string', ...linkTo('a'), 'x-person': true }, root)).toBe('catalog');
-    expect(chooseKind({ type: 'string', 'x-person': true, 'x-asciidoc': true }, root)).toBe(
+    // gdr-catalogs beats gdr-person beats x-asciidoc beats a gdr-link without it beats the date formats.
+    expect(chooseKind({ type: 'string', ...linkTo('a'), 'x-asciidoc': true }, root)).toBe(
+      'catalog',
+    );
+    expect(chooseKind({ type: 'string', format: 'gdr-person', 'x-asciidoc': true }, root)).toBe(
       'person',
     );
     expect(chooseKind({ type: 'string', 'x-asciidoc': true, format: 'gdr-link' }, root)).toBe(
@@ -155,6 +157,30 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
     expect(chooseKind({ type: 'object', properties: {} }, root)).toBe('plain');
     expect(chooseKind({ type: 'array', items: { type: 'array' } }, root)).toBe('plain');
     expect(chooseKind({ type: ['string', 'null'] }, root)).toBe('plain');
+  });
+
+  it('reads a person from the format gdr-person of a string or of the items of a list, and from nothing else', () => {
+    const root = {};
+    const person = { type: 'string', format: 'gdr-person' };
+    const list = fieldNode(
+      'by',
+      '/by',
+      ['by'],
+      { type: 'array', items: person },
+      root,
+      false,
+      false,
+    );
+    expect(chooseKind(person, root)).toBe('person');
+    expect(list.kind).toBe('table');
+    expect(itemNode(list, root).kind).toBe('person');
+    // gdr-catalogs belongs to a link field, so it makes no catalog of a person.
+    expect(chooseKind({ ...person, 'gdr-catalogs': ['team'] }, root)).toBe('person');
+    // The form reads the format of a list on its items only.
+    const onTheList = { type: 'array', format: 'gdr-person', items: { type: 'string' } };
+    const texts = fieldNode('by', '/by', ['by'], onTheList, root, false, false);
+    expect(itemNode(texts, root).kind).toBe('text');
+    expect(chooseKind({ type: 'string', 'x-person': true }, root)).toBe('text');
   });
 
   it('shows an array of scalars in a row as a table of one column, an array of objects in a row as plain data, and reads a readOnly property by its kind', () => {

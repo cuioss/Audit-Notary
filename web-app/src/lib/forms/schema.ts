@@ -332,16 +332,18 @@ export function schemaAt(root: JsonSchema, pointer: string): JsonSchema | null {
 
 /**
  * The kind of a string that the schema marks as more than a text, by rules 3 to 7 of "Choosing the Component" in their
- * order: a catalog entry, a person, AsciiDoc, a document, a date and time or a date.
+ * order: a catalog entry, a person, AsciiDoc, a document, a date and time or a date. A person field has the library's
+ * format `gdr-person`
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-13).
  *
  * @param schema a resolved schema of the type `string`
  * @returns the kind, or `null` for a string that none of those rules marks
  */
 function referenceKind(schema: JsonSchema): FieldKind | null {
-  if (catalogsOf(schema).length > 0) return 'catalog';
-  if (schema['x-person'] === true) return 'person';
-  if (schema['x-asciidoc'] === true) return 'asciidoc';
   const format = stringKeyword(schema, 'format');
+  if (catalogsOf(schema).length > 0) return 'catalog';
+  if (format === 'gdr-person') return 'person';
+  if (schema['x-asciidoc'] === true) return 'asciidoc';
   if (format === 'gdr-link') return 'docref';
   if (format === 'date-time' || format === 'date') return format;
   return null;
