@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-18",
+  "slug": "validation-refuses-what-the-library-refuses",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "18-validation-refuses-what-the-library-refuses",
+  "pr": "#263",
+  "landing": "landings/PLAN-18.md",
+  "seq": 18
+}
