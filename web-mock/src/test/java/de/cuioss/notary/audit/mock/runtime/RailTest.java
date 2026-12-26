@@ -11,7 +11,6 @@
 package de.cuioss.notary.audit.mock.runtime;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.mock.MockClient;
 import de.cuioss.notary.audit.mock.scenario.Right;
 import org.junit.jupiter.api.DisplayName;

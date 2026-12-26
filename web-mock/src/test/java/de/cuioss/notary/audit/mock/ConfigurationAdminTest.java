@@ -326,7 +326,7 @@ class ConfigurationAdminTest {
                 () -> assertEquals(List.of(), violations(read.path("schema"), value)),
                 () -> assertTrue(installed.containsAll(existing), "a switch names a category that exists"),
                 () -> assertEquals(switchedOn(value), list(value.path("rail").path("groups")).stream()
-                        .flatMap(group -> list(group.path("entries")).stream()).map(JsonNode::asText).toList(),
+                                .flatMap(group -> list(group.path("entries")).stream()).map(JsonNode::asText).toList(),
                         "the rail lists every element that is switched on, each once"),
                 () -> assertEquals(new ArrayList<>(value.path("repositories").findValuesAsText("alias")), served,
                         "one served entry per repository of the value, in its order"),
