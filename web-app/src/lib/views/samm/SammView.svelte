@@ -135,13 +135,19 @@
     }
   }
 
+  /** The number of the latest read of the model versions; the answer of an older read is dropped. */
+  let latestModelsRead = 0;
+
   /** Reads the pinned model versions: a new scope and a new assessment choose among them. */
   async function readModels() {
+    const read = ++latestModelsRead;
     try {
-      models = await apiClient.getSammModels();
+      const list = await apiClient.getSammModels();
+      if (read !== latestModelsRead) return;
+      models = list;
       reads.succeed('models');
     } catch (error) {
-      reads.fail('models', error);
+      if (read === latestModelsRead) reads.fail('models', error);
     }
   }
 
@@ -203,7 +209,9 @@
     const id = params.scope;
     if (!id) {
       scope = null;
-      reads.succeed('scope');
+      // A read still under way belongs to the scope that was left: its answer is dropped, and so is its failure.
+      latestScopeRead += 1;
+      untrack(() => reads.succeed('scope'));
       return;
     }
     if (untrack(() => scope?.id) === id) return;
@@ -272,15 +280,10 @@
     const version = modelVersion;
     const generation = $modelGeneration;
     // A failure of an earlier read belongs to the model asked then, or to the address that was left.
-    if (!version) {
-      untrack(() => reads.succeed('model'));
-      return;
-    }
+    untrack(() => reads.succeed('model'));
+    if (!version) return;
     if (untrack(() => model?.version) === version && modelRead === generation) return;
-    untrack(() => {
-      reads.succeed('model');
-      void readModel();
-    });
+    untrack(() => void readModel());
     return () => {
       latestModel += 1;
     };
@@ -294,7 +297,9 @@
     const id = summary?.document;
     if (!id) {
       assessment = null;
-      // No assessment is asked for: a failure of an earlier read belongs to the address that was left.
+      // No assessment is asked for: a read still under way, or a failure of an earlier one, belongs to the address that
+      // was left.
+      latestRead += 1;
       askedAssessment = undefined;
       untrack(() => reads.succeed('assessment'));
       return;

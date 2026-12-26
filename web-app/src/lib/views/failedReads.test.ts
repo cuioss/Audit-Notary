@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'svelte';
+import { get } from 'svelte/store';
 
 vi.mock('$app/navigation', () => ({
   beforeNavigate: () => {},
@@ -11,13 +12,16 @@ vi.mock('$app/navigation', () => ({
 import { apiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
+import { emptyTagFilter } from '../catalogs/tags';
 import { clearModels } from '../samm/store';
 import { announcements, clearAnnouncements } from '../shell/announcer.svelte';
+import { breadcrumb } from '../stores/breadcrumb';
 import CatalogsView from './catalogs/CatalogsView.svelte';
 import DocumentsView from './documents/DocumentsView.svelte';
 import { N1, resetKit, useProfile } from './documents/testkit';
 import IncidentsView from './incidents/IncidentsView.svelte';
 import IsmsView from './isms/IsmsView.svelte';
+import { IsmsLists } from '../isms/lists.svelte';
 import RisksView from './isms/RisksView.svelte';
 import SammView from './samm/SammView.svelte';
 import ThreatModelsView from './threats/ThreatModelsView.svelte';
@@ -279,3 +283,542 @@ describe.each(LENSES)(
     });
   },
 );
+
+const NOTE = { route: 'categories.document', params: { category: 'test-note', document: N1 } };
+const PRACTICE_ASSESSMENT = {
+  route: 'samm.assessment',
+  params: { scope: 'payments', assessment: '2026-q4' },
+};
+const ISMS_POLICY = { route: 'isms.document', params: { ismsdocument: POLICY } };
+const RISK = { route: 'isms.risk', params: { entry: 'r-018' } };
+const MODEL = {
+  route: 'threat-models.model',
+  params: { service: 'payment-api', model: 'checkout-flow' },
+};
+
+/** Every read of every lens, at an address that needs it: its request and the sentence that names what it could not read. */
+const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, string?][] = [
+  [
+    'Catalogs, catalogs',
+    CatalogsView,
+    { route: 'catalogs', params: {} },
+    'listCatalogs',
+    'The list of the catalogs could not be read.',
+    'catalog-admin',
+  ],
+  [
+    'Catalogs, entries',
+    CatalogsView,
+    { route: 'catalogs.catalog', params: { catalog: 'service' } },
+    'getCatalog',
+    'The entries of the catalog “Services” could not be read.',
+    'catalog-admin',
+  ],
+  [
+    'Catalogs, form',
+    CatalogsView,
+    { route: 'catalogs.new', params: { catalog: 'service' } },
+    'getCatalogSchema',
+    'The form of the catalog “Services” could not be read.',
+    'catalog-admin',
+  ],
+  [
+    'Catalogs, entry',
+    CatalogsView,
+    { route: 'catalogs.entry', params: { catalog: 'service', id: 'payment-api' } },
+    'getCatalogEntry',
+    'The entry “payment-api” could not be read.',
+    'catalog-admin',
+  ],
+  [
+    'Documents, categories',
+    DocumentsView,
+    NOTE,
+    'listCategories',
+    'The list of the document categories could not be read.',
+  ],
+  [
+    'Documents, documents',
+    DocumentsView,
+    { route: 'categories.category', params: { category: 'test-note' } },
+    'listDocuments',
+    'The documents of the category “Test notes” could not be read.',
+  ],
+  [
+    'Documents, form',
+    DocumentsView,
+    NOTE,
+    'getCategorySchema',
+    'The form of the category “Test notes” could not be read.',
+  ],
+  [
+    'Documents, document',
+    DocumentsView,
+    NOTE,
+    'getDocument',
+    `The document “${N1}” could not be read.`,
+  ],
+  [
+    'Incidents, years',
+    IncidentsView,
+    { route: 'incidents', params: {} },
+    'getIncidentYears',
+    'The list of the years could not be read.',
+  ],
+  [
+    'Incidents, year',
+    IncidentsView,
+    { route: 'incidents.year', params: { year: '2026' } },
+    'getIncidentYear',
+    'The incidents of 2026 could not be read.',
+  ],
+  [
+    'Incidents, incident',
+    IncidentsView,
+    { route: 'incidents.incident', params: { year: '2026', incident: CARD } },
+    'getIncident',
+    `The incident “${CARD}” could not be read.`,
+  ],
+  [
+    'Incidents, form',
+    IncidentsView,
+    { route: 'incidents.incident', params: { year: '2026', incident: CARD } },
+    'getCategorySchema',
+    'The form of an incident could not be read.',
+  ],
+  [
+    'ISMS, documents',
+    IsmsView,
+    { route: 'isms.documents', params: {} },
+    'listDocuments',
+    'The list of the ISMS documents could not be read.',
+  ],
+  [
+    'ISMS, register',
+    IsmsView,
+    { route: 'isms.documents', params: {} },
+    'getRiskList',
+    'The risk register could not be read.',
+  ],
+  [
+    'ISMS, document',
+    IsmsView,
+    ISMS_POLICY,
+    'getDocument',
+    `The document “${POLICY}” could not be read.`,
+  ],
+  [
+    'ISMS, form',
+    IsmsView,
+    ISMS_POLICY,
+    'getCategorySchema',
+    'The form of the ISMS documents could not be read.',
+  ],
+  [
+    'Risks, documents',
+    RisksView,
+    { route: 'isms.risks', params: {} },
+    'listDocuments',
+    'The list of the ISMS documents could not be read.',
+  ],
+  [
+    'Risks, register',
+    RisksView,
+    { route: 'isms.risks', params: {} },
+    'getRiskList',
+    'The risk register could not be read.',
+  ],
+  ['Risks, risk', RisksView, RISK, 'getDocument', 'The risk “R-018” could not be read.'],
+  ['Risks, form', RisksView, RISK, 'getCategorySchema', 'The form of a risk could not be read.'],
+  [
+    'SAMM, scopes',
+    SammView,
+    { params: {} },
+    'getSammScopes',
+    'The list of the scopes could not be read.',
+  ],
+  [
+    'SAMM, model versions',
+    SammView,
+    { params: {} },
+    'getSammModels',
+    'The list of the SAMM model versions could not be read.',
+  ],
+  [
+    'SAMM, scope',
+    SammView,
+    PRACTICE_ASSESSMENT,
+    'getSammScope',
+    'The scope “payments” could not be read.',
+  ],
+  [
+    'SAMM, model',
+    SammView,
+    PRACTICE_ASSESSMENT,
+    'getSammModel',
+    'The SAMM model v2.2.0 could not be read.',
+  ],
+  [
+    'SAMM, assessment',
+    SammView,
+    PRACTICE_ASSESSMENT,
+    'getSammAssessment',
+    'The assessment “Payments 2026 Q4” could not be read.',
+  ],
+  [
+    'Threat models, evaluation',
+    ThreatModelsView,
+    { route: 'threat-models', params: {} },
+    'getThreatEvaluation',
+    'The evaluation of the threat models could not be read.',
+  ],
+  [
+    'Threat models, service',
+    ThreatModelsView,
+    { route: 'threat-models.service', params: { service: 'payment-api' } },
+    'getThreatModelService',
+    'The service “payment-api” could not be read.',
+  ],
+  [
+    'Threat models, model',
+    ThreatModelsView,
+    MODEL,
+    'getThreatModel',
+    'The threat model “checkout-flow” could not be read.',
+  ],
+  [
+    'Threat models, form',
+    ThreatModelsView,
+    MODEL,
+    'getCategorySchema',
+    'The form of a threat model could not be read.',
+  ],
+];
+
+describe.each(EVERY_READ)('%s', (_name, view, props, read, sentence, profile = 'workshop') => {
+  it('is named when it fails, leaves nothing at "Loading…", and is there after one retry', async () => {
+    await useProfile(profile, 'en');
+    const broken = breakReads(read);
+    render(lens(view), { ...props, onnavigate: vi.fn() });
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('reads-failed')).toHaveTextContent(`${sentence} ${GIT_DOWN}`),
+    );
+    await vi.waitFor(() => expect(screen.queryAllByText('Loading…')).toEqual([]));
+    expect(get(breadcrumb).map(({ label }) => label)).not.toContain('Loading…');
+    broken.clear();
+    await fireEvent.click(screen.getByTestId('reads-retry'));
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+    await vi.waitFor(() => expect(screen.queryAllByText('Loading…')).toEqual([]));
+  });
+});
+
+/** A request that is answered when the test says so. */
+interface Held {
+  /** Lets it answer as the mock does. */
+  answer: () => void;
+  /** Lets it fail. */
+  fail: () => void;
+}
+
+/**
+ * Holds every request of one read of the client from now on.
+ *
+ * @param read the read
+ * @returns the held requests in the order they were sent
+ */
+function hold(read: Read): Held[] {
+  const held: Held[] = [];
+  const target = apiClient as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+  const answered = target[read].bind(apiClient);
+  vi.spyOn(target, read).mockImplementation(
+    (...args: unknown[]) =>
+      new Promise((resolve, reject) => {
+        held.push({
+          answer: () => resolve(answered(...args)),
+          fail: () => reject(new ApiError('GIT_UNAVAILABLE', 503)),
+        });
+      }),
+  );
+  return held;
+}
+
+/** Waits longer than an answer of the mock and the pause of the announcer take. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+
+describe('a failure of an address that was left', () => {
+  it.each<[string, unknown, Record<string, unknown>, Record<string, unknown>, Read, string?]>([
+    [
+      'the entries of another catalog',
+      CatalogsView,
+      { route: 'catalogs.catalog', params: { catalog: 'service' } },
+      { route: 'catalogs.catalog', params: { catalog: 'team' } },
+      'getCatalog',
+      'catalog-admin',
+    ],
+    [
+      'the documents of another category',
+      DocumentsView,
+      { route: 'categories.category', params: { category: 'test-note' } },
+      { route: 'categories.category', params: { category: 'meeting-minutes' } },
+      'listDocuments',
+      'workshop#category-two',
+    ],
+    [
+      'another year',
+      IncidentsView,
+      { route: 'incidents.year', params: { year: '2026' } },
+      { route: 'incidents.year', params: { year: '2025' } },
+      'getIncidentYear',
+    ],
+    [
+      'another incident',
+      IncidentsView,
+      { route: 'incidents.incident', params: { year: '2026', incident: CARD } },
+      { route: 'incidents.incident', params: { year: '2026', incident: 'other' } },
+      'getIncident',
+    ],
+    [
+      'another document',
+      IsmsView,
+      ISMS_POLICY,
+      { route: 'isms.document', params: { ismsdocument: 'other' } },
+      'getDocument',
+    ],
+    [
+      'another risk',
+      RisksView,
+      RISK,
+      { route: 'isms.risk', params: { entry: 'r-004' } },
+      'getDocument',
+    ],
+    [
+      'another scope',
+      SammView,
+      { route: 'samm.scope', params: { scope: 'payments' } },
+      { route: 'samm.scope', params: { scope: 'ledger' } },
+      'getSammScope',
+    ],
+    [
+      'another service',
+      ThreatModelsView,
+      { route: 'threat-models.service', params: { service: 'payment-api' } },
+      { route: 'threat-models.service', params: { service: 'ledger' } },
+      'getThreatModelService',
+    ],
+  ])(
+    'goes while %s is read, which is told as being read',
+    async (_name, view, from, to, read, profile = 'workshop') => {
+      await useProfile(profile, 'en');
+      breakReads(read);
+      const { rerender } = render(lens(view), { ...from, onnavigate: vi.fn() });
+      await screen.findByTestId('reads-failed');
+      const held = hold(read);
+      await rerender(to);
+      await vi.waitFor(() => expect(held.length).toBeGreaterThan(0));
+      await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+      expect(screen.queryAllByText('Loading…')).not.toEqual([]);
+    },
+  );
+
+  it('goes with the category when the list of the categories is opened, also when it comes later', async () => {
+    await useProfile('workshop#category-two', 'en');
+    breakReads('listDocuments');
+    const list = { route: 'categories.category', params: { category: 'test-note' } };
+    const { rerender } = render(lens(DocumentsView), { ...list, onnavigate: vi.fn() });
+    await screen.findByTestId('reads-failed');
+    await rerender({ route: 'categories', params: {} });
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+    const held = hold('listDocuments');
+    await rerender(list);
+    await vi.waitFor(() => expect(held.length).toBeGreaterThan(0));
+    await rerender({ route: 'categories', params: {} });
+    held.forEach(({ fail }) => fail());
+    await settle();
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
+  });
+
+  it('of an assessment does not come to the page of its scope', async () => {
+    await useProfile('workshop', 'en');
+    const held = hold('getSammAssessment');
+    const { rerender } = render(lens(SammView), { ...PRACTICE_ASSESSMENT, onnavigate: vi.fn() });
+    await vi.waitFor(() => expect(held.length).toBeGreaterThan(0));
+    await rerender({ route: 'samm.scope', params: { scope: 'payments' } });
+    await screen.findByTestId('scope-sheet');
+    held.forEach(({ fail }) => fail());
+    await settle();
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
+  });
+
+  it('of a form goes when the form of the next address is held already', async () => {
+    await useProfile('catalog-admin', 'en');
+    const broken = breakReads('getCatalogSchema');
+    broken.clear();
+    const form = (catalog: string) => ({ route: 'catalogs.new', params: { catalog } });
+    const { rerender } = render(lens(CatalogsView), { ...form('service'), onnavigate: vi.fn() });
+    await screen.findByTestId('entry-sheet');
+    broken.add('getCatalogSchema');
+    await rerender(form('team'));
+    await screen.findByTestId('reads-failed');
+    await rerender(form('service'));
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+  });
+});
+
+describe('a retry that a newer read overtook', () => {
+  it('is not said as a failure while the newer one is under way', async () => {
+    await useProfile('workshop', 'en');
+    let changed: (event: string, data: unknown) => void = () => undefined;
+    vi.spyOn(apiClient, 'subscribeEvents').mockImplementation((listener) => {
+      changed = listener;
+      return () => undefined;
+    });
+    breakReads('getSammScopes');
+    render(lens(SammView), { params: {} });
+    const again = await screen.findByTestId('reads-retry');
+    await vi.waitFor(() => expect(announcements.assertive).not.toEqual([]));
+    clearAnnouncements();
+    vi.restoreAllMocks();
+    const held = hold('getSammScopes');
+    await fireEvent.click(again);
+    changed('document-created', { repository: 'samm-assessments', id: 'x' });
+    await vi.waitFor(() => expect(held).toHaveLength(2));
+    held[0].answer();
+    await settle();
+    expect(announcements.assertive).toEqual([]);
+    held[1].answer();
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+    // A browser that gives a clicked button no focus left it on the page: it still counts as on the act.
+    await vi.waitFor(() => expect(document.body).not.toHaveFocus());
+  });
+
+  it('is said as a failure once the newer one failed as well', async () => {
+    await useProfile('workshop', 'en');
+    breakReads('getSammScopes');
+    render(lens(SammView), { params: {} });
+    const again = await screen.findByTestId('reads-retry');
+    await vi.waitFor(() => expect(announcements.assertive).not.toEqual([]));
+    clearAnnouncements();
+    vi.restoreAllMocks();
+    const held = hold('getSammScopes');
+    await fireEvent.click(again);
+    await fireEvent.click(again);
+    await vi.waitFor(() => expect(held).toHaveLength(2));
+    held[0].fail();
+    await settle();
+    expect(announcements.assertive).toEqual([]);
+    held[1].fail();
+    await vi.waitFor(() =>
+      expect(announcements.assertive).toEqual([
+        'The list of the scopes could not be read.',
+        GIT_DOWN,
+      ]),
+    );
+  });
+
+  it.each<[string, unknown, Record<string, unknown>, Read]>([
+    ['the model versions', SammView, { params: {} }, 'getSammModels'],
+    ['the categories', DocumentsView, { route: 'categories', params: {} }, 'listCategories'],
+  ])('does not bring the failure of %s back', async (_name, view, props, read) => {
+    await useProfile('workshop#category-two', 'en');
+    breakReads(read);
+    render(lens(view), { ...props, onnavigate: vi.fn() });
+    const again = await screen.findByTestId('reads-retry');
+    vi.restoreAllMocks();
+    const held = hold(read);
+    await fireEvent.click(again);
+    await fireEvent.click(again);
+    await vi.waitFor(() => expect(held).toHaveLength(2));
+    held[1].answer();
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+    held[0].fail();
+    await settle();
+    expect(screen.queryByTestId('reads-failed')).toBeNull();
+  });
+
+  it('of the categories opens nothing once the person has left the lens', async () => {
+    await useProfile('workshop', 'en');
+    const held = hold('listCategories');
+    const onnavigate = vi.fn();
+    const view = render(lens(DocumentsView), { route: 'categories', params: {}, onnavigate });
+    await vi.waitFor(() => expect(held).toHaveLength(1));
+    view.unmount();
+    held[0].answer();
+    await settle();
+    expect(onnavigate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a retry', () => {
+  it('that is answered with an unknown object leaves the focus on the page that says so', async () => {
+    await useProfile('workshop', 'en');
+    breakReads('getIncident');
+    render(lens(IncidentsView), {
+      route: 'incidents.incident',
+      params: { year: '2026', incident: CARD },
+      onnavigate: vi.fn(),
+    });
+    const again = await screen.findByTestId('reads-retry');
+    vi.spyOn(apiClient, 'getIncident').mockRejectedValue(new ApiError('NOT_FOUND', 404));
+    again.focus();
+    await fireEvent.click(again);
+    await screen.findByTestId('not-found-view');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Address not found' })).toHaveFocus(),
+    );
+  });
+
+  it.each<[string, unknown, Record<string, unknown>]>([
+    ['ISMS', IsmsView, { route: 'isms.documents', params: {} }],
+    ['Risks', RisksView, { route: 'isms.risks', params: {} }],
+  ])('of the documents of %s asks for their filter once', async (_name, view, props) => {
+    await useProfile('workshop', 'en');
+    const list = vi.spyOn(apiClient, 'listDocuments');
+    list.mockResolvedValueOnce({
+      repository: 'isms-core',
+      documents: [],
+      truncated: true,
+    } as never);
+    let changed: (event: string, data: unknown) => void = () => undefined;
+    vi.spyOn(apiClient, 'subscribeEvents').mockImplementation((listener) => {
+      changed = listener;
+      return () => undefined;
+    });
+    const lists: IsmsLists[] = [];
+    const watch = IsmsLists.prototype.watch;
+    vi.spyOn(IsmsLists.prototype, 'watch').mockImplementation(function (this: IsmsLists) {
+      lists.push(this);
+      return watch.call(this);
+    });
+    render(lens(view), { ...props, onnavigate: vi.fn() });
+    await vi.waitFor(() => expect(lists[0]?.documents?.truncated).toBe(true));
+    list.mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    lists[0].documentsTagFilter = { ...emptyTagFilter(), all: ['company:gip'] };
+    changed('document-saved', { repository: 'isms-core', id: 'x' });
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('read-failed-documents')).toBeInTheDocument();
+      expect(screen.getByTestId('read-failed-filtered')).toBeInTheDocument();
+    });
+    list.mockReset();
+    list.mockResolvedValue({ repository: 'isms-core', documents: [], truncated: true } as never);
+    await fireEvent.click(screen.getByTestId('reads-retry'));
+    await vi.waitFor(() => expect(screen.queryByTestId('reads-failed')).toBeNull());
+    expect(list.mock.calls.map(([, filter]) => filter !== undefined)).toEqual([false, true]);
+  });
+
+  it('is not needed for a place that waits for another read than the one that failed', async () => {
+    await useProfile('workshop', 'en');
+    let changed: (event: string, data: unknown) => void = () => undefined;
+    vi.spyOn(apiClient, 'subscribeEvents').mockImplementation((listener) => {
+      changed = listener;
+      return () => undefined;
+    });
+    const held = hold('getSammAssessment');
+    render(lens(SammView), { ...PRACTICE_ASSESSMENT, onnavigate: vi.fn() });
+    await vi.waitFor(() => expect(held.length).toBeGreaterThan(0));
+    breakReads('getSammScope');
+    changed('document-transitioned', { repository: 'samm-assessments', id: 'x' });
+    await screen.findByTestId('reads-failed');
+    // The scope is held and only its refresh failed; the assessment is still being read.
+    expect(screen.queryAllByText('Loading…')).not.toEqual([]);
+  });
+});

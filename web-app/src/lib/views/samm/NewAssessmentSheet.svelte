@@ -244,7 +244,7 @@
     </EmptyState>
   </Sheet>
 {:else if scope === null || models === null}
-  {#if waiting()}
+  {#if waiting(scope && 'scope', models && 'models')}
     <Sheet testId="new-assessment-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
   {/if}
 {:else if pins.length === 0}

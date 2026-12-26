@@ -17,7 +17,8 @@
    * words changes nothing on the screen, so it is said again here; one that succeeds takes its own sentence away.
    *
    * When the last failure goes, the act goes with it: the focus it held goes to the refusal that answered the retry, where
-   * there is one, else to what the page now shows, unless the person moved it elsewhere meanwhile
+   * there is one, else to what the page now shows, unless the person moved it elsewhere meanwhile. When the answer takes
+   * the whole page away (an unknown object), it goes to the heading of the page that says so
    * (doc/concepts/visual-design.adoc, Focus).
    */
   interface Props {
@@ -32,6 +33,7 @@
   let { reads, focusTo, refusals = {} }: Props = $props();
 
   interface Line {
+    read: FailedRead<L>;
     load: L;
     sentence: string;
     reason: string;
@@ -39,7 +41,12 @@
 
   /** @returns a failed read in the words of the page */
   function lineOf(read: FailedRead<L>): Line {
-    return { load: read.load, sentence: $t(read.text, read.values()), reason: $t(read.reason) };
+    return {
+      read,
+      load: read.load,
+      sentence: $t(read.text, read.values()),
+      reason: $t(read.reason),
+    };
   }
 
   let lines = $derived(reads.list.map(lineOf));
@@ -50,6 +57,12 @@
 
   /** What was said of each failed read, and the act that takes it back while it waits; no state, nothing is drawn from it. */
   const said = new Map<L, { text: string; takeBack: () => void }>();
+
+  /**
+   * The failures the person asked to repeat and which have not ended since; no state, nothing is drawn from them. A read
+   * that a newer one overtook reports nothing, so the newer one answers the person.
+   */
+  const asked = new Map<L, FailedRead<L>>();
 
   /** @returns the words of a line, by which a failure that changed is told from one that did not */
   function textOf(line: Line): string {
@@ -64,22 +77,21 @@
     });
   }
 
-  // A failure that is new, or whose words changed, is said; one that went takes back what still waits to be said.
+  // A failure that is new, or whose words changed, is said, and so is one the person asked to repeat that failed again; one
+  // that went takes back what still waits to be said.
   $effect(() => {
     for (const [load, { takeBack }] of said) {
       if (lines.some((line) => line.load === load)) continue;
       takeBack();
       said.delete(load);
+      asked.delete(load);
     }
     for (const line of lines) {
-      if (said.get(line.load)?.text !== textOf(line)) say(line);
+      const before = asked.get(line.load);
+      const again = before !== undefined && before !== line.read;
+      if (again) asked.delete(line.load);
+      if (again || said.get(line.load)?.text !== textOf(line)) say(line);
     }
-  });
-
-  let gone = false;
-  $effect(() => () => {
-    gone = true;
-    for (const { takeBack } of said.values()) takeBack();
   });
 
   /** The notice; no state, it is read as the notice goes. */
@@ -88,32 +100,41 @@
     box = element;
     return () => (box = undefined);
   };
-  /** The number of the retries under way; no state, nothing is drawn from it. */
-  let retries = 0;
 
-  // The last failure goes and takes the act with it: read before the page is drawn, while the act still has the focus. A
-  // browser that gives a clicked button no focus leaves it on the page during a retry, which counts as on the act.
-  $effect.pre(() => {
-    if (lines.length > 0 || !box) return;
+  /**
+   * @returns whether the act has the focus. A browser that gives a clicked button no focus leaves it on the page while what
+   * the person asked for is read, which counts as on the act; so does an act that is gone from the page already.
+   */
+  function onAct(): boolean {
     const active = globalThis.document.activeElement;
     const onPage = !active || active === globalThis.document.body;
-    const onAct = box.contains(active) || (onPage && retries > 0);
+    return (box?.contains(active) ?? false) || (onPage && asked.size > 0);
+  }
+
+  // The last failure goes and takes the act with it: read before the page is drawn, while the act still has the focus.
+  $effect.pre(() => {
+    if (lines.length > 0 || !box) return;
     const refused = reads.takeRefused().flatMap((load) => refusals[load] ?? []);
-    if (onAct) void focusAfter([...refused, focusTo].flat());
+    if (onAct()) void focusAfter([...refused, focusTo].flat());
   });
 
-  async function retry() {
-    const before = new Map(said);
-    retries += 1;
-    try {
-      if (!(await reads.retry()) || gone) return;
-    } finally {
-      retries -= 1;
-    }
-    for (const line of lines) {
-      const last = before.get(line.load);
-      if (last && last === said.get(line.load)) say(line);
-    }
+  /** @returns the heading of the page that replaced this one, ready to take the focus */
+  function headingOfPage(): HTMLElement | null {
+    const heading = globalThis.document.querySelector<HTMLElement>('main h1, h1');
+    if (heading) heading.tabIndex = -1;
+    return heading;
+  }
+
+  // The page goes: nothing that waits is said any more, and an answer to the act that took the page away leaves the focus
+  // on the page that stands there now.
+  $effect(() => () => {
+    for (const { takeBack } of said.values()) takeBack();
+    if (asked.size > 0 && onAct()) void focusAfter(headingOfPage);
+  });
+
+  function retry() {
+    for (const read of reads.list) asked.set(read.load, read);
+    void reads.retry();
   }
 </script>
 
@@ -126,7 +147,7 @@
       details={lines.length === 1 ? undefined : several}
     >
       {#snippet actions()}
-        <Button onclick={() => void retry()} data-testid="reads-retry">{$t('common.retry')}</Button>
+        <Button onclick={retry} data-testid="reads-retry">{$t('common.retry')}</Button>
       {/snippet}
     </Notice>
   </div>

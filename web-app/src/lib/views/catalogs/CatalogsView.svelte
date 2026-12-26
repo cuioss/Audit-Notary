@@ -98,7 +98,7 @@
    * not drawn then. The list of the entries is not among them: a sheet stands without it.
    */
   let sheetUnreadable = $derived(
-    reads.has('catalogs') || reads.has('schema') || reads.has('entry'),
+    reads.has('catalogs') || reads.has('schema') || (entry === null && reads.has('entry')),
   );
   /**
    * The name of the entry of the address cannot be had: its own read failed, or the declared catalogs did, without
@@ -216,6 +216,8 @@
       return;
     }
     untrack(() => {
+      // The failure of a read belongs to the catalog asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('entries');
       void readEntries(current);
     });
   });
@@ -241,12 +243,12 @@
   $effect(() => {
     const current = catalog;
     const needed = wantsEntry;
-    untrack(() => (missingSchema = false));
-    if (!current || !needed) {
-      // The failure of the schema belongs to the address that needed it: the list does not show it.
-      untrack(() => reads.succeed('schema'));
-      return;
-    }
+    untrack(() => {
+      missingSchema = false;
+      // The failure of the schema belongs to the address that needed it: neither the list nor another catalog shows it.
+      reads.succeed('schema');
+    });
+    if (!current || !needed) return;
     if (untrack(() => loadedSchema)?.catalog === current) return;
     untrack(() => void readSchema(current));
     return () => {

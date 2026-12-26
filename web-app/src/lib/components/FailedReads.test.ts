@@ -191,7 +191,7 @@ describe('FailedReads', () => {
     expect(elsewhere).toHaveFocus();
   });
 
-  it('says nothing of an older retry, and nothing after the page is gone', async () => {
+  it('says nothing after the page is gone', async () => {
     const view = render(FailedReadsInPage, { reads });
     failScope();
     await vi.waitFor(() => expect(announcements.assertive).toEqual([SCOPE, GIT]));

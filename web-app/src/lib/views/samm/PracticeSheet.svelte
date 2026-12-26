@@ -339,7 +339,7 @@
 </script>
 
 {#if !assessment || !model || !practice || !entry || !score}
-  {#if waiting()}
+  {#if waiting(scope && 'scope', assessment && 'assessment', model && 'model')}
     <Sheet><p class="muted">{$t('common.loading')}</p></Sheet>
   {/if}
 {:else}

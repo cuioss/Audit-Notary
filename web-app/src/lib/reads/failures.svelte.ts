@@ -45,8 +45,6 @@ export class ReadFailures<L extends string> implements ReadReports<L> {
   #failed = $state.raw<Partial<Record<L, FailedRead<L>>>>({});
   /** The failed reads that a refusal answered since the last retry began; nothing is drawn from them. */
   #refused = new Set<L>();
-  /** The number of the latest retry; the end of an older one is not the end of what the person asked for. */
-  #latestRetry = 0;
 
   /** The reads that failed, in the order in which the lens states its reads. */
   readonly list: FailedRead<L>[] = $derived.by(() => {
@@ -93,6 +91,7 @@ export class ReadFailures<L extends string> implements ReadReports<L> {
    * @param load the name of the read
    */
   succeed(load: L): void {
+    this.#refused.delete(load);
     if (!this.has(load)) return;
     const rest = { ...this.#failed };
     delete rest[load];
@@ -121,15 +120,12 @@ export class ReadFailures<L extends string> implements ReadReports<L> {
   }
 
   /**
-   * Repeats every read that failed; one that succeeded is left as it is.
-   *
-   * @returns whether this was still the latest retry when its reads had ended
+   * Repeats every read that failed; one that succeeded is left as it is. How each of them ends is reported as for any
+   * read: one that fails again is another {@link FailedRead}, one a newer read overtook reports nothing.
    */
-  async retry(): Promise<boolean> {
-    const attempt = ++this.#latestRetry;
+  async retry(): Promise<void> {
     this.#refused.clear();
     await Promise.all(this.list.map(({ load }) => this.#reads[load].again()));
-    return attempt === this.#latestRetry;
   }
 }
 
@@ -150,9 +146,11 @@ export function provideReads(reads: Pick<ReadFailures<string>, 'has'>): void {
  * *Loading…*: the notice above the columns says what could not be read. Called while the component is set up.
  *
  * @param loads the names, in the lens, of the reads the place waits for
- * @returns `false` once one of them failed; always `true` outside a lens that provides its failed reads
+ * @returns `false` once one of them failed; always `true` outside a lens that provides its failed reads. A place that
+ *   waits for several names those whose answer it holds (`scope && 'scope'`): when a later read of one of them fails, the
+ *   place still waits for the others
  */
-export function stillReading(...loads: string[]): () => boolean {
+export function stillReading<L extends string>(...loads: L[]): (...held: unknown[]) => boolean {
   const reads = getContext<Pick<ReadFailures<string>, 'has'> | undefined>(CONTEXT);
-  return () => !loads.some((load) => reads?.has(load));
+  return (...held) => !loads.some((load) => !held.includes(load) && reads?.has(load));
 }

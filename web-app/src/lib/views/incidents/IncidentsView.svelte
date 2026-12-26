@@ -257,6 +257,8 @@
       list = null;
       yearMissing = false;
       yearForbidden = false;
+      // The failure of a read belongs to the year asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('year');
       void reloadYear();
     });
   });

@@ -47,27 +47,10 @@ describe('ReadFailures', () => {
   it('repeats the reads that failed and no other', async () => {
     const { reads, again } = reading();
     reads.fail('form', down);
-    expect(await reads.retry()).toBe(true);
+    await reads.retry();
     expect(again.form).toHaveBeenCalledTimes(1);
     expect(again.list).not.toHaveBeenCalled();
     expect(again.entry).not.toHaveBeenCalled();
-  });
-
-  it('tells the end of an older retry from the end of the latest', async () => {
-    const { reads, again } = reading();
-    let release: () => void = () => undefined;
-    again.form.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-    );
-    reads.fail('form', down);
-    const older = reads.retry();
-    const latest = reads.retry();
-    release();
-    expect(await older).toBe(false);
-    expect(await latest).toBe(true);
   });
 
   it('gives the refusal that answered a failed read once, and none for a read that had not failed', () => {
@@ -77,6 +60,14 @@ describe('ReadFailures', () => {
     reads.refuse('form');
     expect(reads.list).toEqual([]);
     expect(reads.takeRefused()).toEqual(['entry']);
+    expect(reads.takeRefused()).toEqual([]);
+  });
+
+  it('forgets a refusal once a later read of the same thing succeeded', () => {
+    const { reads } = reading();
+    reads.fail('entry', down);
+    reads.refuse('entry');
+    reads.succeed('entry');
     expect(reads.takeRefused()).toEqual([]);
   });
 

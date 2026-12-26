@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { get } from 'svelte/store';
   import FailedReads from '../../components/FailedReads.svelte';
   import Sheet from '../../components/Sheet.svelte';
@@ -117,6 +117,11 @@
   let documentUnreadable = $derived(
     reads.has('categories') || reads.has('schema') || reads.has('document'),
   );
+  /**
+   * The title of the document of the address cannot be had: its own read failed, or the categories did, without which no
+   * document is read. A failed schema leaves the document's read under way, so its title still arrives.
+   */
+  let documentUnread = $derived(reads.has('categories') || reads.has('document'));
   let revisionsFailed = $state(false);
   /** The template of the columns: it knows where the focus goes when the notice of the failed reads goes. */
   let page: { objectPlace(): HTMLElement | undefined } | undefined = $state();
@@ -167,10 +172,21 @@
       : false,
   );
 
+  /** Whether the view is gone: a read or a retry that ends later opens nothing. */
+  let destroyed = false;
+  onDestroy(() => {
+    destroyed = true;
+  });
+
+  /** The number of the latest read of the categories; the answer of an older read is dropped. */
+  let latestCategories = 0;
+
   /** Reads the categories; with one category the lens opens it. */
   async function readCategories() {
+    const read = ++latestCategories;
     try {
       const list = await loadCategories();
+      if (destroyed || read !== latestCategories) return;
       categories = list.categories;
       reads.succeed('categories');
       const only = list.categories.filter(isShown);
@@ -179,7 +195,7 @@
         onnavigate(`/categories/${only[0].id}`, { replace: true });
       }
     } catch (error) {
-      reads.fail('categories', error);
+      if (read === latestCategories) reads.fail('categories', error);
     }
   }
 
@@ -282,8 +298,19 @@
   // The lists of the category of the address; another category drops the lists of the last at once, and its filter.
   $effect(() => {
     const current = category;
-    if (!current) return;
+    if (!current) {
+      // No category is open: a read still under way is dropped, and the failure of the last lists does not show over the
+      // list of the categories, which makes no request that could clear it.
+      untrack(() => {
+        latestLists += 1;
+        filtering = false;
+        reads.succeed('documents');
+      });
+      return;
+    }
     untrack(() => {
+      // The failure of a read belongs to the category asked: it does not stay over the next one, whose own is said anew.
+      reads.succeed('documents');
       documents = {};
       tagFilter = emptyTagFilter();
       tagErrors = {};
@@ -339,11 +366,9 @@
   // The schema of the category, for the form of a document or of a new one.
   $effect(() => {
     const current = category;
-    if (!current || !wantsSchema) {
-      // The failure of the schema belongs to the address that needed it: the list does not show it.
-      untrack(() => reads.succeed('schema'));
-      return;
-    }
+    // The failure of the schema belongs to the address that needed it: neither the list nor another category shows it.
+    untrack(() => reads.succeed('schema'));
+    if (!current || !wantsSchema) return;
     if (untrack(() => loadedSchemas)?.category === current.id) return;
     untrack(() => void readSchema(current));
     return () => {
@@ -471,8 +496,8 @@
         kind: 'document',
         kindLabel: $t('kind.document'),
         // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
-        title: doc?.title ?? (reads.has('document') ? params.document : loading),
-        pending: !doc && !reads.has('document'),
+        title: doc?.title ?? (documentUnread ? params.document : loading),
+        pending: !doc && !documentUnread,
         href: `/categories/${params.category}/${params.document}`,
       });
     }

@@ -155,7 +155,7 @@
     </EmptyState>
   </Sheet>
 {:else if access === 'loading' || schema === null}
-  {#if waiting()}
+  {#if waiting(access !== 'loading' && 'years', schema && 'schema')}
     <Sheet testId="new-incident-loading"><p class="muted">{$t('common.loading')}</p></Sheet>
   {/if}
 {:else}

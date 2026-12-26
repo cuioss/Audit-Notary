@@ -33,7 +33,7 @@
 </script>
 
 {#if !scope || !assessment || !model || !score}
-  {#if waiting()}
+  {#if waiting(scope && 'scope', assessment && 'assessment', model && 'model')}
     <p class="column__loading">{$t('common.loading')}</p>
   {/if}
 {:else}

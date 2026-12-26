@@ -70,7 +70,13 @@
   type Load = ListLoad | 'schema' | 'document';
   const reads: ReadFailures<Load> = new ReadFailures<Load>({
     documents: { text: 'read.failed.isms.documents', again: () => lists.readDocuments() },
-    filtered: { text: 'read.failed.isms.filtered', again: () => lists.readFilteredDocuments() },
+    filtered: {
+      text: 'read.failed.isms.filtered',
+      again: async () => {
+        // The read of the documents asks for the filter again itself, once it has succeeded.
+        if (!reads.has('documents')) await lists.readFilteredDocuments();
+      },
+    },
     register: { text: 'read.failed.isms.register', again: () => lists.readRegister() },
     document: { text: 'read.failed.document', again: () => readDocument() },
     schema: { text: 'read.failed.isms.schema', again: () => readSchema() },
