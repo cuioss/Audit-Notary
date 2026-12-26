@@ -325,12 +325,20 @@ class DocumentLifecycleTest {
                                 listed(client, "?tagAny=" + GIP + "&tagAny=" + GOOGLE + "&tagNone=" + RETENTION)),
                         () -> assertEquals(List.of(N1), listed(client, "?state=released&tagAny=" + GIP)),
                         () -> assertEquals(List.of(), listed(client, "?state=draft&tagAny=" + GIP)),
-                        () -> assertEquals(List.of(), listed(client, "?kind=no-such-type")),
-                        () -> assertEquals(List.of(), listed(client, "?state=no-such-state")),
                         () -> assertEquals(9, listed(client, "?kind=&state=&tagAll=&tagAny=&tagNone=").size()),
                         () -> assertEquals(List.of(N1), listed(client, "?tagAll=&tagAll=" + GIP)),
                         () -> assertEquals(List.of(N1), listed(client, "?tagAll=%20&tagAll=%20" + GIP + "%20"),
                                 "blanks only count as absent, and a tag is read without the blanks at its ends"));
+            }
+        }
+
+        @Test
+        @DisplayName("answers an empty list for a document type or a state the repository does not know")
+        void shouldListNothingForAnUnknownKindOrState() {
+            try (var client = MockClient.start("workshop").login()) {
+                assertAll(
+                        () -> assertEquals(List.of(), listed(client, "?kind=no-such-type")),
+                        () -> assertEquals(List.of(), listed(client, "?state=no-such-state")));
             }
         }
 

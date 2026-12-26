@@ -68,9 +68,6 @@ class SchemaKeywordsTest {
     /** The name of a catalog as a link spells it. */
     private static final Pattern CATALOG_NAME = Pattern.compile("[a-z0-9-]+");
 
-    /** One of the two keywords in the text of a file, also inside the text of a schema file it holds. */
-    private static final Pattern CATALOG_KEYWORD = Pattern.compile("\\\\?\"(?:gdr-catalogs|x-catalog)\\\\?\"\\s*:");
-
     /** The keywords whose members are schemas under names of their own. */
     private static final Set<String> NAMED_SCHEMAS = Set.of("properties", "patternProperties", "$defs", "definitions",
             "dependentSchemas");
@@ -80,12 +77,16 @@ class SchemaKeywordsTest {
             "propertyNames", "unevaluatedItems", "unevaluatedProperties", "allOf", "anyOf", "oneOf", "not", "if", "then",
             "else", "contentSchema");
 
+    /** The keywords whose value is data, in which the name of a keyword says nothing. */
+    private static final Set<String> VALUES = Set.of("const", "enum", "default", "examples");
+
     /** Reads a schema text a user broke with a trailing comma as well: the state of the draft with problems serves one. */
     private static final ObjectMapper LENIENT = JsonMapper.builder().enable(JsonReadFeature.ALLOW_TRAILING_COMMA).build();
 
     /** What a walk met: the schemas, the schema objects that name catalogs, and what the rules refuse. */
     private static final class Findings {
         private int schemas;
+        private int catalogFields;
         private final List<String> naming = new ArrayList<>();
         private final List<String> problems = new ArrayList<>();
     }
@@ -101,25 +102,61 @@ class SchemaKeywordsTest {
         }
     }
 
-    /** Whether a text names a dialect, or a keyword of one of the fields, which only a schema carries. */
+    /** Whether a text names a dialect, the properties of a schema or a keyword of one of the fields. */
     private static boolean holdsSchema(String text) {
-        return text.contains(SCHEMA) || text.contains(RESERVED) || text.contains(TAG_CATALOG);
+        return text.contains(SCHEMA) || text.contains(RESERVED) || text.contains(TAG_CATALOG)
+                || text.contains("\"properties\"");
     }
 
     @ParameterizedTest
     @MethodSource("filesWithSchemas")
     @DisplayName("name the catalogs of a link field with gdr-catalogs, and carry only the reserved words the library defines")
     void shouldCarryTheKeywordsOfTheLibrary(Path file) {
-        String text = text(file);
+        assertCarriesTheKeywords(text(file));
+    }
+
+    /** Checks the schemas of an answer, and that the walk met every schema object that names a catalog. */
+    private static void assertCarriesTheKeywords(String text) {
         var findings = new Findings();
 
         findSchemas(parse(text), "", findings);
 
         assertAll(
                 () -> assertEquals(List.of(), findings.problems),
-                () -> assertTrue(findings.schemas > 0, "the file holds a schema that names its dialect"),
-                () -> assertEquals(CATALOG_KEYWORD.matcher(text).results().count(), findings.naming.size(),
+                () -> assertTrue(findings.schemas > 0, "the answer holds a schema"),
+                () -> assertEquals(findings.catalogFields, findings.naming.size(),
                         () -> "the walk reaches every schema object that names a catalog: " + findings.naming));
+    }
+
+    @Test
+    @DisplayName("may show the name of a keyword in a value, which names no catalog")
+    void shouldReadAValueAsData() {
+        assertCarriesTheKeywords("""
+                {"schema": {"$schema": "https://json-schema.org/draft/2020-12/schema",
+                    "properties": {"default": {"format": "gdr-tag", "x-catalog": "topic"},
+                        "a": {"default": {"x-catalog": "team"}, "examples": [{"gdr-catalogs": 1}]}}}}""");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{'properties': {'a': {'format': 'gdr-tag'}}}",
+            "{'properties': {'a': {'gdr-titel': true}}}",
+            "{'allOf': [{'format': 'gdr-lnik'}]}",
+            "{'items': {'format': 'gdr-tag'}}"
+    })
+    @DisplayName("are checked in a schema that names no dialect as well, beside one that does")
+    void shouldCheckASchemaWithoutADialect(String schema) {
+        String planted = schema.replace('\'', '"');
+        String named = "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\"}";
+        String text = LENIENT.getNodeFactory().textNode(planted).toString();
+        for (String kind : List.of(planted, text)) {
+            var findings = new Findings();
+
+            findSchemas(parse("{\"kinds\": [{\"schema\": %s}, {\"schema\": %s}]}".formatted(named, kind)), "", findings);
+
+            assertEquals(2, findings.problems.size(), findings.problems::toString);
+            assertEquals("/kinds/1/schema: $schema", findings.problems.getFirst());
+        }
     }
 
     @Test
@@ -195,12 +232,19 @@ class SchemaKeywordsTest {
         assertEquals(List.of(), findings.problems);
     }
 
-    /** Finds the schemas of an answer: an object that names its dialect, also one held as the text of a file. */
+    /**
+     * Finds the schemas of an answer: an object that names its dialect or has the form of a schema, also one held as the
+     * text of a file. One that names no dialect is a problem of its own.
+     */
     private static void findSchemas(JsonNode node, String pointer, Findings findings) {
-        if (node.isObject() && node.path(SCHEMA).isTextual()) {
+        if (isSchema(node)) {
             findings.schemas++;
+            findings.catalogFields += catalogFields(node, false);
+            if (!node.path(SCHEMA).isTextual()) {
+                findings.problems.add(pointer + ": " + SCHEMA);
+            }
             walk(node, pointer, findings);
-        } else if (node.isTextual() && node.asText().contains("\"" + SCHEMA + "\"")) {
+        } else if (node.isTextual() && node.asText().startsWith("{") && holdsSchema(node.asText())) {
             findSchemas(parse(node.asText()), pointer, findings);
         } else if (node.isObject()) {
             node.properties().forEach(member -> findSchemas(member.getValue(), pointer + "/" + member.getKey(), findings));
@@ -209,6 +253,40 @@ class SchemaKeywordsTest {
                 findSchemas(node.get(i), pointer + "/" + i, findings);
             }
         }
+    }
+
+    /** Whether a node is a schema: it names its dialect, holds schemas under a keyword, or carries a reserved word. */
+    private static boolean isSchema(JsonNode node) {
+        return node.isObject() && node.properties().stream().anyMatch(member -> {
+            String keyword = member.getKey();
+            JsonNode value = member.getValue();
+            return SCHEMA.equals(keyword) || keyword.startsWith(RESERVED) || keyword.startsWith(TAG_CATALOG)
+                    || FORMAT.equals(keyword) && value.asText().startsWith(RESERVED)
+                    || NAMED_SCHEMAS.contains(keyword) && value.isObject()
+                    || "items".equals(keyword) && value.isObject()
+                    || Set.of("allOf", "anyOf", "oneOf").contains(keyword);
+        });
+    }
+
+    /**
+     * Counts the objects of a schema that name a catalog, below any keyword but one whose value is data, so that the walk
+     * cannot miss a field below a keyword it does not know.
+     *
+     * @param names whether the members of the node are names chosen by the schema and no keywords
+     */
+    private static int catalogFields(JsonNode node, boolean names) {
+        int count = !names && (node.has(LINK_CATALOGS) || node.has(TAG_CATALOG)) ? 1 : 0;
+        for (var member : node.properties()) {
+            if (names || !VALUES.contains(member.getKey())) {
+                count += catalogFields(member.getValue(), !names && NAMED_SCHEMAS.contains(member.getKey()));
+            }
+        }
+        if (node.isArray()) {
+            for (var element : node) {
+                count += catalogFields(element, false);
+            }
+        }
+        return count;
     }
 
     /** Checks a schema object and the schemas below it. */

@@ -231,7 +231,7 @@ export function foldedKey(text: string): string {
     text.normalize('NFD').replace(/\p{M}+/gu, ''),
     (letter) => LETTERS_WITHOUT_DECOMPOSITION.get(letter) ?? letter,
   );
-  return nameKey(letters.join('').toUpperCase()).replace(/ς/g, 'σ');
+  return nameKey(letters.join('').toUpperCase()).replaceAll('ς', 'σ');
 }
 
 /**
