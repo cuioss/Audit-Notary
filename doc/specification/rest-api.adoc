@@ -637,8 +637,8 @@ xref:web-app.adoc#AUN-WEB-12[AUN-WEB-12]
 `fields` as in the save, without `blob`
 |`201 {"outcome": "CREATED", "id", "repository", "address", "state", "version", "at", "parts"}`: the server assigns the
 id (a ULID) and writes the first commit; `parts` holds the new blob ids
-|`VALIDATION` per field (`part` and `pointer` as in the save), among them the four refusals of a `gdr-tag` field as in
-the save; `FORBIDDEN` without `edit`; `REJECTED`; `GIT_UNAVAILABLE`; `404 NOT_FOUND` for an unknown `kind`
+|`VALIDATION` per field (`part` and `pointer` as in the save), among them the four refusals of a `gdr-tag` field and
+the one of a `gdr-person` field as in the save; `FORBIDDEN` without `edit`; `REJECTED`; `GIT_UNAVAILABLE`; `404 NOT_FOUND` for an unknown `kind`
 |xref:../use-cases/02-documents.adoc#UC-DOC-3[UC-DOC-3], xref:web-app.adoc#AUN-WEB-5[AUN-WEB-5]
 |`PROVISIONAL`
 

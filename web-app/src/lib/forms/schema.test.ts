@@ -140,7 +140,7 @@ describe('the choice of the component (AUN-WEB-4, Choosing the Component)', () =
     expect(chooseKind({ type: 'number', ...linkTo('service') }, root)).toBe('number');
     expect(chooseKind({ type: 'integer', format: 'gdr-person' }, root)).toBe('number');
     expect(chooseKind({ type: 'boolean', 'x-asciidoc': true }, root)).toBe('toggle');
-    // gdr-catalogs beats gdr-person beats x-asciidoc beats a gdr-link without it beats the date formats.
+    // A gdr-link with gdr-catalogs and a gdr-person beat x-asciidoc, which beats a gdr-link without gdr-catalogs.
     expect(chooseKind({ type: 'string', ...linkTo('a'), 'x-asciidoc': true }, root)).toBe(
       'catalog',
     );

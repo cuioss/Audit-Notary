@@ -42,8 +42,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * field names its catalogs with the library's {@code gdr-catalogs}, a tag field its tag catalog with {@code x-catalog},
  * a person field has the library's format {@code gdr-person} on a string or on a list of strings, and no schema carries a
  * keyword or a format with the reserved prefix {@code gdr-} that the library does not define, or a mark that is no
- * boolean. The type of a person field stands beside its format. Below which keyword a mark may stand is not checked. The
- * rules of the library are those of
+ * boolean. That the type of a person field stands beside its format is a rule of this test, stricter than the library,
+ * which reads the format wherever it applies to a string or a list of strings. Below which keyword a mark may stand is not
+ * checked. The rules of the library are those of
  * <a href="https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-12">GDR-FORMS-12</a>
  * (the form of {@code gdr-catalogs}),
  * <a href="https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-13">GDR-FORMS-13</a>
@@ -58,6 +59,7 @@ class SchemaKeywordsTest {
     private static final String SCHEMA = "$schema";
     private static final String SCHEMA_FILE = "schema.json";
     private static final String FORMAT = "format";
+    private static final String ITEMS = "items";
     private static final String LINK_CATALOGS = "gdr-catalogs";
     private static final String TAG_CATALOG = "x-catalog";
     private static final String LINK = "gdr-link";
@@ -82,7 +84,7 @@ class SchemaKeywordsTest {
             "dependentSchemas");
 
     /** The keywords whose value is a schema or a list of schemas; the values of the others are data. */
-    private static final Set<String> SCHEMAS = Set.of("items", "prefixItems", "additionalProperties", "contains",
+    private static final Set<String> SCHEMAS = Set.of(ITEMS, "prefixItems", "additionalProperties", "contains",
             "propertyNames", "unevaluatedItems", "unevaluatedProperties", "allOf", "anyOf", "oneOf", "not", "if", "then",
             "else", "contentSchema");
 
@@ -313,14 +315,14 @@ class SchemaKeywordsTest {
                     || keyword.startsWith(UNKNOWN_PERSON_MARK)
                     || FORMAT.equals(keyword) && value.asText().startsWith(RESERVED)
                     || NAMED_SCHEMAS.contains(keyword) && value.isObject()
-                    || "items".equals(keyword) && value.isObject()
+                    || ITEMS.equals(keyword) && value.isObject()
                     || Set.of("allOf", "anyOf", "oneOf").contains(keyword);
         });
     }
 
     /**
-     * Counts the objects of a schema that name a catalog or a person, below any keyword but one whose value is data, so that the walk
-     * cannot miss a field below a keyword it does not know.
+     * Counts the objects of a schema that name a catalog or a person, below any keyword but one whose value is data, so
+     * that the walk cannot miss a field below a keyword it does not know.
      *
      * @param names whether the members of the node are names chosen by the schema and no keywords
      */
@@ -387,10 +389,10 @@ class SchemaKeywordsTest {
                 .forEach(member -> findings.problems.add(pointer + ": " + member.getKey()));
     }
 
-    /** Whether a schema is a string or a list of strings: the values in which the library looks for a person. */
+    /** Whether a schema says beside its format that it is a string or a list of strings, the values a person stands in. */
     private static boolean isTextOrTexts(JsonNode schema) {
         String type = schema.path("type").asText();
-        return "string".equals(type) || "array".equals(type) && "string".equals(schema.path("items").path("type").asText());
+        return "string".equals(type) || "array".equals(type) && "string".equals(schema.path(ITEMS).path("type").asText());
     }
 
     /**

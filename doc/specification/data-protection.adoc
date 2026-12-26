@@ -252,7 +252,9 @@ and the application relies on its verdict:
 * A newly entered value that is no current member of the person directory, an unknown pseudonym or a former member, is
   refused at the pointer of the field or of its item with the field error `PSEUDONYM_UNKNOWN`.
 
-* A value the document already holds in the field stays valid, also of a former member.
+* A value the document already holds in the field stays valid, also of a former member. In a list it may move; a further
+  occurrence is newly entered
+  (https://github.com/cuioss/git-document-repository/blob/main/git-forms/doc/design.adoc#GDR-FORMS-13[GDR-FORMS-13, the design]).
 
 * While the directory cannot answer, the save answers `503 GIT_UNAVAILABLE` and nothing is written.
 
