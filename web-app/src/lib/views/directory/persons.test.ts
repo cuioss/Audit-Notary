@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import PersonsView from './PersonsView.svelte';
@@ -13,6 +15,8 @@ afterEach(() => {
   cleanup();
   resetKit();
   clearAnnouncements();
+  // The declared catalogs are read once per session and kept: a test that answers others must not leave them behind.
+  forgetDeclaredCatalogs();
 });
 
 /** Opens the page and waits for the table. */
@@ -376,15 +380,26 @@ describe('adding persons', () => {
   });
 
   it('takes at most 100 persons at once, and says so at the act that would add more', async () => {
-    await open();
+    // What a row offers is most of what it draws, and nothing here reads it: without a tag catalog no row has a tag
+    // field, and without teams and roles no row is updated when they arrive.
+    await open('catalog-admin', 'en', {
+      'GET /api/v1/catalogs': { catalogs: [] },
+      'GET /api/v1/catalogs/team': { entries: [] },
+      'GET /api/v1/catalogs/role': { entries: [] },
+    });
+    expect(screen.queryByTestId('person-row-0-tags')).toBeNull();
     const addRow = screen.getByTestId('persons-add-row');
-    // The 99 rows are added in one go and drawn once: drawn after each click, every row is updated again with each new
-    // one (its legend and its act of removing depend on the number of rows).
     for (let n = 1; n < 99; n += 1) addRow.click();
+    await tick();
+    const rows = screen.getByTestId('persons-add').getElementsByClassName('person');
+    expect(rows).toHaveLength(99);
+    expect(addRow).not.toHaveAttribute('aria-disabled');
     await fireEvent.click(addRow);
-    expect(screen.getAllByTestId(/^person-row-\d+$/)).toHaveLength(100);
-    expect(screen.getByTestId('persons-add-row')).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('At most 100 persons can be added at once.')).toBeInTheDocument();
+    expect(rows).toHaveLength(100);
+    expect(addRow).toHaveAttribute('aria-disabled', 'true');
+    expect(addRow).toHaveAccessibleDescription('At most 100 persons can be added at once.');
+    await fireEvent.click(addRow);
+    expect(rows).toHaveLength(100);
   });
 
   it('gives the focus to the row before a removed one, and to the act of adding when none is before it (UA-010)', async () => {

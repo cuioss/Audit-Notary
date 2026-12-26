@@ -13,6 +13,8 @@ package de.cuioss.notary.audit.config;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,21 +33,9 @@ class TokenSheriffConfigSourceFactoryTest {
         var secret = directory.resolve("client-secret");
         ExampleConfiguration.copyTo(directory);
         Files.writeString(secret, "s3cret\n");
-        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), """
-                repositories:
-                  - {alias: directory, remote: "file:/srv/directory.git", confidentiality: restricted, retention: unlimited}
-                rights: {}
-                oidc:
-                  issuer: https://idp.example.org/realms/audit-notary/
-                  client-id: audit-notary-web
-                  client-credential-ref: file:%s
-                web:
-                  origin: https://audit-notary.example.org:8443
-                content-language: de
-                categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
-                """.formatted(secret));
+        Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), ExampleConfiguration.LOGIN.formatted(secret));
 
-        var keys = TokenSheriffConfigSourceFactory.derive(directory, name -> null);
+        var keys = TokenSheriffConfigSourceFactory.derive(directory, _ -> null);
 
         assertEquals("https://idp.example.org/realms/audit-notary/", keys.get("sheriff.client.issuer"));
         assertEquals("audit-notary-web", keys.get("sheriff.client.client-id"));
@@ -80,12 +70,28 @@ class TokenSheriffConfigSourceFactoryTest {
         assertEquals("s", TokenSheriffConfigSourceFactory.withoutTrailingLineBreak("s"));
     }
 
+    @ParameterizedTest
+    @CsvSource({"directory, samm-assessments", "catalogs, directory"})
+    @DisplayName("derives the keys also when only the Git library refuses the repositories, which stops the boot later")
+    void repositoriesTheLibraryRefuses(String alias, String remote, @TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "rights:", """
+                  - alias: %s
+                    remote: file:target/test-remotes/%s
+                    confidentiality: restricted
+                    retention: unlimited
+                rights:""".formatted(alias, remote));
+
+        assertEquals("audit-notary-web",
+                TokenSheriffConfigSourceFactory.derive(directory, _ -> null).get("sheriff.client.client-id"));
+    }
+
     @Test
     @DisplayName("derives nothing from a missing or invalid file, and no secret from a vault reference")
     void nothing(@TempDir Path directory) throws Exception {
-        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, name -> null).isEmpty());
+        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, _ -> null).isEmpty());
         Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME), "rights: {}\n");
-        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, name -> null).isEmpty());
+        assertTrue(TokenSheriffConfigSourceFactory.derive(directory, _ -> null).isEmpty());
         assertTrue(TokenSheriffConfigSourceFactory.readSecret("vault:secret/x").isEmpty());
         assertTrue(TokenSheriffConfigSourceFactory.readSecret("file:" + directory.resolve("absent")).isEmpty());
     }

@@ -31,12 +31,16 @@ public class ConfigurationProducer {
     private static final CuiLogger LOGGER = new CuiLogger(ConfigurationProducer.class);
 
     private final Path directory;
+    private final RepositoryRules repositoryRules;
 
     /**
-     * @param directory the configuration directory, {@code audit-notary.config.dir}
+     * @param directory       the configuration directory, {@code audit-notary.config.dir}
+     * @param repositoryRules the rules of the Git library on the repositories
      */
-    public ConfigurationProducer(@ConfigProperty(name = "audit-notary.config.dir", defaultValue = "config") String directory) {
+    public ConfigurationProducer(@ConfigProperty(name = "audit-notary.config.dir", defaultValue = "config") String directory,
+            RepositoryRules repositoryRules) {
         this.directory = Path.of(directory);
+        this.repositoryRules = repositoryRules;
     }
 
     /**
@@ -47,7 +51,7 @@ public class ConfigurationProducer {
     // @Singleton, not @ApplicationScoped: a record is final and cannot stand behind the client proxy of a normal scope.
     @Singleton
     public AuditNotaryConfiguration configuration() {
-        var result = ConfigurationLoader.fromProcessEnvironment().load(directory);
+        var result = ConfigurationLoader.fromProcessEnvironment(repositoryRules).load(directory);
         var configuration = result.configuration();
         if (!result.isValid() || configuration == null) {
             LOGGER.error(ERROR.BOOT_STOPPED, result.violations().size());

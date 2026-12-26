@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.config;
 
+import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 import de.cuioss.test.juli.LogAsserts;
 import de.cuioss.test.juli.TestLogLevel;
 import de.cuioss.test.juli.junit5.EnableTestLogger;
@@ -39,35 +40,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("ConfigurationLoader: audit-notary.yaml and the boot rules (AUN-CONF-1, AUN-CONF-2)")
 class ConfigurationLoaderTest {
 
-    private static final String VALID = """
-            repositories:
-              - alias: samm-assessments
-                remote: https://git.example.org/security/samm.git
-                confidentiality: restricted
-                retention: P10Y
-                credential-ref: file:/run/secrets/git/token
-              - alias: directory
-                remote: file:/srv/git/directory.git
-                confidentiality: strongly-restricted
-                retention: unlimited
-            rights:
-              assessors:
-                - repository: samm-assessments
-                  actions: [read, edit]
-              catalog-admins:
-                - repository: directory
-                  actions: [administer-catalogs]
-            oidc:
-              issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}
-              client-id: ${CLIENT_ID}
-              client-credential-ref: file:/run/secrets/oidc/client-secret
-            web:
-              origin: https://audit-notary.example.org
-            content-language: en
-            categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]
-            """;
+    private static final String VALID = ExampleConfiguration.VALID;
 
-    private final ConfigurationLoader loader = new ConfigurationLoader(Map.of("CLIENT_ID", "audit-notary-web")::get);
+    private final ConfigurationLoader loader = new ConfigurationLoader(Map.of("CLIENT_ID", "audit-notary-web")::get,
+            new LibraryRepositoryRules());
 
     @TempDir
     private Path directory;
@@ -98,7 +74,7 @@ class ConfigurationLoaderTest {
         assertEquals(2, configuration.repositories().size());
         assertEquals(Period.ofYears(10), configuration.repositories().getFirst().retention());
         assertNull(configuration.repositories().get(1).retention());
-        assertTrue(configuration.repositories().get(1).isLocal());
+        assertFalse(configuration.repositories().get(1).isLocal());
         assertEquals("https://idp.example.org/realms/audit-notary", configuration.oidc().issuer());
         assertEquals("audit-notary-web", configuration.oidc().clientId());
         assertEquals("groups", configuration.oidc().groupsClaim());
@@ -138,7 +114,7 @@ class ConfigurationLoaderTest {
     @Test
     @DisplayName("an unresolved placeholder without default is a violation")
     void unresolvedPlaceholder() throws Exception {
-        var result = validate(VALID, new ConfigurationLoader(_ -> null));
+        var result = validate(VALID, new ConfigurationLoader(_ -> null, new LibraryRepositoryRules()));
 
         assertFalse(result.isValid());
         assertTrue(hasViolation(result, "/oidc/client-id", ViolationCode.PLACEHOLDER));

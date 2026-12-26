@@ -22,7 +22,8 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 |The configuration directory: `ConfigurationLoader` (with the `${NAME:-default}` placeholders of `Placeholders` for
 `audit-notary.yaml`) yields a `ConfigurationResult` with every `Violation`, each with its file, JSON Pointer and
 `ViolationCode`; `ConfigurationProducer` stops the boot on one of severity `error`. `PolicyReader` checks
-`repositories`, `rights`, `oidc`, `web` and `fetch`; `ContentReader` checks `content-language`, `categories` and `rail`,
+`repositories`, `rights`, `oidc`, `web` and `fetch`, and asks `RepositoryRules` what the Git library refuses in
+`repositories`; `ContentReader` checks `content-language`, `categories` and `rail`,
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
 `ModuleRegistry` is the one list of the modules with their parts, settings, catalogs and label fields.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
@@ -37,7 +38,8 @@ and gains no new capability (ADR-0004).
 
 |`service`
 |The only package that uses the libraries (AUN-GEN-4): `RepositoryService` builds the registry and clones or fetches;
-`RepositoryLifecycle` runs the fetch every `fetch.interval`; the health checks
+`LibraryRepositoryRules` answers the validation with the library's refusals; `RepositoryLifecycle` runs the fetch every
+`fetch.interval`; the health checks
 
 |`web`
 |`RequestGate` in front of every request; `FailureHandler` behind every request that ended with an exception nothing
