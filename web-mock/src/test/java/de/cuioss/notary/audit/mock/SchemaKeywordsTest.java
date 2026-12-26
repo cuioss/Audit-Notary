@@ -52,6 +52,7 @@ class SchemaKeywordsTest {
 
     private static final Path SCENARIOS = Path.of("src/main/resources/scenarios");
     private static final String SCHEMA = "$schema";
+    private static final String SCHEMA_FILE = "schema.json";
     private static final String FORMAT = "format";
     private static final String LINK_CATALOGS = "gdr-catalogs";
     private static final String TAG_CATALOG = "x-catalog";
@@ -80,6 +81,10 @@ class SchemaKeywordsTest {
     /** The keywords whose value is data, in which the name of a keyword says nothing. */
     private static final Set<String> VALUES = Set.of("const", "enum", "default", "examples");
 
+    /** A document type whose schema names its dialect. */
+    private static final String NAMED = """
+            {"schema": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object"}}""";
+
     /** Reads a schema text a user broke with a trailing comma as well: the state of the draft with problems serves one. */
     private static final ObjectMapper LENIENT = JsonMapper.builder().enable(JsonReadFeature.ALLOW_TRAILING_COMMA).build();
 
@@ -93,8 +98,11 @@ class SchemaKeywordsTest {
 
     static List<Path> filesWithSchemas() {
         try (var files = Files.walk(SCENARIOS)) {
-            var found = files.filter(file -> file.toString().endsWith(".json")).filter(file -> holdsSchema(text(file)))
-                    .sorted().toList();
+            var found = files.filter(file -> file.toString().endsWith(".json")).filter(file -> {
+                var findings = new Findings();
+                findSchemas(parse(text(file)), "", findings);
+                return findings.schemas > 0 || holdsSchema(text(file));
+            }).sorted().toList();
             assertFalse(found.isEmpty(), "no file of the scenarios holds a schema");
             return found;
         } catch (IOException e) {
@@ -138,24 +146,28 @@ class SchemaKeywordsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {
-            "{'properties': {'a': {'format': 'gdr-tag'}}}",
-            "{'properties': {'a': {'gdr-titel': true}}}",
-            "{'allOf': [{'format': 'gdr-lnik'}]}",
-            "{'items': {'format': 'gdr-tag'}}"
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "{'properties': {'a': {'format': 'gdr-tag'}}} | 2",
+            "{'properties': {'a': {'gdr-titel': true}}}   | 2",
+            "{'allOf': [{'format': 'gdr-lnik'}]}          | 2",
+            "{'items': {'format': 'gdr-tag'}}             | 2",
+            "{'type': 'object'}                           | 1",
+            "{'not': {'format': 'gdr-tag'}}               | 2",
+            "{}                                           | 1"
     })
     @DisplayName("are checked in a schema that names no dialect as well, beside one that does")
-    void shouldCheckASchemaWithoutADialect(String schema) {
+    void shouldCheckASchemaWithoutADialect(String schema, int problems) {
         String planted = schema.replace('\'', '"');
-        String named = "{\"$schema\": \"https://json-schema.org/draft/2020-12/schema\", \"type\": \"object\"}";
         String text = LENIENT.getNodeFactory().textNode(planted).toString();
-        for (String kind : List.of(planted, text)) {
+        for (String answer : List.of(
+                "{\"kinds\": [%s, {\"schema\": %s}]}".formatted(NAMED, planted),
+                "{\"files\": [%s, {\"path\": \"kinds/note/schema.json\", \"content\": %s}]}".formatted(NAMED, text))) {
             var findings = new Findings();
 
-            findSchemas(parse("{\"kinds\": [{\"schema\": %s}, {\"schema\": %s}]}".formatted(named, kind)), "", findings);
+            findSchemas(parse(answer), "", findings);
 
-            assertEquals(2, findings.problems.size(), findings.problems::toString);
-            assertEquals("/kinds/1/schema: $schema", findings.problems.getFirst());
+            assertEquals(problems, findings.problems.size(), () -> answer + ": " + findings.problems);
+            assertTrue(findings.problems.getFirst().endsWith(": " + SCHEMA), findings.problems::toString);
         }
     }
 
@@ -233,26 +245,42 @@ class SchemaKeywordsTest {
     }
 
     /**
-     * Finds the schemas of an answer: an object that names its dialect or has the form of a schema, also one held as the
-     * text of a file. One that names no dialect is a problem of its own.
+     * Finds the schemas of an answer: the member {@code schema} of a document type, the text of a file
+     * {@code schema.json}, and any other object that names its dialect or has the form of a schema.
      */
     private static void findSchemas(JsonNode node, String pointer, Findings findings) {
         if (isSchema(node)) {
-            findings.schemas++;
-            findings.catalogFields += catalogFields(node, false);
-            if (!node.path(SCHEMA).isTextual()) {
-                findings.problems.add(pointer + ": " + SCHEMA);
-            }
-            walk(node, pointer, findings);
+            checkRoot(node, pointer, findings);
         } else if (node.isTextual() && node.asText().startsWith("{") && holdsSchema(node.asText())) {
             findSchemas(parse(node.asText()), pointer, findings);
         } else if (node.isObject()) {
-            node.properties().forEach(member -> findSchemas(member.getValue(), pointer + "/" + member.getKey(), findings));
+            boolean schemaFile = node.path("path").asText().endsWith(SCHEMA_FILE);
+            node.properties().forEach(member -> {
+                String place = pointer + "/" + member.getKey();
+                JsonNode value = member.getValue();
+                if ("schema".equals(member.getKey()) && value.isObject()) {
+                    checkRoot(value, place, findings);
+                } else if (schemaFile && "content".equals(member.getKey()) && value.isTextual()) {
+                    checkRoot(parse(value.asText()), place, findings);
+                } else {
+                    findSchemas(value, place, findings);
+                }
+            });
         } else if (node.isArray()) {
             for (int i = 0; i < node.size(); i++) {
                 findSchemas(node.get(i), pointer + "/" + i, findings);
             }
         }
+    }
+
+    /** Checks the root of a schema, which names its dialect, and the schemas below it. */
+    private static void checkRoot(JsonNode root, String pointer, Findings findings) {
+        findings.schemas++;
+        findings.catalogFields += catalogFields(root, false);
+        if (!root.path(SCHEMA).isTextual()) {
+            findings.problems.add(pointer + ": " + SCHEMA);
+        }
+        walk(root, pointer, findings);
     }
 
     /** Whether a node is a schema: it names its dialect, holds schemas under a keyword, or carries a reserved word. */
