@@ -2,10 +2,10 @@
   "id": "PLAN-03",
   "slug": "incidents-follow-the-contract",
   "workstream": "WS-06",
-  "status": "running",
+  "status": "shipped",
   "lane": "runbook",
   "plan_marshall_plan_id": "03-incidents-follow-the-contract",
-  "pr": "",
-  "landing": "",
+  "pr": "#247",
+  "landing": "landings/PLAN-03.md",
   "seq": 3
 }

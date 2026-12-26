@@ -46,6 +46,8 @@
         <system>GitHub Issues</system>
     </issueManagement>
     <properties>
+        <!-- OpenSSF Scorecard finds the SonarCloud analysis only by this entry in the own pom -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <!-- Token Sheriff: the OIDC confidential-client engine and the bearer validation (ADR-0001). -->
         <version.token-sheriff>0.9.10</version.token-sheriff>
         <!-- The git-document-repository libraries have no release yet; their snapshots come from the
