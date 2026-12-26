@@ -177,7 +177,10 @@ also answer the document lifecycle for the repository `test-notes` (list, read, 
 save, submit, release; the search is the built-in `search-documents` handler), `read-only` refusing every write, and
 `workshop` carries the `note-*` states (the flow of one document from submit to release and edit, every outcome of
 the writes and of the release, the release of a request and the confirmation by password of a save and a submit) and the
-`category-*` states (a second generic category and a switched-off one); the lens *SAMM*: `workshop`, `read-only`,
+`category-*` states (a second generic category and a switched-off one); every profile answers the rail with the built-in handler
+`rail`, from the configuration and the rights of the user, and `workshop` carries the `rail-*` states (a module off, a document
+category among the modules, elements no group lists, another order with the event `configuration-applied`, a long name, an
+unknown icon); the lens *SAMM*: `workshop`, `read-only`,
 `release`, `degraded`, `local` and `empty` answer the pinned models (`GET /api/v1/samm/models`) and the trend of every
 scope; `workshop` creates a scope and an assessment of `shop` or `organisation` with fixed ids (the second create of an
 open scope answers `ASSESSMENT_OPEN`), saves the targets of a scope (with the states `targets-saved`, `targets-invalid`

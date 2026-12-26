@@ -33,8 +33,8 @@ Built of this page, in the mock and in the web app:
 
 Built in the mock only:
 
-* the key `rail` in the schema of the configuration (the member `schema` of `GET /api/v1/admin/configuration`); the value of no
-  scenario holds the key, so no groups and no order are served;
+* the key `rail` in the configuration (`GET /api/v1/admin/configuration`, its `value` and its `schema`) and the request that
+  serves the entries of the rail from it (`GET /api/v1/rail`);
 * the query `element` of the history and the difference of the configuration, for SAMM and for one document category
   (`GET /api/v1/admin/configuration/history` and `GET /api/v1/admin/configuration/diff`).
 
@@ -45,9 +45,9 @@ Built in the server only:
   `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
-Nothing else is built yet: the web app holds its lenses as constants, no request serves the rail, and the server reads
-these files and shows nothing of them. Of the first step of <<_implementation_order>> two parts are open: the migration
-that writes `content-language`, and the mock's part.
+Nothing else is built yet: the web app holds its lenses as constants, and the server reads these files, shows nothing of
+them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> one part is open: the migration
+that writes `content-language`.
 
 == Three Kinds of Rail Item
 
@@ -1044,8 +1044,8 @@ separate.
    (xref:../specification/configuration.adoc#_migration[Configuration, Migration]).
 
 +
-Built are the format and its validation in the server, with the refusal of the `content-language`. Open are the
-migration step and the mock's part: the mock serving the configuration data and the request for the rail's entries.
+Built are the format and its validation in the server, with the refusal of the `content-language`, and the mock's part. Open
+is the migration step.
 
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
   lenses, modules and document categories; the module registry in the web app; the address form of <<_addresses>> with

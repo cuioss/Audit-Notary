@@ -325,6 +325,9 @@ class ConfigurationAdminTest {
                 () -> assertEquals(withEnumerations(data("admin-configuration-schema.json"), installed), read.path("schema")),
                 () -> assertEquals(List.of(), violations(read.path("schema"), value)),
                 () -> assertTrue(installed.containsAll(existing), "a switch names a category that exists"),
+                () -> assertEquals(switchedOn(value), list(value.path("rail").path("groups")).stream()
+                        .flatMap(group -> list(group.path("entries")).stream()).map(JsonNode::asText).toList(),
+                        "the rail lists every element that is switched on, each once"),
                 () -> assertEquals(new ArrayList<>(value.path("repositories").findValuesAsText("alias")), served,
                         "one served entry per repository of the value, in its order"),
                 () -> assertTrue(list(value.path("rights")).stream().allMatch(row -> aliases(value).contains(row.path("repository").asText())
@@ -566,7 +569,7 @@ class ConfigurationAdminTest {
                     () -> assertEquals(enabled, switchedOn(value)),
                     () -> assertEquals(13, value.path("repositories").size()),
                     () -> assertEquals(12, value.path("rights").size()),
-                    () -> assertEquals(List.of("repositories", "rights", "categories", "step-up", "save", "drafts", "anchor", "fetch", "web",
+                    () -> assertEquals(List.of("repositories", "rights", "categories", "rail", "step-up", "save", "drafts", "anchor", "fetch", "web",
                             "directory", "mcp", "content-language").stream().sorted().toList(), fieldNames(value).stream().sorted().toList()),
                     () -> assertEquals(HEAD, read.path("applied").path("commit").asText()),
                     () -> assertEquals(HEAD, read.path("head").path("commit").asText()),

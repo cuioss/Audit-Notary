@@ -232,8 +232,9 @@ class RailTest {
         @MethodSource("levels")
         @DisplayName("a state that serves a configuration answers the rail of that configuration")
         void shouldBeTheRailOfTheConfiguration(Level level) {
-            var served = Optional.ofNullable(level.routes().get(CONFIGURATION_ROUTE)).map(route -> data(route.path("body_file").asText()).path("value"))
-                    .filter(value -> !value.isEmpty());
+            // Most profiles refuse the read of the configuration; there is nothing to compare then.
+            var served = Optional.ofNullable(level.routes().get(CONFIGURATION_ROUTE)).filter(route -> route.has("body_file"))
+                    .map(route -> data(route.path("body_file").asText()).path("value")).filter(value -> !value.isEmpty());
             var file = data(level.routes().get(RAIL_ROUTE).path("data_file").asText());
             var ofTheConfiguration = ((ObjectNode) file.deepCopy()).set("configuration", served.orElse(file.path("configuration")));
 

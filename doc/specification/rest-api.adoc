@@ -186,7 +186,8 @@ xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), and again after the event `configurat
 session again (a refresh of the session's tokens can change the groups and so the rights); the rail is navigation convenience only,
 and the authorization of each request stays the guard. The groups and the entries are in the order of `rail` of the configuration
 (xref:configuration.adoc#_the_rail[Configuration, The Rail]), with the fixed lenses at their fixed places: *Due* first
-in the first group, *Catalogs* and *Reports* as the last group, whose `name` is a text of the shell, *Settings* last.
+in the first group, *Catalogs*, *Reports* and *Settings* as the last group: its `id` is `registers`, its `name` the catalogue
+key of a text of the shell in place of the texts, and *Settings*, its last entry, is drawn at the foot of the rail.
 `element` is the id of the lens or the content element, `source` is `lens`, `module` or `category`, `display` the
 display descriptor `{"name", "description", "icon", "color"}` with `name` and `description` per language
 (xref:../concepts/choices-and-catalogs.adoc#_the_display_descriptor[Choices, Catalogs and Tags, The Display
@@ -199,7 +200,7 @@ and the rights and the status the installation, and neither carries the configur
 Search])
 |none
 |xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
-|`PROVISIONAL`; not answered by the mock or the application yet
+|`PROVISIONAL`; answered by the mock, not by the application
 
 6+h|Login and logout
 
@@ -7367,6 +7368,7 @@ A user whom no group maps to a right is logged in; the session answers `"rights"
 usual (xref:../use-cases/01-access.adoc#UC-ACC-1[UC-ACC-1]). Every request that acts on a repository is refused
 `403 FORBIDDEN`, the lists of the lenses included (the shell cannot read a list it has no right to). The shell's own
 requests work: status, messages, session, events, logout, and with the default person directory the first login. The
+rail answers the fixed lenses only (PROVISIONAL: a user without rights may read no module and no document category). The
 Due list is not a request on a repository: it answers `{"items": []}` (PROVISIONAL: nothing is due for a user without
 rights). The web app decides by `rights` being empty and `firstLoginRequired` being `false`: it shows a notice that the
 organisation has granted no access yet, and the empty state in place of every list, and it never asks the user for

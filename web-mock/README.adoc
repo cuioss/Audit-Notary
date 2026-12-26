@@ -140,7 +140,7 @@ are those of the files; a test (`ProfilesTest`) serves every primary profile and
 
 |`workshop`
 |`ready`
-|150
+|161
 |Alex Example: `read`, `edit` on `samm-assessments`, `meeting-minutes`; `read`, `edit`, `approve` on `threat-models`,
 `isms-register`, `isms-core`, `test-notes`, `isms-incidents-2026`; `read` on `isms-incidents-2025`
 |The default: a populated installation, every lens of the rail, the access, document, SAMM, report, threat-model, incident and
@@ -205,13 +205,13 @@ logins, released meanwhile
 
 |`category-admin`
 |`ready`
-|16
+|17
 |Alex Example: `administer-categories`, `read`, `edit` on `test-notes`, `read` on `meeting-minutes`
 |The definitions of the categories, the draft, the checks, the previews and the activation
 
 |`config-admin`
 |`ready`
-|17
+|18
 |Noor Haddad: `administer-configuration` only
 |The configuration of the installation, its history and every outcome of a save
 
@@ -229,6 +229,10 @@ states live, by area (each has a section below that names every state and what i
 |===
 |Area |Profile |State families
 
+|The rail (AUN-WEB-9)
+|`workshop`; the right of one element: `catalog-admin`
+|`rail-module-off`, `rail-category-placed`, `rail-unlisted`, `rail-reordered`, `rail-long-name`, `rail-icon-unknown`,
+`category-two`, `category-only-switched-off` (_The Rail_)
 |Access (UC-ACC)
 |`workshop`, `first-login`, `local`, `login-trouble`, `release`, `no-rights`
 |`saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `confirmation-due`, `confirmation-done`,
@@ -375,7 +379,7 @@ draft stays `200`), and after `recovered` they answer as in `workshop` (_ISMS_)
 
 |`empty`
 |`ready`, `scope-created`, `assessment-created`, `no-model`, `risk-created`
-|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, so the rail has no *Documents* entry
+|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, so the rail has no document category
 (as in `degraded`, `release`, `local` and `login-trouble`). The user holds `administer-catalogs`: the lists of `service`,
 `system` and `external` and the person list are empty, every entry read answers `404`, and the catalog and directory
 writes answer as in `catalog-admin` `ready` (_Directory and Catalogs_). No scope exists and one model is pinned; creating
@@ -507,7 +511,8 @@ navigate to the callback, which answers `400 UNKNOWN_TRANSACTION`; a browser nav
   JSON. A `503` with the outcome `TOO_MANY_LOGINS` carries `Retry-After: 60`, whichever request it answers.
 
 * *No rights:* with `"rights": []` and no first login, every `/api/v1` request outside the shell answers
-  `403 FORBIDDEN` before the routes are looked at; the shell includes `POST /api/v1/directory/me/confirmation`.
+  `403 FORBIDDEN` before the routes are looked at; the shell includes `GET /api/v1/rail`, which answers the fixed lenses,
+  and `POST /api/v1/directory/me/confirmation`.
 
 * *Requires:* a route or link with `requires` the user's rights do not hold answers `403 FORBIDDEN` (_Path Templates and
   requires_).
@@ -655,10 +660,10 @@ the contribution of `web-app` when its resources are newer than the last build).
 
 * A route (not a link) may instead name a built-in engine answer, `"handler": "render-asciidoc"`,
   `"handler": "search-documents"`, `"handler": "document-list"`, `"handler": "catalog-entry"`,
-  `"handler": "directory-persons"` or `"handler": "risk-draft"`; it then carries no `body`, `body_file` or `status`, and
-  an unknown handler name fails the load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_ and
-  _ISMS_). The handlers `search-documents`, `document-list`, `catalog-entry` and `directory-persons` need a `data_file`,
-  the data file of their index, document list, catalog or person list, read like a `body_file`; no other handler has
+  `"handler": "directory-persons"`, `"handler": "risk-draft"` or `"handler": "rail"`; it then carries no `body`, `body_file` or `status`, and
+  an unknown handler name fails the load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_, _ISMS_ and
+  _The Rail_). The handlers `search-documents`, `document-list`, `catalog-entry`, `directory-persons` and `rail` need a `data_file`,
+  the data file of their index, document list, catalog, person list or rail, read like a `body_file`; no other handler has
   one: `risk-draft` reads the other answers of the scenario.
 
 * The handlers `document-list`, `search-documents` and `directory-persons` share the tag filter of
@@ -2506,6 +2511,60 @@ write route, so a write answers `404` for the repository of its rights.
 * *The transfer is written only in `risk-created-from-threat`* (and it makes the model a draft there, the submit of the model is not a
 link); the threat model of that state has no way back to the base but `POST /mock/goto/ready`.
 
+== The Rail
+
+Every profile answers `GET /api/v1/rail` (`doc/specification/rest-api.adoc`, _The Rail_) with the handler `rail`
+(`runtime/Rail.java`) over a data file `{"configuration": {"categories", "rail"}, "elements": [{"element", "source",
+"address", "repositories", "display"}]}`. The handler builds the answer from the rules of
+`doc/specification/configuration.adoc`, _The Rail_:
+
+* An element has no entry when `categories` marks it off or when the user of the profile may read none of its
+  `repositories`. A repository of a year is written `isms-incidents-<year>` and matches four digits.
+
+* The groups and their entries follow `rail`. An element that no group lists stands at the end: a module in the first
+  group, a document category in the group `documents`.
+
+* *Due* is the first entry of the first group; *Catalogs*, *Reports* and *Settings* are the last group. A group without an
+  entry is absent.
+
+The profiles read `rail.json`, whose `configuration` is the one of `admin-configuration.json`. `RailTest` compares it with
+that file, the descriptors of the modules with their module files, the document categories with `GET /api/v1/categories`
+of the same state, and the rail of every state that serves a configuration with the rail of that configuration;
+`scenarioFetch.test.ts` asserts the same answers of the unit tests' own implementation. Before the first login is done the
+request answers `403 FIRST_LOGIN_REQUIRED`.
+
+[cols="1,2"]
+|===
+|State of `workshop` |The rail
+
+|`ready`
+|*Due*, *SAMM*, *Threat models*, *Incident reports* and *ISMS* in the group *Work*; *Test notes* in the group *Documents*; the
+fixed lenses
+
+|`rail-module-off`
+|*Threat models* is switched off and has no entry
+
+|`rail-category-placed`
+|*Test notes* stands between *SAMM* and *Threat models*; the group *Documents* has no entry and is absent
+
+|`rail-unlisted`
+|No group lists *Incident reports* and *Test notes*: the first is the last entry of *Work*, the second the last of
+*Documents*, after *Meeting minutes*
+
+|`rail-reordered`
+|The group *Documents* is first and so begins with *Due*; the modules follow in another order. The event
+`configuration-applied` is pushed on entry
+
+|`rail-long-name`
+|*Test notes* has a long name in both languages
+
+|`rail-icon-unknown`
+|*Test notes* names an icon that the icon set of the web app does not have
+
+|`category-two`, `category-only-switched-off`
+|Two document categories, and none (_Document Lifecycle_)
+|===
+
 == Categories and Configuration
 
 The requests of the use cases UC-KND-2 to UC-KND-5 (inspect, copy, create, activate and switch categories) and UC-OPS-1, UC-OPS-2,
@@ -2604,7 +2663,7 @@ field fails none).
 
 *The configuration* (`admin-configuration.json`, `config-admin`) is the head `d41c7a9` (Noor Haddad, 2026-11-24T16:40:00Z, version
 `0.1.0-SNAPSHOT`), applied: thirteen repositories, twelve rights rows (one on the alias `configuration` for the group `category-admins`),
-seven categories, of which `meeting-minutes` and `supplier-assessment` are marked off, and the sections `step-up`, `save`, `drafts`,
+seven categories, of which `meeting-minutes` and `supplier-assessment` are marked off, `rail`, and the sections `step-up`, `save`, `drafts`,
 `fetch`, `anchor`, `web`, `directory` and `mcp`. The history is the chain of six commits of `audit-notary.yaml`, each the value of its
 parent with the changes of its diff (`admin-configuration-diff-<commit>.json`):
 
@@ -2614,17 +2673,17 @@ parent with the changes of its diff (`admin-configuration-diff-<commit>.json`):
 
 |`0b9d2e4`
 |2026-09-03, Noor
-|6
+|7
 |The first configuration: five repositories, seven rights, three categories, the content language `en`
 
 |`5a7c1f3`
 |2026-09-17, Noor
-|3
+|4
 |The incident repositories of 2025 and 2026, their rights and the category
 
 |`c91e6d2`
 |2026-10-08, Sam Okafor
-|6
+|7
 |The test notes, `save`, `drafts` and `anchor`
 
 |`7c3a9d1`
@@ -2645,8 +2704,10 @@ category `supplier-assessment`, marked off, and the Backstage defaults
 |===
 
 `admin-configuration-schema.json` is the JSON Schema of the form, exactly the block of the register (_The Configuration, the Shape of
-the Form_); the schema of a read is that file with the two enumerations of `categories` (the category ids, the document type ids)
-replaced by the ids that exist, which the unit tests check. The commits of the states are `f2a5c88` (supplier-assessment switched on),
+the Form_); the schema of a read is that file with the enumerations of `categories` (the category ids, the document type ids) and of the
+entries of `rail` (the category ids)
+replaced by the ids that exist, which the unit tests check. The key `rail` of every value lists the elements that are switched on in the
+groups `work` and `documents`, so a commit that switches one on changes `/rail` as well. The commits of the states are `f2a5c88` (supplier-assessment switched on),
 `a19e3d4` (a second administrator changed `drafts.expiry` to `P14D`), `9f3c2b8` (rejected, unsigned or invalid with three violations, no
 author), `3e7b1c0` (written by `0.2.0`), `6a41d9e` (`isms-incidents-2027` added) and `1a2b3c4` (the first configuration).
 
@@ -2721,7 +2782,7 @@ draft `PUT` stay `200`)
 
 |
 |`configuration-saved`
-|`supplier-assessment` is on, the head is `f2a5c88` (seven commits, `d41c7a9` superseded, one change at `/categories`); a save again
+|`supplier-assessment` is on, the head is `f2a5c88` (seven commits, `d41c7a9` superseded, two changes, `/categories` and `/rail`: the write that switches the category on lists it in the rail); a save again
 answers `409 NO_CHANGES`. The event `configuration-applied` is pushed on entry
 
 |
@@ -3086,7 +3147,7 @@ both disabled states; a test (`DocumentLifecycleTest`) fails when a write route 
 no refusal there, so a new write route adds its `403 FORBIDDEN` to both states in the same change
 
 |`category-only-switched-off`
-|The same, with `meeting-minutes` as the only category listed: the rail has no entry, the addresses of its documents read
+|The same, with `meeting-minutes` as the only category listed: the rail has no document category, the addresses of its documents read
 |===
 
 The Due list of `workshop` holds, beside the items of the other lenses, a review of N4 (`/categories/test-note/<N4>/release`, due
