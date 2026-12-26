@@ -17,8 +17,8 @@ The schemas and the register follow what the library has built for the requireme
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-12-catalog-keyword-of-the-library | staged | runs beside no plan that changes the mock's data |
-| PLAN-19-catalog-references-in-the-path-form | staged | after PLAN-12, before PLAN-06; about 300 files in four parts |
+| PLAN-12-catalog-keyword-of-the-library | shipped (#265) | `gdr-person` for person fields was not part of it |
+| PLAN-19-catalog-references-in-the-path-form | staged | after PLAN-05, before PLAN-06; about 300 files in four parts |
 
 ## Sequencing and Surface Notes
 
