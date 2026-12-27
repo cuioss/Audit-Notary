@@ -17,7 +17,7 @@ The web app takes its lenses from the configuration and gives every page an addr
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-05-rail-from-the-configuration | staged | one list for the rail, the phone bar, the palette and the keys |
+| PLAN-05-rail-from-the-configuration | shipped (#271, #274, #276) | one list for the rail, the phone bar, the palette and the keys; landings/PLAN-05.md |
 | PLAN-06-one-form-for-addresses | staged | `<element>/<type>/<id>` with one parser |
 
 ## Sequencing and Surface Notes

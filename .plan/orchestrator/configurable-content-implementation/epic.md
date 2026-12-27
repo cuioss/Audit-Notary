@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-05 (running, in three parts), PLAN-19, PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-19 (next), PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16.
 - **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10** waits for PLAN-06 and PLAN-09.
@@ -44,7 +44,7 @@ Work that is known and not staged, each with what it waits for:
 | ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-10 |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
-| The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004) |
+| The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004); the rail is wanted before a release, see _Open Defects_ |
 
 ## Decisions
 
@@ -124,10 +124,15 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-26 — The claims of the staged specs were read again at `4d654a2c`, and the library at `5e1fbbf`: none is contradicted. PLAN-19 named `gdr-person` as the mark of a person field, which nothing here uses yet; corrected, and it depends on PLAN-05 as well, as the order says.
 - 2026-12-26 — **PLAN-20 is staged, and the verdicts of the staged specs are stamped** (owner: "yes"). PLAN-20 changes `x-person` to the library's `gdr-person`. The 48 claims carry the check at `d6ca37b8`; 40 hold, 8 are hypotheses a run settles, none is contradicted.
 - 2026-12-26 — PLAN-20 (#272, `12da3afd`) is analyzed: three of three, no defect in the change. The run kept the register's code `PSEUDONYM_UNKNOWN` where the spec asked for `REFERENCE_NOT_FOUND`, which is right. The claims of the staged specs were read and stamped again at `12da3afd`; none is contradicted.
+- 2026-12-26 — **The two questions on the directory are answered** (owner: "1: yes, 2: yes"). A user may change the own name and memberships after the first login; the library has to allow it. When a save of a prefill fails, the persons saved before it stay, as the register says. Follow-up: the open questions of `rest-api.adoc` on both go with the next change of that page; not staged.
+- 2026-12-27 — PLAN-05 (#271, #274, #276) is analyzed: six deliverables, one of them in part, no blocker, one major before a release (L3-1). The claims of the ten staged specs were read and stamped again at `9cebf7fd`; none is contradicted.
 
 ## Open Defects
 
-None without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
+- **The application does not answer `GET /api/v1/rail`** (landings/PLAN-05.md, L3-1; major before a release). The web app it serves shows a permanent notice on every page and no entry of a module or a document category. No plan has it: the row waits for the rights per content element and Token Sheriff's session.
+  [keep: open_item — no plan answers the request on the server]
+
+Before that, none without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
 
 ## Watches
 
@@ -140,17 +145,19 @@ Open, each with its trigger:
 - **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:146-146)
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:163-163)
 - **Slow web tests near the 15 s limit.** `transfer.test.ts` failed once on a loaded machine (history.md:144-145), and `configuration.test.ts` (*asks last, keeps the edit across the detour*) passed the limit under load. Look again when one fails a second time.
-- **`QueryStringLogTest.closedByClient`** failed once in CI. `FailureHandler` has no guard against a second call for one request, and a reset during an upload probably causes one (landings/PLAN-18.md, L3-1). Fix it with the next plan of the server, or when it fails again.
+- **`QueryStringLogTest.closedByClient`** failed in CI a second time (run 52012830891, 2026-12-26, the orderly close, 2 records instead of 1), and once in a local gate. `FailureHandler` has no guard against a second call for one request (landings/PLAN-18.md, L3-1; the cause is inferred). Its trigger, a second failure, has come: it is due, and no plan has it.
   [keep: open_item — the double call is not fixed]
 - **A step-up after the view was left.** `ReleaseFlow` and `AssessmentSheet` can still send the browser to the identity provider (landings/PLAN-03.md, L3-2). It belongs to Token Sheriff's step-up (ADR-0004).
   [keep: owed_outside — Token Sheriff's step-up]
-- **Signing out can end at the login.** A read in flight while the session ends is answered with `401`, and `ApiClient.refusal()` then navigates to the login instead of `/signed-out` (landings/PLAN-20.md, layer 3). Seen once under load, in `login.spec.js:41`. It belongs to the logout of Token Sheriff (ADR-0004); look again when the test fails in CI.
+- **Signing out can end at the login.** #274 holds the login back while the app logs out, as a stopgap until Token Sheriff's logout (ADR-0004). Two rare cases are left: a logout that fails after a parallel read got `401`, and a `401` within 15 s after the person stayed on the page (landings/PLAN-05.md, L3-5).
   [keep: owed_outside — Token Sheriff's logout]
+- **The group id `registers` is not reserved** (landings/PLAN-05.md, L3-2). A configured rail group of that id has the key of the shell's own last group. Settle it before PLAN-07 lets an administrator name groups.
+  [keep: open_item — PLAN-07 does not name it yet]
 - **The library's rules after a rollover.** Since its #256 an earlier repository has to be closed before the later one gives numbers, and the listing names collections no index reads (GDR-STORE-31 and its `git-forms.adoc`, read at `23bd5ef`). Read them when ADR-0008 parts 5 and 6 are planned.
 - **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2.
 - **A missing catalog file.** Since the library's #250 a configured catalog without its file is unreadable, not empty, and an empty one is written `entries: []` (`git-directory.adoc`, read at `5e1fbbf`). The part of the server that writes catalogs has to follow it; look when that part is planned.
-- **The own entry and the prefill.** The library keeps the name and the memberships of a bound entry fixed, while `PUT /api/v1/directory/me` changes them; prefilled persons are saved one commit each, so a failure leaves the earlier ones. Both are in the register's list of questions for the owner; needed before the server answers these requests.
-  [keep: open_item — two questions for the owner]
+- **A user changes the name and the memberships of the own entry** (owner, 2026-12-26), as AUN-DIR-3 and `PUT /api/v1/directory/me` say. The library has no write for it: GDR-DIR-2 keeps both fixed once the entry is bound. The requirement is filed in the inbox of the library's epic `libraries-iteration-2` (`audit-notary-configurable-content-implementation-001`); the server waits for it before it answers the request.
+  [keep: owed_outside — a write of the library]
 
 Carried by a staged plan, to be closed by its landing:
 
@@ -158,8 +165,7 @@ Carried by a staged plan, to be closed by its landing:
 - **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
   [keep: open_item — three staged plans carry it]
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
-- **Small behaviours of the lenses**: PLAN-05, deliverable 6. (history.md:161-162)
 
-Closed: the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
+Closed: the small behaviours of the lenses (PLAN-05; history.md:161-162), the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).
 
 <!-- condensed: history.md -->

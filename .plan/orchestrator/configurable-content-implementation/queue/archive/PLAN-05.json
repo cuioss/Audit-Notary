@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-05",
+  "slug": "rail-from-the-configuration",
+  "workstream": "WS-03",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "05-rail-from-the-configuration",
+  "pr": "#271, #274, #276",
+  "landing": "landings/PLAN-05.md",
+  "seq": 5
+}
