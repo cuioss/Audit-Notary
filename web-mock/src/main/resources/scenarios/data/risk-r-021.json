@@ -22,7 +22,7 @@
         "rating": "medium",
         "treatment": "accept",
         "treatment-notes": "Accepted until the logging framework masks the fields; the retention is cut to thirty days.",
-        "owner": "team:mobile",
+        "owner": "catalogs/team/mobile",
         "review-due": "2027-11-12",
         "related": [
           "isms-incidents-2026:incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K"

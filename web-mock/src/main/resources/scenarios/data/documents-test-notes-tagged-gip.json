@@ -19,8 +19,8 @@
       "requested": false,
       "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
       "tags": [
-        "topic:key-management",
-        "company:gip"
+        "catalogs/topic/key-management",
+        "catalogs/company/gip"
       ]
     }
   ],

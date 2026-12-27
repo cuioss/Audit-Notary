@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { useLanguage } from './helpers/documents.js';
+import { FULL_LOAD_TIMEOUT } from './helpers/login.js';
 import {
   CATEGORY_ROWS,
   DELETED_ON,
@@ -44,7 +45,7 @@ import {
   typeMaxAge,
 } from './helpers/configuration.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
-import { pinClock, refuseRead } from './helpers/incidents.js';
+import { refuseRead } from './helpers/incidents.js';
 
 /**
  * The configuration editor (UC-OPS-1, UC-OPS-2, UC-OPS-6, AUN-WEB-3, AUN-WEB-6, rest-api.adoc, points 147 to 160): the page
@@ -1718,9 +1719,7 @@ test.describe('the way to the editor (UC-OPS-6)', () => {
   }) => {
     await useScenario(request, 'config-admin');
     const configuration = adminRequests(page);
-    await pinClock(page);
-    await page.goto('/api/v1/auth/login?return=%2F');
-    await expect(page.getByTestId('due-view')).toBeVisible();
+    await loginToStart(page, 'due-view');
     await expect(page.getByTestId('configuration-notice')).toHaveCount(0);
     // The page asked for the configuration, which is in force.
     await expect.poll(() => configuration()).toContain(`GET ${CONFIGURATION_PATH}`);
@@ -1728,7 +1727,7 @@ test.describe('the way to the editor (UC-OPS-6)', () => {
       await useScenario(request, profile);
       const asked = adminRequests(page);
       await page.goto('/');
-      await expect(page.getByTestId('due-view')).toBeVisible();
+      await expect(page.getByTestId('due-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
       await expect(page.getByTestId('configuration-notice'), profile).toHaveCount(0);
       expect(asked(), profile).toEqual([]);
     }

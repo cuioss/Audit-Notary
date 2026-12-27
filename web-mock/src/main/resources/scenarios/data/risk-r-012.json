@@ -22,14 +22,14 @@
         "rating": "high",
         "treatment": "mitigate",
         "treatment-notes": "Tie every supplier account to a named person and review the accounts every quarter.",
-        "owner": "team:security-office",
+        "owner": "catalogs/team/security-office",
         "review-due": "2026-12-15",
         "issues": [
           "SEC-290",
           "SEC-291"
         ],
         "related": [
-          "system:core-platform"
+          "catalogs/system/core-platform"
         ]
       }
     }

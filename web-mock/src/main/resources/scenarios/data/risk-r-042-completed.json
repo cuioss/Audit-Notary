@@ -22,12 +22,12 @@
         "rating": "high",
         "treatment": "mitigate",
         "treatment-notes": "Bring the build agents of the second pipeline into the patch cycle of the first one.",
-        "owner": "team:security-office",
+        "owner": "catalogs/team/security-office",
         "issues": [
           "SEC-401"
         ],
         "related": [
-          "system:core-platform"
+          "catalogs/system/core-platform"
         ]
       }
     }

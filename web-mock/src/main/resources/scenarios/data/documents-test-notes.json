@@ -16,9 +16,9 @@
       "requested": true,
       "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
       "tags": [
-        "topic:retention",
-        "topic:paper-archive",
-        "company:google"
+        "catalogs/topic/retention",
+        "catalogs/topic/paper-archive",
+        "catalogs/company/google"
       ]
     },
     {
@@ -102,8 +102,8 @@
       "requested": false,
       "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
       "tags": [
-        "topic:key-management",
-        "company:gip"
+        "catalogs/topic/key-management",
+        "catalogs/company/gip"
       ]
     },
     {

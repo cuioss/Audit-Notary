@@ -22,8 +22,8 @@
         "rating": "critical",
         "treatment": "mitigate",
         "treatment-notes": "Bind every authorisation to a nonce and refuse a nonce that was used before.",
-        "owner": "team:payments",
-        "owner-role": "role:service-owner",
+        "owner": "catalogs/team/payments",
+        "owner-role": "catalogs/role/service-owner",
         "review-due": "2027-02-11",
         "issues": [
           "PAY-1502",
@@ -31,7 +31,7 @@
         ],
         "origin": "threat-models:threat-model/payment-api-checkout-flow#T-07",
         "related": [
-          "service:payment-api"
+          "catalogs/service/payment-api"
         ]
       }
     }

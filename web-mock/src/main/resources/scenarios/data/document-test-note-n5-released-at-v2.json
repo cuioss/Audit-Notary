@@ -21,7 +21,7 @@
         "noted": "2026-10-12T10:00:00Z",
         "status": "agreed",
         "pinned": false,
-        "service": "service:identity-provider",
+        "service": "catalogs/service/identity-provider",
         "owner": "p-61c0d4",
         "summary": "Review who has access to the identity provider every quarter; the service accounts every half year.",
         "body": "== Cadence\n\n* Quarterly review of administrators\n* Yearly review of every account",

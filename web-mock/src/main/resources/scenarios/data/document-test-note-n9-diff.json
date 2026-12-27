@@ -30,7 +30,7 @@
         {
           "pointer": "/service",
           "before": null,
-          "after": "service:customer-portal"
+          "after": "catalogs/service/customer-portal"
         },
         {
           "pointer": "/owner",

@@ -21,13 +21,13 @@
         "noted": "2026-11-25T15:00:00Z",
         "status": "agreed",
         "pinned": false,
-        "service": "service:reporting",
+        "service": "catalogs/service/reporting",
         "owner": "p-4c1a9e",
         "tags": [
-          "topic:retention",
-          "topic:paper-archive"
+          "catalogs/topic/retention",
+          "catalogs/topic/paper-archive"
         ],
-        "company": "company:google",
+        "company": "catalogs/company/google",
         "related": "isms-register:risk/R-042",
         "summary": "Keep audit evidence for seven years; review it every two years.",
         "body": "== Schedule\n\n* Release evidence and assessments: seven years\n* Access logs: 13 months\n* Backups: 35 days\n\nThe schedule follows the interview notes of 25 November.",

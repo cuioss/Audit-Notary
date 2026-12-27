@@ -22,7 +22,7 @@
         "rating": "medium",
         "treatment": "mitigate",
         "treatment-notes": "Define the measures of the payments scope and review them every quarter.",
-        "owner": "team:payments",
+        "owner": "catalogs/team/payments",
         "origin": "samm-assessments:assessment/payments-2026-q2#sm"
       }
     }
