@@ -5,6 +5,7 @@ import {
   STREAM_RETRY_LIMIT,
   parseSseChunk,
   type StreamState,
+  REQUEST_TIMEOUT_MS,
 } from './client';
 import { ApiError, errorMessageKey, readOnlyTailoredIn } from './errors';
 
@@ -214,6 +215,90 @@ describe('requests', () => {
     await client.logout();
     expect(fetchMock.mock.calls[1][1].method).toBe('POST');
     expect(navigate).toHaveBeenCalledWith('https://idp.example/logout');
+  });
+
+  it('leaves for no login while it logs out: a read under way that finds the session gone takes nobody back', async () => {
+    let endLogout = (_answer: Response): void => {};
+    fetchMock.mockImplementation((path: string) => {
+      if (path === '/api/v1/session') return Promise.resolve(json(200, SESSION));
+      if (path === '/api/v1/due') return Promise.resolve(json(401, { outcome: 'UNAUTHENTICATED' }));
+      return new Promise<Response>((resolve) => (endLogout = resolve));
+    });
+    await client.getSession();
+    const leaving = client.logout();
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate).not.toHaveBeenCalled();
+    endLogout(json(200, { redirect: '/signed-out' }));
+    await leaving;
+    // The page is still there until the browser has left it: a read that ends now takes nobody back either.
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+  });
+
+  it('follows a session that is gone again when the person stays on the page after the logout', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/session') return json(200, SESSION);
+      if (path === '/api/v1/due') return json(401, { outcome: 'UNAUTHENTICATED' });
+      return json(200, { redirect: '/signed-out' });
+    });
+    await client.getSession();
+    await client.logout();
+    // The browser asked about unsaved changes, and the person stayed: the page lives on without a session.
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([
+      ['/signed-out'],
+      ['/api/v1/auth/login?return=%2Fsamm%2Fpayments%3Fx%3D1'],
+    ]);
+  });
+
+  it('holds the login for the whole time of a second logout, whatever is left of the first', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/session') return json(200, SESSION);
+      if (path === '/api/v1/due') return json(401, { outcome: 'UNAUTHENTICATED' });
+      return json(200, { redirect: '/signed-out' });
+    });
+    await client.getSession();
+    await client.logout();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await client.logout();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([['/signed-out'], ['/signed-out']]);
+  });
+
+  it('lands on the signed-out page when the session was over before the logout', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(200, SESSION))
+      .mockResolvedValueOnce(json(401, { outcome: 'UNAUTHENTICATED', login: '/login' }));
+    await client.getSession();
+    await client.logout();
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+  });
+
+  it('follows a login asked for meanwhile, and every later one, once a logout has failed', async () => {
+    let endLogout = (_answer: Response): void => {};
+    fetchMock.mockImplementation((path: string) => {
+      if (path === '/api/v1/session') return Promise.resolve(json(200, SESSION));
+      if (path === '/api/v1/due') return Promise.resolve(json(401, { outcome: 'UNAUTHENTICATED' }));
+      return new Promise<Response>((resolve) => (endLogout = resolve));
+    });
+    await client.getSession();
+    const failing = client.logout();
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate).not.toHaveBeenCalled();
+    endLogout(json(500, {}));
+    await expect(failing).rejects.toMatchObject({ outcome: 'UNEXPECTED' });
+    const login = '/api/v1/auth/login?return=%2Fsamm%2Fpayments%3Fx%3D1';
+    expect(navigate.mock.calls).toEqual([[login]]);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([[login], [login]]);
   });
 });
 
@@ -1247,7 +1332,14 @@ describe('the catalogs', () => {
   it('are listed by GET /api/v1/catalogs, in the order the server declares', async () => {
     const declared = {
       catalogs: [
-        { id: 'team', descriptor: {}, readOnly: false, source: 'library', tailoredIn: null, tag: null },
+        {
+          id: 'team',
+          descriptor: {},
+          readOnly: false,
+          source: 'library',
+          tailoredIn: null,
+          tag: null,
+        },
         {
           id: 'notification-channel',
           descriptor: { name: { en: 'Notification channels' } },
@@ -1292,7 +1384,9 @@ describe('the catalogs', () => {
 
 describe('the SAMM model', () => {
   it('is requested without a language and keeps the language the server answered', async () => {
-    fetchMock.mockResolvedValue(json(200, { model: 'OWASP SAMM', version: 'v2.0', language: 'de' }));
+    fetchMock.mockResolvedValue(
+      json(200, { model: 'OWASP SAMM', version: 'v2.0', language: 'de' }),
+    );
     const model = await client.getSammModel('v2.0');
     const [path, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(path).toBe('/api/v1/samm/models/v2.0');

@@ -1,0 +1,199 @@
+{
+  "configuration": {
+    "categories": [
+      {
+        "id": "samm"
+      },
+      {
+        "id": "threat-models",
+        "off": true
+      },
+      {
+        "id": "incident-reports"
+      },
+      {
+        "id": "isms"
+      },
+      {
+        "id": "test-note"
+      },
+      {
+        "id": "meeting-minutes",
+        "off": true
+      },
+      {
+        "id": "supplier-assessment",
+        "off": true
+      }
+    ],
+    "rail": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            "samm",
+            "incident-reports",
+            "isms"
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            "test-note"
+          ]
+        }
+      ]
+    }
+  },
+  "elements": [
+    {
+      "element": "samm",
+      "source": "module",
+      "address": "/samm",
+      "repositories": [
+        "samm-assessments"
+      ],
+      "display": {
+        "name": {
+          "en": "SAMM",
+          "de": "SAMM"
+        },
+        "description": {
+          "en": "OWASP SAMM assessments of teams and services",
+          "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+        },
+        "icon": "lens-samm",
+        "color": "blue"
+      }
+    },
+    {
+      "element": "threat-models",
+      "source": "module",
+      "address": "/threat-models",
+      "repositories": [
+        "threat-models"
+      ],
+      "display": {
+        "name": {
+          "en": "Threat models",
+          "de": "Bedrohungsmodelle"
+        },
+        "description": {
+          "en": "The threat models of the services",
+          "de": "Die Bedrohungsmodelle der Dienste"
+        },
+        "icon": "lens-threat-models",
+        "color": "orange"
+      }
+    },
+    {
+      "element": "incident-reports",
+      "source": "module",
+      "address": "/incidents",
+      "repositories": [
+        "isms-incidents-<year>"
+      ],
+      "display": {
+        "name": {
+          "en": "Incident reports",
+          "de": "Vorfallberichte"
+        },
+        "description": {
+          "en": "Security incidents and personal data breaches with their deadlines",
+          "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+        },
+        "icon": "lens-incidents",
+        "color": "pink"
+      }
+    },
+    {
+      "element": "isms",
+      "source": "module",
+      "address": "/isms",
+      "repositories": [
+        "isms-core",
+        "isms-register"
+      ],
+      "display": {
+        "name": {
+          "en": "ISMS",
+          "de": "ISMS"
+        },
+        "description": {
+          "en": "Policies, audits, reviews and the risk register",
+          "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+        },
+        "icon": "lens-isms",
+        "color": "green"
+      }
+    },
+    {
+      "element": "test-note",
+      "source": "category",
+      "address": "/categories/test-note",
+      "repositories": [
+        "test-notes"
+      ],
+      "display": {
+        "name": {
+          "en": "Test notes",
+          "de": "Testnotizen"
+        },
+        "description": {
+          "en": "Short notes that try out the generic documents",
+          "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+        },
+        "icon": "kind-document",
+        "color": "grey"
+      }
+    },
+    {
+      "element": "meeting-minutes",
+      "source": "category",
+      "address": "/categories/meeting-minutes",
+      "repositories": [
+        "meeting-minutes"
+      ],
+      "display": {
+        "name": {
+          "en": "Meeting minutes",
+          "de": "Besprechungsprotokolle"
+        },
+        "description": {
+          "en": "What was decided in which meeting",
+          "de": "Was in welcher Besprechung beschlossen wurde"
+        },
+        "icon": "kind-report",
+        "color": "grey"
+      }
+    },
+    {
+      "element": "supplier-assessment",
+      "source": "category",
+      "address": "/categories/supplier-assessment",
+      "repositories": [
+        "supplier-assessments"
+      ],
+      "display": {
+        "name": {
+          "en": "Supplier assessment",
+          "de": "Lieferantenbewertung"
+        },
+        "description": {
+          "en": "Questionnaires and reviews of the suppliers",
+          "de": "Fragebögen und Prüfungen der Lieferanten"
+        },
+        "icon": "kind-entity",
+        "color": "grey"
+      }
+    }
+  ]
+}

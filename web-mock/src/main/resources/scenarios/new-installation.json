@@ -35,6 +35,10 @@
         "items": []
       }
     },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
+    },
     "GET /api/v1/categories": {
       "status": 200,
       "body_file": "categories-none.json"
@@ -161,6 +165,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-first.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
@@ -362,6 +370,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-first.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body": {
@@ -377,7 +389,7 @@
                 "status": "APPLIED",
                 "reason": null,
                 "head": true,
-                "changes": 4
+                "changes": 5
               },
               {
                 "commit": "9f3c2b8",
@@ -481,6 +493,33 @@
                         "id": "isms"
                       }
                     ]
+                  },
+                  {
+                    "pointer": "/rail",
+                    "before": null,
+                    "after": {
+                      "groups": [
+                        {
+                          "id": "work",
+                          "name": {
+                            "en": "Work",
+                            "de": "Arbeit"
+                          },
+                          "entries": [
+                            "samm",
+                            "isms"
+                          ]
+                        },
+                        {
+                          "id": "documents",
+                          "name": {
+                            "en": "Documents",
+                            "de": "Dokumente"
+                          },
+                          "entries": []
+                        }
+                      ]
+                    }
                   },
                   {
                     "pointer": "/content-language",

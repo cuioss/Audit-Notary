@@ -433,6 +433,64 @@
           ]
         },
         {
+          "pointer": "/rail",
+          "before": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "incident-reports",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": [
+                  "test-note"
+                ]
+              }
+            ]
+          },
+          "after": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "incident-reports",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": [
+                  "test-note",
+                  "supplier-assessment"
+                ]
+              }
+            ]
+          }
+        },
+        {
           "pointer": "/web/session/idle-timeout",
           "before": "PT12H",
           "after": "PT30M"

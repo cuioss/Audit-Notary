@@ -69,21 +69,21 @@ export const COMMITS = [
     at: 'Oct 8, 2026, 11:45 AM',
     by: 'Sam Okafor',
     state: 'Replaced',
-    changes: '6',
+    changes: '7',
   },
   {
     commit: '5a7c1f3',
     at: 'Sep 17, 2026, 4:10 PM',
     by: 'Noor Haddad',
     state: 'Replaced',
-    changes: '3',
+    changes: '4',
   },
   {
     commit: '0b9d2e4',
     at: 'Sep 3, 2026, 10:30 AM',
     by: 'Noor Haddad',
     state: 'Replaced',
-    changes: '6',
+    changes: '7',
   },
 ];
 

@@ -556,7 +556,10 @@ const STATUS_PATH = [
 function threatStatuses(answers: Answers): string[] {
   const kinds = asList(asObject(answers.read(THREAT_MODEL_SCHEMA)).kinds);
   const kind = kinds.find((candidate) => candidate.id === 'threat-model');
-  const status = STATUS_PATH.reduce<Json>((node, token) => asObject(node[token]), asObject(kind?.schema));
+  const status = STATUS_PATH.reduce<Json>(
+    (node, token) => asObject(node[token]),
+    asObject(kind?.schema),
+  );
   return Array.isArray(status.enum)
     ? status.enum.filter((value): value is string => typeof value === 'string')
     : [];
@@ -807,7 +810,9 @@ function unknownTags(filter: TagFilterValues, knownTags: () => Set<string>): Res
   const known = knownTags();
   const errors = TAG_PARAMETERS.flatMap((name) =>
     filter[name].flatMap((reference, index) =>
-      reference === '' || known.has(reference) ? [] : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
+      reference === '' || known.has(reference)
+        ? []
+        : [{ pointer: `/${name}/${index}`, code: 'REFERENCE_NOT_FOUND' }],
     ),
   );
   return errors.length > 0
@@ -1065,6 +1070,88 @@ function documentListAnswer(context: HandlerContext): Response {
   return answer({ body: { ...data, documents } });
 }
 
+/** A fixed lens of the rail: its name and its description are keys of the catalogue. */
+function fixedLens(id: string, address: string): Record<string, unknown> {
+  const display = {
+    name: `lens.${id}`,
+    description: `lens.${id}.description`,
+    icon: `lens-${id}`,
+    color: 'grey',
+  };
+  return { element: id, source: 'lens', display, address };
+}
+
+/** Whether the user may read a repository of the rail's data; `<year>` stands for four digits. */
+function mayRead(repository: string, rights: HandlerContext['rights']): boolean {
+  const [prefix = '', year] = repository.split('<year>');
+  const named = (alias: string): boolean =>
+    year === undefined
+      ? alias === prefix
+      : alias.startsWith(prefix) && /^\d{4}$/.test(alias.slice(prefix.length));
+  return rights.some((right) => right.actions.includes('read') && named(right.repository));
+}
+
+/** The entries of the switched-on elements the user may read, by their id, in the order of `categories`. */
+function shownElements(
+  categories: Record<string, unknown>[],
+  elements: Record<string, unknown>[],
+  rights: HandlerContext['rights'],
+): Map<string, Record<string, unknown>> {
+  const shown = new Map<string, Record<string, unknown>>();
+  for (const { id, off } of categories) {
+    const found = elements.find((candidate) => candidate.element === id);
+    if (off === true || found === undefined) continue;
+    const { element, source, display, address, repositories } = found;
+    const readable =
+      Array.isArray(repositories) &&
+      repositories.some((repository) => mayRead(asText(repository), rights));
+    if (readable) shown.set(asText(id), { element, source, display, address });
+  }
+  return shown;
+}
+
+/**
+ * The answer of `GET /api/v1/rail` by the rules of the mock's `rail` handler (`Rail.java`; rest-api.adoc, the row of the
+ * request): an element that is switched off, or none of whose repositories the user may read, has no entry; a module no
+ * group lists is the last of the first group, a document category the last of the group `documents`; the fixed lenses
+ * stand at their places; a group without an entry is absent.
+ *
+ * @param context the request
+ * @returns the answer
+ */
+function railAnswer({ data, rights }: HandlerContext): Response {
+  const { configuration, elements } = asObject(data);
+  const { categories, rail } = asObject(configuration);
+  const shown = shownElements(asList(categories), asList(elements), rights);
+  const groups = asList(asObject(rail).groups).map(({ id, name, entries }) => ({
+    id: asText(id),
+    name,
+    entries: (Array.isArray(entries) ? entries : []).flatMap((listed) => {
+      const entry = shown.get(asText(listed));
+      shown.delete(asText(listed));
+      return entry === undefined ? [] : [entry];
+    }),
+  }));
+  for (const entry of shown.values()) {
+    const group =
+      entry.source === 'module' ? groups[0] : groups.find(({ id }) => id === 'documents');
+    // The mock refuses such a data file too: an entry that vanished here would leave a test green over it.
+    if (group === undefined) throw new Error('the rail of the data file has no group documents');
+    group.entries.push(entry);
+  }
+  groups[0]?.entries.unshift(fixedLens('due', '/'));
+  groups.push({
+    id: 'registers',
+    name: 'shell.group.registers',
+    entries: [
+      fixedLens('catalogs', '/catalogs'),
+      fixedLens('reports', '/reports'),
+      fixedLens('settings', '/settings'),
+    ],
+  });
+  return answer({ body: { groups: groups.filter(({ entries }) => entries.length > 0) } });
+}
+
 /**
  * The built-in handlers of the mock's engine, each name with its own answer. The names are those of the `web-mock`
  * `Handler` enum; `scenarioFetch.test.ts` fails when the two differ.
@@ -1076,6 +1163,7 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
   ['risk-draft', riskDraftAnswer],
+  ['rail', railAnswer],
 ]);
 
 /**
@@ -1109,10 +1197,11 @@ function answer(route: RouteDefinition): Response {
  * The requests a session without a right still makes: the shell's own (rest-api.adoc, A Session Without Rights).
  * Every other `/api/v1` request is refused `FORBIDDEN` before any route is looked at.
  */
-const SHELL_REQUESTS = new Set([
+export const SHELL_REQUESTS: ReadonlySet<string> = new Set([
   'GET /api/v1/status',
   'GET /api/v1/messages',
   'GET /api/v1/session',
+  'GET /api/v1/rail',
   'GET /api/v1/due',
   'GET /api/v1/events',
   'POST /api/v1/auth/logout',
@@ -1121,6 +1210,20 @@ const SHELL_REQUESTS = new Set([
   'POST /api/v1/directory/me/confirmation',
   'GET /api/v1/catalogs/team',
   'GET /api/v1/catalogs/role',
+]);
+
+/** The requests answered before the own entry is saved, as the mock's `FIRST_LOGIN_ALLOWED` (AUN-DIR-2). */
+export const FIRST_LOGIN_REQUESTS: ReadonlySet<string> = new Set([
+  'GET /api/v1/directory/me',
+  'PUT /api/v1/directory/me',
+  'GET /api/v1/catalogs/team',
+  'GET /api/v1/catalogs/role',
+  'GET /api/v1/session',
+  'GET /api/v1/messages',
+  'GET /api/v1/status',
+  'POST /api/v1/auth/logout',
+  'GET /api/v1/events',
+  'GET /api/v1/auth/login',
 ]);
 
 /** A request about one document, as the mock's `DOCUMENT_REQUEST`. */
@@ -1360,7 +1463,11 @@ export function scenarioFetch(reference: string): ScenarioFetch {
           },
         });
       }
-      if (scenario.rights.length === 0 && !SHELL_REQUESTS.has(key)) {
+      const firstLogin = current.first_login_required ?? scenario.first_login_required;
+      if (firstLogin && !FIRST_LOGIN_REQUESTS.has(key)) {
+        return answer({ status: 403, body: { outcome: 'FIRST_LOGIN_REQUIRED' } });
+      }
+      if (scenario.rights.length === 0 && !firstLogin && !SHELL_REQUESTS.has(key)) {
         return answer({ status: 403, body: { outcome: 'FORBIDDEN' } });
       }
     }

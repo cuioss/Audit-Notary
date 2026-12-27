@@ -302,6 +302,61 @@
           ]
         },
         {
+          "pointer": "/rail",
+          "before": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "incident-reports",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": []
+              }
+            ]
+          },
+          "after": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "threat-models",
+                  "incident-reports",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": [
+                  "test-note"
+                ]
+              }
+            ]
+          }
+        },
+        {
           "pointer": "/save",
           "before": null,
           "after": {

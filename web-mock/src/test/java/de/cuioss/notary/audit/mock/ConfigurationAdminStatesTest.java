@@ -125,6 +125,12 @@ class ConfigurationAdminStatesTest {
         }
     }
 
+    /** The pointers of the changes of a diff, in its order. */
+    private static List<String> pointers(JsonNode diff) {
+        return list(diff.path("sections")).stream().flatMap(section -> list(section.path("changes")).stream())
+                .map(change -> change.path("pointer").asText()).toList();
+    }
+
     @Nested
     @DisplayName("the save of config-admin")
     class TheSave {
@@ -159,8 +165,8 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(List.of("APPLIED", "SUPERSEDED"), history.stream().limit(2).map(r -> r.path("status").asText()).toList()),
                         () -> assertTrue(supplier.path("enabled").asBoolean()),
                         () -> assertTrue(list(supplier.path("kinds")).stream().allMatch(k -> k.path("enabled").asBoolean())),
-                        () -> assertEquals(1, changeCount(get(client, CONFIG + "/diff?to=f2a5c88"))),
-                        () -> assertEquals("/categories", get(client, CONFIG + "/diff?to=f2a5c88").path("sections").get(0).path("changes").get(0).path("pointer").asText()),
+                        () -> assertEquals(List.of("/categories", "/rail"), pointers(get(client, CONFIG + "/diff?to=f2a5c88")),
+                                "the write that switches the category on lists it in the rail"),
                         () -> assertEquals(HEAD, get(client, CONFIG + "/diff?to=f2a5c88").path("from").asText()));
                 assertConsistentHistory("configuration-saved", "admin-configuration-history-saved.json", "admin-configuration-saved.json",
                         CategoryAdminTest.IDS);
@@ -290,7 +296,7 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(List.of("APPLIED", "SUPERSEDED", "SUPERSEDED"),
                                 history.stream().limit(3).map(r -> r.path("status").asText()).toList()),
                         () -> assertEquals("a19e3d4", get(client, CONFIG + "/diff?to=e7c3b19").path("from").asText(), "the save is on top of the head the editor read"),
-                        () -> assertEquals(1, changeCount(get(client, CONFIG + "/diff?to=e7c3b19"))));
+                        () -> assertEquals(List.of("/categories", "/rail"), pointers(get(client, CONFIG + "/diff?to=e7c3b19"))));
                 assertConsistentHistory("configuration-saved-overtaken", "admin-configuration-history-saved-overtaken.json",
                         "admin-configuration-saved-overtaken.json", CategoryAdminTest.IDS);
                 assertEquals(apply(valueOf(HEAD), diff("a19e3d4")).path("drafts"), ConfigurationAdminTest.valueOfCommit("e7c3b19").path("drafts"));
@@ -403,7 +409,8 @@ class ConfigurationAdminStatesTest {
                         () -> assertEquals(List.of("APPLIED", "SKIPPED", "SUPERSEDED"), history.stream().limit(3).map(r -> r.path("status").asText()).toList(),
                                 "the changes of the newer version stay in the history"),
                         () -> assertEquals("3e7b1c0", get(client, CONFIG + "/diff?to=d5a1f37").path("from").asText()),
-                        () -> assertEquals(3, changeCount(get(client, CONFIG + "/diff?to=d5a1f37")), "the two changes of 0.2.0 are left out, the category is added"));
+                        () -> assertEquals(List.of("/categories", "/rail", "/fetch/interval", "/directory/confirmation-interval"),
+                                pointers(get(client, CONFIG + "/diff?to=d5a1f37")), "the two changes of 0.2.0 are left out, the category is added"));
                 assertConsistentHistory("saved-newer", "admin-configuration-history-saved-newer.json", "admin-configuration-saved-newer.json",
                         CategoryAdminTest.IDS);
                 assertEquals(valueOf(HEAD).path("fetch"), get(client, CONFIG).path("value").path("fetch"), "the value is the applied one, not the newer head's");
@@ -512,7 +519,8 @@ class ConfigurationAdminStatesTest {
                                 categories.get(3).path("enabled").asBoolean())),
                         () -> assertEquals(1, list(get(client, CONFIG + "/history").path("commits")).size()),
                         () -> assertTrue(diff("1a2b3c4").path("from").isNull()),
-                        () -> assertEquals(4, changeCount(get(client, CONFIG + "/diff?to=1a2b3c4"))),
+                        () -> assertEquals(List.of("/repositories", "/rights", "/categories", "/rail", "/content-language"),
+                                pointers(get(client, CONFIG + "/diff?to=1a2b3c4"))),
                         () -> assertEquals("en", read.path("value").path("content-language").asText(), "the first value names its content language"),
                         () -> assertEquals(apply(MockClient.MAPPER.createObjectNode(), diff("1a2b3c4")), read.path("value")),
                         () -> assertEquals(1, get(client, "/api/v1/session").path("rights").size(), "the rights of the session stay"));

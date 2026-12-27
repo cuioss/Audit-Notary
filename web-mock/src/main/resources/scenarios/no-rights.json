@@ -52,6 +52,10 @@
       "body": {
         "items": []
       }
+    },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
     }
   },
   "states": {

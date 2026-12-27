@@ -88,6 +88,10 @@
         "items": []
       }
     },
+    "GET /api/v1/rail": {
+      "handler": "rail",
+      "data_file": "rail.json"
+    },
     "GET /api/v1/categories": {
       "status": 200,
       "body_file": "categories-none.json"
@@ -394,6 +398,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-saved.json",
@@ -679,6 +687,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body_file": "admin-configuration-history-saved-overtaken.json",
@@ -781,6 +793,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
@@ -885,6 +901,10 @@
             "action": "administer-configuration"
           }
         },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
+        },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
           "body": {
@@ -900,7 +920,7 @@
                 "status": "APPLIED",
                 "reason": null,
                 "head": true,
-                "changes": 4
+                "changes": 5
               },
               {
                 "commit": "9f3c2b8",
@@ -936,7 +956,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 2
+                "changes": 3
               },
               {
                 "commit": "7c3a9d1",
@@ -962,7 +982,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 6
+                "changes": 7
               },
               {
                 "commit": "5a7c1f3",
@@ -975,7 +995,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 3
+                "changes": 4
               },
               {
                 "commit": "0b9d2e4",
@@ -988,7 +1008,7 @@
                 "status": "SUPERSEDED",
                 "reason": null,
                 "head": false,
-                "changes": 6
+                "changes": 7
               }
             ],
             "truncated": false
@@ -1092,6 +1112,10 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
+        },
+        "GET /api/v1/rail": {
+          "handler": "rail",
+          "data_file": "rail-saved.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,

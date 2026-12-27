@@ -74,6 +74,33 @@
           ]
         },
         {
+          "pointer": "/rail",
+          "before": null,
+          "after": {
+            "groups": [
+              {
+                "id": "work",
+                "name": {
+                  "en": "Work",
+                  "de": "Arbeit"
+                },
+                "entries": [
+                  "samm",
+                  "isms"
+                ]
+              },
+              {
+                "id": "documents",
+                "name": {
+                  "en": "Documents",
+                  "de": "Dokumente"
+                },
+                "entries": []
+              }
+            ]
+          }
+        },
+        {
           "pointer": "/content-language",
           "before": null,
           "after": "en"

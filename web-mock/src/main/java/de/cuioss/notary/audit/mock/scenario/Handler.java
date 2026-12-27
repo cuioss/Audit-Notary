@@ -64,7 +64,15 @@ public enum Handler {
      * scenario ({@code Scenario.match}), so a refusal of the scenario does not override the handler row of a state, and
      * the refusal and the handler row both belong to the state or both to the scenario.
      */
-    RISK_DRAFT("risk-draft", false);
+    RISK_DRAFT("risk-draft", false),
+
+    /**
+     * {@code GET /api/v1/rail}: the entries of the rail over the {@code data_file} of the route, which holds
+     * {@code {"configuration": {"categories", "rail"}, "elements": [...]}}: the groups and the order of the configuration,
+     * without the elements that are switched off or that the scenario's rights do not let the user read, and with the
+     * fixed lenses at their places.
+     */
+    RAIL("rail", true);
 
     private final String id;
     private final boolean dataFile;

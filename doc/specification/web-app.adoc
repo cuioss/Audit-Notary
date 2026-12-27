@@ -821,7 +821,10 @@ users the web app's login page (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6])
 The login callback (xref:authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]) answers a page that navigates with
 `<meta http-equiv="refresh" content="0;url=<return>">`, so the page needs no script and passes the policy of
 <<AUN-WEB-8>> unchanged. `POST /api/v1/auth/logout` answers `{"redirect"}`, the address the web app navigates to
-(the provider's `end_session_endpoint`).
+(the provider's `end_session_endpoint`). From the moment the web app sends the logout it follows no `401` to the login: a
+request still under way finds the session gone, and the login would open a new one for a person who is signing out. A
+`401` leads to the login again when the logout fails, then also one that came meanwhile, and when the page is still there
+once every request from before the logout has ended (15 seconds): the person was asked about unsaved changes and stayed.
 
 [#AUN-WEB-10]
 == AUN-WEB-10: Guidance for Hidden Information
