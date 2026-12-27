@@ -111,9 +111,9 @@ export function isDateTime(value: string): boolean {
 }
 
 /**
- * A link to a document in the form the fixtures and the document reference field still hold,
- * `<alias>:<kind>/<id>[#<fragment>]`: no part empty, no white space. The library reads no such text; the form moves to
- * the library's together with the ids it names.
+ * A link to a document as `<alias>:<kind>/<id>[#<fragment>]`, no part empty and no white space, which
+ * {@link isGdrLink} accepts beside the typed link of the library
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
  *
  * @param value a text
  * @returns whether it has that form

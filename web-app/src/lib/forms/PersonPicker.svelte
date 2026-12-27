@@ -186,7 +186,7 @@
   let truncated = $derived(everyone.current.state === 'found' && everyone.current.value.truncated);
   /**
    * The server is asked only for a list it cut off, after the pause in the typing or at once for a chosen team or tag;
-   * `team` goes as the id without its prefix, the tag as `tagAll` (rest-api.adoc, the row of
+   * `team` goes as the id of its entry, the tag as `tagAll` (rest-api.adoc, the row of
    * `GET /api/v1/directory/persons` and The Tag Filter).
    */
   const narrowed = useLookup(() =>

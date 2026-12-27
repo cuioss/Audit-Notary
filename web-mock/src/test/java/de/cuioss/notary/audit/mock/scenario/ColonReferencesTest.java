@@ -17,8 +17,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.util.Optional;
-
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -28,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @DisplayName("ColonReferences")
 class ColonReferencesTest {
+
+    private static final ClassLoader CLASS_LOADER = ColonReferencesTest.class.getClassLoader();
 
     @ParameterizedTest(name = "{0}")
     @CsvSource({
@@ -65,8 +65,7 @@ class ColonReferencesTest {
     @Test
     @DisplayName("the loader and the registry serve a file of either form in the form of the library")
     void shouldServeEitherFormAsOne() {
-        var loader = new ScenarioLoader(new ObjectMapper(), name -> Optional.of("""
-                {"owner":"team:payments","lead":"catalogs/role/ciso"}""").map(ColonReferences::inPathForm));
+        var loader = new ScenarioLoader(new ObjectMapper(), name -> ScenarioRegistry.readDataFile(CLASS_LOADER, name));
 
         var scenario = loader.parse("either-form.json", """
                 {"format_version": 1, "name": "either-form", "description": "A file of either form",
@@ -74,7 +73,7 @@ class ColonReferencesTest {
                  "rights": [{"repository": "samm-assessments", "actions": ["read"]}],
                  "start": "ready",
                  "routes": {"GET /api/v1/one": {"body": {"team": "team:platform", "role": "catalogs/role/developer"}},
-                            "GET /api/v1/two": {"body_file": "two.json"}},
+                            "GET /api/v1/two": {"body_file": "either-form.json"}},
                  "states": {"ready": {}}}""");
 
         var ready = scenario.state("ready").orElseThrow();

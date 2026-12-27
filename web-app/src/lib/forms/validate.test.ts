@@ -134,6 +134,7 @@ describe('the format advice', () => {
     expect(isDate('2000-02-29')).toBe(true);
     expect(isDate('1900-02-29')).toBe(false);
     for (const good of [
+      'catalogs/team/payments',
       'catalogs/service/payment-api',
       'catalogs/company/gip',
       'register/risk/R-042',
@@ -167,7 +168,12 @@ describe('the format advice', () => {
   });
 
   it('asserts the shape of a tag: a link to a catalog entry, and no text with a colon', () => {
-    for (const good of ['catalogs/topic/retention', 'catalogs/company/gip', 'catalogs/a/B_1']) {
+    for (const good of [
+      'catalogs/team/payments',
+      'catalogs/topic/retention',
+      'catalogs/company/gip',
+      'catalogs/a/B_1',
+    ]) {
       expect(isGdrTag(good), good).toBe(true);
     }
     for (const bad of [

@@ -42,7 +42,8 @@ const COLON_FORM =
 
 /**
  * @param text the JSON text of a scenario file or a data file
- * @returns the text, each reference `<catalog>:<id>` in the form of the library, `catalogs/<catalog>/<id>`, as the
+ * @returns the text, each reference `<catalog>:<id>` in the form of the library, `catalogs/<catalog>/<id>`
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28), as the
  * mock's loader reads the files: a file may hold either form
  */
 function inPathForm(text: string): string {
