@@ -42,6 +42,9 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
    table's codes and fails for one without a text.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
    - Persona: implementer
+7. Unsaved input is not lost when a module is switched off. When a module or a document category is switched off while a page of it is open and holds input that is not saved, the app asks before it takes the page away (owner, 2026-12-27); a page without such input goes at once, as today. Staying keeps the input readable, so that it can be copied; the question uses the guard the pages have for leaving.
+   - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
+   - Persona: implementer
 
 ## Standing Constraints
 
@@ -62,6 +65,8 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Owner's Choices
 
 1. The rules of the save are those of `rest-api.adoc`, _The Head of `main`_; the run changes none of them.
+2. The rail group id `registers` is reserved (2026-12-27): the save refuses it with `RESERVED_ID`, and the form does not offer it. The validation of the server gets the rule in PLAN-03 of `mock-becomes-the-server`; whichever plan runs first writes the row of the register.
+3. The app asks before unsaved input is lost (2026-12-27). It is a seventh deliverable and the plan stays whole: three files and a unit test, and this plan builds the first page on which an administrator switches a module off.
 
 ## Done when
 
@@ -72,6 +77,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 - The order can be changed with the keyboard alone, and each step is announced.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
+- With unsaved input on a page of a module that is switched off, the app asks; staying keeps the input, leaving goes to the start page; without input the page goes at once. A unit test covers the three cases.
 
 ## Claim Labels
 
@@ -104,6 +110,8 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 - OBSERVED: `doc/use-cases/09-categories.adoc`
 - OBSERVED: `doc/use-cases/10-operations.adoc`
 - OBSERVED: `doc/development/screenshot-critique.adoc`
+- OBSERVED: `web-app/src/lib/views/AppRouter.svelte`
+- OBSERVED: `web-app/src/lib/documents/LeaveGuard.svelte`
 
 ## Dependencies and Sequencing
 

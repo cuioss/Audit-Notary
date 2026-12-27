@@ -1,0 +1,17 @@
+{
+  "kind": "orchestrator",
+  "title": "The mock becomes the server",
+  "phase": "orchestrating",
+  "workstreams": [
+    {
+      "id": "WS-01",
+      "slug": "foundation",
+      "status": "active"
+    }
+  ],
+  "metadata": {
+    "parallelization_scope": "3",
+    "plan_profile": "default"
+  },
+  "created": "2026-12-27T11:22:48Z"
+}

@@ -18,7 +18,7 @@ The incidents follow the register, and the data is placed by the map of ADR-0008
 | Plan | Status | Notes |
 |------|--------|-------|
 | PLAN-03-incidents-follow-the-contract | shipped (#247) | the repository of a report and a year without one |
-| PLAN-10-placement-map-in-the-mock | staged | part 1 of ADR-0008 |
+| PLAN-10-placement-map-in-the-mock | transferred | `mock-becomes-the-server`, PLAN-02 and the steps after it |
 | PLAN-11-placement-record-and-incident-fields | shipped (#252) | documents only: ADR-0008 accepted and corrected to R6, AUN-IR-1 to -3 |
 
 ## Sequencing and Surface Notes

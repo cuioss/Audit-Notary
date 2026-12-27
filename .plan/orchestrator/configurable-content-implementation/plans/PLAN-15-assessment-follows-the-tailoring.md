@@ -89,7 +89,8 @@ released assessment keeps the tailoring it recorded.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-13
+- Depends on: PLAN-08
+- Waits for: step 7 of the epic `mock-becomes-the-server`, which serves, saves and scores the tailoring in the application, in the place of the mock
 - Overlaps with: PLAN-14 and PLAN-16; the three run one after the other.
 - Adjacent to: the scores on the server (`ScoreCalculator`), which are not built; the mock serves them.
 

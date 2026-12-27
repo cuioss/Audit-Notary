@@ -17,7 +17,7 @@ An installation leaves out business functions and security practices of SAMM (`c
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-13-tailoring-in-the-mock | staged | step 1; the register follows the owner's answers |
+| PLAN-13-tailoring-in-the-mock | transferred | step 7 of `mock-becomes-the-server`, with the owner's answers |
 | PLAN-14-tailoring-section | staged | step 2 |
 | PLAN-15-assessment-follows-the-tailoring | staged | steps 3 and 4 |
 | PLAN-16-reports-follow-the-tailoring | staged | step 5 |

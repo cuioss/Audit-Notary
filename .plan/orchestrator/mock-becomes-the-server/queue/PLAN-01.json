@@ -1,11 +1,11 @@
 {
-  "id": "PLAN-10",
-  "slug": "placement-map-in-the-mock",
-  "workstream": "WS-06",
+  "id": "PLAN-01",
+  "slug": "test-server",
+  "workstream": "WS-01",
   "status": "staged",
   "lane": "runbook",
   "plan_marshall_plan_id": "",
   "pr": "",
   "landing": "",
-  "seq": 10
+  "seq": 1
 }
