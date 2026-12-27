@@ -18,11 +18,11 @@
       },
       "value": {
         "title": "Access control policy",
-        "owner": "role:ciso",
+        "owner": "catalogs/role/ciso",
         "purpose": "Access to systems and data is given to people who need it for their work, and to nobody else.",
         "statements": "Access is given by role.\n\n* The owner of a system approves every access to it.\n* Privileged access is personal and is logged.",
         "applies-to": [
-          "team:organisation"
+          "catalogs/team/organisation"
         ],
         "review-due": "2026-04-22",
         "related": [

@@ -8,7 +8,7 @@
   "fields": {
     "/title": "Strategy and Metrics of the Payments scope is below its target",
     "/description": "The released assessment Payments 2026 Q2 scores 1.25 for Strategy and Metrics; the target of the scope is 2.",
-    "/owner": "team:payments",
+    "/owner": "catalogs/team/payments",
     "/treatment": "mitigate"
   }
 }

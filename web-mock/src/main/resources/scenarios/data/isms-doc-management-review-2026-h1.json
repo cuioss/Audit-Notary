@@ -30,7 +30,7 @@
         "decisions": [
           {
             "what": "Review the accounts of suppliers every quarter.",
-            "role": "role:ciso",
+            "role": "catalogs/role/ciso",
             "due": "2026-09-30",
             "issues": [
               "SEC-290"
@@ -38,7 +38,7 @@
           },
           {
             "what": "Raise the target of Security Testing for the payments scope.",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "due": "2026-12-31",
             "issues": [
               "PAY-1477"

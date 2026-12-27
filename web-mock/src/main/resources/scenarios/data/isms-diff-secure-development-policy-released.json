@@ -15,13 +15,13 @@
         {
           "pointer": "/applies-to",
           "before": [
-            "team:payments",
-            "team:identity"
+            "catalogs/team/payments",
+            "catalogs/team/identity"
           ],
           "after": [
-            "team:payments",
-            "team:identity",
-            "team:mobile"
+            "catalogs/team/payments",
+            "catalogs/team/identity",
+            "catalogs/team/mobile"
           ]
         }
       ]

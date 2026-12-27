@@ -35,14 +35,14 @@
         "categories": [
           "personal-data-breach"
         ],
-        "severity": "incident-severity:medium",
+        "severity": "catalogs/incident-severity/medium",
         "occurred-at": "2025-03-13T18:30:00Z",
         "detected-at": "2025-03-14T07:10:00Z",
         "aware-at": "2025-03-14T08:00:00Z",
         "personal-data-affected": true,
         "nis2-significant": false,
         "affected-services": [
-          "service:customer-db"
+          "catalogs/service/customer-db"
         ],
         "tickets": [
           "SEC-1311"
@@ -90,18 +90,18 @@
       "value": {
         "actions": [
           {
-            "kind": "response-action:containment",
+            "kind": "catalogs/response-action/containment",
             "what": "Lock the account of the laptop and revoke its certificates",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "issues": [
               "IT-880"
             ],
             "done": true
           },
           {
-            "kind": "response-action:recovery",
+            "kind": "catalogs/response-action/recovery",
             "what": "Issue a replacement laptop with an encrypted disk and a separate recovery key",
-            "role": "role:developer",
+            "role": "catalogs/role/developer",
             "issues": [
               "IT-881"
             ],
@@ -136,8 +136,8 @@
       "value": {
         "supervisory-authority": {
           "sent-at": "2025-03-15T10:00:00Z",
-          "recipient": "external:state-data-protection-authority",
-          "channel": "notification-channel:reporting-portal",
+          "recipient": "catalogs/external/state-data-protection-authority",
+          "channel": "catalogs/notification-channel/reporting-portal",
           "reference": "2025-0315-04"
         },
         "completion": {
@@ -157,14 +157,14 @@
       "value": {
         "root-causes": [
           {
-            "category": "root-cause-category:process",
+            "category": "catalogs/root-cause-category/process",
             "description": "The recovery key was kept with the laptop."
           }
         ],
         "measures": [
           {
             "what": "Store the recovery key in the key service, never with the device",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "issues": [
               "IT-890"
             ],
@@ -460,9 +460,9 @@
       "availability": "normal"
     },
     "decidedBy": {
-      "confidentiality": "service:customer-db",
-      "integrity": "service:customer-db",
-      "availability": "service:customer-db"
+      "confidentiality": "catalogs/service/customer-db",
+      "integrity": "catalogs/service/customer-db",
+      "availability": "catalogs/service/customer-db"
     }
   }
 }

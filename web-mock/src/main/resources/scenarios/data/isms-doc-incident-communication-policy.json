@@ -18,7 +18,7 @@
       },
       "value": {
         "title": "Incident communication policy",
-        "owner": "role:ciso"
+        "owner": "catalogs/role/ciso"
       }
     }
   },

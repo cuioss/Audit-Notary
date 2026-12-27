@@ -37,16 +37,16 @@
           "personal-data-breach"
         ],
         "tags": [
-          "topic:supplier"
+          "catalogs/topic/supplier"
         ],
-        "severity": "incident-severity:medium",
+        "severity": "catalogs/incident-severity/medium",
         "occurred-at": "2026-11-24T06:40:00Z",
         "detected-at": "2026-11-24T08:20:00Z",
         "aware-at": "2026-11-24T09:10:00Z",
         "personal-data-affected": true,
         "nis2-significant": false,
         "affected-services": [
-          "service:customer-portal"
+          "catalogs/service/customer-portal"
         ],
         "tickets": [
           "SEC-2234"
@@ -90,18 +90,18 @@
       "value": {
         "actions": [
           {
-            "kind": "response-action:containment",
+            "kind": "catalogs/response-action/containment",
             "what": "Block the link in the mail gateway and have the forged page taken down",
-            "role": "role:developer",
+            "role": "catalogs/role/developer",
             "issues": [
               "WEB-401"
             ],
             "done": true
           },
           {
-            "kind": "response-action:other",
+            "kind": "catalogs/response-action/other",
             "what": "Warn the customers with a notice in the portal",
-            "role": "role:security-champion",
+            "role": "catalogs/role/security-champion",
             "issues": [],
             "done": false
           }
@@ -320,9 +320,9 @@
       "availability": "high"
     },
     "decidedBy": {
-      "confidentiality": "service:customer-portal",
-      "integrity": "service:customer-portal",
-      "availability": "service:customer-portal"
+      "confidentiality": "catalogs/service/customer-portal",
+      "integrity": "catalogs/service/customer-portal",
+      "availability": "catalogs/service/customer-portal"
     }
   }
 }
