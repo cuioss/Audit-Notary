@@ -27,7 +27,7 @@
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
-  import { elementName } from '../../stores/rail';
+  import { elementName, railNav } from '../../stores/rail';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
   import NotFoundView from '../NotFoundView.svelte';
   import CategoryListColumn from './CategoryListColumn.svelte';
@@ -137,6 +137,16 @@
   let categoryUnread = $derived(
     categories !== null && !!params.category && !category && askedFor !== params.category,
   );
+  /** Whether the rail has an entry of the category of the address, which only a switched-on one has. */
+  let offered = $derived(
+    $railNav.items.some((item) => item.source === 'category' && item.id === params.category),
+  );
+  /** The category of the address when the held list was asked for, if the rail had its entry then. */
+  let askedOffered = $state<string | undefined>();
+  /** The held list has the category of the address as switched off, and the rail has offered it since. */
+  let categoryOutdated = $derived(
+    category?.enabled === false && offered && askedOffered !== params.category,
+  );
   /** The address names a category this lens does not show. */
   let unknownCategory = $derived(
     categories !== null && !!params.category && !categoryUnread && !category?.generic,
@@ -190,11 +200,13 @@
   async function readCategories() {
     const read = ++latestCategories;
     const wanted = params.category;
+    const wantedOffered = offered ? wanted : undefined;
     try {
       const list = await apiClient.listCategories();
       if (destroyed || read !== latestCategories) return;
       categories = list.categories;
       askedFor = wanted;
+      askedOffered = wantedOffered;
       reads.succeed('categories');
       const only = list.categories.filter(isShown);
       if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
@@ -207,9 +219,10 @@
   }
 
   // A category can be switched on while the lens is open; its entry in the rail leads here at once. The list is read again
-  // only then, never under an open sheet: another list is another category, which would drop the document and its changes.
+  // only then, never under a sheet that can be edited: another list is another category, which would drop the document and
+  // its changes. The documents of a category held as switched off are read-only, so its list can be read again.
   $effect(() => {
-    if (categoryUnread) void untrack(readCategories);
+    if (categoryUnread || categoryOutdated) void untrack(readCategories);
   });
 
   onMount(() => {

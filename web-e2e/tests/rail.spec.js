@@ -111,6 +111,9 @@ test('a module that is switched off is in none of the places, and its addresses 
   await expectPlaces(page, WITHOUT_THREAT_MODELS);
   // Eight entries are left: the ninth digit opens nothing, the eighth the last one.
   await gotoShell(page, '/');
+  // Nor does the start page name what is due in the module.
+  await expect(page.locator('[data-lens="samm"]').first()).toBeVisible();
+  await expect(page.locator('[data-lens="threat-models"]')).toHaveCount(0);
   await goTo(page, 9);
   await expect(page).toHaveURL('/');
   await goTo(page, 8);

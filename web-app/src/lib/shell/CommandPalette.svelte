@@ -513,8 +513,11 @@
     background-color: var(--color-bg-subtle);
   }
 
+  /* A name of the configuration wraps inside its row, and a word longer than the row breaks. */
   .palette__name {
     flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   /* The keys of a view or a command stand at the end of its line, quieter than its name. */

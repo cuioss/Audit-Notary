@@ -172,6 +172,33 @@ describe('a category that is switched on while the lens is open', () => {
     expect(requests.filter((request) => request === READ)).toHaveLength(2);
   });
 
+  it('can be written in again once the rail offers a category that was switched off', async () => {
+    const OFF = { ...TEST_NOTE, enabled: false };
+    const answers: Record<string, unknown> = { [READ]: categories(OFF) };
+    const { requests } = await useProfile('workshop', 'en', answers);
+    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    expect(screen.queryByTestId('document-new')).toBeNull();
+    answers[READ] = categories(TEST_NOTE);
+    railRead.set({ state: 'ready', list: await railOf() });
+    expect(await screen.findByTestId('document-new')).toBeInTheDocument();
+    expect(requests.filter((request) => request === READ)).toHaveLength(2);
+  });
+
+  it('is asked for once only where the server still answers it as switched off', async () => {
+    const OFF = { ...TEST_NOTE, enabled: false };
+    const { requests } = await useProfile('workshop', 'en', { [READ]: categories(OFF) });
+    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    railRead.set({ state: 'ready', list: await railOf() });
+    await vi.waitFor(() => expect(requests.filter((request) => request === READ)).toHaveLength(2));
+    await tick();
+    await screen.findByTestId('document-list');
+    expect(requests.filter((request) => request === READ)).toHaveLength(2);
+  });
+
   it('leaves an open document as it is when a configuration takes effect', async () => {
     const answers: Record<string, unknown> = { [READ]: categories(TEST_NOTE) };
     const { emit, requests } = await useProfile('workshop', 'en', answers);

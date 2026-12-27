@@ -98,7 +98,7 @@
    * its border stays in the system's text colour.
    */
   interface Props {
-    /** The text; a line break starts a new line. */
+    /** The text; a line break starts a new line. An empty text shows nothing. */
     text: string;
     /** Whether the text only repeats the trigger's accessible name. */
     repeatsName?: boolean;
@@ -163,7 +163,9 @@
 
   // Without a wrapped trigger the tooltip explains an anchor, and the caller says when it shows.
   let external = $derived(children === undefined);
-  let shown = $derived(external ? open : (pointerIn || focusIn || holderIn) && !dismissed);
+  let shown = $derived(
+    text !== '' && (external ? open : (pointerIn || focusIn || holderIn) && !dismissed),
+  );
 
   // A focusable element that can hold the trigger: a link, a control, or an element made focusable.
   const FOCUSABLE = [
@@ -223,12 +225,39 @@
     return (typeof anchor === 'function' ? anchor() : anchor) ?? null;
   }
 
-  /** Measures trigger and tooltip and places the tooltip; it stays invisible until placed. */
-  function place(): void {
-    if (!tip) return;
+  /** The number of the latest placing; an older one that waits for the page to be drawn is dropped. */
+  let latestPlace = 0;
+
+  /**
+   * Places the tooltip; it stays invisible until placed. Its bridge is another one on each side and part of its size, so
+   * one that is to stand beside its trigger is measured with that side's bridge, and once more where it falls back.
+   */
+  async function place(): Promise<void> {
+    const turn = ++latestPlace;
+    if (side !== 'beside') {
+      measure(side);
+      return;
+    }
+    placement = null;
+    await tick();
+    if (turn !== latestPlace || !shown) return;
+    const taken = measure(side);
+    if (taken === null || taken === side) return;
+    await tick();
+    if (turn === latestPlace && shown) measure(taken);
+  }
+
+  /**
+   * Measures trigger and tooltip and sets the place.
+   *
+   * @param preferred the side to take when it fits
+   * @returns the side taken, or `null` when there is nothing to place
+   */
+  function measure(preferred: TooltipSide): TooltipSide | null {
+    if (!tip) return null;
     // The wrapped trigger is the first element of the wrapper, which holds the tooltip as well.
     const target = external ? anchorElement() : (tip.parentElement?.firstElementChild ?? null);
-    if (!target) return;
+    if (!target) return null;
     const box = tip.getBoundingClientRect();
     placement = placeTooltip(
       target.getBoundingClientRect(),
@@ -237,8 +266,9 @@
         width: document.documentElement.clientWidth || window.innerWidth,
         height: window.innerHeight,
       },
-      side,
+      preferred,
     );
+    return placement.side;
   }
 
   $effect(() => {
@@ -281,7 +311,7 @@
   }
 
   function reposition(): void {
-    if (shown) place();
+    if (shown) void place();
   }
 </script>
 

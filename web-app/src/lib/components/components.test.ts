@@ -848,6 +848,45 @@ describe('Tooltip', () => {
     }
   });
 
+  it('is measured again on the side it falls back to, whose bridge gives it another size', async () => {
+    const anchor = document.createElement('span');
+    document.body.append(anchor);
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      top: 20,
+      left: 362,
+      width: 24,
+      height: 24,
+    } as DOMRect);
+    vi.stubGlobal('innerWidth', 390);
+    vi.stubGlobal('innerHeight', 100);
+    try {
+      const props = { text: TEXT, anchor, open: false, side: 'beside' as const };
+      const { rerender } = render(Tooltip, { props });
+      const tip = screen.getByRole('tooltip', { hidden: true });
+      vi.spyOn(tip, 'getBoundingClientRect').mockImplementation(
+        () =>
+          ({
+            width: 200,
+            height: tip.classList.contains('tooltip--beside') ? 72 : 76,
+          }) as DOMRect,
+      );
+      await rerender({ open: true });
+      // The window's 100 px less the edge room of 8 px and the 76 px it has below its trigger.
+      await vi.waitFor(() => expect(tip.style.getPropertyValue('--tooltip-top')).toBe('16px'));
+      expect(tip).toHaveClass('tooltip--below');
+      expect(tip).not.toHaveClass('tooltip--measuring');
+    } finally {
+      vi.unstubAllGlobals();
+      anchor.remove();
+    }
+  });
+
+  it('shows nothing while it has no text', async () => {
+    const { button, tip } = renderTip({ text: '' });
+    await fireEvent.pointerEnter(button.parentElement as HTMLElement);
+    expect(tip).toHaveAttribute('hidden');
+  });
+
   describe('placement in a phone window of 390 by 844 pixels', () => {
     const PHONE = { width: 390, height: 844 };
     const TIP = { width: 240, height: 64 };

@@ -2894,7 +2894,8 @@ test.describe('the bottom bar at 320 px', () => {
   }) => {
     await useScenario(request, 'workshop');
     await login(page, '/');
-    await expect(page.locator('.bottom-bar')).toBeVisible();
+    // The entries of the configuration are drawn: until the rail is read, the bar holds the short names of the fixed lenses.
+    await expect(page.getByTestId('bottom-nav-threat-models')).toBeVisible();
     const geometry = () =>
       page.evaluate(() => {
         const bar = document.querySelector('.bottom-bar').getBoundingClientRect();

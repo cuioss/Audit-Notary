@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { railOf } from '../../test/rail-fixture';
 import { ROUTES } from '../routes';
@@ -6,12 +8,55 @@ import { MODULES, moduleOfRoute } from './registry';
 
 /**
  * The module registry of the web app: every module of the release with its view, its addresses, its parts and its settings,
- * compared with the module files the mock serves, so that the two cannot drift apart.
+ * compared with the registry of the server and with the module files the mock serves, so that they cannot drift apart.
  */
 interface ModuleFile {
   module: string;
   parts: { id: string }[];
   settings?: Record<string, unknown>;
+}
+
+/** The registry of the server, which validates the configuration. */
+const SERVER_REGISTRY = path.resolve(
+  __dirname,
+  '../../../../audit-notary/src/main/java/de/cuioss/notary/audit/config/ModuleRegistry.java',
+);
+
+/** @returns the modules the server declares, read from the source of its registry */
+function serverModules() {
+  const source = fs.readFileSync(SERVER_REGISTRY, 'utf8');
+  const constants = new Map(
+    [...source.matchAll(/static final String (\w+) = "([^"]+)";/g)].map(([, name, text]) => [
+      name,
+      text,
+    ]),
+  );
+  /** @returns the texts of an argument list: a literal, or the constant that is named */
+  const texts = (list: string) =>
+    [...list.matchAll(/"([^"]+)"|(\w+)/g)].map(([, literal, name]) => {
+      const text = literal ?? constants.get(name);
+      if (text === undefined) throw new Error(`${name} is no constant of the server's registry`);
+      return text;
+    });
+  return source
+    .split('new ModuleDeclaration(')
+    .slice(1)
+    .map((declaration) => ({
+      id: texts(declaration.slice(0, declaration.indexOf(',')))[0],
+      parts: declaration
+        .split('ModulePart.')
+        .slice(1)
+        .map((part) => {
+          const [id, ...requires] = texts(/\(([^)]*)\)/.exec(part)?.[1] ?? '');
+          const other = /relyingOn\(([^)]*)\)/.exec(part)?.[1];
+          return {
+            id,
+            documentType: part.startsWith('documentType'),
+            requires: other ? [...requires, texts(other).join('/')] : requires,
+          };
+        }),
+      settings: texts(/Set\.of\(([^)]*)\)/.exec(declaration)?.[1] ?? '').sort(),
+    }));
 }
 
 describe('the module registry', () => {
@@ -32,6 +77,12 @@ describe('the module registry', () => {
       expect([...module.settings].sort()).toEqual(Object.keys(file.settings ?? {}).sort());
     },
   );
+
+  it('states the parts, what they rely on and the settings as the registry of the server does', () => {
+    expect(
+      MODULES.map(({ id, parts, settings }) => ({ id, parts, settings: [...settings].sort() })),
+    ).toEqual(serverModules());
+  });
 
   it('lets a part rely on parts that exist only', () => {
     const known = new Set(

@@ -1,7 +1,10 @@
 import { render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { parseHref } from '../routes';
+import { clearRail, railRead } from '../stores/rail';
+import { railOf } from '../../test/rail-fixture';
 import { queryAlert } from '../test/notices';
 import type { DueItem } from '../api/types';
 import { N2, N4, N5, resetKit, useProfile } from './documents/testkit';
@@ -14,6 +17,7 @@ import DueView from './DueView.svelte';
  */
 afterEach(() => {
   vi.useRealTimers();
+  clearRail();
   resetKit();
 });
 
@@ -22,6 +26,34 @@ function entryOf(title: string, lang: 'en' | 'de' = 'en'): HTMLElement {
   const name = lang === 'en' ? `Open ${title}` : `${title} öffnen`;
   return screen.getByRole('link', { name }).closest('li') as HTMLElement;
 }
+
+describe('the items of an element that is switched off', () => {
+  const lenses = () =>
+    [...screen.getByTestId('due-list').querySelectorAll<HTMLElement>('[data-lens]')].map(
+      (item) => item.dataset.lens,
+    );
+
+  it('are not listed, and are back once it is on again, without another read', async () => {
+    const { requests } = await useProfile('workshop');
+    railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
+    render(DueView);
+    await screen.findByTestId('due-list');
+    expect(lenses()).not.toContain('threat-models');
+    expect(lenses()).toEqual(expect.arrayContaining(['samm', 'incidents', 'isms', 'categories']));
+    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    await tick();
+    expect(lenses()).toContain('threat-models');
+    expect(lenses()).not.toContain('categories');
+    expect(requests.filter((request) => request === 'GET /api/v1/due')).toHaveLength(1);
+  });
+
+  it('are listed while the rail is not known, as nothing says that it is off', async () => {
+    await useProfile('workshop');
+    render(DueView);
+    await screen.findByTestId('due-list');
+    expect(lenses()).toContain('threat-models');
+  });
+});
 
 describe('the items of the generic documents lens', () => {
   it('shows the review of an approver and the request that came with it', async () => {
@@ -278,10 +310,34 @@ describe('the reviews of the ISMS', () => {
 
 describe('the counts of the summary', () => {
   const items: DueItem[] = [
-    { kind: 'review', lens: 'samm', title: 'Overdue review', address: '/samm/payments/2026-q4/release', due: '2026-12-08' },
-    { kind: 'review', lens: 'samm', title: 'Review today', address: '/samm/payments/2026-q3/release', due: '2026-12-10' },
-    { kind: 'review', lens: 'samm', title: 'Review in four days', address: '/samm/shop/2026-q4/release', due: '2026-12-14' },
-    { kind: 'review', lens: 'samm', title: 'Review next month', address: '/samm/shop/2026-q3/release', due: '2027-01-20' },
+    {
+      kind: 'review',
+      lens: 'samm',
+      title: 'Overdue review',
+      address: '/samm/payments/2026-q4/release',
+      due: '2026-12-08',
+    },
+    {
+      kind: 'review',
+      lens: 'samm',
+      title: 'Review today',
+      address: '/samm/payments/2026-q3/release',
+      due: '2026-12-10',
+    },
+    {
+      kind: 'review',
+      lens: 'samm',
+      title: 'Review in four days',
+      address: '/samm/shop/2026-q4/release',
+      due: '2026-12-14',
+    },
+    {
+      kind: 'review',
+      lens: 'samm',
+      title: 'Review next month',
+      address: '/samm/shop/2026-q3/release',
+      due: '2027-01-20',
+    },
   ];
 
   it('says in text what it counts: the week it counts includes today, which has a group of its own', async () => {

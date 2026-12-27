@@ -85,24 +85,22 @@
 
 {#snippet entry(item: NavItem)}
   {@const lines = tipOf(item)}
+  {@const repeatsName = collapsed && lines.length === 1}
   <li>
-    {#if lines.length === 0}
-      {@render link(item, undefined)}
-    {:else}
-      <!-- A collapsed entry without description and keys: its tooltip repeats the link's name, so it is no description. -->
-      {@const repeatsName = collapsed && lines.length === 1}
-      <Tooltip
-        text={lines.join('\n')}
-        {repeatsName}
-        fill={!collapsed}
-        side="beside"
-        testId="rail-tip-{item.testId}"
-      >
-        {#snippet children(id)}
-          {@render link(item, repeatsName ? undefined : id)}
-        {/snippet}
-      </Tooltip>
-    {/if}
+    <!-- An entry with nothing to explain keeps the tooltip, which then never shows: the link stays the same element, with
+         the focus, when a later answer of the rail brings a description. A collapsed entry without description and keys:
+         its tooltip repeats the link's name, so it is no description. -->
+    <Tooltip
+      text={lines.join('\n')}
+      {repeatsName}
+      fill={!collapsed}
+      side="beside"
+      testId="rail-tip-{item.testId}"
+    >
+      {#snippet children(id)}
+        {@render link(item, repeatsName || lines.length === 0 ? undefined : id)}
+      {/snippet}
+    </Tooltip>
   </li>
 {/snippet}
 

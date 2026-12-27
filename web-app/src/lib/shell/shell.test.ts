@@ -110,15 +110,18 @@ describe('NavRail', () => {
     expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('aria-describedby');
   });
 
-  it('draws no tooltip for an expanded entry without a description while the single-key shortcuts are off', async () => {
+  it('shows no tooltip for an expanded entry without a description while the single-key shortcuts are off', async () => {
     setCharacterKeys(false);
     const list = await railOf();
     for (const group of list.groups)
       for (const entry of group.entries) delete entry.display.description;
     railRead.set({ state: 'ready', list });
     render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
-    expect(screen.queryByTestId('rail-tip-nav-isms')).toBeNull();
-    expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('title');
+    const link = screen.getByTestId('nav-isms');
+    await fireEvent.pointerEnter(link.parentElement as HTMLElement);
+    expect(screen.getByTestId('rail-tip-nav-isms')).toHaveAttribute('hidden');
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(link).not.toHaveAttribute('title');
   });
 
   it('describes an expanded entry by its description and its go-to-lens keys, not by its name again', () => {
@@ -422,6 +425,38 @@ describe('the first answer of the rail', () => {
       expect(document.activeElement).toBe(entry);
       expect(screen.getByTestId(id)).toBe(entry);
     }
+  });
+});
+
+describe('a later answer of the rail', () => {
+  it('leaves the focus on an entry that gains a description', async () => {
+    setCharacterKeys(false);
+    try {
+      const list = await railOf();
+      const plain = structuredClone(list);
+      for (const entry of plain.groups.flatMap((group) => group.entries)) {
+        delete entry.display.description;
+      }
+      railRead.set({ state: 'ready', list: plain });
+      render(NavRail, { activeEntry: 'due', collapsed: false, onToggle: () => {} });
+      const entry = screen.getByTestId('nav-samm');
+      expect(entry).not.toHaveAttribute('aria-describedby');
+      entry.focus();
+      railRead.set({ state: 'ready', list });
+      await tick();
+      expect(document.activeElement).toBe(entry);
+      expect(screen.getByTestId('nav-samm')).toBe(entry);
+      expect(entry).toHaveAccessibleDescription('OWASP SAMM assessments of teams and services');
+    } finally {
+      setCharacterKeys(true);
+    }
+  });
+});
+
+describe('a long name in the command palette', () => {
+  it('wraps inside its row, and breaks where it is one word', () => {
+    const name = declarationsOf('shell/CommandPalette.svelte', '.palette__name');
+    expect(name).toMatchObject({ 'min-inline-size': '0', 'overflow-wrap': 'anywhere' });
   });
 });
 

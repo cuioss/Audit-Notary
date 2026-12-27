@@ -104,7 +104,8 @@ shell and the generic rule `/<element>/<type>/<id>` with its segment and query p
 address of a module or a document category that is switched off and holds no documents, or of a content element the
 user may not read, answers as an unknown address does, so an address reveals nothing about content the user cannot see.
 That holds for an open page of a module as well: when the module is switched off, the page gives way to that answer as soon
-as the list of the rail is read again, without a question about unsaved changes.
+as the list of the rail is read again, without a question about unsaved changes. The lens *Due* lists no deadline, review or
+release of an element that has no entry in the rail (xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5], Variations).
 The generic addresses of a document category that is switched off but still holds documents stay readable, because the
 references to its documents and the search results resolve through them
 (xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5], _Switched off with documents_): the document sheet and the
