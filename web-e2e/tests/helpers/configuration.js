@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { pinClock } from './incidents.js';
-import { patchRead } from './samm.js';
+import { patchRead, patchStatus } from './samm.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 
 /**
@@ -183,7 +183,7 @@ export async function loginToStart(page, view = 'due-list') {
  * @param page the page
  */
 export async function confirmByPassword(page) {
-  await patchRead(page, '**/api/v1/status', (body) => ({ ...body, stepUp: 'password' }));
+  await patchStatus(page, (body) => ({ ...body, stepUp: 'password' }));
 }
 
 /**

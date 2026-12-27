@@ -52,7 +52,7 @@ import {
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
-import { patchRead } from './helpers/samm.js';
+import { patchRead, patchStatus } from './helpers/samm.js';
 
 /**
  * The lens Incidents as far as it is built (UC-IR-1, UC-IR-2, UC-IR-3, rest-api.adoc, Incident Report Requests): the years,
@@ -1441,7 +1441,7 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
   }) => {
     await useScenario(request, 'workshop#incident-review-stepped-up');
     await clearActs(request);
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',
@@ -1484,7 +1484,7 @@ test.describe('the review asks the person to confirm again (UC-IR-3)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',
@@ -2295,7 +2295,7 @@ test.describe('the lens is written in German', () => {
 
   test('the step of the review asks for the password in German', async ({ page, request }) => {
     await useScenario(request, 'workshop#incident-review-stepped-up');
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',

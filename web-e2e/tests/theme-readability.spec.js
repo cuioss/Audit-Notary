@@ -32,6 +32,7 @@ import {
   fillNewAssessment,
   newAssessmentAddress,
   patchRead,
+  patchStatus,
   trendPath,
 } from './helpers/samm.js';
 import {
@@ -1969,7 +1970,7 @@ const INCIDENT_STATES = [
     'incident-sheet',
     'document-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -2269,7 +2270,7 @@ const INCIDENT_STATES = [
     'release-view',
     'release-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -2397,7 +2398,7 @@ const INCIDENT_STATES = [
     'incidents-view',
     'create-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -3641,7 +3642,7 @@ const CATEGORY_STATES = [
     'activation-view',
     'activation-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({ ...body, stepUp: 'password' }));
+      await patchStatus(page, (body) => ({ ...body, stepUp: 'password' }));
       await page.reload();
       await expect(page.getByTestId('activation-sheet')).toBeVisible();
       await page.getByTestId('activation-act').click();

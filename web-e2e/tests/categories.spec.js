@@ -26,7 +26,7 @@ import {
 } from './helpers/categories.js';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { lastBody, refuseRead } from './helpers/incidents.js';
-import { patchRead } from './helpers/samm.js';
+import { patchStatus } from './helpers/samm.js';
 
 /**
  * The definitions of the categories (UC-KND-2 to UC-KND-4, AUN-WEB-3, AUN-WEB-6, rest-api.adoc, Category and Configuration
@@ -1266,7 +1266,7 @@ test.describe('the activation (UC-KND-4)', () => {
   }) => {
     await useScenario(request, 'category-admin#category-activation-step-up');
     // The status of the mock names the identity provider; the installation that confirms by password is the status patched.
-    await patchRead(page, '**/api/v1/status', (body) => ({ ...body, stepUp: 'password' }));
+    await patchStatus(page, (body) => ({ ...body, stepUp: 'password' }));
     await loginToActivation(page);
     await clearActs(request);
     await page.getByTestId('activation-act').click();

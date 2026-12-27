@@ -81,7 +81,7 @@ import {
   readPath,
   withOpenDeadlines,
 } from './helpers/incidents.js';
-import { patchRead } from './helpers/samm.js';
+import { patchRead, patchStatus } from './helpers/samm.js';
 import {
   AUDIT_2025,
   KINDS as ISMS_KINDS,
@@ -1805,7 +1805,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#incident-review-stepped-up');
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',
@@ -2010,7 +2010,7 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'incident release, no right (phone)');
     await useScenario(request, 'workshop#incident-release-stepped-up');
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',
@@ -2070,7 +2070,7 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'new incident refused (phone)');
     await useScenario(request, 'workshop');
-    await patchRead(page, '**/api/v1/status', (body) => ({
+    await patchStatus(page, (body) => ({
       ...body,
       loginProvider: 'local',
       stepUp: 'password',

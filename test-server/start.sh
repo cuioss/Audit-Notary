@@ -122,6 +122,7 @@ prepare_launch() {
 
     # The working directory is the module: config/ and target/ are named relative to it (application.properties). The
     # data directory is keyed by the port, as the PID file is.
+    cd "$SCRIPT_DIR" || exit 1
     ARGS=(-Dquarkus.http.port="$PORT"
         -Daudit-notary.test-server.scenario="$SCENARIO"
         -Daudit-notary.test-server.timing="$TIMING"
@@ -140,8 +141,8 @@ start_background() {
         exit 1
     fi
 
-    (cd "$SCRIPT_DIR" && nohup java "${ARGS[@]}" >"$LOG_FILE" 2>&1 &
-        echo $! >"$PID_FILE")
+    nohup java "${ARGS[@]}" >"$LOG_FILE" 2>&1 &
+    echo $! >"$PID_FILE"
 
     for _ in $(seq 1 240); do
         if grep -q "$READY_LINE" "$LOG_FILE" 2>/dev/null; then
@@ -204,7 +205,6 @@ fi
 
 if [ "$FOREGROUND" = true ]; then
     prepare_launch
-    cd "$SCRIPT_DIR"
     exec java "${ARGS[@]}"
 fi
 

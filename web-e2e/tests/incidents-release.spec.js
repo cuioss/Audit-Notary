@@ -27,7 +27,7 @@ import {
   yearAddress,
 } from './helpers/incidents.js';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
-import { patchRead } from './helpers/samm.js';
+import { patchStatus } from './helpers/samm.js';
 
 /**
  * The review and release of an incident and the form of a new incident (UC-IR-1, UC-IR-3, AUN-WEB-6, rest-api.adoc, Incident
@@ -47,7 +47,7 @@ function notices(page) {
 
 /** Makes the status of the page say that a local user confirms with the password. */
 async function confirmWithPassword(page) {
-  await patchRead(page, '**/api/v1/status', (body) => ({
+  await patchStatus(page, (body) => ({
     ...body,
     loginProvider: 'local',
     stepUp: 'password',

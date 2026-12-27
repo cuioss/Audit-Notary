@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * The open event streams of the application, {@code GET /api/v1/events}. The application answers the request and sends
  * its own events; the events a scenario scripts are written into the same responses, each as one frame, and a
- * scenario that ends the streams closes their connections.
+ * scenario that ends the streams ends their responses.
  */
 @ApplicationScoped
 public class LiveStreams {
@@ -35,7 +35,7 @@ public class LiveStreams {
      * @param response the response
      */
     public void track(HttpServerResponse response) {
-        open.removeIf(HttpServerResponse::closed);
+        open.removeIf(LiveStreams::over);
         open.add(response);
     }
 
@@ -47,17 +47,20 @@ public class LiveStreams {
      */
     public void publish(String event, JsonNode data) {
         String frame = "id: scripted-" + ids.incrementAndGet() + "\nevent: " + event + "\ndata: " + data + "\n\n";
-        open.removeIf(HttpServerResponse::closed);
-        open.stream().filter(response -> response.headWritten() && !response.ended())
+        open.removeIf(LiveStreams::over);
+        open.stream().filter(HttpServerResponse::headWritten)
                 .forEach(response -> response.write(frame));
     }
 
-    /** Closes the connection of every open stream; a client that reconnects opens a new one. */
+    /**
+     * Ends every open stream; a client that reconnects opens a new one. The response is ended and not reset: the dev
+     * server of the web app passes the end of a response on to the browser.
+     */
     public void endAll() {
         Set.copyOf(open).forEach(response -> {
             open.remove(response);
-            if (!response.closed()) {
-                response.reset();
+            if (!response.closed() && !response.ended()) {
+                response.end();
             }
         });
     }
@@ -66,7 +69,11 @@ public class LiveStreams {
      * @return the number of streams that are open
      */
     public int count() {
-        open.removeIf(HttpServerResponse::closed);
+        open.removeIf(LiveStreams::over);
         return open.size();
+    }
+
+    private static boolean over(HttpServerResponse response) {
+        return response.closed() || response.ended();
     }
 }
