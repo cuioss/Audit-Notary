@@ -2,38 +2,36 @@
   import Dialog from '../components/Dialog.svelte';
   import Icon from '../components/Icon.svelte';
   import { t } from '../i18n';
-  import type { Lens } from '../routes';
+  import { railNav } from '../stores/rail';
   import { publishBarHeight } from './barHeight';
-  import { bottomItems, moreItems } from './nav';
+  import { BOTTOM_COUNT } from './nav';
 
   /**
-   * The phone's navigation below 768 px: four lenses and "More" with the rest.
+   * The phone's navigation below 768 px: the first four entries of the rail (`stores/rail.ts`) and "More" with the rest.
    */
   interface Props {
-    /** The lens of the current view, or `null`. */
-    activeLens: Lens | null;
-    /** Whether the generic documents lens exists; it stands behind "More". */
-    documents?: boolean;
+    /** The id of the entry the current address belongs to, or `null`. */
+    activeEntry: string | null;
   }
 
-  let { activeLens, documents = false }: Props = $props();
+  let { activeEntry }: Props = $props();
 
   let moreOpen = $state(false);
-  let bottom = $derived(bottomItems(documents));
-  let more = $derived(moreItems(documents));
-  let moreActive = $derived(more.some((item) => item.lens === activeLens));
+  let bottom = $derived($railNav.items.slice(0, BOTTOM_COUNT));
+  let more = $derived($railNav.items.slice(BOTTOM_COUNT));
+  let moreActive = $derived(more.some((item) => item.id === activeEntry));
 </script>
 
 <nav class="bottom-bar" aria-label={$t('shell.bottom.label')} {@attach publishBarHeight('bottom')}>
-  {#each bottom as item (item.lens)}
+  {#each bottom as item (item.id)}
     <a
-      class={['bottom-bar__item', item.lens === activeLens && 'bottom-bar__item--active']}
+      class={['bottom-bar__item', item.id === activeEntry && 'bottom-bar__item--active']}
       href={item.href}
-      aria-current={item.lens === activeLens ? 'page' : undefined}
+      aria-current={item.id === activeEntry ? 'page' : undefined}
       data-testid="bottom-{item.testId}"
     >
       <Icon name={item.icon} size={20} />
-      <span>{$t(item.labelKey)}</span>
+      <span>{item.name}</span>
     </a>
   {/each}
   <button
@@ -49,16 +47,16 @@
 
 <Dialog bind:open={moreOpen} title={$t('shell.more')} closeLabel={$t('common.close')}>
   <ul class="more">
-    {#each more as item (item.lens)}
+    {#each more as item (item.id)}
       <li>
         <a
           class="more__item"
           href={item.href}
-          aria-current={item.lens === activeLens ? 'page' : undefined}
+          aria-current={item.id === activeEntry ? 'page' : undefined}
           onclick={() => (moreOpen = false)}
         >
           <Icon name={item.icon} size={20} />
-          <span>{$t(item.labelKey)}</span>
+          <span>{item.name}</span>
         </a>
       </li>
     {/each}

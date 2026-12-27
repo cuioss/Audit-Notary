@@ -11,6 +11,7 @@
   import { servedLabels } from '../../choices/served.svelte';
   import { formatDate } from '../../format';
   import { currentLocale, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
   import { stillReading } from '../../reads/failures.svelte';
@@ -54,7 +55,7 @@
 <Sheet testId="samm-overview">
   <SheetHead
     kind="samm"
-    kindLabel={$t('lens.samm')}
+    kindLabel={$elementName('samm')}
     title={$t('samm.overview.title')}
     lede={$t('samm.overview.lede')}
   >

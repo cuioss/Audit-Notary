@@ -107,6 +107,8 @@ export const SHELL_VIEWS = [
   ['due', 'due', 'workshop', '/', 'due-view'],
   ['due without a release request', 'due', 'empty', '/', 'due-view'],
   ['due while the stream is degraded', 'due', 'degraded', '/', 'due-view'],
+  // A document category with a long name in the rail and in the phone's "More" (each pass runs in both languages).
+  ['due rail long name', 'due', 'workshop#rail-long-name', '/', 'due-view'],
   ['welcome', 'welcome', 'first-login', '/welcome', 'welcome-view'],
   ['no rights', 'due', 'no-rights', '/', 'no-rights-view'],
   ['not found', 'reports.report', 'workshop', '/reports/trends', 'not-found-view'],

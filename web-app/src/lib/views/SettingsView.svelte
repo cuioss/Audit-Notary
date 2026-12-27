@@ -4,6 +4,7 @@
   import Toggle from '../components/Toggle.svelte';
   import { characterKeys, keyHints, setCharacterKeys, setKeyHints } from '../components/shortcuts';
   import { uniqueId } from '../components/uniqueId';
+  import { canAdminister } from '../categories/model';
   import { canConfigure, configurationAddress } from '../configuration/model';
   import { PROFILE_ADDRESS } from '../directory/directory';
   import { currentLocale, isLocale, setLocale, t } from '../i18n';
@@ -16,11 +17,13 @@
     type ThemeChoice,
   } from '../theme';
   import { session } from '../stores/app';
+  import { formatAddress } from '../routes';
   import WizardPage from '../templates/WizardPage.svelte';
 
   /**
    * Settings of this browser: theme and language, and the way to the own directory entry (AUN-DIR-3), which has its own
-   * page, `/settings/profile`. A person who administers the configuration also finds the way to it, `/settings/configuration`.
+   * page, `/settings/profile`. A person who administers the configuration also finds the way to it, `/settings/configuration`,
+   * and one who administers the document categories the way to their definitions, `/categories`.
    * The theme control shows the stored choice: a theme chosen in another tab moves it as well.
    *
    * The keyboard section holds two general settings of the shortcut registry (`shortcuts.ts`): the switch that turns the
@@ -29,6 +32,7 @@
    */
   const characterKeysNoteId = uniqueId('settings-character-keys');
   const keyHintsNoteId = uniqueId('settings-key-hints');
+  const CATEGORIES_ADDRESS = formatAddress({ route: 'categories', params: {} });
   let theme: ThemeChoice = $state(readThemeChoice());
 
   $effect(() =>
@@ -109,6 +113,17 @@
       </Link>
     </div>
   </section>
+  {#if canAdminister($session)}
+    <section class="settings__section" data-testid="settings-categories-section">
+      <h2 class="settings__heading">{$t('settings.categories')}</h2>
+      <p class="settings__note">{$t('settings.categories.body')}</p>
+      <div>
+        <Link href={CATEGORIES_ADDRESS} look="secondary" data-testid="settings-categories">
+          {$t('settings.categories.open')}
+        </Link>
+      </div>
+    </section>
+  {/if}
   {#if canConfigure($session)}
     <section class="settings__section" data-testid="settings-configuration-section">
       <h2 class="settings__heading">{$t('settings.configuration')}</h2>

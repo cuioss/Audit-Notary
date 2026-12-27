@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient } from '../api/client';
 import { setCharacterKeys } from '../components/shortcuts';
-import { categoryList } from '../documents/categories';
+import { railRead } from '../stores/rail';
+import { railOf } from '../../test/rail-fixture';
 import { scenarioFetch } from '../test/scenarioFetch';
 import { N1, N4, resetKit, useProfile, type Kit } from '../views/documents/testkit';
 import CommandPalette from './CommandPalette.svelte';
@@ -18,7 +19,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetKit();
-  categoryList.set(null);
 });
 
 /**
@@ -37,8 +37,6 @@ async function open(
   answers: Record<string, unknown> = {},
 ): Promise<Kit & { onnavigate: ReturnType<typeof vi.fn> }> {
   const kit = await useProfile(profile, lang, answers);
-  // The views offer Documents while the lens exists.
-  categoryList.set(await apiClient.listCategories());
   const onnavigate = vi.fn();
   render(CommandPalette, { open: true, onnavigate });
   if (text) await type(text);
@@ -120,8 +118,8 @@ describe('the documents group', () => {
     await open('zzzz');
     expect(screen.getByTestId('search-status')).toHaveTextContent('No document matches.');
     expect(screen.queryByTestId('search-documents')).toBeNull();
-    await type('docu');
-    expect(screen.getByTestId('search-result-categories')).toBeInTheDocument();
+    await type('test no');
+    expect(screen.getByTestId('search-result-test-note')).toBeInTheDocument();
   });
 
   it('is asked once for the text that stays after the pause, not for every key', async () => {
@@ -350,7 +348,6 @@ describe('the search by tag (AUN-WEB-12)', () => {
         { status: 422 },
       ),
     });
-    categoryList.set(await apiClient.listCategories());
     const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
     await chooseTag('gip', /GIP/);
     await vi.waitFor(() =>
@@ -377,7 +374,6 @@ describe('the search by tag (AUN-WEB-12)', () => {
       ),
     };
     const kit = await useProfile('workshop', 'en', answers);
-    categoryList.set(await apiClient.listCategories());
     const reads = () =>
       kit.requests.filter((request) => request === 'GET /api/v1/catalogs/company').length;
     const view = render(CommandPalette, { open: true, onnavigate: vi.fn() });
@@ -405,7 +401,6 @@ describe('the search by tag (AUN-WEB-12)', () => {
 
   it('reads the tag catalogs again when the read of an earlier opening fails under the open palette, once', async () => {
     const kit = await useProfile('workshop', 'en');
-    categoryList.set(await apiClient.listCategories());
     // The first read waits, and fails when the test says so; every later read is the profile's own.
     const inner = globalThis.fetch;
     let fail: () => void = () => undefined;
@@ -448,7 +443,6 @@ describe('the search by tag (AUN-WEB-12)', () => {
       ),
     };
     const kit = await useProfile('workshop', 'en', answers);
-    categoryList.set(await apiClient.listCategories());
     const reads = () =>
       kit.requests.filter((request) => request === 'GET /api/v1/catalogs/company').length;
     // The first read waits until the palette was closed and opened again, then fails; so does the read that follows it.
@@ -512,11 +506,11 @@ describe('the keyboard', () => {
   });
 
   it('moves through the matches with the arrow keys, views then documents, and back to the input', async () => {
-    await open('docu');
-    // A view and a document match "docu"? The views group holds Documents; the search finds titles with it too.
+    await open('test no');
+    // The views group holds the category Test notes; the search can find documents besides.
     const input = screen.getByTestId('search-input');
     await fireEvent.keyDown(input, { key: 'ArrowDown' });
-    const first = screen.getByTestId('search-result-categories');
+    const first = screen.getByTestId('search-result-test-note');
     expect(first).toHaveFocus();
     await fireEvent.keyDown(first, { key: 'ArrowUp' });
     expect(input).toHaveFocus();
@@ -610,21 +604,22 @@ describe('the keyboard shortcuts in the palette', () => {
   });
 
   it('shows the go-to-lens sequence of each view, its place in the rail as configured', async () => {
-    categoryList.set(null);
     await useProfile('workshop');
     render(CommandPalette, { open: true, onnavigate: vi.fn() });
     expect(screen.getByTestId('search-result-keys-due')).toHaveTextContent('G then 1');
     expect(screen.getByTestId('search-result-keys-samm')).toHaveTextContent('G then 2');
-    expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 6');
-    expect(screen.getByTestId('search-result-keys-settings')).toHaveTextContent('G then 8');
-    expect(screen.queryByTestId('search-result-categories')).toBeNull();
-  });
-
-  it('moves the places after the documents lens while it exists', async () => {
-    await open();
-    expect(screen.getByTestId('search-result-keys-categories')).toHaveTextContent('G then 6');
+    expect(screen.getByTestId('search-result-keys-test-note')).toHaveTextContent('G then 6');
     expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 7');
     expect(screen.getByTestId('search-result-keys-settings')).toHaveTextContent('G then 9');
+  });
+
+  it('moves the places after an entry that goes', async () => {
+    await open();
+    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    await tick();
+    expect(screen.queryByTestId('search-result-test-note')).toBeNull();
+    expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 6');
+    expect(screen.getByTestId('search-result-keys-settings')).toHaveTextContent('G then 8');
   });
 
   it('shows no keys while the single-key shortcuts are switched off, as none of them acts', async () => {

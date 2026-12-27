@@ -237,7 +237,8 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'no-rights');
     await login(page, '/samm');
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
-    await expect(page.getByTestId('bottom-nav-samm')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav-catalogs')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav-samm')).toHaveCount(0);
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'no rights (phone)');
   });

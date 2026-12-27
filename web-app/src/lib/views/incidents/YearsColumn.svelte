@@ -9,6 +9,7 @@
   import { formatDate } from '../../format';
   import { INCIDENTS_ADDRESS, repositoryInForce, yearAddress } from '../../incidents/model';
   import { currentLocale, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { stillReading } from '../../reads/failures.svelte';
 
   /**
@@ -45,7 +46,7 @@
 
 <ColumnHead
   kind="incident"
-  kindLabel={$t('lens.incidents')}
+  kindLabel={$elementName('incident-reports')}
   title={$t('incidents.years.title')}
   href={INCIDENTS_ADDRESS}
 />

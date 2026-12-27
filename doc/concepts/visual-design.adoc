@@ -760,15 +760,15 @@ The component is `Tooltip` of the closed vocabulary. It wraps its trigger, or, f
 HTML element can stand, explains an element it does not hold while its caller says when it shows (the lobes and the hub of
 the seal). Its texts are catalogue keys in both languages (xref:../specification/web-app.adoc#AUN-WEB-10[AUN-WEB-10]).
 
-*An entry of the rail* is the exception to that last rule once the content is configurable
-(xref:configurable-content.adoc[Configurable Content]): the label, the tooltip and the icon of a module or a document
+*An entry of the rail* is the exception to that last rule (xref:configurable-content.adoc[Configurable Content]): the label, the tooltip and the icon of a module or a document
 category come from its display descriptor in the configuration, not from the catalogue. The label is the descriptor's
 name, the tooltip its description, shown through the kit `Tooltip` together with the go-to keys and, while the rail is
 collapsed, the name; with the description it describes the link, which is more than a repeat of its name. The icon is a name
 of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the validation of the configuration, and the
 rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
 colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
-lenses and their group keep the texts of the catalogue.
+lenses and their group keep the texts of the catalogue. A name wraps inside the rail and inside the bar of the phone, and a
+word longer than its place breaks: no name is cut off.
 
 == Keyboard
 
@@ -804,7 +804,7 @@ Rules_), and the command palette opens the help as well, so it is never the only
 |Everywhere in the shell
 |`g`, then the digit 1 to 9 of the item's position in the rail
 |Changing the lens is frequent, and the rail is far from the record in the tab order. The digit follows the rail's
-configured items (`railGroups` and `allItems` of `nav.ts`), not a fixed list, so the keys are the same in English and
+configured entries (`railNav` of `stores/rail.ts`), not a fixed list, so the keys are the same in English and
 German; an item past the ninth has no sequence. A sequence of character keys: it can be switched off.
 
 |Create

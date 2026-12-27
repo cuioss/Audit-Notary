@@ -2358,6 +2358,6 @@ test.describe('the lens is written in German', () => {
       'Phishing mail with a forged payment link: Meldung an die Aufsichtsbehörde',
       'Card data exposed in the checkout log: NIS2-Abschlussbericht',
     ]);
-    await expect(deadlines.first()).toContainText('Frist, Vorfälle');
+    await expect(deadlines.first()).toContainText('Frist, Vorfallberichte');
   });
 });

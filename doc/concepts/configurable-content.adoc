@@ -7,13 +7,11 @@
 
 xref:../README.adoc[Audit Notary documentation] » Concepts
 
-The rail of the web app is a constant of its code today. `LENSES` in `web-app/src/lib/routes.ts` lists nine lenses,
-`web-app/src/lib/shell/nav.ts` derives the label, the icon and the test id of every entry from the lens id, and every
-document category without a lens of its own is gathered under one generic entry, *Documents*. An organisation that
-writes its own document category gets no entry, no label and no icon for it, and an organisation that does not use the
-incident reports still sees them in its rail. The design is the opposite: the parts of the shell such as *Due*,
-*Catalogs*, *Reports* and the settings stay fixed, and the content elements are configured in one way, each with its
-icon, its label and its tooltip, in files that live in the repository.
+An organisation that writes its own document category needs an entry, a label and an icon for it in the rail, and an
+organisation that does not use the incident reports has no use for their entry. A rail that is a constant of the web app's
+code gives neither. So the parts of the shell such as *Due*, *Catalogs*, *Reports* and the settings are fixed, and the
+content elements are configured in one way, each with its icon, its label and its tooltip, in files that live in the
+repository.
 
 A content element is one of two kinds: a complete *module* with code of its own, which an installation switches on and
 sets, or a simple *document category*, which an installation defines. This page is the
@@ -28,13 +26,21 @@ Built of this page, in the mock and in the web app:
 
 * the module files as data of the mock, and from them the display descriptors of the `enum` values of a module
   (`GET /api/v1/labels/{element}`), which the web app reads;
+
 * the read-only module catalog in the Catalogs lens: it names the module whose configuration view tailors it and offers no
-  act that changes it.
+  act that changes it;
+
+* the key `rail` in the configuration (`GET /api/v1/admin/configuration`, its `value` and its `schema`), which the form of
+  the configuration page edits;
+
+* the rail, the bottom bar, the command palette and the go-to keys, which read one list, `GET /api/v1/rail`, in the order of
+  the key `rail` of the configuration (<<_rail_phone_bar_and_search>>);
+
+* the module registry of the web app (<<_the_module_registry>>): each module with its view, its addresses, its parts and the
+  names of its settings. Its configuration views are not built.
 
 Built in the mock only:
 
-* the key `rail` in the configuration (`GET /api/v1/admin/configuration`, its `value` and its `schema`) and the request that
-  serves the entries of the rail from it (`GET /api/v1/rail`);
 * the query `element` of the history and the difference of the configuration, for SAMM and for one document category
   (`GET /api/v1/admin/configuration/history` and `GET /api/v1/admin/configuration/diff`).
 
@@ -45,9 +51,10 @@ Built in the server only:
   `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
-Nothing else is built yet: the web app holds its lenses as constants, and the server reads these files, shows nothing of
-them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are open: the migration
-that writes `content-language`, and the display block in the files of a category that the mock serves.
+Nothing else is built yet: the addresses do not have the form of <<_addresses>>, and the server reads these files, shows
+nothing of them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are
+open: the migration that writes `content-language`, and the display block in the files of a category that the mock
+serves.
 
 == Three Kinds of Rail Item
 
@@ -766,9 +773,8 @@ rail:
   and *Reports* form the last group, whose title is a text of the shell, and *Settings* stands at the rail's foot.
 
 * *A switched-on document category that is not listed* appears at the end of the group `documents`. That group always
-  exists; its name is structure like every group's. The default puts a document category where the generic entry
-  *Documents* of the web app as built gathers every category without a lens of its own, and it keeps the category out of
-  the work of the modules until an administrator places it.
+  exists; its name is structure like every group's. The default keeps a document category out of the
+  work of the modules until an administrator places it.
 
 * *A switched-on module that is not listed* appears at the end of the first group. A module is the main work of the
   installation, and the first group is where its users look for it; a place among the document categories would hide it.
@@ -790,7 +796,7 @@ The server and the web app register each module by its id. The ids are `samm`, `
 `isms`: the ids of `categories` and of the placement map (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]).
 `canonical-addresses.json` holds `samm`, `threat-models` and `isms` as the first segments of the addresses built today;
 the incident reports are addressed under `/incidents` today, and their segment is their id, `/incident-reports`, once
-the shell and the routing are built (<<_implementation_order>>). An entry of the registry holds:
+the addresses take the form of <<_addresses>> (<<_implementation_order>>). An entry of the registry holds:
 
 * the module's view in the web app;
 * the address grammar below its segment (`/samm/scope/<scope>/assessment/<ulid>`);
@@ -839,20 +845,25 @@ it.
   over its links.
 
 The addresses built today (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`,
-`/categories/{category}/{document}`) take this form when the shell and the routing are built
-(<<_implementation_order>>). No installation exists yet, so no bookmark of a user breaks; the links stored in documents
+`/categories/{category}/{document}`) take this form with the generic parser (<<_implementation_order>>). No installation exists yet, so no bookmark of a user breaks; the links stored in documents
 take it later, with the placement map of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008].
 
 == Rail, Phone Bar and Search
 
-`NavRail`, `BottomBar` and the command palette (`CommandPalette`) read one list: the fixed lenses, the switched-on modules
-and the switched-on document categories the user may read, in the order of `rail`.
+`NavRail`, `BottomBar`, the command palette (`CommandPalette`) and the go-to keys read one list
+(`web-app/src/lib/stores/rail.ts`): the fixed lenses, the switched-on modules and the switched-on document categories the
+user may read, in the order of `rail`.
 
 * *The list is read again* when a configuration is applied and whenever the shell reads the session again, because a
   refresh of the session's tokens can change the user's groups and so the entries the user may read
   (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]). The list is navigation convenience only: the authorization
   of every request stays the guard, so an entry that is still drawn after a revocation opens nothing.
+
+* *Until the list is there* the fixed lenses stand at their places, and the address of a module waits for the list, because
+  only the list says whether the module is switched on. When the first read fails, the fixed lenses stay, one notice with
+  *Try again* says that the navigation could not be read, and the address of a module opens its view: the server decides
+  about its requests. When a later read fails, the list stays as it was.
 
 * *The rail* draws each entry with the name and the icon of its descriptor, under the name of its group. Its tooltip is
   the kit's `Tooltip`: it shows the description of the descriptor, and while the rail is collapsed the name above it,
@@ -1053,6 +1064,9 @@ Built are the format and its validation in the server, with the refusal of the `
   the generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
   `ReturnAddresses` on the same parser. The links stored in documents take the form later, with the placement map of
   ADR-0008.
+
++
+Built are the one list with its four readers and the module registry. Open are the address form and the generic parser.
 
 . *The requests of the overview of content.* The mock's answers and the `PROVISIONAL` requests of the overview.
 

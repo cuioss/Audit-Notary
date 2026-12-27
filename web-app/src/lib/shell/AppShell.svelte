@@ -1,17 +1,16 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { hasNoRights } from '../access/access';
   import { shortcutScope } from '../components/shortcuts';
-  import { clearCategories, hasDocumentsLens, refreshCategories } from '../documents/categories';
   import { t } from '../i18n';
-  import { lensAddress, type Lens } from '../routes';
   import { session, streamState } from '../stores/app';
+  import { clearRail, refreshRail } from '../stores/rail';
   import BottomBar from './BottomBar.svelte';
   import CommandPalette from './CommandPalette.svelte';
   import NavRail from './NavRail.svelte';
   import ShortcutHelp from './ShortcutHelp.svelte';
   import TopBar from './TopBar.svelte';
   import { readRailCollapsed, writeRailCollapsed } from './nav';
+  import type { Place } from './place';
 
   /**
    * The frame of every view: rail, top bar, notices, the view, and the bottom bar on the phone
@@ -19,10 +18,8 @@
    * root of the app draws them (`LiveRegions.svelte`), so that they exist outside the shell as well.
    */
   interface Props {
-    /** The lens of the current view, or `null`. */
-    activeLens: Lens | null;
-    /** The catalogue key of the current view's title. */
-    titleKey: string;
+    /** Where the current address stands: its entry in the rail, its title and the first step of its path. */
+    place: Place;
     /** Whether the own entry is the view shown: the account link of the top bar is then the current page. */
     profileOpen?: boolean;
     /** Opens an address inside the app. */
@@ -33,25 +30,19 @@
     content: Snippet;
   }
 
-  let { activeLens, titleKey, profileOpen = false, onnavigate, notices, content }: Props = $props();
+  let { place, profileOpen = false, onnavigate, notices, content }: Props = $props();
 
   let collapsed = $state(readRailCollapsed());
   let searching = $state(false);
   let helping = $state(false);
 
-  // The rail offers *Documents* only while the server lists a generic category: read it again whenever the rights of the
-  // session change (the first login, a new session). A session without a right and a first login are refused the
-  // request, so none is made (rest-api.adoc, A Session Without Rights).
-  let rights = $derived(
-    `${$session?.firstLoginRequired ?? ''}|${JSON.stringify($session?.rights ?? null)}`,
-  );
-  let entitled = $derived(!!$session && !$session.firstLoginRequired && !hasNoRights($session));
+  // The rail is read whenever the session was read, because a refresh of its tokens can change the groups of the user and so
+  // the entries (AUN-WEB-9). Before the first login is done the request is refused, so none is made.
   $effect(() => {
-    void rights;
-    if (entitled) {
-      void refreshCategories();
+    if ($session && !$session.firstLoginRequired) {
+      void refreshRail();
     } else {
-      clearCategories();
+      clearRail();
     }
   });
 
@@ -79,18 +70,11 @@
 
 <a class="skip" href="#main">{$t('shell.skip-to-content')}</a>
 <div class="app-shell" data-stream={$streamState}>
-  <NavRail
-    {activeLens}
-    {collapsed}
-    onToggle={toggle}
-    documents={$hasDocumentsLens}
-    {onnavigate}
-  />
+  <NavRail activeEntry={place.entry} {collapsed} onToggle={toggle} {onnavigate} />
   <div class="app-shell__main">
     <TopBar
-      {titleKey}
-      lensHref={activeLens ? lensAddress(activeLens) : null}
-      lensKey={activeLens ? `lens.${activeLens}` : null}
+      title={place.title}
+      root={place.root}
       {profileOpen}
       onSearch={() => (searching = true)}
     />
@@ -98,7 +82,7 @@
       <div class="app-shell__notices">{@render notices()}</div>
     {/if}
     <main id="main" class="app-shell__body" tabindex="-1">{@render content()}</main>
-    <BottomBar {activeLens} documents={$hasDocumentsLens} />
+    <BottomBar activeEntry={place.entry} />
   </div>
 </div>
 <CommandPalette bind:open={searching} {onnavigate} onhelp={() => (helping = true)} />

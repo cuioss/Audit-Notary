@@ -3,6 +3,7 @@
   import Notice from '../../components/Notice.svelte';
   import type { ThreatEvaluation } from '../../api/types';
   import { t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { EVALUATION_ADDRESS } from '../../threats/model';
   import ThreatEvaluationTable from '../reports/ThreatEvaluationTable.svelte';
   import { stillReading } from '../../reads/failures.svelte';
@@ -37,7 +38,7 @@
 
 <ColumnHead
   kind="threat-model"
-  kindLabel={$t('lens.threat-models')}
+  kindLabel={$elementName('threat-models')}
   title={$t('threats.evaluation.title')}
   href={EVALUATION_ADDRESS}
 />

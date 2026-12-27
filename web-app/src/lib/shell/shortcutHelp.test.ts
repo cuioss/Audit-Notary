@@ -28,8 +28,7 @@ afterEach(() => {
 
 function shell() {
   return render(AppShell, {
-    activeLens: 'due',
-    titleKey: 'lens.due',
+    place: { answer: 'view', entry: 'due', title: 'Due', root: null },
     onnavigate: () => {},
     content: textSnippet('content'),
   });

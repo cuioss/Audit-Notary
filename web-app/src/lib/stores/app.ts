@@ -7,6 +7,7 @@ import { isApiError } from '../api/errors';
 import type { Session, Status } from '../api/types';
 import { initI18n } from '../i18n';
 import { clearModels } from '../samm/store';
+import { refreshRail } from './rail';
 
 /** The session; `null` until it is read. */
 export const session = writable<Session | null>(null);
@@ -94,7 +95,7 @@ export async function boot(
     }
     if (event === 'configuration-applied') {
       // A configuration took effect (UC-OPS-6, UC-KND-4): the rights, the categories and the repositories may have changed,
-      // so the session and the status are read again; a changed session makes the shell read the categories again. The
+      // so the session and the status are read again; the shell reads the rail again with the session (`AppShell.svelte`). The
       // content language may have changed as well, so the SAMM models are forgotten and read again in it.
       clearModels();
       readAgain(client);
@@ -138,14 +139,15 @@ export function forgetModelsOnReconnect(client: ApiClient): () => void {
 
 /**
  * Reads the session and the status again after a configuration took effect (rest-api.adoc, The Rights and Where the Requests
- * Live). A read that fails leaves what the app has: the next event or the next start reads again.
+ * Live). A read that fails leaves what the app has: the next event or the next start reads again. The rail follows the
+ * session; when the session cannot be read, its new order is asked for all the same.
  *
  * @param client the client
  */
 function readAgain(client: ApiClient): void {
   client.getSession().then(
     (current) => session.set(current),
-    () => {},
+    () => refreshRail(client),
   );
   client.getStatus().then(
     (current) => status.set(current),

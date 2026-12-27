@@ -4,7 +4,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { DocumentRead } from '../../api/types';
-import { categoryList } from '../../documents/categories';
 import { status } from '../../stores/app';
 import { findAlert, findStatusNotice, getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -19,7 +18,6 @@ import { N1, N2, N4, N5, REPOSITORY, resetKit, useProfile, type Kit } from './te
  */
 afterEach(() => {
   resetKit();
-  categoryList.set(null);
 });
 
 /**

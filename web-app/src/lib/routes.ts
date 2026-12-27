@@ -7,20 +7,13 @@
  */
 import canonical from '../main/resources/META-INF/audit-notary/canonical-addresses.json';
 
-/** The lenses in rail order; the {@link Lens} type derives from it. */
-export const LENSES = [
-  'due',
-  'samm',
-  'threat-models',
-  'incidents',
-  'isms',
-  'categories',
-  'catalogs',
-  'reports',
-  'settings',
-] as const;
+/**
+ * The fixed lenses, which every installation has, in rail order; the {@link Lens} type derives from it. The modules and the
+ * document categories are content elements of the configuration (`stores/rail.ts`).
+ */
+export const LENSES = ['due', 'catalogs', 'reports', 'settings'] as const;
 
-/** A lens of the navigation rail (AUN-WEB-3). */
+/** A fixed lens (AUN-WEB-3). */
 export type Lens = (typeof LENSES)[number];
 
 /**
@@ -273,13 +266,21 @@ export function formatAddress(address: Address): string {
 }
 
 /**
+ * @param id an id
+ * @returns whether it is the one of a fixed lens
+ */
+export function isLens(id: string): id is Lens {
+  return (LENSES as readonly string[]).includes(id);
+}
+
+/**
  * @param route a route id
- * @returns the lens the route belongs to: its first segment, `due` for the start page; the welcome
- * page belongs to no lens
+ * @returns the fixed lens the route belongs to: its first segment, `due` for the start page; `null` for the addresses of
+ * the modules (`modules/registry.ts`) and of the document categories, and for the welcome page
  */
 export function lensOf(route: string): Lens | null {
   const head = route.split('.')[0];
-  return (LENSES as readonly string[]).includes(head) ? (head as Lens) : null;
+  return isLens(head) ? head : null;
 }
 
 /**
@@ -292,7 +293,8 @@ export function lensAddress(lens: Lens): string {
 
 /**
  * @param route a route id
- * @returns the catalogue key of the view's title
+ * @returns the catalogue key of the view's title; a view of a module has none but for its release, because its display
+ * descriptor names it (`shell/place.ts`)
  */
 export function routeTitleKey(route: string): string {
   if (isOutsideShell(route)) return `${route}.title`;
@@ -300,6 +302,7 @@ export function routeTitleKey(route: string): string {
   if (route.endsWith('.release') || route === 'release') return 'lens.release';
   // A page of the settings that is no part of the page of the settings itself names itself (the way back is the breadcrumb).
   if (route === 'settings.configuration') return 'configuration.title';
+  if (route === 'categories' || route.startsWith('categories.')) return 'lens.categories';
   const lens = lensOf(route);
   return lens ? `lens.${lens}` : 'error.not-found.title';
 }

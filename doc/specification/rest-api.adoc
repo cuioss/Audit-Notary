@@ -515,8 +515,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 |`{"categories": [{"id", "generic", "kinds": [{"id", "repository"}]}]}`: the categories that are switched on and have a
 repository the user may read. `generic` is `true` for a category that the generic documents lens shows (a document
 category, the test category `test-note`) and `false` for one with a lens of its own (SAMM, threat models, incidents,
-ISMS). The web app shows the lens *Documents* in the rail only when one category is `generic`
-(<<_the_document_lifecycle>>). The exact body is in <<_document_lifecycle_requests>>
+ISMS). It tells the web app which repository holds the documents of an address; the entries of the rail come from
+<<_the_rail>>. The exact body is in <<_document_lifecycle_requests>>
 |`403 FORBIDDEN`
 |xref:../use-cases/09-categories.adoc#change-web-3[UC-KND, AUN-WEB-3 change], xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]
 |`PROVISIONAL`; the administration of categories is not part of it: `GET /api/v1/admin/categories` (<<_category_requests>>)
@@ -1712,10 +1712,10 @@ draft, which stays in the application and is written.
 === The Generic Documents Lens and Its Addresses
 
 The documents of a category without a lens of its own (a document category, `test-note`) are shown by the generic lens
-*Documents* (German *Dokumente*), the ninth entry of the rail, between *ISMS* and *Catalogs*. It is in the rail only
-while `GET /api/v1/categories` lists a category with `generic: true`. PROVISIONAL: the use cases of the categories
-name it as an open point (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 3, and the
-change `change-web-3`).
+*Documents* (German *Dokumente*). The lens has no entry of its own in the rail: each of its categories has one, which opens
+`/categories/{category}` (<<_the_rail>>). A user who may administer the categories finds `/categories` in the settings.
+PROVISIONAL: the use cases of the categories name it as an open point
+(xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 3, and the change `change-web-3`).
 
 [cols="2,3,3"]
 |===
@@ -1825,8 +1825,8 @@ Where the code implements it (the web app and the mock; the server does not yet)
 |`web-app/src/lib/routes.ts`
 |`CanonicalFile` has `queries` and `query`; `compileAddresses` keeps each address's admitted names and value
 patterns; `Address` has `query?: Record<string, string>`; `parseAddress(pathname, search = '')` reads it; `formatAddress`
-writes it; `checkReturn` splits the candidate at the first `?` and checks both parts; `Lens` and `LENSES` hold
-`categories` (rail order: after `isms`), `routeTitleKey` gives `lens.categories`
+writes it; `checkReturn` splits the candidate at the first `?` and checks both parts; `routeTitleKey` gives
+`lens.categories` for the start of the generic documents lens
 
 |`web-mock/.../runtime/CanonicalAddresses.java`
 |`of(JsonNode)` reads `queries` and `query`; `isCanonical(path)` takes the path alone; `checkReturn(candidate)` splits at the first
@@ -6079,8 +6079,8 @@ with `at` the commit of the history whose changes are shown. The route comes bef
 * *New category and the list of definitions have no address of their own.* The first column of the lens *Documents* shows, for
   a user with a right of this section, the section *Definitions* with every category of `GET /api/v1/admin/categories`, each a
   link to its `categories.edit`, and the act *New category* (a dialog that asks the id and, optional, the category to copy);
-  `new` as the first segment cannot be an address because it would be a category id. The rail shows the lens *Documents* when a
-  category is `generic` **or** the user holds a right of this section (<<_decided_categories>>, point 103).
+  `new` as the first segment cannot be an address because it would be a category id. A user with a right of this section
+  opens the lens from the settings (<<_decided_categories>>, point 103).
 
 * `file` has the value pattern `(?!.*(\.\.|//))[a-z0-9][a-z0-9._/-]{0,127}`; a path that the category does not have shows the
   first file. `at` of `settings.configuration` is the pattern of the other addresses, read as a commit id of seven to forty hexadecimal characters
@@ -7565,8 +7565,8 @@ schema should carry the field labels instead of the catalogue.
 blocked; the owner may change each one. The bodies are in <<_document_lifecycle_requests>>, the addresses in
 <<_the_generic_documents_lens>>:
 
-. *A generic documents lens* shows the categories without a lens of their own (document categories, `test-note`): the
-  ninth entry of the rail, *Documents*, only while `GET /api/v1/categories` lists a `generic` category. The addresses are
+. *A generic documents lens* shows the categories without a lens of their own (document categories, `test-note`), each with
+  an entry of its own in the rail. The addresses are
   `/categories`, `/categories/{category}`, `/categories/{category}/new`, `/categories/{category}/{document}` and
   `/categories/{category}/{document}/release`. They differ from the reading of `change-web-3` in the use cases of the
   categories, which gives `/categories/<category>` to the definition and the editor: the definition and the editor take
@@ -7756,7 +7756,7 @@ a step that declares `stepUp`.
   copy is pinned by a test of the same behaviour (`DocumentLifecycleTest` and `scenarioFetch.test.ts`); a change of the
   pattern changes both.
 
-For the owner: whether the rail may hold a ninth lens, and whether `/categories/{category}` may list documents, given
+For the owner: whether `/categories/{category}` may list documents, given
 that the use cases of the categories name it for the definition (1); whether a refused draft is right, or the draft
 should be written and the errors only advised (10); whether a pending release request belongs in the approvers' Due as
 well (13); whether the release request should carry the reviewed revision (14); the status `502` of `REJECTED` (15); whether a switched-off document category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (27); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (25); whether the one-line reading of a value in
@@ -8852,7 +8852,7 @@ register of the lens is points 85 to 101):
   place of the lists and still finds the register.
 
 . *The sheet and the release of a document are the generic ones, drawn on the addresses of the lens.* The category `isms` is no
-  generic category (`GET /api/v1/categories` does not list it and the rail's lens *Documents* does not show it), so the web app
+  generic category (`GET /api/v1/categories` does not list it and the lens *Documents* does not show it), so the web app
   knows the four types and the repository `isms-core` itself and reads the schema with `GET /api/v1/categories/isms/schema`
   (<<_isms_data>>); the sheet, the steps of the workflow, the conflicts, the earlier states (`?at=`) and the release page
   (`ReleaseFlow`: the diff against the last release `v<n>`, the step-up, the seal and the notary after the release) are the
@@ -9057,8 +9057,8 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   pattern refuses `..` and `//`. The list of the definitions and the creation of a category have no address: `/categories/new`
   would be a category.
 
-. *The lens *Documents* is also the lens of the category administrators.* The rail shows it when a category is `generic` or the
-  user holds `administer-categories` or `administer-configuration`; its first column has the section *Definitions*
+. *The lens *Documents* is also the lens of the category administrators.* The settings link to it for a user who
+  holds `administer-categories` or `administer-configuration`; its first column has the section *Definitions*
   (`GET /api/v1/admin/categories`), a link per category to its `categories.edit`, and the act *New category*, a dialog for the id
   and the category to copy. The start of the lens opens the documents of the one generic category when there is no
   right.

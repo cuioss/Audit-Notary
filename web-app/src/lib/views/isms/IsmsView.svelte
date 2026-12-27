@@ -23,6 +23,7 @@
   } from '../../isms/model';
   import { reviewFacts } from '../../isms/review';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -241,7 +242,7 @@
       {
         key: 'isms',
         kind: 'isms',
-        kindLabel: $t('lens.isms'),
+        kindLabel: $elementName('isms'),
         title: $t('isms.start.title'),
         href: ISMS_ADDRESS,
       },

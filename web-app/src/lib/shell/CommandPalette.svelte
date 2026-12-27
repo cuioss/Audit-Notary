@@ -25,15 +25,15 @@
     type TagCatalog,
   } from '../catalogs/tags';
   import { stateWord } from '../choices/choices';
-  import { categoryName, hasDocumentsLens } from '../documents/categories';
+  import { categoryName } from '../documents/categories';
   import { currentLocale, messagesStore, t } from '../i18n';
   import { checkReturn } from '../routes';
+  import { railNav, type NavItem } from '../stores/rail';
   import { stateTone } from '../views/samm/workflow';
-  import { allItems, type NavItem } from './nav';
 
   /**
-   * The search of the top bar: the views filter as you type, and from two characters the documents of every category
-   * are searched through the index (`GET /api/v1/search`, UC-DOC-1), which also answers while the Git server cannot be
+   * The search of the top bar: the views, which are the entries of the rail (`stores/rail.ts`), filter as you type, and
+   * from two characters the documents of every category are searched through the index (`GET /api/v1/search`, UC-DOC-1), which also answers while the Git server cannot be
    * reached. Ctrl+K or Cmd+K opens it from anywhere. Enter opens the first match, views before documents; the arrow keys
    * move through the matches, each of which is an ordinary button or link, so Tab reaches them too. A document opens at
    * the address the server names. A search that cannot be made costs the documents only: the views stay.
@@ -160,9 +160,7 @@
 
   let matches: NavItem[] = $derived.by(() => {
     const lower = needle.toLowerCase();
-    return allItems($hasDocumentsLens).filter((item) =>
-      $t(item.labelKey).toLowerCase().includes(lower),
-    );
+    return $railNav.items.filter((item) => item.name.toLowerCase().includes(lower));
   });
   let hits = $derived(documents.state === 'found' ? documents.results : []);
 
@@ -180,7 +178,7 @@
    */
   function lensDigit(item: NavItem): string | null {
     const [first, last] = goToLens.keys[1].digits ?? [0, -1];
-    const place = allItems($hasDocumentsLens).findIndex((other) => other.lens === item.lens) + 1;
+    const place = $railNav.items.findIndex((other) => other.id === item.id) + 1;
     return place >= first && place <= last ? String(place) : null;
   }
 
@@ -317,14 +315,10 @@
     }),
   );
 
-  /** @returns the name of the category of a hit: its own text, or the name of the lens of a delivered category */
+  /** @returns the name of the category of a hit: the one of its entry in the rail, or its own text where it has none */
   function kindOf(category: string): string {
-    if (Object.hasOwn($messagesStore, `category.${category}.name`)) {
-      return categoryName($messagesStore, category);
-    }
-    return Object.hasOwn($messagesStore, `lens.${category}`)
-      ? $t(`lens.${category}`)
-      : categoryName($messagesStore, category);
+    const entry = $railNav.items.find((item) => item.source !== 'lens' && item.id === category);
+    return entry?.name ?? categoryName($messagesStore, category);
   }
 </script>
 
@@ -368,7 +362,7 @@
       <p class="palette__empty">{$t('shell.search.empty')}</p>
     {:else if matches.length > 0}
       <ul class="palette__list" aria-labelledby={searching ? 'palette-views' : undefined}>
-        {#each matches as item (item.lens)}
+        {#each matches as item (item.id)}
           {@const digit = $characterKeys ? lensDigit(item) : null}
           <li>
             <button
@@ -376,12 +370,12 @@
               type="button"
               onclick={() => choose(item)}
               data-palette-item
-              data-testid="search-result-{item.lens}"
+              data-testid="search-result-{item.id}"
             >
               <Icon name={item.icon} size={20} />
-              <span class="palette__name">{$t(item.labelKey)}</span>
+              <span class="palette__name">{item.name}</span>
               {#if digit}
-                <span class="palette__keys" data-testid="search-result-keys-{item.lens}">
+                <span class="palette__keys" data-testid="search-result-keys-{item.id}">
                   <kbd class="palette__key">{strokeText(goToLens.keys[0], $t)}</kbd>
                   <span>{$t(SEQUENCE_JOIN_KEY)}</span>
                   <kbd class="palette__key">{digit}</kbd>

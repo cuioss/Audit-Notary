@@ -52,10 +52,16 @@ handler (`StepUpHandler` in `stepUp.ts`, with `StepUpDialog`) through which ever
 sent
 
 |`src/lib/shell/`, `src/lib/templates/`, `src/lib/components/`
-|The shell (rail, top bar, bottom bar, command palette with the document search, the announcer `announcer.svelte.ts`
+|The shell (rail, top bar, bottom bar, command palette with the document search, which read the one list of
+`src/lib/stores/rail.ts`; `place.ts`, which names the entry, the title and the first step of an address; the announcer
+`announcer.svelte.ts`
 whose two live regions `LiveRegions` draws from the root layout), the page templates (`TriagePage`, `DashboardPage`,
 `WizardPage`, and the window of columns in `columnWindow.ts`) and the closed vocabulary of components (_The Component Kit_);
 `src/lib/focus.ts` holds `focusAfter`
+
+|`src/lib/modules/`
+|The module registry (`registry.ts`): each module of the release with its view, its addresses, its parts and the names of its
+settings, and the component that chooses the view of a module for an address below its segment
 
 |`src/lib/reads/`
 |The reads of a lens that failed (`failures.svelte.ts`): `ReadFailures` keeps each failure under the name of its read with
@@ -322,9 +328,10 @@ marks) is in `src/lib/components/`; its use is the rules of the design skill.
 
 The addresses are data, `canonical-addresses.json`, shared with the server's check of the `return` of a login and with the mock:
 one canonical address per kind of object, and reloading an address restores the same view. `routes.ts` parses and formats them,
-`lensOf` names the lens of the rail, and a query is part of an address only when the file lists its name (`at`, `kind`, `scope`,
-`from`, `to`, `recipe`, `stage`, `as-of`, `origin`, `file`). `AppRouter.svelte` chooses the view; an address without a view is
-answered by `NotFoundView`, and `router-coverage.test.ts` renders every canonical address and fails when one reaches a
+`lensOf` names the fixed lens of an address and `moduleOfRoute` its module, and a query is part of an address only when the
+file lists its name (`at`, `kind`, `scope`, `from`, `to`, `recipe`, `stage`, `as-of`, `origin`, `file`). `AppRouter.svelte` chooses the view, the one of a module
+through the module registry; an address without a view, and one of a module without an entry in the rail, is answered by
+`NotFoundView`, and `router-coverage.test.ts` renders every canonical address and fails when one reaches a
 placeholder.
 
 [cols="1,3"]

@@ -390,7 +390,7 @@ mandatory fields by the words of the options (the value of an option is its inde
 session
 
 |`navigation.spec.js`
-|The rail offers the eight lenses and marks the current one; the search opens a view; the Due list leads to the
+|The rail offers the entries of the configuration and marks the current one; the search opens a view; the Due list leads to the
 document address; an unknown address answers with the not-found view; the editor and the review of the definitions of a category
 (`/categories/{category}/edit` with its `file`, `/categories/{category}/activate`) open and reload into the same view for a
 category administrator; the editor of the configuration (`/settings/configuration` with its `at`) opens and reloads into the same view
@@ -620,6 +620,12 @@ question, the password, the seal of the done activation and each refusal) and th
 a changed form and the dialogs of a row and of the actions of a right, each head that is not in force, the violations of a save, a save
 overtaken, saved, refused and asked for the password, the person without the right, the empty installation and its notice) and the expired
 repositories of the start page (the entries, the question, the deleted notice and each refusal), each in both themes and in both languages
+
+|`rail.spec.js`
+|The one list of the configuration in its four places: the rail, the bar of the phone with "More", the command palette and the
+go-to keys, for the default order, a module that is switched off (its addresses answer as unknown ones, with no request of the
+module), a document category placed among the modules, a new order while the page is open (no reload), a list that cannot be
+read (the fixed lenses, one notice, *Try again*) and a long name in both languages
 
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded

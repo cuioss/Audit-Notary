@@ -162,6 +162,40 @@ export interface CatalogDescriptor {
   color?: string;
 }
 
+/** What an entry of the rail stands for: a fixed lens, a module or a document category. */
+export type RailSource = 'lens' | 'module' | 'category';
+
+/**
+ * How an entry of the rail is shown (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/rail`): a display descriptor, whose
+ * name and description are catalogue keys for a fixed lens and texts per language for a content element.
+ */
+export interface RailDisplay {
+  name?: string | LocalText;
+  description?: string | LocalText;
+  icon?: string;
+  color?: string;
+}
+
+/** One entry of the rail: a fixed lens or a content element, and the address it opens. */
+export interface RailEntry {
+  element: string;
+  source: RailSource;
+  display: RailDisplay;
+  address: string;
+}
+
+/** One group of the rail; the name of the last group is a catalogue key. */
+export interface RailGroup {
+  id: string;
+  name: string | LocalText;
+  entries: RailEntry[];
+}
+
+/** `GET /api/v1/rail`: the groups and their entries, in the order of the configuration. */
+export interface RailAnswer {
+  groups: RailGroup[];
+}
+
 /** The tag block of a catalog whose entries tag other content: what they apply to and how many one holds. */
 export interface CatalogTag {
   appliesTo: string[];

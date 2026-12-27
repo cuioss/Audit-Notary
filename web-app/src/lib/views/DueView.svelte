@@ -19,6 +19,7 @@
   } from '../configuration/expired';
   import { dayParts, daysFrom, formatDate, formatRelativeDay } from '../format';
   import { currentLocale, t } from '../i18n';
+  import { lensName } from '../shell/place';
   import { parseHref } from '../routes';
   import { session } from '../stores/app';
   import { now } from '../stores/clock';
@@ -266,7 +267,7 @@
                         <span class="entry__mark">
                           <KindMark
                             kind={isExpired(item) ? 'settings' : KINDS[item.lens]}
-                            label={$t(`lens.${item.lens}`)}
+                            label={$lensName(item.lens)}
                             iconOnly
                           />
                         </span>
@@ -288,7 +289,7 @@
                           <span class="entry__meta">
                             {$t('due.kind-in', {
                               kind: $t(`due.kind.${item.kind}`),
-                              lens: $t(`lens.${item.lens}`),
+                              lens: $lensName(item.lens),
                             })}
                           </span>
                           {#if isExpired(item)}

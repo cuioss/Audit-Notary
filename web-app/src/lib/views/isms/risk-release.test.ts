@@ -2,7 +2,6 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import { categoryList } from '../../documents/categories';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
@@ -23,7 +22,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetKit();
-  categoryList.set(null);
 });
 
 /**

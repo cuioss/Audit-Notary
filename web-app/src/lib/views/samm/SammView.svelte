@@ -12,6 +12,7 @@
     SammScopeList,
   } from '../../api/types';
   import { currentLocale, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { bindingLang } from '../../samm/language';
   import { canEditSamm } from '../../samm/rights';
@@ -347,7 +348,7 @@
       {
         key: 'samm',
         kind: 'samm',
-        kindLabel: $t('lens.samm'),
+        kindLabel: $elementName('samm'),
         title: $t('samm.scopes.title'),
         href: '/samm',
       },
@@ -366,7 +367,7 @@
       chain.push({
         key: 'overview',
         kind: 'samm',
-        kindLabel: $t('lens.samm'),
+        kindLabel: $elementName('samm'),
         title: $t('samm.overview.title'),
         href: '/samm',
       });

@@ -7,12 +7,15 @@
   import Notice from '../lib/components/Notice.svelte';
   import Wordmark from '../lib/brand/Wordmark.svelte';
   import { catalogueReady, t, watchStoredLocale } from '../lib/i18n';
-  import { isOutsideShell, lensOf, parseAddress, routeTitleKey } from '../lib/routes';
+  import FailedReads from '../lib/components/FailedReads.svelte';
+  import { isOutsideShell, parseAddress, routeTitleKey } from '../lib/routes';
   import AccessNotices from '../lib/shell/AccessNotices.svelte';
   import LiveRegions from '../lib/shell/LiveRegions.svelte';
   import AppShell from '../lib/shell/AppShell.svelte';
   import ConfirmationNotice from '../lib/shell/ConfirmationNotice.svelte';
+  import { placeOf } from '../lib/shell/place';
   import { boot, bootOutsideShell, bootPhase, session, status } from '../lib/stores/app';
+  import { railFailures } from '../lib/stores/rail';
   import { applyTheme, readThemeChoice, watchStoredTheme, watchSystemTheme } from '../lib/theme';
 
   /**
@@ -25,8 +28,9 @@
 
   let address = $derived(parseAddress(page.url.pathname, page.url.search));
   let route = $derived(address?.route ?? null);
-  let titleKey = $derived(route === null ? 'error.not-found.title' : routeTitleKey(route));
   let outside = $derived(isOutsideShell(route));
+  let place = $derived($placeOf(address));
+  let title = $derived(outside && route !== null ? $t(routeTitleKey(route)) : place.title);
 
   function navigate(href: string) {
     void goto(href);
@@ -73,22 +77,21 @@
 <!-- The title names the view once the texts are there; until then the page's own title of app.html stands. -->
 <svelte:head>
   {#if $catalogueReady}
-    <title>{$t('page.title', { view: $t(titleKey) })}</title>
+    <title>{$t('page.title', { view: title })}</title>
   {/if}
 </svelte:head>
 
 {#if outside && ($bootPhase === 'outside' || $bootPhase === 'ready')}
   {@render children()}
 {:else if $bootPhase === 'ready'}
-  <AppShell
-    activeLens={route === null ? null : lensOf(route)}
-    {titleKey}
-    profileOpen={route === 'settings.profile'}
-    onnavigate={navigate}
-  >
+  <AppShell {place} profileOpen={route === 'settings.profile'} onnavigate={navigate}>
     {#snippet notices()}
       <AccessNotices />
       <ConfirmationNotice {route} />
+      <FailedReads
+        reads={railFailures}
+        focusTo={() => globalThis.document.getElementById('main')}
+      />
       {#if $status?.degraded}
         <Notice
           tone="attention"

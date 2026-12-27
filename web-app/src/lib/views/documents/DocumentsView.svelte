@@ -17,7 +17,6 @@
     categoryName,
     findDocument,
     isShown,
-    loadCategories,
     repositoriesOf,
   } from '../../documents/categories';
   import { LIFECYCLE_EVENTS } from '../../api/types';
@@ -190,7 +189,7 @@
   async function readCategories() {
     const read = ++latestCategories;
     try {
-      const list = await loadCategories();
+      const list = await apiClient.listCategories();
       if (destroyed || read !== latestCategories) return;
       categories = list.categories;
       reads.succeed('categories');

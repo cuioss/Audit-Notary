@@ -171,8 +171,12 @@ Canonical addresses: `/` (Due), `/samm/<scope>/<assessment>/<practice>`, `/threa
 `/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. `src/lib/routes.ts`
 holds `parseAddress` and `formatAddress`; route files are stubs rendering `AppRouter`.
 
-Provisionally (xref:rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens]): a ninth
-lens, *Documents*, shows the categories without a lens of their own at
+The entry of an address in the rail, its title and the first step of the breadcrumb come from the one list of the shell
+(<<AUN-WEB-9>>) and the module registry (`src/lib/shell/place.ts`). While the first read of the list runs, the address of a
+module shows that it loads and makes no request of the module; when that read fails, it opens the module's view.
+
+Provisionally (xref:rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens]): the generic
+documents view shows the categories without a lens of their own at
 `/categories`, `/categories/<category>`, `/categories/<category>/new`, `/categories/<category>/<document>` and
 `/categories/<category>/<document>/release`; and an address may admit a few named query parameters that belong to its
 canonical form (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]): `at` on a
@@ -722,7 +726,9 @@ AsciiDoc: rendered by the server in safe mode; the HTML is sanitised against an 
   xref:directory.adoc#AUN-DIR-2[AUN-DIR-2]), so the shell reads the rail once the own entry is saved.
 * The rail entries must be the fixed lenses, the switched-on modules and the switched-on document categories the user
   may read, each with its display descriptor, in the rail groups and the order of the configuration (<<AUN-WEB-3>>); the
-  rail, the bottom bar, the command palette and the go-to keys must read this one list.
+  rail, the bottom bar, the command palette and the go-to keys must read this one list. Until its first answer, and after a
+  first read that failed, the four must hold the fixed lenses, and the failure must be said once, with an act that reads
+  again; a later read that fails must leave the list as it was.
 * Every refused `/api/v1` request must answer a JSON body that names its outcome, so the web app decides by the outcome
   and never by the status code alone.
 

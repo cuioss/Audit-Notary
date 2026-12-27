@@ -5,7 +5,8 @@ import { login, loginLocal } from './helpers/login.js';
 import { useLanguage } from './helpers/documents.js';
 
 /**
- * AUN-WEB-3: the lenses on the rail (the ninth, Documents, where a generic category exists), one canonical address per view, and a reload restores it.
+ * AUN-WEB-3: the entries of the rail, one canonical address per view, and a reload restores it. The four places of the list and
+ * their order are in `rail.spec.js`.
  */
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
 const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
@@ -35,18 +36,28 @@ const ADDRESSES = [
     'Threat models',
   ],
   ['/threat-models/payment-api/checkout-flow/release', 'release-view', 'Threat models', 'Release'],
-  ['/incidents', 'incidents-view', 'Incidents', 'Incidents'],
-  ['/incidents/2026', 'incidents-view', 'Incidents', 'Incidents'],
-  ['/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K', 'incidents-view', 'Incidents', 'Incidents'],
+  ['/incidents', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incidents/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
+  [
+    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    'incidents-view',
+    'Incident reports',
+    'Incident reports',
+  ],
   [
     '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K?stage=notifications',
     'incidents-view',
-    'Incidents',
-    'Incidents',
+    'Incident reports',
+    'Incident reports',
   ],
-  ['/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1', 'incidents-view', 'Incidents', 'Incidents'],
+  [
+    '/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
+    'incidents-view',
+    'Incident reports',
+    'Incident reports',
+  ],
   // The form of a new incident.
-  ['/incidents/2026/new', 'incidents-view', 'Incidents', 'Incidents'],
+  ['/incidents/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
   // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
   // release and the comparison of two releases.
   ['/isms/risks', 'risks-view', 'ISMS', 'ISMS'],
@@ -230,7 +241,9 @@ test('the documents lens opens its only category in place of /categories', async
   await expect(page.getByTestId('document-list')).toBeVisible();
 });
 
-test('the rail offers the nine lenses and marks the current one', async ({ page }) => {
+test('the rail offers the entries of the configuration and marks the current one', async ({
+  page,
+}) => {
   await login(page, '/');
   const rail = page.getByRole('navigation', { name: 'Main navigation' });
   await expect(rail.getByRole('link')).toHaveText([
@@ -238,16 +251,16 @@ test('the rail offers the nine lenses and marks the current one', async ({ page 
     'Due',
     'SAMM',
     'Threat models',
-    'Incidents',
+    'Incident reports',
     'ISMS',
-    'Documents',
+    'Test notes',
     'Catalogs',
     'Reports',
     'Settings',
   ]);
-  await page.getByTestId('nav-incidents').click();
+  await page.getByTestId('nav-incident-reports').click();
   await expect(page).toHaveURL('/incidents');
-  await expect(page.getByTestId('nav-incidents')).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByTestId('nav-incident-reports')).toHaveAttribute('aria-current', 'page');
   await page.goBack();
   await expect(page).toHaveURL('/');
 });
