@@ -1065,14 +1065,16 @@ test.describe('tags on documents (AUN-WEB-12)', () => {
     await useScenario(request, 'workshop');
     await login(page, LENS);
     const list = page.getByTestId('document-list');
-    await expect(page.getByTestId(`document-${NOTES.N1}-tag-catalogs/company/gip`)).toContainText('GIP');
-    await expect(page.getByTestId(`document-${NOTES.N1}-tag-catalogs/topic/key-management`)).toContainText(
-      'Key management',
+    await expect(page.getByTestId(`document-${NOTES.N1}-tag-catalogs/company/gip`)).toContainText(
+      'GIP',
     );
+    await expect(
+      page.getByTestId(`document-${NOTES.N1}-tag-catalogs/topic/key-management`),
+    ).toContainText('Key management');
     // A retired tag a note still carries keeps its chip.
-    await expect(page.getByTestId(`document-${NOTES.N2}-tag-catalogs/topic/paper-archive`)).toContainText(
-      'Paper archive',
-    );
+    await expect(
+      page.getByTestId(`document-${NOTES.N2}-tag-catalogs/topic/paper-archive`),
+    ).toContainText('Paper archive');
     await chooseTag(page, 'filter-tags-all', 'GIP');
     await expect(list.getByRole('link')).toHaveCount(1);
     await expect(list).toContainText('Key rotation, decision of 24 November');

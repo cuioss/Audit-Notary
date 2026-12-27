@@ -586,8 +586,14 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].body).toEqual({
       persons: [
-        { name: 'Nadia Kovac', memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }] },
-        { name: 'Omar Haddad', memberships: [{ team: 'catalogs/team/mobile', role: 'catalogs/role/developer' }] },
+        {
+          name: 'Nadia Kovac',
+          memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+        },
+        {
+          name: 'Omar Haddad',
+          memberships: [{ team: 'catalogs/team/mobile', role: 'catalogs/role/developer' }],
+        },
       ],
     });
     await expect(page.getByTestId('person-row-0-name')).toHaveValue('');

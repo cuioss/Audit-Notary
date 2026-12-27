@@ -1137,7 +1137,9 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await expect(page.getByTestId('depends-catalogs/service/ledger')).toContainText(
       'Retired, does not count',
     );
-    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText('Counts');
+    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText(
+      'Counts',
+    );
     await expect(page.getByTestId('needs-table')).toBeVisible();
     // The sheet of the other service on the circle names the same two.
     await page.goto(entryAddress('service', 'report-scheduler'));
@@ -1202,7 +1204,9 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await expect(page.getByTestId('depends-catalogs/service/ledger')).toContainText(
       'Stillgelegt, zählt nicht',
     );
-    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText('Zählt');
+    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText(
+      'Zählt',
+    );
     await page.goto(entryAddress('service', 'payment-api'));
     await expect(page.getByTestId('needs-confidentiality')).toContainText('Sehr hoch');
     await expect(page.getByTestId('depends-catalogs/external/psp-provider')).toContainText(

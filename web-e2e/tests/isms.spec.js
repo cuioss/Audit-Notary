@@ -980,9 +980,9 @@ test.describe('tags on the ISMS documents and risks (AUN-WEB-12)', () => {
     await loginToIsms(page, documentsAddress('policy'));
     await expect(page.getByTestId('document-list')).toBeVisible();
     // The information security policy carries catalogs/topic/supplier; the other two policies carry no tag.
-    await expect(page.getByTestId(`document-${POLICY.id}-tag-catalogs/topic/supplier`)).toContainText(
-      'Suppliers',
-    );
+    await expect(
+      page.getByTestId(`document-${POLICY.id}-tag-catalogs/topic/supplier`),
+    ).toContainText('Suppliers');
     await openFilters(page, 'document-filters');
     await chooseTag(page, 'filter-tags-all', 'Suppliers');
     await expect.poll(() => listedIds(page)).toEqual([POLICY.id]);

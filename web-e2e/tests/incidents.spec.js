@@ -1637,7 +1637,9 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
       '/title': 'Suspicious logins from an unknown network, second wave',
     });
     // The severity is an entry of the catalog `incident-severity`: the part holds the reference.
-    expect(saves[1].body.parts.triage.fields).toEqual({ '/severity': 'catalogs/incident-severity/high' });
+    expect(saves[1].body.parts.triage.fields).toEqual({
+      '/severity': 'catalogs/incident-severity/high',
+    });
   });
 
   test('a change that another person made to the same field is decided per field, with both versions told', async ({
