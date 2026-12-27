@@ -25,7 +25,7 @@
         {
           "pointer": "/owner",
           "before": null,
-          "after": "team:security-office"
+          "after": "catalogs/team/security-office"
         },
         {
           "pointer": "/issues",
@@ -38,7 +38,7 @@
           "pointer": "/related",
           "before": null,
           "after": [
-            "system:core-platform"
+            "catalogs/system/core-platform"
           ]
         }
       ]

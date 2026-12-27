@@ -20,10 +20,10 @@
         {
           "pointer": "/applies-to",
           "before": [
-            "team:payments"
+            "catalogs/team/payments"
           ],
           "after": [
-            "team:organisation"
+            "catalogs/team/organisation"
           ]
         },
         {

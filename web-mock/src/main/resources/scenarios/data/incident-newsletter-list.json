@@ -35,14 +35,14 @@
         "categories": [
           "personal-data-breach"
         ],
-        "severity": "incident-severity:medium",
+        "severity": "catalogs/incident-severity/medium",
         "occurred-at": "2025-09-07T21:00:00Z",
         "detected-at": "2025-09-08T06:40:00Z",
         "aware-at": "2025-09-08T07:30:00Z",
         "personal-data-affected": true,
         "nis2-significant": false,
         "affected-services": [
-          "service:notification-service"
+          "catalogs/service/notification-service"
         ],
         "tickets": [
           "SEC-1544"
@@ -91,18 +91,18 @@
       "value": {
         "actions": [
           {
-            "kind": "response-action:containment",
+            "kind": "catalogs/response-action/containment",
             "what": "Stop the campaign and ask the mailing platform to recall the queued mails",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "issues": [
               "NS-201"
             ],
             "done": true
           },
           {
-            "kind": "response-action:recovery",
+            "kind": "catalogs/response-action/recovery",
             "what": "Move the recipients to the blind copy field and check every template",
-            "role": "role:developer",
+            "role": "catalogs/role/developer",
             "issues": [
               "NS-202"
             ],
@@ -137,14 +137,14 @@
       "value": {
         "supervisory-authority": {
           "sent-at": "2025-09-12T09:00:00Z",
-          "recipient": "external:state-data-protection-authority",
-          "channel": "notification-channel:reporting-portal",
+          "recipient": "catalogs/external/state-data-protection-authority",
+          "channel": "catalogs/notification-channel/reporting-portal",
           "reference": "2025-0912-31"
         },
         "data-subjects": {
           "sent-at": "2025-09-12T09:05:00Z",
-          "recipient": "external:newsletter-subscribers",
-          "channel": "notification-channel:email"
+          "recipient": "catalogs/external/newsletter-subscribers",
+          "channel": "catalogs/notification-channel/email"
         },
         "completion": {
           "at": "2025-09-12T09:10:00Z",
@@ -163,18 +163,18 @@
       "value": {
         "root-causes": [
           {
-            "category": "root-cause-category:software-defect",
+            "category": "catalogs/root-cause-category/software-defect",
             "description": "The template put the recipients in the visible address field."
           },
           {
-            "category": "root-cause-category:third-party",
+            "category": "catalogs/root-cause-category/third-party",
             "description": "The mailing platform did not warn about more than one visible recipient."
           }
         ],
         "measures": [
           {
             "what": "Test every campaign template with two recipients before the first send",
-            "role": "role:developer",
+            "role": "catalogs/role/developer",
             "issues": [
               "NS-210"
             ],
@@ -467,9 +467,9 @@
       "availability": "normal"
     },
     "decidedBy": {
-      "confidentiality": "service:notification-service",
-      "integrity": "service:notification-service",
-      "availability": "service:notification-service"
+      "confidentiality": "catalogs/service/notification-service",
+      "integrity": "catalogs/service/notification-service",
+      "availability": "catalogs/service/notification-service"
     }
   }
 }

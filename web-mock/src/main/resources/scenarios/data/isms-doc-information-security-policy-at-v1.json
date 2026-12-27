@@ -18,15 +18,15 @@
       },
       "value": {
         "title": "Information security policy",
-        "owner": "role:ciso",
+        "owner": "catalogs/role/ciso",
         "purpose": "This policy states how the organisation protects the confidentiality, integrity and availability of its information.",
         "statements": "The management of the organisation is accountable for information security.\n\n* Every system and every set of data has an owner.\n* Access is given by need and withdrawn when the need ends.\n* Security incidents are reported to the security office without delay.",
         "applies-to": [
-          "team:payments"
+          "catalogs/team/payments"
         ],
         "review-due": "2026-03-10",
         "tags": [
-          "topic:supplier"
+          "catalogs/topic/supplier"
         ]
       }
     }

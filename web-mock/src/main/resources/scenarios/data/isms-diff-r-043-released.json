@@ -35,7 +35,7 @@
         {
           "pointer": "/owner",
           "before": null,
-          "after": "team:payments"
+          "after": "catalogs/team/payments"
         },
         {
           "pointer": "/review-due",

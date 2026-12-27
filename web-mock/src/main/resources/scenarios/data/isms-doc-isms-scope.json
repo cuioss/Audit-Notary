@@ -18,7 +18,7 @@
       },
       "value": {
         "title": "Scope of the ISMS",
-        "owner": "role:ciso",
+        "owner": "catalogs/role/ciso",
         "boundaries": "The ISMS covers the development, the operation and the support of the payment products and of the platform they run on, including the mobile apps.\n\n* The locations of the organisation and the home offices of its staff.\n* The systems of the core platform and the services of the catalog.\n* The suppliers that run a part of the operation.",
         "exclusions": [
           {
