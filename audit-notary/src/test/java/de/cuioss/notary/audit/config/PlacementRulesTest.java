@@ -205,51 +205,53 @@ class PlacementRulesTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', value = {
-            "an unknown alias|samm|  samm: {repository: nowhere}|/placement/samm/repository REFERENCE_NOT_FOUND",
-            "an unknown alias from a later day|samm|  samm:~    - {repository: samm-assessments}~    - {repository: nowhere, from: 2027-01-01}|/placement/samm/1/repository REFERENCE_NOT_FOUND",
+            "an unknown alias|samm|samm: {repository: nowhere}|/placement/samm/repository REFERENCE_NOT_FOUND",
+            "an unknown alias from a later day|samm|samm:~    - {repository: samm-assessments}~    - {repository: nowhere, from: 2027-01-01}|/placement/samm/1/repository REFERENCE_NOT_FOUND",
             "a module without an entry|isms|``|/placement/isms ENTRY_MISSING",
             "a module that is switched off, without an entry|isms|``|/placement/isms ENTRY_MISSING",
             "the configuration area without an entry|configuration|``|/placement/configuration ENTRY_MISSING",
             "the catalogs without an entry|catalogs|``|/placement/catalogs ENTRY_MISSING",
             "the person entries without an entry|persons|``|/placement/persons ENTRY_MISSING",
-            "an entry for an element the configuration does not have|+|  nothing: {repository: samm-assessments}|/placement/nothing UNKNOWN_CATEGORY",
-            "a document type of an element the configuration does not have|+|  nothing/risk: {repository: samm-assessments}|/placement/nothing~1risk UNKNOWN_CATEGORY",
-            "a document type of the catalogs|+|  catalogs/team: {repository: samm-assessments}|/placement/catalogs~1team UNKNOWN_CATEGORY",
-            "a document type its module does not have|+|  isms/nothing: {repository: samm-assessments}|/placement/isms~1nothing UNKNOWN_KIND",
-            "a module part that is no document type|+|  samm/targets: {repository: samm-assessments}|/placement/samm~1targets UNKNOWN_KIND",
-            "two entries with one path|isms|  isms: {repository: samm-assessments, path: samm}|/placement/isms PATH_OVERLAP",
-            "a path inside another one|isms|  isms: {repository: samm-assessments, path: samm/isms}|/placement/isms PATH_OVERLAP",
-            "a path around another one|threat-models|  threat-models: {repository: samm-assessments, path: isms/threat-models}|/placement/isms PATH_OVERLAP",
-            "a document type inside its element|+|  isms/risk: {repository: samm-assessments}|/placement/isms~1risk PATH_OVERLAP",
-            "a later entry at the path of another element|isms|  isms:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: samm, from: 2027-01-01}|/placement/isms/1 PATH_OVERLAP",
-            "a path that holds the person entries|samm|  samm: {repository: samm-assessments, path: persons}|/placement/samm PATH_OVERLAP",
-            "a path inside the person entries|samm|  samm: {repository: samm-assessments, path: persons/samm}|/placement/samm PATH_OVERLAP",
-            "a day on the catalogs|catalogs|  catalogs: {repository: samm-assessments, path: catalogs, from: 2027-01-01}|/placement/catalogs/from NO_ROLLOVER",
-            "the catalogs as a list|catalogs|  catalogs:~    - {repository: samm-assessments, path: catalogs}|/placement/catalogs NO_ROLLOVER",
-            "a path in upper case|samm|  samm: {repository: samm-assessments, path: Samm}|/placement/samm/path PATTERN",
-            "a path from the root|samm|  samm: {repository: samm-assessments, path: /samm}|/placement/samm/path PATTERN",
-            "a path that ends with a separator|samm|  samm: {repository: samm-assessments, path: samm/}|/placement/samm/path PATTERN",
-            "a path that leaves its repository|samm|  samm: {repository: samm-assessments, path: ../samm}|/placement/samm/path PATTERN",
-            "an empty path|samm|  samm: {repository: samm-assessments, path: \"\"}|/placement/samm/path TYPE",
-            "two entries without a day|samm|  samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other}|/placement/samm/1 ROLLOVER_DAY",
-            "two entries from one day|samm|  samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: a, from: 2027-01-01}~    - {repository: samm-assessments, path: b, from: 2027-01-01}|/placement/samm/2 ROLLOVER_DAY",
-            "one entry, from a day on|samm|  samm: {repository: samm-assessments, from: 2027-01-01}|/placement/samm ROLLOVER_DAY",
-            "every entry from a day on|samm|  samm:~    - {repository: samm-assessments, from: 2027-01-01}~    - {repository: samm-assessments, path: other, from: 2028-01-01}|/placement/samm/0 ROLLOVER_DAY",
-            "a day that is none|samm|  samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other, from: 2027-02-30}|/placement/samm/1/from PATTERN",
-            "a day with a time|samm|  samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other, from: \"2027-01-01T00:00:00Z\"}|/placement/samm/1/from PATTERN",
-            "a path for the person entries|persons|  persons: {repository: samm-assessments, path: people}|/placement/persons/path UNKNOWN_PROPERTY",
-            "a key an entry does not know|samm|  samm: {repository: samm-assessments, remote: file:/srv/a.git}|/placement/samm/remote UNKNOWN_PROPERTY",
-            "an entry without a repository|samm|  samm: {path: samm}|/placement/samm/repository REQUIRED",
-            "an entry that is a text|samm|  samm: samm-assessments|/placement/samm TYPE",
-            "an entry of a list that is a text|samm|  samm: [samm-assessments]|/placement/samm/0 TYPE",
-            "an empty list|samm|  samm: []|/placement/samm MIN_ITEMS",
-            "a placement that is a list|*|placement: [samm]~|/placement TYPE"})
+            "an entry for an element the configuration does not have|+|nothing: {repository: samm-assessments}|/placement/nothing UNKNOWN_CATEGORY",
+            "a document type of an element the configuration does not have|+|nothing/risk: {repository: samm-assessments}|/placement/nothing~1risk UNKNOWN_CATEGORY",
+            "a document type of the catalogs|+|catalogs/team: {repository: samm-assessments}|/placement/catalogs~1team UNKNOWN_CATEGORY",
+            "a document type its module does not have|+|isms/nothing: {repository: samm-assessments}|/placement/isms~1nothing UNKNOWN_KIND",
+            "a module part that is no document type|+|samm/targets: {repository: samm-assessments}|/placement/samm~1targets UNKNOWN_KIND",
+            "two entries with one path|isms|isms: {repository: samm-assessments, path: samm}|/placement/isms PATH_OVERLAP",
+            "a path inside another one|isms|isms: {repository: samm-assessments, path: samm/isms}|/placement/isms PATH_OVERLAP",
+            "a path around another one|threat-models|threat-models: {repository: samm-assessments, path: isms/threat-models}|/placement/isms PATH_OVERLAP",
+            "a document type inside its element|+|isms/risk: {repository: samm-assessments}|/placement/isms~1risk PATH_OVERLAP",
+            "a later entry at the path of another element|isms|isms:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: samm, from: 2027-01-01}|/placement/isms/1 PATH_OVERLAP",
+            "a path that holds the person entries|samm|samm: {repository: samm-assessments, path: persons}|/placement/samm PATH_OVERLAP",
+            "a path inside the person entries|samm|samm: {repository: samm-assessments, path: persons/samm}|/placement/samm PATH_OVERLAP",
+            "a day on the catalogs|catalogs|catalogs: {repository: samm-assessments, path: catalogs, from: 2027-01-01}|/placement/catalogs/from NO_ROLLOVER",
+            "the catalogs as a list|catalogs|catalogs:~    - {repository: samm-assessments, path: catalogs}|/placement/catalogs NO_ROLLOVER",
+            "a path in upper case|samm|samm: {repository: samm-assessments, path: Samm}|/placement/samm/path PATTERN",
+            "a path from the root|samm|samm: {repository: samm-assessments, path: /samm}|/placement/samm/path PATTERN",
+            "a path that ends with a separator|samm|samm: {repository: samm-assessments, path: samm/}|/placement/samm/path PATTERN",
+            "a path that leaves its repository|samm|samm: {repository: samm-assessments, path: ../samm}|/placement/samm/path PATTERN",
+            "an empty path|samm|samm: {repository: samm-assessments, path: \"\"}|/placement/samm/path TYPE",
+            "two entries without a day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other}|/placement/samm/1 ROLLOVER_DAY",
+            "two entries from one day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: a, from: 2027-01-01}~    - {repository: samm-assessments, path: b, from: 2027-01-01}|/placement/samm/2 ROLLOVER_DAY",
+            "one entry, from a day on|samm|samm: {repository: samm-assessments, from: 2027-01-01}|/placement/samm ROLLOVER_DAY",
+            "every entry from a day on|samm|samm:~    - {repository: samm-assessments, from: 2027-01-01}~    - {repository: samm-assessments, path: other, from: 2028-01-01}|/placement/samm/0 ROLLOVER_DAY",
+            "a day that is none|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other, from: 2027-02-30}|/placement/samm/1/from PATTERN",
+            "a day with a time|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other, from: \"2027-01-01T00:00:00Z\"}|/placement/samm/1/from PATTERN",
+            "a path for the person entries|persons|persons: {repository: samm-assessments, path: people}|/placement/persons/path UNKNOWN_PROPERTY",
+            "a key an entry does not know|samm|samm: {repository: samm-assessments, remote: file:/srv/a.git}|/placement/samm/remote UNKNOWN_PROPERTY",
+            "an entry without a repository|samm|samm: {path: samm}|/placement/samm/repository REQUIRED",
+            "an entry that is a text|samm|samm: samm-assessments|/placement/samm TYPE",
+            "an entry of a list that is a text|samm|samm: [samm-assessments]|/placement/samm/0 TYPE",
+            "an empty list|samm|samm: []|/placement/samm MIN_ITEMS",
+            "a placement that is a list|*|placement: [samm]|/placement TYPE"})
     @DisplayName("a wrong map is refused")
     void refused(String name, String key, String entry, String expected) throws Exception {
         if (name.contains("switched off")) {
             ExampleConfiguration.replace(file, "  - id: isms\n", "  - id: isms\n    off: true\n");
         }
-        ExampleConfiguration.place(file, key, entry.replace("``", "").replace("~", "\n") + (entry.contains("``") ? "" : "\n"));
+        // The first line gets its indentation here, because a column of the table starts at its first character.
+        var lines = "``".equals(entry) ? "" : ("*".equals(key) ? "" : "  ") + entry.replace("~", "\n") + "\n";
+        ExampleConfiguration.place(file, key, lines);
 
         assertEquals(List.of(expected.split(";")), violations(), name);
     }
@@ -274,12 +276,11 @@ class PlacementRulesTest {
     }
 
     @Test
-    @DisplayName("a placeholder without a value in an entry is reported as that")
+    @DisplayName("a placeholder without a value in an entry is reported as that only")
     void placeholder() throws Exception {
         ExampleConfiguration.place(file, "samm", "  samm: {repository: \"${CONTENT}\"}\n");
 
-        assertEquals(List.of("/placement/samm/repository PLACEHOLDER", "/placement/samm/repository REFERENCE_NOT_FOUND"),
-                violations());
+        assertEquals(List.of("/placement/samm/repository PLACEHOLDER"), violations());
     }
 
     @Test

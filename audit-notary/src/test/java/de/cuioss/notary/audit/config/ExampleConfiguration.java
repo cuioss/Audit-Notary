@@ -131,8 +131,8 @@ public final class ExampleConfiguration {
     public static void place(Path file, String key, String entry) throws IOException {
         var text = Files.readString(file);
         var start = text.indexOf("placement:\n");
-        var end = text.indexOf("rights:", start);
-        assertTrue(start >= 0 && end > start, () -> file + " has no placement before its rights");
+        var end = text.indexOf("oidc:", start);
+        assertTrue(start >= 0 && end > start, () -> file + " has no placement before its login");
         var block = text.substring(start, end);
         String changed;
         if ("*".equals(key)) {

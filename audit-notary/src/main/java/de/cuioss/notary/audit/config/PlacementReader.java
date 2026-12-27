@@ -34,9 +34,10 @@ import java.util.stream.Stream;
  * @param aliases       the aliases of {@code repositories}; {@code null} when it is no list
  * @param elements      the ids of the content elements of {@code categories}; {@code null} when it is no list
  * @param documentTypes the document types of a content element; empty when they could not be read
+ * @param unresolved    the pointers of the values with a placeholder that has no value
  */
 record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<String> aliases,
-@Nullable Set<String> elements, Function<String, Optional<Set<String>>> documentTypes) {
+@Nullable Set<String> elements, Function<String, Optional<Set<String>>> documentTypes, Set<String> unresolved) {
 
     private static final String REPOSITORY = "repository";
     private static final String PATH = "path";
@@ -119,6 +120,10 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
             List<RepositoryRules.Placement> asked) {
         if (!row.isMapping()) {
             row.report(ViolationCode.TYPE, "must be a mapping with a repository");
+            return Optional.empty();
+        }
+        if (Stream.of(REPOSITORY, PATH, FROM).anyMatch(member -> unresolved.contains(row.child(member).pointer()))) {
+            // Reported already, and without the value the entry is not the one the administrator means.
             return Optional.empty();
         }
         var persons = PlacementMap.PERSONS.equals(key);

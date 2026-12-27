@@ -80,6 +80,8 @@ class ContentRulesTest {
                 "  - id: isms\n  - id: supplier-assessment\n    exclude-kinds: [assessment]\n");
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "entries: []",
                 "entries: [supplier-assessment]");
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "+",
+                "  supplier-assessment: { repository: samm-assessments }\n");
     }
 
     private void write(String file, String text) throws IOException {

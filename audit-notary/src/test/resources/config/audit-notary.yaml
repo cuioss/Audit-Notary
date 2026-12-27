@@ -4,6 +4,13 @@ repositories:
     remote: file:target/test-remotes/samm-assessments.git
     confidentiality: restricted
     retention: unlimited
+rights:
+  assessors:
+    - repository: samm-assessments
+      actions: [read, edit]
+  approvers:
+    - repository: samm-assessments
+      actions: [read, approve]
 placement:
   configuration:    { repository: samm-assessments, path: configuration }
   catalogs:         { repository: samm-assessments, path: catalogs }
@@ -12,13 +19,6 @@ placement:
   threat-models:    { repository: samm-assessments, path: threat-models }
   incident-reports: { repository: samm-assessments, path: incident-reports }
   isms:             { repository: samm-assessments, path: isms }
-rights:
-  assessors:
-    - repository: samm-assessments
-      actions: [read, edit]
-  approvers:
-    - repository: samm-assessments
-      actions: [read, approve]
 oidc:
   issuer: https://idp.example.org/realms/audit-notary
   client-id: audit-notary-web

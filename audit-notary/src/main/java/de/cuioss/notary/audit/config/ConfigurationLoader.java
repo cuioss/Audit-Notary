@@ -107,7 +107,7 @@ public class ConfigurationLoader {
         var elements = root.child("categories").isList() ? content.elements().stream().map(ContentSettings.Element::id)
                 .collect(Collectors.toUnmodifiableSet()) : null;
         var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
-                contentReader::documentTypes).read();
+                contentReader::documentTypes, unresolved).read();
 
         var warnings = findings.stream().filter(Violation::isWarning).toList();
         var violations = findings.stream().filter(finding -> !finding.isWarning()).toList();
