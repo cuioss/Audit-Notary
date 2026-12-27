@@ -3,15 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { BASE_URL, MOCK_PORT, MOCK_URL, PORTS_ASSIGNED } from './tests/helpers/ports.js';
+import { BASE_URL, MOCK_PORT, MOCK_URL, PORTS_ASSIGNED, WEB_PORT } from './tests/helpers/ports.js';
 
 /**
- * Starts this run's own web-mock through its own script (web-mock/start.sh, profile workshop, timing ordered, on the
- * mock port of the shard) unless one already answers on the port, warms the Vite dev server up, writes the ready marker
- * that scripts/run-shards.js waits for, and stops the mock again after the suite (web-mock/stop.sh, the same port).
+ * Starts this run's own test server through its own script (test-server/start.sh, scenario workshop, timing ordered,
+ * on the mock port of the shard) unless one already answers on the port, warms the Vite dev server up, writes the ready
+ * marker that scripts/run-shards.js waits for, and stops the test server again after the suite (test-server/stop.sh,
+ * the same port). The test server is the application of audit-notary with a test login and the scripted answers of
+ * web-mock; it checks the Origin of a request against the address of the dev server, so it is told the web port.
  */
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const WEB_MOCK = path.resolve(ROOT, '..', 'web-mock');
+const TEST_SERVER = path.resolve(ROOT, '..', 'test-server');
 
 /**
  * Writes `<output base>/.ready`: the warm-up is done, so the shard runner may start the other shards. The output base
@@ -78,15 +80,16 @@ export default async function globalSetup(config) {
     return () => {};
   }
   execFileSync(
-    path.join(WEB_MOCK, 'start.sh'),
+    path.join(TEST_SERVER, 'start.sh'),
     ['-s', 'workshop', '-p', String(MOCK_PORT), '-t', 'ordered'],
     {
       stdio: 'inherit',
+      env: { ...process.env, AUDIT_NOTARY_WEB_PORT: String(WEB_PORT) },
     },
   );
   await warmUpApp(config);
   writeReadyMarker();
   return () => {
-    execFileSync(path.join(WEB_MOCK, 'stop.sh'), ['-p', String(MOCK_PORT)], { stdio: 'inherit' });
+    execFileSync(path.join(TEST_SERVER, 'stop.sh'), ['-p', String(MOCK_PORT)], { stdio: 'inherit' });
   };
 }

@@ -39,10 +39,10 @@
     </properties>
 
     <dependencies>
-        <!-- Reactor order only: the suite starts web-mock and the dev server of web-app. -->
+        <!-- Reactor order only: the suite starts test-server and the dev server of web-app. -->
         <dependency>
             <groupId>de.cuioss.notary.audit</groupId>
-            <artifactId>audit-notary-web-mock</artifactId>
+            <artifactId>audit-notary-test-server</artifactId>
             <version>${project.version}</version>
             <scope>provided</scope>
         </dependency>

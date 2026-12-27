@@ -1,0 +1,212 @@
+#!/usr/bin/env bash
+#
+# Copyright © 2026-present Oliver Wolff
+#
+# SPDX-License-Identifier: FSL-1.1-ALv2
+#
+# Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+# (the "License"); you may not use this file except in compliance with the License.
+# The License is in the file LICENSE.md at the root of this repository and at
+# https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+#
+# Starts the Audit Notary test server in the background (README.adoc): the application of audit-notary with the test
+# login and the scripted answers of web-mock.
+#   start.sh [-s <scenario|scenario#state|file.json>] [-p <port>] [-t realistic|ordered] [-f]
+#   -f runs it in the foreground instead.
+# Without -s and with a terminal on standard input, the menu of the primary scenarios of web-mock is shown
+# (web-mock/scripts/start-menu.sh): the first choice starts the test server, every later one switches it, and the last
+# entry stops it. A script, a CI step, a pipe or a redirect gets no menu and starts the scenario workshop.
+# The port is the one of web-mock (AUDIT_NOTARY_MOCK_PORT, default 7420), so the dev server of the web app finds either
+# of the two there. The web app's own port (AUDIT_NOTARY_WEB_PORT, default 5173) gives the origin the application checks.
+# The PID and log files are keyed by the port (target/test-server-<port>.pid and .log), so test servers on two ports
+# run side by side; stop one with stop.sh -p <port>.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+TARGET_DIR="$SCRIPT_DIR/target"
+RUN_JAR="$TARGET_DIR/quarkus-app/quarkus-run.jar"
+SCENARIOS_DIR="$REPO_ROOT/web-mock/src/main/resources/scenarios"
+READY_LINE="Listening on: http://"
+
+# The functions of the scenario menu; the file defines them and runs nothing.
+# shellcheck source=../web-mock/scripts/start-menu.sh
+. "$REPO_ROOT/web-mock/scripts/start-menu.sh"
+
+SCENARIO="$MENU_DEFAULT_SCENARIO"
+SCENARIO_GIVEN=false
+PORT="${AUDIT_NOTARY_MOCK_PORT:-7420}"
+WEB_PORT="${AUDIT_NOTARY_WEB_PORT:-5173}"
+TIMING="realistic"
+FOREGROUND=false
+
+usage() {
+    echo "Usage: $0 [-s scenario] [-p port] [-t realistic|ordered] [-f]" >&2
+    echo "Without -s, from a terminal, a menu of the primary scenarios is shown." >&2
+}
+
+while getopts "s:p:t:fh" option; do
+    case "$option" in
+        s) SCENARIO="$OPTARG"; SCENARIO_GIVEN=true ;;
+        p) PORT="$OPTARG" ;;
+        t) TIMING="$OPTARG" ;;
+        f) FOREGROUND=true ;;
+        h) usage; exit 0 ;;
+        *) usage; exit 2 ;;
+    esac
+done
+
+PID_FILE="$TARGET_DIR/test-server-$PORT.pid"
+LOG_FILE="$TARGET_DIR/test-server-$PORT.log"
+STOP_COMMAND="$SCRIPT_DIR/stop.sh -p $PORT"
+
+mkdir -p "$TARGET_DIR"
+
+# The menu is shown only for a background start: a foreground server cannot show a menu once it runs, so -f asks once.
+SERVER_RUNNING=false
+if [ -f "$PID_FILE" ]; then
+    EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
+    if [ -n "$EXISTING_PID" ] && kill -0 "$EXISTING_PID" 2>/dev/null; then
+        echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
+        if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
+            SERVER_RUNNING=true
+        else
+            exit 0
+        fi
+    else
+        rm -f "$PID_FILE"
+    fi
+fi
+
+# Newest modification time below the given paths, for BSD and GNU stat.
+newest_mtime() {
+    if stat -f "%m" "$1" >/dev/null 2>&1; then
+        find "$@" -type f -exec stat -f "%m" {} + 2>/dev/null
+    else
+        find "$@" -type f -exec stat -c "%Y" {} + 2>/dev/null
+    fi | sort -nr | head -n1 || true
+}
+
+jar_mtime() {
+    stat -f "%m" "$RUN_JAR" 2>/dev/null || stat -c "%Y" "$RUN_JAR" 2>/dev/null || echo 0
+}
+
+# Packages the test server when its JAR is missing or older than the sources of the modules it is made of, then sets the
+# command line. A build that has just packaged the module, as the end-to-end target of Maven has, is taken as it is.
+prepare_launch() {
+    local build_needed=false newest_source
+    if [ ! -f "$RUN_JAR" ]; then
+        build_needed=true
+    else
+        newest_source="$(newest_mtime "$SCRIPT_DIR/src/main" "$SCRIPT_DIR/pom.xml" \
+            "$REPO_ROOT/audit-notary/src/main" "$REPO_ROOT/audit-notary/pom.xml" \
+            "$REPO_ROOT/web-mock/src/main" "$REPO_ROOT/web-mock/pom.xml" \
+            "$REPO_ROOT/web-app/src/main/resources" "$REPO_ROOT/pom.xml")"
+        if [ "${newest_source:-0}" -gt "$(jar_mtime)" ]; then
+            build_needed=true
+        fi
+    fi
+
+    if [ "$build_needed" = true ]; then
+        echo "Building test-server (web-app contributes its resources only, no Node build)..."
+        # Explicit check: the menu runs this function in a context where `set -e` is ignored, and then it is ignored for
+        # the whole function body too (GNU Bash Reference Manual, The Set Builtin, option -e:
+        # https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html).
+        (cd "$REPO_ROOT" && ./mvnw -q package -pl test-server -am -DskipTests \
+            -Dskip.npm -Dskip.installnodenpm -Dskip.npm.build=true -Dskip.lint=true -Dskip.typecheck=true \
+            -Dskip.spa.check=true) || {
+            echo "Error: the build of test-server failed; the test server was not started." >&2
+            exit 1
+        }
+    fi
+
+    # The working directory is the module: config/ and target/ are named relative to it (application.properties). The
+    # data directory is keyed by the port, as the PID file is.
+    ARGS=(-Dquarkus.http.port="$PORT"
+        -Daudit-notary.test-server.scenario="$SCENARIO"
+        -Daudit-notary.test-server.timing="$TIMING"
+        -Daudit-notary.test-server.origin="http://127.0.0.1:$WEB_PORT"
+        -Daudit-notary.data.dir="target/data-$PORT"
+        -jar "$RUN_JAR")
+}
+
+# Starts the test server in the background with the scenario in SCENARIO and returns when it listens; an error ends the
+# script.
+start_background() {
+    prepare_launch
+
+    if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+        echo "Error: port $PORT is in use; choose another with -p." >&2
+        exit 1
+    fi
+
+    (cd "$SCRIPT_DIR" && nohup java "${ARGS[@]}" >"$LOG_FILE" 2>&1 &
+        echo $! >"$PID_FILE")
+
+    for _ in $(seq 1 240); do
+        if grep -q "$READY_LINE" "$LOG_FILE" 2>/dev/null; then
+            echo "Test server $(grep -o "Listening on: http://[^ ]*" "$LOG_FILE" | head -n1 | sed 's/\.$//'), scenario $SCENARIO, timing $TIMING"
+            echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $STOP_COMMAND"
+            return 0
+        fi
+        if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
+            echo "Error: test-server exited; see $LOG_FILE" >&2
+            tail -n 20 "$LOG_FILE" >&2 || true
+            rm -f "$PID_FILE"
+            exit 1
+        fi
+        sleep 0.25
+    done
+    echo "Error: test-server did not report readiness within 60 s; see $LOG_FILE" >&2
+    exit 1
+}
+
+# The callbacks of the menu (web-mock/scripts/start-menu.sh).
+menu_start_mock() {
+    SCENARIO="$1"
+    start_background
+    read_server_port
+}
+
+# With -p 0 the test server takes a free port; the switch calls need the one it listens on, which its log line names.
+read_server_port() {
+    local listening
+    listening="$(sed -n 's/^.*Listening on: http:\/\/[^:]*:\([0-9][0-9]*\).*$/\1/p' "$LOG_FILE" 2>/dev/null | head -n1 || true)"
+    MENU_MOCK_PORT="${listening:-$PORT}"
+}
+
+# The stop entry of the menu (menu_stop_servers in web-mock/scripts/start-menu.sh): the test server of this port and the
+# dev server of this checkout on every port it has a PID file for.
+menu_stop_all() {
+    menu_stop_servers "$SCRIPT_DIR" "$PORT" "$REPO_ROOT/web-app"
+}
+
+if menu_applies "$SCENARIO_GIVEN"; then
+    menu_load_scenarios "$SCENARIOS_DIR" || exit 1
+    MENU_MOCK_PORT="$PORT"
+    if [ "$SERVER_RUNNING" = true ]; then
+        read_server_port
+    fi
+    if [ "$FOREGROUND" = true ]; then
+        status=0
+        menu_pick false || status=$?
+        if [ "$status" -ne 0 ]; then
+            echo "No scenario chosen; the test server was not started."
+            exit 0
+        fi
+        SCENARIO="$MENU_CHOICE"
+    else
+        status=0
+        menu_run "$SERVER_RUNNING" || status=$?
+        exit "$status"
+    fi
+fi
+
+if [ "$FOREGROUND" = true ]; then
+    prepare_launch
+    cd "$SCRIPT_DIR"
+    exec java "${ARGS[@]}"
+fi
+
+start_background
+exit 0
