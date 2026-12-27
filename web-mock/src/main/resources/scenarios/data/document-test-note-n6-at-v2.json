@@ -21,7 +21,7 @@
         "noted": "2026-11-02T09:00:00Z",
         "status": "agreed",
         "pinned": false,
-        "service": "service:customer-portal",
+        "service": "catalogs/service/customer-portal",
         "owner": "p-2b7f10",
         "summary": "Questions to ask a vendor before onboarding, including where the data is stored and who may reach it.",
         "body": "== Questions\n\n* Where is our data stored?\n* Who may reach it?\n* How is it removed at the end?",

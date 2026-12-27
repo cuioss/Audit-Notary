@@ -9,8 +9,8 @@
       "state": "released",
       "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
       "tags": [
-        "topic:key-management",
-        "company:gip"
+        "catalogs/topic/key-management",
+        "catalogs/company/gip"
       ]
     },
     {
@@ -22,9 +22,9 @@
       "state": "draft",
       "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
       "tags": [
-        "topic:retention",
-        "topic:paper-archive",
-        "company:google"
+        "catalogs/topic/retention",
+        "catalogs/topic/paper-archive",
+        "catalogs/company/google"
       ]
     },
     {
@@ -171,8 +171,8 @@
       "state": "released",
       "address": "/threat-models/payment-api/checkout-flow",
       "tags": [
-        "topic:supplier",
-        "topic:retention"
+        "catalogs/topic/supplier",
+        "catalogs/topic/retention"
       ]
     },
     {
@@ -184,7 +184,7 @@
       "state": "released",
       "address": "/threat-models/identity-provider/login-flow",
       "tags": [
-        "topic:key-management"
+        "catalogs/topic/key-management"
       ]
     },
     {
@@ -241,7 +241,7 @@
       "state": "draft",
       "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
       "tags": [
-        "topic:key-management"
+        "catalogs/topic/key-management"
       ]
     },
     {
@@ -253,7 +253,7 @@
       "state": "draft",
       "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2",
       "tags": [
-        "topic:supplier"
+        "catalogs/topic/supplier"
       ]
     },
     {
@@ -319,7 +319,7 @@
       "state": "released",
       "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
       "tags": [
-        "topic:supplier"
+        "catalogs/topic/supplier"
       ]
     },
     {
@@ -394,7 +394,7 @@
       "state": "released",
       "address": "/isms/risks/r-004",
       "tags": [
-        "topic:key-management"
+        "catalogs/topic/key-management"
       ]
     },
     {

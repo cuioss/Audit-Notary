@@ -22,7 +22,7 @@
         "rating": "high",
         "treatment": "mitigate",
         "treatment-notes": "Limit failed logins per customer and refuse credentials that are known to be leaked.",
-        "owner": "team:payments",
+        "owner": "catalogs/team/payments",
         "review-due": "2027-05-26",
         "origin": "threat-models:threat-model/payment-api-checkout-flow#T-02"
       }

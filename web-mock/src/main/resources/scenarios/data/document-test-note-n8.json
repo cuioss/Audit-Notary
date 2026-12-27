@@ -20,7 +20,7 @@
         "title": "Old decision",
         "noted": "2025-03-02T14:00:00+01:00",
         "status": "dropped",
-        "service": "service:ledger",
+        "service": "catalogs/service/ledger",
         "owner": "p-7d52e8",
         "related": "isms-register:risk/R-999",
         "actions": [

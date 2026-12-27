@@ -20,7 +20,7 @@
         "title": "Vendor onboarding questions",
         "noted": "2026-11-02T09:00:00Z",
         "status": "open",
-        "service": "service:customer-portal",
+        "service": "catalogs/service/customer-portal",
         "owner": "p-2b7f10",
         "summary": "Questions to ask a vendor before onboarding.",
         "actions": [

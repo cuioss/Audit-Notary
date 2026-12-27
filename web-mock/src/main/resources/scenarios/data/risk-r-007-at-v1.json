@@ -22,11 +22,11 @@
         "rating": "low",
         "treatment": "accept",
         "treatment-notes": "Accepted until the key service of the core platform can hold the keys with two custodians.",
-        "owner": "team:security-office",
-        "owner-role": "role:ciso",
+        "owner": "catalogs/team/security-office",
+        "owner-role": "catalogs/role/ciso",
         "review-due": "2026-11-18",
         "related": [
-          "system:core-platform"
+          "catalogs/system/core-platform"
         ]
       }
     }

@@ -12,7 +12,7 @@
       "state": "released",
       "version": 1,
       "frozen": true,
-      "severity": "incident-severity:medium",
+      "severity": "catalogs/incident-severity/medium",
       "categories": [
         "personal-data-breach"
       ],
@@ -67,7 +67,7 @@
       "state": "released",
       "version": 1,
       "frozen": true,
-      "severity": "incident-severity:medium",
+      "severity": "catalogs/incident-severity/medium",
       "categories": [
         "personal-data-breach"
       ],

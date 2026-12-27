@@ -22,7 +22,7 @@
         "rating": "medium",
         "treatment": "mitigate",
         "treatment-notes": "Rotate the keys every year and record each rotation.",
-        "owner": "team:security-office",
+        "owner": "catalogs/team/security-office",
         "issues": [
           "SEC-418"
         ]
