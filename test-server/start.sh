@@ -66,7 +66,10 @@ mkdir -p "$TARGET_DIR"
 SERVER_RUNNING=false
 if [ -f "$PID_FILE" ]; then
     EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
-    if [ -n "$EXISTING_PID" ] && kill -0 "$EXISTING_PID" 2>/dev/null; then
+    # A PID file can outlive its server, and the system gives the number to another process: only a process whose
+    # command line is the test server counts as running.
+    EXISTING_COMMAND="$(ps -p "${EXISTING_PID:-0}" -o command= 2>/dev/null || true)"
+    if [ -n "$EXISTING_PID" ] && [ "${EXISTING_COMMAND#*test-server/target/quarkus-app/quarkus-run.jar}" != "$EXISTING_COMMAND" ]; then
         echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
         if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
             SERVER_RUNNING=true
