@@ -487,7 +487,7 @@ repository the start setting names
 |The move and the rollover
 
 |xref:../specification/testing.adoc[Testing], `web-mock/README.adoc`, the mock's repository aliases and fixtures
-|The mock
+|The server's repository handling and the rights
 |===
 
 xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags] places its catalogs at the organisation
@@ -600,31 +600,36 @@ builds it.
 |===
 |Part |What it builds |Requirements it builds
 
-|1. The mock
-|The placement map, the default layout of two repositories, `persons` and one repository for everything else, and
-rights per content element, in the mock and its fixtures, so that the web app is built against the target before the
-server is. It takes the mock's pages of <<_pages_left_to_later_plans>>: xref:../specification/testing.adoc[Testing],
-`web-mock/README.adoc`, the mock's repository aliases and fixtures
-|xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement`, `rights` per element),
-xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository without rights),
-xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1],
-xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]
-(the places of the person entries and the catalogs), as the mock serves them
+|1. The map in the server
+|The placement map in `audit-notary.yaml`, read by the application and validated at its start and by
+`--validate-config`: an entry for every content element, the configuration area, the organisation catalogs and
+`persons`, an entry of its own for a document type, and a further entry from a day on. The validation runs the rules
+that need only the file; the form of a path, the overlap of two paths and the days of a rollover it asks of the Git
+library. The applied configuration answers the repository and the path of an element, or of one of its document
+types, at an instant. Nothing is served from the map yet, and `rights` stays per repository. This part is built
+|xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement` and the rules on it that
+xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap] names as run)
 
 |2. The server's repository handling and the rights
-|The placement map in the application: the configuration area at the path the start settings name, the validation of
-the map, `persons` and the organisation catalogs at their entries, the index that records the element and the
+|The use of the placement map in the application: the configuration area at the path the start settings name, the
+rules on the map that part 1 leaves out (the alias of a deleted repository, the placement history and the path of the
+`configuration` entry), `persons` and the organisation catalogs at their entries, the index that records the element and the
 repository of each document, and `repository-deletions.yaml` under the catalogs' path. Then the rights per content
 element and the filter by element on every reading path of <<_rights_per_content_element>>, with the pages that plan
-the rights in <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
+the rights in <<_pages_left_to_later_plans>>. The rights per content element are open: the application grants per
+repository until this part is built. The scripted answers of `web-mock` follow the application area by area, each with
+the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
 staged first and the rights second; the layout in which elements share a repository then stays out of use until the
 filter by element is in, because rights per repository would show one element's documents to a user who may read
 another element of the same repository. The layout in which the configuration area shares a repository with documents
 carries the first risk of <<_risks>> until part 4 is built
-|AUN-CONF-1, AUN-CONF-2, xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
+|AUN-CONF-1 (`rights` per element), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
+without rights), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen
-repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; AUN-DIR-1, AUN-DIR-4; AUN-DP-1;
+repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and
+xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (the places of the person entries and the catalogs);
+xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1];
 xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4] (the place of `repository-deletions.yaml`); and, for the
 rights, xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a reference into an element the user may not
 read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this part

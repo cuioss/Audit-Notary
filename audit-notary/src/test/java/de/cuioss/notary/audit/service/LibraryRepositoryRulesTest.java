@@ -20,6 +20,7 @@ import de.cuioss.notary.audit.config.InvalidConfigurationException;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.Violation;
+import de.cuioss.notary.audit.config.ViolationCode;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -245,6 +246,16 @@ class LibraryRepositoryRulesTest {
         public Optional<String> refusal(List<RepositorySettings> repositories) {
             return Optional.of("repositories[0]: a new rule");
         }
+
+        @Override
+        public List<Finding> placements(List<Placement> placements) {
+            return List.of();
+        }
+
+        @Override
+        public OptionalInt inForce(List<@Nullable LocalDate> days, Instant at) {
+            return OptionalInt.empty();
+        }
     };
 
     @Test
@@ -365,6 +376,35 @@ class LibraryRepositoryRulesTest {
         for (String value : List.of("subject-x", "alias-x", "Path-x", "path-y", "2027")) {
             assertTrue(findings.stream().noneMatch(finding -> finding.rule().contains(value)), value);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"repository a: malformed remote", "repositories[7]: invalid path", "repositories[x]: invalid path",
+            "repositories[1]"})
+    @DisplayName("placements: a refusal that names no entry of the list is a violation of the map, and the last one")
+    void placementsUnforeseenDetail(String detail) {
+        var findings = new ArrayList<RepositoryRules.Finding>();
+        var open = new ArrayList<>(List.of(placement("/a", "a", "content", "a", null)));
+
+        LibraryRepositoryRules.refuse(open, detail, findings);
+
+        assertEquals(List.of(new RepositoryRules.Finding("/placement", ViolationCode.PATTERN,
+                "is refused by the Git library: " + detail)), findings);
+        assertEquals(List.of(), open);
+    }
+
+    @Test
+    @DisplayName("placements: a rule the library adds is a violation of the entry it names, with the rule")
+    void placementsUnforeseenRule() {
+        var findings = new ArrayList<RepositoryRules.Finding>();
+        var open = new ArrayList<>(List.of(placement("/a", "a", "content", "a", null),
+                placement("/b", "b", "content", "b", null)));
+
+        LibraryRepositoryRules.refuse(open, "repositories[1]: a new rule", findings);
+
+        assertEquals(List.of(new RepositoryRules.Finding("/b", ViolationCode.PATTERN,
+                "is refused by the Git library: a new rule")), findings);
+        assertEquals(List.of(placement("/a", "a", "content", "a", null)), open);
     }
 
     @Test

@@ -6882,13 +6882,16 @@ file as a whole; a violation of a directory, as of the id of a document category
 |`REQUIRED`, `TYPE`, `ENUM`, `PATTERN`, `MIN_LENGTH`, `MAX_LENGTH`, `MINIMUM`, `MAXIMUM`, `MIN_ITEMS`, `MAX_ITEMS`, `UNIQUE_ITEMS`
 |A keyword of the schema. `REQUIRED` is also a scalar setting, a module setting or a module catalog that a configuration
 written completely lacks; `ENUM` also a SAMM model version, business function or security practice the release does not have;
-`PATTERN` also a `remote` that cannot be read as the address of a Git repository or carries a user or a password, and, at
-`/repositories`, a list the Git library refuses for a reason no other code names
+`PATTERN` also a `remote` that cannot be read as the address of a Git repository or carries a user or a password, at
+`/repositories` a list the Git library refuses for a reason no other code names, and in `placement` a `path` that is
+no path of the Git library
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]),
+a `from` that is no day, and an entry the Git library refuses for a reason no other code names
 |`error`
 
 |`UNKNOWN_PROPERTY`
-|A key the file does not know, a module setting and a module catalog its module does not declare and `exclude-kinds` on a
-module's entry included
+|A key the file does not know, a module setting and a module catalog its module does not declare, `exclude-kinds` on a
+module's entry and a `path` on the `persons` entry of `placement` included
 |`error`
 
 |`SYNTAX`
@@ -6921,7 +6924,27 @@ a `file:` URL (https://github.com/cuioss/git-document-repository/blob/main/doc/r
 |`error`
 
 |`REFERENCE_NOT_FOUND`
-|A `rights` row names an alias that is not in `repositories`, or `tailoring` a model version that is not in `models`
+|A `rights` row or an entry of `placement`, in force or from a later day, names an alias that is not in `repositories`,
+or `tailoring` a model version that is not in `models`
+|`error`
+
+|`PATH_OVERLAP`
+|Two entries of `placement` in one repository whose paths are equal or one inside the other, the directory of the
+person entries in the repository of `persons` included
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]);
+the place is the later entry, and the `persons` entry counts as the first
+|`error`
+
+|`NO_ROLLOVER`
+|The `catalogs` entry of `placement` as a list or with a `from` day; the place is the entry for a list and its `from`
+otherwise
+|`error`
+
+|`ROLLOVER_DAY`
+|The entries of one key of `placement` do not follow each other by their days
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]):
+a second entry without a `from` day, an entry with the `from` day of an earlier one, or no entry without a `from` day,
+which is named at the first entry
 |`error`
 
 |`PLACEHOLDER`
@@ -6951,7 +6974,8 @@ a `file:` URL (https://github.com/cuioss/git-document-repository/blob/main/doc/r
 
 |`UNKNOWN_CATEGORY`, `DUPLICATE_CATEGORY`
 |A category id that exists nowhere, or listed twice in `categories`; in `rail`, an entry that names no content element of
-`categories` is `UNKNOWN_CATEGORY`
+`categories` is `UNKNOWN_CATEGORY`, and so is a key of `placement` that names none, alone or before the `/` of a
+document type's entry
 |`error`
 
 |`CATEGORY_MISSING`
@@ -6985,7 +7009,9 @@ module included
 
 |`ENTRY_MISSING`
 |An entry of a module catalog that the release offers, a value of a label field its module declares, or a pinned model
-version, a business function or a security practice, that the module file does not list (`detail.entry`)
+version, a business function or a security practice, that the module file does not list (`detail.entry`); in
+`placement`, a content element of `categories`, switched on or off, `configuration`, `catalogs` or `persons` without an
+entry, at the pointer the entry would have
 |`error`
 
 |`DUPLICATE_ENTRY`
@@ -6994,7 +7020,8 @@ version, a business function or a security practice, that the module file does n
 |`error`
 
 |`UNKNOWN_KIND`
-|A document type in `exclude-kinds` that the category does not have
+|A document type in `exclude-kinds` that the category does not have, or in a key `<element>/<type>` of `placement`
+that its content element does not have
 |`error`
 
 |`KIND_REQUIRED`

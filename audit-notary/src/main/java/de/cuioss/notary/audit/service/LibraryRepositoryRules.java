@@ -49,6 +49,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
     private static final String OVERLAP = "a path that overlaps the path of an earlier entry of the same repository";
     private static final String NO_START = "a rollover of an alias without the repository it starts with";
     private static final String PLACEMENT = "/placement";
+    private static final String UNFORESEEN = "is refused by the Git library: ";
     /** A class for the entries the library is asked about; it compares none. */
     private static final String ANY_CLASS = "restricted";
 
@@ -135,24 +136,36 @@ public class LibraryRepositoryRules implements RepositoryRules {
             if (registry.isOk()) {
                 break;
             }
-            var detail = String.valueOf(registry.detail());
-            var refused = REFUSED_ENTRY.matcher(detail);
-            if (!refused.matches() || Integer.parseInt(refused.group(1)) >= open.size()) {
-                findings.add(new Finding(PLACEMENT, ViolationCode.PATTERN, "is refused by the Git library: " + detail));
-                break;
-            }
-            var index = Integer.parseInt(refused.group(1));
-            var entry = open.get(index);
-            var problem = refused.group(2);
-            findings.add(finding(entry, problem));
-            if (NO_START.equals(problem)) {
-                // Without its start every entry of the subject is refused in turn, so they leave together.
-                open.removeIf(other -> other.subject().equals(entry.subject()));
-            } else {
-                open.remove(index);
-            }
+            refuse(open, String.valueOf(registry.detail()), findings);
         }
         return findings;
+    }
+
+    /**
+     * Turns a refusal into the violation of the entry it names and takes out of the list what it refuses.
+     *
+     * @param open     the entries the library was asked about; without the refused ones afterwards, and empty when the
+     *                 refusal names none of them, so that the library is not asked again
+     * @param detail   the detail of the refusal
+     * @param findings receives the violation
+     */
+    static void refuse(List<Placement> open, String detail, List<Finding> findings) {
+        var refused = REFUSED_ENTRY.matcher(detail);
+        if (!refused.matches() || Integer.parseInt(refused.group(1)) >= open.size()) {
+            findings.add(new Finding(PLACEMENT, ViolationCode.PATTERN, UNFORESEEN + detail));
+            open.clear();
+            return;
+        }
+        var index = Integer.parseInt(refused.group(1));
+        var entry = open.get(index);
+        var problem = refused.group(2);
+        findings.add(finding(entry, problem));
+        if (NO_START.equals(problem)) {
+            // Without its start every entry of the subject is refused in turn, so they leave together.
+            open.removeIf(other -> other.subject().equals(entry.subject()));
+        } else {
+            open.remove(index);
+        }
     }
 
     private static Finding finding(Placement entry, String problem) {
@@ -165,7 +178,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
                     "has the from day of an earlier entry of the same element, or none as that one");
             case NO_START -> new Finding(entry.pointer(), ViolationCode.ROLLOVER_DAY,
                     "is from a day on, and the element has no entry without a from day to start with");
-            default -> new Finding(entry.pointer(), ViolationCode.PATTERN, "is refused by the Git library: " + problem);
+            default -> new Finding(entry.pointer(), ViolationCode.PATTERN, UNFORESEEN + problem);
         };
     }
 
