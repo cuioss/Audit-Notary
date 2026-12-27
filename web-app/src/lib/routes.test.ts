@@ -666,7 +666,7 @@ describe('the ISMS lens', () => {
       formatAddress({
         route: 'isms.risks.new',
         params: {},
-        query: { origin: 'service:payment-api' },
+        query: { origin: 'catalogs/service/payment-api' },
       }),
     ).toThrow('query value refused');
   });
@@ -699,7 +699,7 @@ describe('the ISMS lens', () => {
     });
     expect(parseAddress('/isms/documents', '?kind=Policy')).toBeNull();
     expect(parseAddress('/isms/documents', '?kind=a&kind=b')).toBeNull();
-    expect(parseAddress('/isms/risks/new', '?origin=service%3Apayment-api')).toBeNull();
+    expect(parseAddress('/isms/risks/new', '?origin=catalogs%2Fservice%2Fpayment-api')).toBeNull();
     expect(parseAddress(`/isms/documents/${DOCUMENT}`, '?at=zzz')).toBeNull();
   });
 
@@ -729,7 +729,7 @@ describe('the ISMS lens', () => {
     '/isms/risks/new/release',
     '/isms/risks/new?kind=policy',
     '/isms/risks/new?origin=',
-    '/isms/risks/new?origin=service%3Apayment-api',
+    '/isms/risks/new?origin=catalogs%2Fservice%2Fpayment-api',
     `/isms/risks/new?origin=${encodeURIComponent(GAP)}&origin=${encodeURIComponent(GAP)}`,
     '/isms/risks?at=v1',
     '/isms/risks/r-004?at=zzz',

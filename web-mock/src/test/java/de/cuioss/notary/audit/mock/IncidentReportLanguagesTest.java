@@ -581,14 +581,14 @@ class IncidentReportLanguagesTest {
                     |===
                     """;
             JsonNode parts = json("{\"notifications\":{\"value\":{\"nis2-early-warning\":{\"sent-at\":\"2026-11-20T06:55:00Z\","
-                    + "\"recipient\":\"external:bsi-bbk-reporting-office\",\"channel\":\"notification-channel:reporting-portal\"}}}}");
+                    + "\"recipient\":\"catalogs/external/bsi-bbk-reporting-office\",\"channel\":\"catalogs/notification-channel/reporting-portal\"}}}}");
             // Act
             List<String> expected = expectedNoticeRows(parts);
             // Assert
             assertAll(
                     () -> assertEquals(List.of("Joint reporting office BSI and BBK | reporting-portal"), expected),
                     () -> assertEquals(expected, noticeRows(report.formatted("Joint reporting office BSI and BBK"))),
-                    () -> assertNotEquals(expected, noticeRows(report.formatted("external:bsi-bbk-reporting-office"))));
+                    () -> assertNotEquals(expected, noticeRows(report.formatted("catalogs/external/bsi-bbk-reporting-office"))));
         }
     }
 

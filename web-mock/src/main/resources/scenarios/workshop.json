@@ -4647,7 +4647,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=service%3Apayment-api": {
+    "GET /api/v1/isms/risks/draft?origin=catalogs%2Fservice%2Fpayment-api": {
       "status": 422,
       "body": {
         "outcome": "VALIDATION",
@@ -7967,7 +7967,7 @@
             "fields": {
               "/title": "Strategy and Metrics of the Payments scope is below its target",
               "/description": "The released assessment Payments 2026 Q4 scores 1.5 for Strategy and Metrics; the target of the scope is 2.",
-              "/owner": "team:payments",
+              "/owner": "catalogs/team/payments",
               "/treatment": "mitigate"
             }
           },
@@ -12330,14 +12330,14 @@
                     "pointer": "/supervisory-authority",
                     "own": {
                       "sent-at": "2026-11-26T09:45:00Z",
-                      "recipient": "external:state-data-protection-authority",
-                      "channel": "notification-channel:reporting-portal",
+                      "recipient": "catalogs/external/state-data-protection-authority",
+                      "channel": "catalogs/notification-channel/reporting-portal",
                       "reference": "2026-1126-01"
                     },
                     "other": {
                       "sent-at": "2026-11-26T09:20:00Z",
-                      "recipient": "external:state-data-protection-authority",
-                      "channel": "notification-channel:email"
+                      "recipient": "catalogs/external/state-data-protection-authority",
+                      "channel": "catalogs/notification-channel/email"
                     },
                     "by": {
                       "pseudonym": "p-2b7f10",

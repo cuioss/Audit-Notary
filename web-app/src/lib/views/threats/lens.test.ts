@@ -294,8 +294,8 @@ describe('a service', () => {
       await walkTagsUnread(mend, {
         rows: () => within(screen.getByTestId('model-list')).getAllByRole('link').length,
         chip: {
-          testId: 'model-checkout-flow-tag-topic:supplier',
-          reference: 'topic:supplier',
+          testId: 'model-checkout-flow-tag-catalogs/topic/supplier',
+          reference: 'catalogs/topic/supplier',
           name: 'Suppliers',
         },
       });
@@ -317,7 +317,7 @@ describe('a service', () => {
 
     it('shows the tags of a model as chips in the order of the catalog', async () => {
       await open('workshop', 'threat-models.service', { service: 'payment-api' });
-      await screen.findByTestId('model-checkout-flow-tag-topic:supplier');
+      await screen.findByTestId('model-checkout-flow-tag-catalogs/topic/supplier');
       const chips = within(screen.getByTestId('model-checkout-flow')).getByRole('list', {
         name: 'Tags',
       });

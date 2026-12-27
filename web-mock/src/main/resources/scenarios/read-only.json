@@ -4618,7 +4618,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=service%3Apayment-api": {
+    "GET /api/v1/isms/risks/draft?origin=catalogs%2Fservice%2Fpayment-api": {
       "status": 422,
       "body": {
         "outcome": "VALIDATION",

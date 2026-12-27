@@ -2314,13 +2314,15 @@ describe('TagChips (AUN-WEB-12)', () => {
   it('draws each tag by the descriptor of its entry, in the order of the declared catalogs and their entries', () => {
     render(TagChips, {
       catalogs: TAG_CATALOGS,
-      tags: ['topic:key-management', 'company:gip', 'topic:retention'],
+      tags: ['catalogs/topic/key-management', 'catalogs/company/gip', 'catalogs/topic/retention'],
       label: 'Tags',
       testId: 'row',
     });
     expect(names()).toEqual(['GIP', 'Retention', 'Key management']);
     // The description of the entry is the tooltip of its chip.
-    expect(screen.getByTestId('row-tag-company:gip-about')).toHaveTextContent('The own company');
+    expect(screen.getByTestId('row-tag-catalogs/company/gip-about')).toHaveTextContent(
+      'The own company',
+    );
     // Never the monospace chip of an identifier.
     expect(screen.getByRole('list', { name: 'Tags' }).querySelector('code')).toBeNull();
   });
@@ -2328,26 +2330,26 @@ describe('TagChips (AUN-WEB-12)', () => {
   it('keeps the name of a retired tag and says that it is retired', () => {
     render(TagChips, {
       catalogs: TAG_CATALOGS,
-      tags: ['topic:paper-archive', 'topic:retention'],
+      tags: ['catalogs/topic/paper-archive', 'catalogs/topic/retention'],
       label: 'Tags',
       testId: 'row',
     });
     expect(names()).toEqual(['Retention', 'Paper archive']);
-    expect(screen.getByTestId('row-tag-topic:paper-archive')).toHaveTextContent('Retired');
-    expect(screen.getByTestId('row-tag-topic:retention')).not.toHaveTextContent('Retired');
+    expect(screen.getByTestId('row-tag-catalogs/topic/paper-archive')).toHaveTextContent('Retired');
+    expect(screen.getByTestId('row-tag-catalogs/topic/retention')).not.toHaveTextContent('Retired');
   });
 
   it('shows a reference the catalogs do not list as the reference, after the others, or by its id where asked', () => {
     const view = render(TagChips, {
       catalogs: TAG_CATALOGS,
-      tags: ['company:vanished', 'topic:retention', 'other:thing'],
+      tags: ['catalogs/company/vanished', 'catalogs/topic/retention', 'other:thing'],
       label: 'Tags',
     });
-    expect(names()).toEqual(['Retention', 'company:vanished', 'other:thing']);
+    expect(names()).toEqual(['Retention', 'catalogs/company/vanished', 'other:thing']);
     view.unmount();
     render(TagChips, {
       catalogs: TAG_CATALOGS,
-      tags: ['company:vanished', 'company:gip'],
+      tags: ['catalogs/company/vanished', 'catalogs/company/gip'],
       label: 'Tags',
       unresolved: 'id',
     });
@@ -2357,7 +2359,13 @@ describe('TagChips (AUN-WEB-12)', () => {
   it('draws a tag a row lists twice once: a chip is keyed by its tag', () => {
     render(TagChips, {
       catalogs: TAG_CATALOGS,
-      tags: ['topic:retention', 'company:gip', 'topic:retention', 'other:thing', 'other:thing'],
+      tags: [
+        'catalogs/topic/retention',
+        'catalogs/company/gip',
+        'catalogs/topic/retention',
+        'other:thing',
+        'other:thing',
+      ],
       label: 'Tags',
     });
     expect(names()).toEqual(['GIP', 'Retention', 'other:thing']);
@@ -2436,20 +2444,20 @@ describe('TagFilter (AUN-WEB-12)', () => {
   });
 
   it('hands the filter after the change to its holder, the other fields kept', async () => {
-    const onchange = renderFilter({ all: [], any: [], none: ['topic:retention'] });
+    const onchange = renderFilter({ all: [], any: [], none: ['catalogs/topic/retention'] });
     await fireEvent.input(screen.getByTestId('tags-all'), { target: { value: 'gip' } });
     await fireEvent.click(await screen.findByRole('option', { name: /GIP/ }));
     expect(onchange).toHaveBeenLastCalledWith({
-      all: ['company:gip'],
+      all: ['catalogs/company/gip'],
       any: [],
-      none: ['topic:retention'],
+      none: ['catalogs/topic/retention'],
     });
   });
 
   it('shows a held tag by its name, a retired one marked, and an unlisted one by its id', () => {
     renderFilter({
-      all: ['company:gip', 'company:vanished'],
-      any: ['topic:paper-archive'],
+      all: ['catalogs/company/gip', 'catalogs/company/vanished'],
+      any: ['catalogs/topic/paper-archive'],
       none: [],
     });
     expect(screen.getByRole('button', { name: 'Remove GIP' })).toBeInTheDocument();
@@ -2459,18 +2467,18 @@ describe('TagFilter (AUN-WEB-12)', () => {
 
   it('shows a tag a field names twice once, and hands it on once after a change', async () => {
     const onchange = renderFilter({
-      all: ['company:gip', 'topic:retention', 'company:gip'],
+      all: ['catalogs/company/gip', 'catalogs/topic/retention', 'catalogs/company/gip'],
       any: [],
       none: [],
     });
     expect(screen.getAllByRole('button', { name: 'Remove GIP' })).toHaveLength(1);
     await fireEvent.click(screen.getByRole('button', { name: 'Remove Retention' }));
-    expect(onchange).toHaveBeenLastCalledWith({ all: ['company:gip'], any: [], none: [] });
+    expect(onchange).toHaveBeenLastCalledWith({ all: ['catalogs/company/gip'], any: [], none: [] });
   });
 
   it('places a refusal at its own field only', () => {
     renderFilter(
-      { all: ['company:gip'], any: [], none: [] },
+      { all: ['catalogs/company/gip'], any: [], none: [] },
       { all: 'form.error.reference-not-found' },
     );
     expect(screen.getByTestId('tags-all')).toHaveAttribute('aria-invalid', 'true');

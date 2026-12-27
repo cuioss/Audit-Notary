@@ -254,7 +254,7 @@ describe('the form that starts from a gap', () => {
         data: {
           fields: {
             '/title': 'Strategy and Metrics of the Payments scope is below its target',
-            '/owner': 'team:payments',
+            '/owner': 'catalogs/team/payments',
             '/treatment': 'mitigate',
           },
         },

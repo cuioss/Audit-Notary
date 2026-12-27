@@ -37,13 +37,3 @@ export function useLookup<T>(load: () => Promise<Lookup<T>> | null): {
     },
   };
 }
-
-/**
- * @param reference a catalog reference `<catalog>:<id>`
- * @returns its parts, or `null` when it has the form of no catalog reference
- */
-export function parseCatalogRef(reference: string): { catalog: string; id: string } | null {
-  const split = reference.indexOf(':');
-  if (split <= 0 || split === reference.length - 1) return null;
-  return { catalog: reference.slice(0, split), id: reference.slice(split + 1) };
-}

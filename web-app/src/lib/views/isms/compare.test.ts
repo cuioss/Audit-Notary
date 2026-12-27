@@ -67,7 +67,7 @@ describe('the changes between two releases', () => {
     const applies = await screen.findByTestId('record-applies-to');
     await vi.waitFor(() => expect(applies).toHaveTextContent('Organisation'));
     expect(applies).toHaveTextContent('Payments');
-    expect(applies).not.toHaveTextContent('team:payments');
+    expect(applies).not.toHaveTextContent('catalogs/team/payments');
   });
 
   it('names both sides with their release, date and releaser, and leads to each version', async () => {
@@ -114,8 +114,8 @@ describe('the changes between two releases', () => {
             changes: [
               {
                 pointer: '/tags',
-                before: ['topic:paper-archive'],
-                after: ['topic:key-management'],
+                before: ['catalogs/topic/paper-archive'],
+                after: ['catalogs/topic/key-management'],
               },
             ],
           },
@@ -124,7 +124,7 @@ describe('the changes between two releases', () => {
     });
     const tags = await screen.findByTestId('record-tags');
     await vi.waitFor(() => expect(tags).toHaveTextContent('Key management'));
-    expect(tags).not.toHaveTextContent('topic:');
+    expect(tags).not.toHaveTextContent('catalogs/topic/');
     expect(tags.querySelector('ins .label__swatch')).not.toBeNull();
     expect(tags.querySelector('del')).toHaveTextContent('Paper archive');
     expect(tags.querySelector('del')).toHaveTextContent('Retired');

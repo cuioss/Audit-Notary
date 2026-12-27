@@ -277,8 +277,8 @@
               "name": "Robin Newcomer",
               "memberships": [
                 {
-                  "team": "team:payments",
-                  "role": "role:developer"
+                  "team": "catalogs/team/payments",
+                  "role": "catalogs/role/developer"
                 }
               ],
               "confirmedAt": "2026-11-26",
@@ -319,8 +319,8 @@
               "name": "Robin Newcomer",
               "memberships": [
                 {
-                  "team": "team:payments",
-                  "role": "role:developer"
+                  "team": "catalogs/team/payments",
+                  "role": "catalogs/role/developer"
                 }
               ],
               "confirmedAt": "2026-11-26",
@@ -346,8 +346,8 @@
                 "name": "Robin Newcomer",
                 "memberships": [
                   {
-                    "team": "team:payments",
-                    "role": "role:developer"
+                    "team": "catalogs/team/payments",
+                    "role": "catalogs/role/developer"
                   }
                 ]
               },
@@ -356,8 +356,8 @@
                 "name": "Rowan Newman",
                 "memberships": [
                   {
-                    "team": "team:payments",
-                    "role": "role:developer"
+                    "team": "catalogs/team/payments",
+                    "role": "catalogs/role/developer"
                   }
                 ]
               }
@@ -397,8 +397,8 @@
                 "name": "Robin Newcomer",
                 "memberships": [
                   {
-                    "team": "team:payments",
-                    "role": "role:developer"
+                    "team": "catalogs/team/payments",
+                    "role": "catalogs/role/developer"
                   }
                 ]
               },
@@ -407,8 +407,8 @@
                 "name": "Rowan Newman",
                 "memberships": [
                   {
-                    "team": "team:payments",
-                    "role": "role:developer"
+                    "team": "catalogs/team/payments",
+                    "role": "catalogs/role/developer"
                   }
                 ]
               }

@@ -440,7 +440,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("save", provider.path("history").get(0).path("kind").asText()),
                         () -> assertEquals("retire", ledger.path("history").get(0).path("kind").asText()),
                         () -> assertEquals("retire", legacy.path("history").get(0).path("kind").asText()),
-                        () -> assertEquals("team:payments", legacy.path("value").path("parent").asText()),
+                        () -> assertEquals("catalogs/team/payments", legacy.path("value").path("parent").asText()),
                         () -> assertEquals(1, team.path("history").size()));
             }
         }
@@ -778,12 +778,12 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("very-high", needs.path("confidentiality").asText()),
                         () -> assertEquals("very-high", needs.path("integrity").asText()),
                         () -> assertEquals("high", needs.path("availability").asText()),
-                        () -> assertEquals("service:customer-db", decided.path("confidentiality").asText()),
-                        () -> assertEquals("service:identity-provider", decided.path("integrity").asText()),
-                        () -> assertEquals("service:payment-api", decided.path("availability").asText()),
-                        () -> assertEquals(List.of("external:psp-provider(1)", "service:customer-db(1)",
-                                "service:identity-provider(1)", "external:cloud-hosting(2)"), refs(effective)),
-                        () -> assertEquals("service:customer-db", deep.path("via").asText()),
+                        () -> assertEquals("catalogs/service/customer-db", decided.path("confidentiality").asText()),
+                        () -> assertEquals("catalogs/service/identity-provider", decided.path("integrity").asText()),
+                        () -> assertEquals("catalogs/service/payment-api", decided.path("availability").asText()),
+                        () -> assertEquals(List.of("catalogs/external/psp-provider(1)", "catalogs/service/customer-db(1)",
+                                "catalogs/service/identity-provider(1)", "catalogs/external/cloud-hosting(2)"), refs(effective)),
+                        () -> assertEquals("catalogs/service/customer-db", deep.path("via").asText()),
                         () -> assertEquals("Cloud hosting", deep.path("name").asText()),
                         () -> assertTrue(effective.path("cycle").isNull()),
                         () -> assertFalse(effective.path("dependencies").get(0).path("counts").asBoolean()),
@@ -791,7 +791,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertTrue(effective.path("dependencies").get(1).path("counts").asBoolean()),
                         () -> assertEquals("very-high", effective.path("dependencies").get(1).path("protectionNeeds")
                                 .path("confidentiality").asText()),
-                        () -> assertEquals("service:payment-api", effective.path("dependencies").get(1).path("via").asText()));
+                        () -> assertEquals("catalogs/service/payment-api", effective.path("dependencies").get(1).path("via").asText()));
             }
         }
 
@@ -804,11 +804,11 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("very-high", effective.path("protectionNeeds").path("confidentiality").asText()),
                         () -> assertEquals("very-high", effective.path("protectionNeeds").path("integrity").asText()),
                         () -> assertEquals("high", effective.path("protectionNeeds").path("availability").asText()),
-                        () -> assertEquals("service:identity-provider", effective.path("decidedBy").path("confidentiality").asText()),
-                        () -> assertEquals("service:identity-provider", effective.path("decidedBy").path("integrity").asText()),
-                        () -> assertEquals("service:customer-portal", effective.path("decidedBy").path("availability").asText()),
-                        () -> assertEquals(List.of("service:identity-provider(1)", "service:payment-api(1)",
-                                        "external:cloud-hosting(2)", "external:psp-provider(2)", "service:customer-db(2)"),
+                        () -> assertEquals("catalogs/service/identity-provider", effective.path("decidedBy").path("confidentiality").asText()),
+                        () -> assertEquals("catalogs/service/identity-provider", effective.path("decidedBy").path("integrity").asText()),
+                        () -> assertEquals("catalogs/service/customer-portal", effective.path("decidedBy").path("availability").asText()),
+                        () -> assertEquals(List.of("catalogs/service/identity-provider(1)", "catalogs/service/payment-api(1)",
+                                        "catalogs/external/cloud-hosting(2)", "catalogs/external/psp-provider(2)", "catalogs/service/customer-db(2)"),
                                 refs(effective)),
                         () -> assertTrue(effective.path("cycle").isNull()));
             }
@@ -823,12 +823,12 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("very-high", effective.path("protectionNeeds").path("confidentiality").asText()),
                         () -> assertEquals("very-high", effective.path("protectionNeeds").path("integrity").asText()),
                         () -> assertEquals("high", effective.path("protectionNeeds").path("availability").asText()),
-                        () -> assertEquals(List.of("service:identity-provider", "service:identity-provider",
-                                        "service:identity-provider"),
+                        () -> assertEquals(List.of("catalogs/service/identity-provider", "catalogs/service/identity-provider",
+                                        "catalogs/service/identity-provider"),
                                 List.of(effective.path("decidedBy").path("confidentiality").asText(),
                                         effective.path("decidedBy").path("integrity").asText(),
                                         effective.path("decidedBy").path("availability").asText())),
-                        () -> assertEquals(List.of("external:cloud-hosting(1)"), refs(effective)));
+                        () -> assertEquals(List.of("catalogs/external/cloud-hosting(1)"), refs(effective)));
             }
         }
 
@@ -842,16 +842,16 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("normal", effective.path("protectionNeeds").path("confidentiality").asText()),
                         () -> assertEquals("normal", effective.path("protectionNeeds").path("integrity").asText()),
                         () -> assertEquals("normal", effective.path("protectionNeeds").path("availability").asText()),
-                        () -> assertEquals("service:reporting", effective.path("decidedBy").path("integrity").asText()),
-                        () -> assertEquals(List.of("service:ledger(1)", "service:report-scheduler(1)"), refs(effective)),
+                        () -> assertEquals("catalogs/service/reporting", effective.path("decidedBy").path("integrity").asText()),
+                        () -> assertEquals(List.of("catalogs/service/ledger(1)", "catalogs/service/report-scheduler(1)"), refs(effective)),
                         () -> assertTrue(ledger.path("retired").asBoolean()),
                         () -> assertFalse(ledger.path("counts").asBoolean()),
                         () -> assertEquals("high", ledger.path("protectionNeeds").path("confidentiality").asText()),
                         () -> assertEquals("very-high", ledger.path("protectionNeeds").path("integrity").asText()),
                         () -> assertEquals("normal", ledger.path("protectionNeeds").path("availability").asText()),
-                        () -> assertEquals(List.of("service:reporting", "service:report-scheduler"),
+                        () -> assertEquals(List.of("catalogs/service/reporting", "catalogs/service/report-scheduler"),
                                 texts(effective.path("cycle"))),
-                        () -> assertEquals(List.of("service:report-scheduler", "service:reporting"),
+                        () -> assertEquals(List.of("catalogs/service/report-scheduler", "catalogs/service/reporting"),
                                 texts(effective(client, "report-scheduler").path("cycle"))));
             }
         }
@@ -863,8 +863,8 @@ class DirectoryAndCatalogsTest {
                 var effective = effective(client, "notification-gateway");
                 assertAll(
                         () -> assertEquals("normal", effective.path("protectionNeeds").path("availability").asText()),
-                        () -> assertEquals("service:notification-gateway", effective.path("decidedBy").path("availability").asText()),
-                        () -> assertEquals(List.of("service:notification-service(1)"), refs(effective)),
+                        () -> assertEquals("catalogs/service/notification-gateway", effective.path("decidedBy").path("availability").asText()),
+                        () -> assertEquals(List.of("catalogs/service/notification-service(1)"), refs(effective)),
                         () -> assertTrue(effective.path("cycle").isNull()));
             }
         }
@@ -980,9 +980,9 @@ class DirectoryAndCatalogsTest {
                                 "p-b3f1c7", "p-e08a52"), pseudonyms(persons)),
                         () -> assertEquals(List.of("p-7d52e8", "p-b3f1c7", "p-e08a52"), unbound),
                         () -> assertFalse(persons.path("truncated").asBoolean(true)),
-                        () -> assertEquals("team:security-office", persons.path("persons").get(5).path("memberships")
+                        () -> assertEquals("catalogs/team/security-office", persons.path("persons").get(5).path("memberships")
                                 .get(0).path("team").asText()),
-                        () -> assertEquals("role:ciso", persons.path("persons").get(5).path("memberships").get(0)
+                        () -> assertEquals("catalogs/role/ciso", persons.path("persons").get(5).path("memberships").get(0)
                                 .path("role").asText()));
             }
         }
@@ -1037,7 +1037,7 @@ class DirectoryAndCatalogsTest {
                 var person = get(client, DIRECTORY + "persons/p-4c1a9e");
                 assertAll(
                         () -> assertEquals("p-4c1a9e", row.path("pseudonym").asText()),
-                        () -> assertEquals(List.of("company:gip", "skill:threat-modelling"), texts(row.path("tags"))),
+                        () -> assertEquals(List.of("catalogs/company/gip", "catalogs/skill/threat-modelling"), texts(row.path("tags"))),
                         () -> assertEquals(row.path("tags"), person.path("tags")));
             }
         }
@@ -1068,7 +1068,7 @@ class DirectoryAndCatalogsTest {
                 }
                 assertAll(
                         () -> assertEquals("Priya Raman", get(client, DIRECTORY + "persons/p-b3f1c7").path("name").asText()),
-                        () -> assertEquals("team:identity", get(client, DIRECTORY + "persons/p-e08a52").path("memberships")
+                        () -> assertEquals("catalogs/team/identity", get(client, DIRECTORY + "persons/p-e08a52").path("memberships")
                                 .get(0).path("team").asText()),
                         () -> assertEquals("unbound", get(client, DIRECTORY + "persons/p-5c2d19").path("state").asText()),
                         () -> assertTrue(get(client, DIRECTORY + "persons/p-a7e341").path("erasedOn").isNull()),
@@ -1091,7 +1091,7 @@ class DirectoryAndCatalogsTest {
                                 created.path("persons").get(1).path("pseudonym").asText())),
                         () -> assertEquals("Nadia Kovac", created.path("persons").get(0).path("name").asText()),
                         () -> assertEquals("unbound", created.path("persons").get(1).path("state").asText()),
-                        () -> assertEquals("team:mobile", created.path("persons").get(1).path("memberships").get(0)
+                        () -> assertEquals("catalogs/team/mobile", created.path("persons").get(1).path("memberships").get(0)
                                 .path("team").asText()),
                         () -> assertEquals("persons-added", stateOf(client)),
                         () -> assertEquals(10, table.size()),
@@ -1120,7 +1120,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("former", former.path("state").asText()),
                         () -> assertTrue(former.path("name").isNull()),
                         () -> assertEquals("2026-11-26", former.path("erasedOn").asText()),
-                        () -> assertEquals("role:developer", former.path("memberships").get(0).path("role").asText()));
+                        () -> assertEquals("catalogs/role/developer", former.path("memberships").get(0).path("role").asText()));
             }
         }
 
@@ -1194,18 +1194,18 @@ class DirectoryAndCatalogsTest {
                 Map<String, String> parents = new LinkedHashMap<>();
                 Set<String> retired = new TreeSet<>();
                 for (var entry : get(client, CATALOG + "team").path("entries")) {
-                    parents.put("team:" + entry.path("id").asText(), entry.path("parent").asText(""));
+                    parents.put("catalogs/team/" + entry.path("id").asText(), entry.path("parent").asText(""));
                     if (entry.path("retired").asBoolean()) {
-                        retired.add("team:" + entry.path("id").asText());
+                        retired.add("catalogs/team/" + entry.path("id").asText());
                     }
                 }
                 Map<String, String> dataParents = new LinkedHashMap<>();
                 Set<String> dataRetired = new TreeSet<>();
                 try (var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
                     for (var team : MockClient.MAPPER.readTree(in).path("teams")) {
-                        dataParents.put("team:" + team.path("id").asText(), team.path("parent").asText(""));
+                        dataParents.put("catalogs/team/" + team.path("id").asText(), team.path("parent").asText(""));
                         if (team.path("retired").asBoolean()) {
-                            dataRetired.add("team:" + team.path("id").asText());
+                            dataRetired.add("catalogs/team/" + team.path("id").asText());
                         }
                     }
                 }
@@ -1225,7 +1225,7 @@ class DirectoryAndCatalogsTest {
                     for (var membership : person.path("memberships")) {
                         for (String team = membership.path("team").asText(); !team.isEmpty();
                              team = parents.getOrDefault(team, "")) {
-                            below |= "team:platform".equals(team);
+                            below |= "catalogs/team/platform".equals(team);
                         }
                     }
                     if (!below) {
@@ -1234,9 +1234,9 @@ class DirectoryAndCatalogsTest {
                 }
                 assertAll(
                         () -> assertEquals(3, levels),
-                        () -> assertEquals("team:platform", parents.get("team:payments")),
-                        () -> assertEquals("team:payments", parents.get("team:checkout")),
-                        () -> assertEquals(List.of("team:legacy-billing"), List.copyOf(retired)),
+                        () -> assertEquals("catalogs/team/platform", parents.get("catalogs/team/payments")),
+                        () -> assertEquals("catalogs/team/payments", parents.get("catalogs/team/checkout")),
+                        () -> assertEquals(List.of("catalogs/team/legacy-billing"), List.copyOf(retired)),
                         () -> assertEquals(dataParents, parents),
                         () -> assertEquals(dataRetired, retired),
                         () -> assertEquals(List.of(), outside));
@@ -1594,8 +1594,8 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("Noor Haddad", me.path("name").asText()),
                         () -> assertEquals(List.of("security-office"), texts(me.path("teams"))),
                         () -> assertEquals("p-7d2e58", me.path("entry").path("pseudonym").asText()),
-                        () -> assertEquals("team:security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
-                        () -> assertEquals("role:ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals("catalogs/team/security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
+                        () -> assertEquals("catalogs/role/ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals("2026-02-10", me.path("entry").path("confirmedAt").asText()),
                         () -> assertFalse(me.path("entry").path("confirmationDue").asBoolean(true)),
                         () -> assertEquals("SAVED", save.path("outcome").asText()),
@@ -1665,8 +1665,8 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("Alex Example", me.path("name").asText()),
                         () -> assertEquals(List.of("payments"), texts(me.path("teams"))),
                         () -> assertEquals("p-4c1a9e", me.path("entry").path("pseudonym").asText()),
-                        () -> assertEquals("role:security-champion", me.path("entry").path("memberships").get(0).path("role").asText()),
-                        () -> assertEquals(List.of("company:gip", "skill:threat-modelling"), texts(me.path("entry").path("tags"))),
+                        () -> assertEquals("catalogs/role/security-champion", me.path("entry").path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals(List.of("catalogs/company/gip", "catalogs/skill/threat-modelling"), texts(me.path("entry").path("tags"))),
                         () -> assertEquals("2026-01-14", me.path("entry").path("confirmedAt").asText()),
                         () -> assertFalse(me.path("entry").path("confirmationDue").asBoolean(true)),
                         () -> assertFalse(me.path("informationText").asText().isBlank()),
@@ -1709,8 +1709,8 @@ class DirectoryAndCatalogsTest {
                 var confirmation = client.change("POST", DIRECTORY + "me/confirmation", null);
                 assertAll(
                         () -> assertEquals("p-71d0c3", me.path("entry").path("pseudonym").asText()),
-                        () -> assertEquals("team:identity", me.path("entry").path("memberships").get(0).path("team").asText()),
-                        () -> assertEquals("role:product-owner", me.path("entry").path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals("catalogs/team/identity", me.path("entry").path("memberships").get(0).path("team").asText()),
+                        () -> assertEquals("catalogs/role/product-owner", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals(List.of("readers"), texts(me.path("teams"))),
                         () -> assertEquals("2026-03-03", me.path("entry").path("confirmedAt").asText()),
                         () -> assertEquals(403, save.statusCode()),
@@ -1874,8 +1874,8 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("Robin Newcomer", candidates.get(0).path("name").asText()),
                         () -> assertEquals("p-8e2b40", candidates.get(1).path("pseudonym").asText()),
                         () -> assertEquals("Rowan Newman", candidates.get(1).path("name").asText()),
-                        () -> assertEquals("team:payments", candidates.get(1).path("memberships").get(0).path("team").asText()),
-                        () -> assertEquals("role:developer", candidates.get(1).path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals("catalogs/team/payments", candidates.get(1).path("memberships").get(0).path("team").asText()),
+                        () -> assertEquals("catalogs/role/developer", candidates.get(1).path("memberships").get(0).path("role").asText()),
                         () -> assertEquals(200, second.statusCode()),
                         () -> assertEquals("SAVED", json(second).path("outcome").asText()),
                         () -> assertEquals("p-3d7a15", json(second).path("pseudonym").asText()),
@@ -2027,8 +2027,8 @@ class DirectoryAndCatalogsTest {
                 var save = json(client.change("PUT", DIRECTORY + "me", "{}"));
                 assertAll(
                         () -> assertEquals("p-0a11ce", me.path("entry").path("pseudonym").asText()),
-                        () -> assertEquals("team:security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
-                        () -> assertEquals("role:ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
+                        () -> assertEquals("catalogs/team/security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
+                        () -> assertEquals("catalogs/role/ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals("2026-04-01", me.path("entry").path("confirmedAt").asText()),
                         () -> assertEquals("p-0a11ce", save.path("pseudonym").asText()),
                         () -> assertEquals("CONFIRMED", json(client.change("POST", DIRECTORY + "me/confirmation", null))
@@ -2164,7 +2164,7 @@ class DirectoryAndCatalogsTest {
         void shouldReferenceTheDataClasses() {
             Set<String> known = new TreeSet<>();
             data("catalog-data-class-entries.json").path("entries")
-                    .forEach(entry -> known.add("data-class:" + entry.path("id").asText()));
+                    .forEach(entry -> known.add("catalogs/data-class/" + entry.path("id").asText()));
             List<JsonNode> values = new ArrayList<>();
             data("catalog-service-entries.json").path("entries").forEach(entry -> values.add(entry.path("value")));
             values.add(data("catalog-service-payment-api-changed.json").path("value"));
@@ -2174,7 +2174,7 @@ class DirectoryAndCatalogsTest {
             assertAll(
                     () -> assertFalse(references.isEmpty(), "no service names a data class"),
                     () -> assertEquals(List.of(), references.stream().filter(reference -> !known.contains(reference)).toList()),
-                    () -> assertTrue(references.contains("data-class:financial"), "no service holds the retired data class"));
+                    () -> assertTrue(references.contains("catalogs/data-class/financial"), "no service holds the retired data class"));
         }
 
         @Test
@@ -2182,7 +2182,7 @@ class DirectoryAndCatalogsTest {
         void shouldReferenceTheKindsOfExternalParties() {
             Set<String> known = new TreeSet<>();
             data("catalog-external-party-type-entries.json").path("entries")
-                    .forEach(entry -> known.add(EXTERNAL_PARTY_TYPE + ":" + entry.path("id").asText()));
+                    .forEach(entry -> known.add("catalogs/" + EXTERNAL_PARTY_TYPE + "/" + entry.path("id").asText()));
             List<String> kinds = new ArrayList<>();
             data("catalog-external-entries.json").path("entries")
                     .forEach(entry -> kinds.add(entry.path("value").path("kind").asText()));
@@ -2191,8 +2191,8 @@ class DirectoryAndCatalogsTest {
             assertAll(
                     () -> assertFalse(kinds.isEmpty(), "no external party names a kind"),
                     () -> assertEquals(List.of(), kinds.stream().filter(reference -> !known.contains(reference)).toList()),
-                    () -> assertEquals(Set.of("external-party-type:supplier", "external-party-type:provider",
-                            "external-party-type:other"), Set.copyOf(kinds)),
+                    () -> assertEquals(Set.of("catalogs/external-party-type/supplier", "catalogs/external-party-type/provider",
+                            "catalogs/external-party-type/other"), Set.copyOf(kinds)),
                     () -> assertEquals("gdr-link", kind.path("format").asText()),
                     () -> assertEquals(List.of(EXTERNAL_PARTY_TYPE), texts(kind.path("gdr-catalogs"))),
                     () -> assertNull(schema.findValue("enum"), "the schema of external names an enum: " + schema));

@@ -153,7 +153,7 @@ public final class MockEngine implements AutoCloseable {
      * (https://github.com/cuioss/git-document-repository/blob/main/git-directory/doc/design.adoc#GDR-DIR-13).
      */
     private static final int PERSONS_QUERY_MAX = 128;
-    private static final String TEAM_PREFIX = "team:";
+    private static final String TEAM_PREFIX = "catalogs/team/";
     private static final Pattern COMBINING_MARKS = Pattern.compile("\\p{M}+");
 
     /**
@@ -458,7 +458,7 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
-     * The tag references {@code <catalog>:<entry>} of every tag catalog whose {@code appliesTo} names {@code persons},
+     * The tag references {@code catalogs/<catalog>/<entry>} of every tag catalog whose {@code appliesTo} names {@code persons},
      * retired entries included.
      */
     private static Set<String> personTags(JsonNode catalogs) {
@@ -470,11 +470,19 @@ public final class MockEngine implements AutoCloseable {
             }
             if (forPersons) {
                 for (var entry : catalog.path(ENTRIES)) {
-                    tags.add(catalog.path("id").asText() + ":" + entry.path("id").asText());
+                    tags.add(catalogReference(catalog.path("id").asText(), entry.path("id").asText()));
                 }
             }
         }
         return tags;
+    }
+
+    /**
+     * The link to an entry of a catalog as the library writes it, {@code catalogs/<catalog>/<id>}
+     * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
+     */
+    static String catalogReference(String catalog, String id) {
+        return "catalogs/" + catalog + "/" + id;
     }
 
     /**
@@ -676,7 +684,7 @@ public final class MockEngine implements AutoCloseable {
 
     /**
      * The tag references documents may carry and a filter may name: every entry, retired ones included, of each
-     * declared catalog whose {@code tag.appliesTo} names {@code documents}, as {@code <catalog>:<id>}; read from the
+     * declared catalog whose {@code tag.appliesTo} names {@code documents}, as {@code catalogs/<catalog>/<id>}; read from the
      * {@code GET} answers of the current state and the scenario, so that a state that changes a catalog changes the
      * filter too.
      */
@@ -691,7 +699,7 @@ public final class MockEngine implements AutoCloseable {
             if (forDocuments) {
                 String id = catalog.path("id").asText();
                 answers.read(API + "catalogs/" + id).ifPresent(entries -> entries.path(ENTRIES)
-                        .forEach(entry -> known.add(id + ":" + entry.path("id").asText())));
+                        .forEach(entry -> known.add(catalogReference(id, entry.path("id").asText()))));
             }
         }));
         return known;

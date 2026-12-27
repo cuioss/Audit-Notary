@@ -156,7 +156,9 @@ describe('NewScopeSheet', () => {
     const { models } = await useProfile('workshop');
     vi.spyOn(apiClient, 'getLabels').mockRejectedValueOnce(new Error('network'));
     render(NewScopeSheet, { models, canCreate: true, onnavigate: vi.fn() });
-    expect(await screen.findByText('The choice of who is assessed could not be read.')).toBeVisible();
+    expect(
+      await screen.findByText('The choice of who is assessed could not be read.'),
+    ).toBeVisible();
     expect(screen.queryByTestId('new-scope-kind')).toBeNull();
     expect(screen.queryByTestId('new-scope-subject')).toBeNull();
     await fireEvent.click(screen.getByTestId('new-scope-kind-retry'));
@@ -186,7 +188,7 @@ describe('NewScopeSheet', () => {
     await vi.waitFor(() => expect(onnavigate).toHaveBeenCalled());
     expect(create).toHaveBeenCalledWith({
       title: 'Mobile Apps',
-      subject: 'team:mobile',
+      subject: 'catalogs/team/mobile',
       modelVersion: 'v2.2.0',
       targets: { sm: { target: 2 }, ta: { target: 2.5, due: '2027-03-31' } },
     });

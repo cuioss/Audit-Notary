@@ -979,10 +979,10 @@ test.describe('tags on the ISMS documents and risks (AUN-WEB-12)', () => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, documentsAddress('policy'));
     await expect(page.getByTestId('document-list')).toBeVisible();
-    // The information security policy carries topic:supplier; the other two policies carry no tag.
-    await expect(page.getByTestId(`document-${POLICY.id}-tag-topic:supplier`)).toContainText(
-      'Suppliers',
-    );
+    // The information security policy carries catalogs/topic/supplier; the other two policies carry no tag.
+    await expect(
+      page.getByTestId(`document-${POLICY.id}-tag-catalogs/topic/supplier`),
+    ).toContainText('Suppliers');
     await openFilters(page, 'document-filters');
     await chooseTag(page, 'filter-tags-all', 'Suppliers');
     await expect.poll(() => listedIds(page)).toEqual([POLICY.id]);
@@ -998,8 +998,8 @@ test.describe('tags on the ISMS documents and risks (AUN-WEB-12)', () => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
     await expect(page.getByTestId('risk-list')).toBeVisible();
-    // R-004 carries topic:key-management; the other risks carry no tag.
-    await expect(page.getByTestId('risk-r-004-tag-topic:key-management')).toContainText(
+    // R-004 carries catalogs/topic/key-management; the other risks carry no tag.
+    await expect(page.getByTestId('risk-r-004-tag-catalogs/topic/key-management')).toContainText(
       'Key management',
     );
     await openFilters(page, 'risk-filters');

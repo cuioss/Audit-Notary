@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { catalogReference } from '../catalogs/reference';
 import { foldedKey } from '../directory/directory';
 import { loadMessages, loadPropertiesFile } from '../../test/catalogue-fixture';
 
@@ -31,6 +32,23 @@ interface RouteDefinition {
 
 /** The most bytes of source the preview handler renders, as the mock's. */
 const RENDER_LIMIT_BYTES = 65_536;
+
+/**
+ * A reference to a catalog entry as `<catalog>:<id>`: the name of a declared catalog, a colon and an id, where no name,
+ * id or path runs on before the catalog and none after the id; the same as the mock's `ColonReferences`.
+ */
+const COLON_FORM =
+  /(?<![A-Za-z0-9_/-])(company|data-class|external|external-party-type|incident-severity|notification-channel|response-action|role|root-cause-category|service|skill|system|team|topic):([A-Za-z0-9_-]+)(?![A-Za-z0-9_/#-])/g;
+
+/**
+ * @param text the JSON text of a scenario file or a data file
+ * @returns the text, each reference `<catalog>:<id>` in the form of the library, `catalogs/<catalog>/<id>`
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28), as the
+ * mock's loader reads the files: a file may hold either form
+ */
+function inPathForm(text: string): string {
+  return text.replace(COLON_FORM, 'catalogs/$1/$2');
+}
 
 /** The name pattern of a data file, the same as the mock's. */
 const DATA_FILE = /^[a-z0-9][a-z0-9.-]*\.json$/;
@@ -88,7 +106,7 @@ export function primaryScenarios(): string[] {
  */
 export function loadScenario(name: string): ScenarioFile {
   return JSON.parse(
-    fs.readFileSync(path.join(SCENARIO_DIR, `${name}.json`), 'utf8'),
+    inPathForm(fs.readFileSync(path.join(SCENARIO_DIR, `${name}.json`), 'utf8')),
   ) as ScenarioFile;
 }
 
@@ -105,7 +123,7 @@ export function bodyOf(route: RouteDefinition): unknown {
   if (!DATA_FILE.test(route.body_file)) throw new Error(`refused data file: ${route.body_file}`);
   const text = fs.readFileSync(path.join(SCENARIO_DIR, 'data', route.body_file), 'utf8');
   if (text.trim() === '') throw new Error(`data file ${route.body_file} holds no JSON value`);
-  return JSON.parse(text);
+  return JSON.parse(inPathForm(text));
 }
 
 /**
@@ -632,7 +650,7 @@ function riskDraftAnswer(context: HandlerContext): Response {
       const subject = asObject(asObject(scope).subject);
       const subjectId = asText(subject.id);
       let owner: string | undefined;
-      if (subject.kind === 'team' && subjectId !== '') owner = `team:${subjectId}`;
+      if (subject.kind === 'team' && subjectId !== '') owner = catalogReference('team', subjectId);
       else if (subject.kind === 'service' && subjectId !== '')
         owner = serviceOwner(answers, subjectId);
       const german = model.language === GERMAN;
@@ -776,7 +794,7 @@ function keeps(filter: TagFilterValues, tags: unknown): boolean {
 
 /**
  * The tag references documents may carry and a filter may name, as the mock's `documentTags`: every entry, retired ones
- * included, of each declared catalog whose `tag.appliesTo` names `documents`, as `<catalog>:<id>`, read from the
+ * included, of each declared catalog whose `tag.appliesTo` names `documents`, as `catalogs/<catalog>/<id>`, read from the
  * answers of the current state and the scenario.
  *
  * @param answers the answers
@@ -789,7 +807,7 @@ function documentTags(answers: Answers): Set<string> {
     if (!Array.isArray(appliesTo) || !appliesTo.includes('documents')) continue;
     const id = asText(catalog.id);
     for (const entry of asList(asObject(answers.read(`/api/v1/catalogs/${id}`)).entries)) {
-      known.add(`${id}:${asText(entry.id)}`);
+      known.add(catalogReference(id, asText(entry.id)));
     }
   }
   return known;
@@ -933,7 +951,7 @@ const PERSONS_LIMIT = 100;
 const PERSONS_QUERY_MAX = 128;
 
 /** The prefix of the catalog reference of a team, as the mock's. */
-const TEAM_PREFIX = 'team:';
+const TEAM_PREFIX = 'catalogs/team/';
 
 /**
  * @param teams the team list of the data file
@@ -967,7 +985,7 @@ function teamAndBelow(
 
 /**
  * @param catalogs the tag catalogs of the data file
- * @returns the tag references `<catalog>:<entry>` of every tag catalog whose `appliesTo` names `persons`, retired
+ * @returns the tag references `catalogs/<catalog>/<entry>` of every tag catalog whose `appliesTo` names `persons`, retired
  * entries included, as the mock's `personTags`
  */
 function personTags(
@@ -976,7 +994,9 @@ function personTags(
   return new Set(
     catalogs
       .filter((catalog) => (catalog.appliesTo ?? []).includes('persons'))
-      .flatMap((catalog) => (catalog.entries ?? []).map((entry) => `${catalog.id}:${entry.id}`)),
+      .flatMap((catalog) =>
+        (catalog.entries ?? []).map((entry) => catalogReference(catalog.id, entry.id)),
+      ),
   );
 }
 

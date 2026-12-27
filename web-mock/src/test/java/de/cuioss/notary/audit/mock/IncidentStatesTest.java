@@ -470,9 +470,9 @@ class IncidentStatesTest {
                     () -> assertEquals(read("card-data").path("parts").path("notifications").path("blob"), field.path("blob")),
                     () -> assertEquals("/supervisory-authority", field.path("fields").get(0).path("pointer").asText()),
                     () -> assertEquals("p-2b7f10", field.path("fields").get(0).path("by").path("pseudonym").asText()),
-                    () -> assertEquals("notification-channel:email",
+                    () -> assertEquals("catalogs/notification-channel/email",
                             field.path("fields").get(0).path("other").path("channel").asText()),
-                    () -> assertEquals("notification-channel:reporting-portal",
+                    () -> assertEquals("catalogs/notification-channel/reporting-portal",
                             field.path("fields").get(0).path("own").path("channel").asText()));
         }
         try (var client = start()) {

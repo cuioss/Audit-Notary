@@ -277,12 +277,12 @@ describe('the search by tag (AUN-WEB-12)', () => {
     await vi.advanceTimersByTimeAsync(300);
   }
 
-  it('finds a document by the tag company:gip alone, without a text', async () => {
+  it('finds a document by the tag catalogs/company/gip alone, without a text', async () => {
     const kit = await open();
     expect(await screen.findByTestId('search-tag')).toHaveAccessibleName('Search by tag');
     await chooseTag('gip', /GIP/);
     await vi.waitFor(() =>
-      expect(searches(kit)).toEqual(['GET /api/v1/search?tagAll=company%3Agip']),
+      expect(searches(kit)).toEqual(['GET /api/v1/search?tagAll=catalogs%2Fcompany%2Fgip']),
     );
     expect(await screen.findByTestId(`search-document-${N1}`)).toHaveTextContent(
       'Key rotation, decision of 24 November',
@@ -294,14 +294,18 @@ describe('the search by tag (AUN-WEB-12)', () => {
     const kit = await open('rotation');
     await chooseTag('gip', /GIP/);
     await vi.waitFor(() =>
-      expect(searches(kit)).toContain('GET /api/v1/search?q=rotation&tagAll=company%3Agip'),
+      expect(searches(kit)).toContain(
+        'GET /api/v1/search?q=rotation&tagAll=catalogs%2Fcompany%2Fgip',
+      ),
     );
     expect(await screen.findByTestId(`search-document-${N1}`)).toBeInTheDocument();
     expect(screen.getByTestId('search-status')).toHaveTextContent('One document matches.');
     // N2 is about retention but carries Google: the text and the tag together find nothing.
     await type('retention');
     await vi.waitFor(() =>
-      expect(searches(kit)).toContain('GET /api/v1/search?q=retention&tagAll=company%3Agip'),
+      expect(searches(kit)).toContain(
+        'GET /api/v1/search?q=retention&tagAll=catalogs%2Fcompany%2Fgip',
+      ),
     );
     await vi.waitFor(() =>
       expect(screen.getByTestId('search-status')).toHaveTextContent('No document matches.'),
@@ -309,7 +313,7 @@ describe('the search by tag (AUN-WEB-12)', () => {
     // The name of the tag as a text finds no document that is only tagged with it.
     await type('');
     await type('GIP');
-    expect(searches(kit)).toContain('GET /api/v1/search?q=GIP&tagAll=company%3Agip');
+    expect(searches(kit)).toContain('GET /api/v1/search?q=GIP&tagAll=catalogs%2Fcompany%2Fgip');
   });
 
   it('offers the tags of every catalog of the documents, a retired one as well and marked', async () => {

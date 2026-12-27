@@ -464,7 +464,9 @@ describe('rule 2, the tag field (format gdr-tag with x-catalog, PROVISIONAL)', (
   it('gives a tag field no child pointers: an error at one tag stands at the field', async () => {
     const kit = useProfile();
     const schema = await schemaOf(kit, 'test-note');
-    const pointers = fieldPointers(schema, { tags: ['topic:retention', 'topic:supplier'] });
+    const pointers = fieldPointers(schema, {
+      tags: ['catalogs/topic/retention', 'catalogs/topic/supplier'],
+    });
     expect(pointers).toContain('/tags');
     expect(pointers).not.toContain('/tags/0');
   });

@@ -48,8 +48,8 @@ function readLists(): { lists: IsmsLists; reads: ReadFailures<ListLoad> } {
   return { lists, reads };
 }
 
-/** The filter all of `company:gip`. */
-const GIP = { ...emptyTagFilter(), all: ['company:gip'] };
+/** The filter all of `catalogs/company/gip`. */
+const GIP = { ...emptyTagFilter(), all: ['catalogs/company/gip'] };
 
 /** The two lists of the lens ISMS: what a failed read leaves behind (rest-api.adoc, Decided Provisionally, point 98). */
 afterEach(() => vi.restoreAllMocks());
@@ -84,7 +84,7 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     const { lists } = readLists();
     const read = vi
       .spyOn(apiClient, 'listDocuments')
-      .mockResolvedValue(answer([row('a', ['company:gip']), row('b')], false));
+      .mockResolvedValue(answer([row('a', ['catalogs/company/gip']), row('b')], false));
     await lists.readDocuments();
     lists.documentsTagFilter = GIP;
     expect(lists.documentsTagFilter).toEqual(GIP);
@@ -111,9 +111,12 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     expect(lists.filteringDocuments).toBe(true);
     expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['b', 'c']);
 
-    answerFiltered(answer([row('a', ['company:gip'])], false));
+    answerFiltered(answer([row('a', ['catalogs/company/gip'])], false));
     await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
-    expect(lists.documentsListed).toEqual({ list: [row('a', ['company:gip'])], truncated: false });
+    expect(lists.documentsListed).toEqual({
+      list: [row('a', ['catalogs/company/gip'])],
+      truncated: false,
+    });
     // The first column still counts every document read.
     expect(lists.documents?.list.map((entry) => entry.id)).toEqual(['b', 'c']);
     expect(lists.documentsTagErrors).toEqual({});
@@ -168,7 +171,7 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
       if (!filter) return Promise.resolve(answer([row('b')], true));
       return failing
         ? Promise.reject(new ApiError('GIT_UNAVAILABLE', 503))
-        : Promise.resolve(answer([row('a', ['company:gip'])], false));
+        : Promise.resolve(answer([row('a', ['catalogs/company/gip'])], false));
     });
     await lists.readDocuments();
     lists.documentsTagFilter = GIP;
@@ -179,7 +182,10 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     );
 
     failing = false;
-    lists.documentsTagFilter = { ...GIP, all: ['company:gip', 'topic:retention'] };
+    lists.documentsTagFilter = {
+      ...GIP,
+      all: ['catalogs/company/gip', 'catalogs/topic/retention'],
+    };
     await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
     expect(reads.list).toEqual([]);
 
@@ -202,7 +208,7 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     read.mockRejectedValueOnce(new ApiError('NETWORK', 0, [], {}));
     await lists.readDocuments();
     expect(reads.list).toMatchObject([{ load: 'documents', reason: 'read.failed.reason.network' }]);
-    read.mockResolvedValueOnce(answer([row('a', ['company:gip'])], false));
+    read.mockResolvedValueOnce(answer([row('a', ['catalogs/company/gip'])], false));
     lists.documentsTagFilter = GIP;
     await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
     expect(reads.list).toMatchObject([{ load: 'documents', reason: 'read.failed.reason.network' }]);
@@ -235,7 +241,7 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     await vi.waitFor(() => expect(reads.list).toHaveLength(2));
     read.mockImplementation((_, filter) =>
       filter
-        ? Promise.resolve(answer([row('a', ['company:gip'])], false))
+        ? Promise.resolve(answer([row('a', ['catalogs/company/gip'])], false))
         : Promise.reject(new ApiError('NETWORK', 0, [], {})),
     );
     await reads.retry();
@@ -253,14 +259,14 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
       asked.push(filter.any[0]);
       return broken
         ? Promise.reject(new ApiError('NETWORK', 0, [], {}))
-        : Promise.resolve(answer([row('r', ['topic:retention'])], false));
+        : Promise.resolve(answer([row('r', ['catalogs/topic/retention'])], false));
     });
     await lists.readDocuments();
     lists.documentsTagFilter = GIP;
     // The list is read again and asks for the filter once more; that read is never answered.
     void lists.readDocuments();
     await new Promise((resolve) => setTimeout(resolve, 0));
-    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['topic:retention'] };
+    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['catalogs/topic/retention'] };
     await vi.waitFor(() => expect(reads.list.map(({ load }) => load)).toEqual(['filtered']));
     broken = false;
     void reads.retry();
@@ -279,10 +285,10 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
     );
     await lists.readDocuments();
     lists.documentsTagFilter = GIP;
-    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['topic:retention'] };
-    pending[1](answer([row('r', ['topic:retention'])], false));
+    lists.documentsTagFilter = { ...emptyTagFilter(), any: ['catalogs/topic/retention'] };
+    pending[1](answer([row('r', ['catalogs/topic/retention'])], false));
     await vi.waitFor(() => expect(lists.filteringDocuments).toBe(false));
-    pending[0](answer([row('a', ['company:gip'])], false));
+    pending[0](answer([row('a', ['catalogs/company/gip'])], false));
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(lists.documentsListed?.list.map((entry) => entry.id)).toEqual(['r']);
   });
@@ -293,7 +299,7 @@ describe('the tag filter of the documents (AUN-WEB-12)', () => {
       .spyOn(apiClient, 'listDocuments')
       .mockImplementation((_, filter) =>
         Promise.resolve(
-          filter ? answer([row('a', ['company:gip'])], false) : answer([row('b')], true),
+          filter ? answer([row('a', ['catalogs/company/gip'])], false) : answer([row('b')], true),
         ),
       );
     await lists.readDocuments();

@@ -298,13 +298,13 @@ describe('filling in', () => {
 
   it('sets the owner and the review date of the last page', async () => {
     const { wizard } = await opened({}, draftOf(3));
-    wizard.setData({ owner: 'role:service-owner', 'last-review': '2026-11-20' });
+    wizard.setData({ owner: 'catalogs/role/service-owner', 'last-review': '2026-11-20' });
     expect(wizard.dirty).toBe(true);
   });
 
   it('holds the data and the values it is given themselves, not a deep copy of them', async () => {
     const { wizard } = await opened({}, draftOf(3));
-    const data = { owner: 'role:service-owner', 'last-review': '2026-11-20' };
+    const data = { owner: 'catalogs/role/service-owner', 'last-review': '2026-11-20' };
     wizard.setData(data);
     // Both are raw state, replaced whole: the wizard holds the object it was given, no proxy that wraps it.
     expect(wizard.data).toBe(data);
@@ -358,11 +358,11 @@ describe('going on and back', () => {
   it('sends the owner and the date with the draft once the person has been on the last page', async () => {
     const { wizard, calls } = await opened({}, draftOf(3));
     wizard.back();
-    wizard.setData({ owner: 'role:a', 'last-review': '2026-11-26' });
+    wizard.setData({ owner: 'catalogs/role/a', 'last-review': '2026-11-26' });
     expect(await wizard.next()).toBe(true);
     expect(calls.saved[0]).toMatchObject({
       step: 3,
-      parts: { data: { fields: { '/owner': 'role:a', '/last-review': '2026-11-26' } } },
+      parts: { data: { fields: { '/owner': 'catalogs/role/a', '/last-review': '2026-11-26' } } },
     });
   });
 
@@ -372,16 +372,16 @@ describe('going on and back', () => {
       at: '2026-11-26T09:20:00Z',
       parts: {
         model: { fields: { '/project': { name: 'Scheduler overview' } } },
-        data: { fields: { '/owner': 'role:a', '/last-review': '2026-09-01' } },
+        data: { fields: { '/owner': 'catalogs/role/a', '/last-review': '2026-09-01' } },
       },
     };
     const { wizard, calls } = await opened({}, draft);
-    expect(wizard.data).toEqual({ owner: 'role:a', 'last-review': '2026-09-01' });
+    expect(wizard.data).toEqual({ owner: 'catalogs/role/a', 'last-review': '2026-09-01' });
     expect(wizard.furthest).toBe(1);
     expect(await wizard.next()).toBe(true);
     expect(calls.saved[0]).toMatchObject({
       step: 2,
-      parts: { data: { fields: { '/owner': 'role:a', '/last-review': '2026-09-01' } } },
+      parts: { data: { fields: { '/owner': 'catalogs/role/a', '/last-review': '2026-09-01' } } },
     });
     expect(wizard.dirty).toBe(false);
   });
@@ -506,14 +506,14 @@ describe('the step-up through the identity provider', () => {
     );
     const wizard = new RecipeWizard('report-scheduler', '2026-11-26', kit.api);
     await wizard.open('quick-start', 'en');
-    wizard.setData({ owner: 'role:a', 'last-review': '2026-12-01' });
+    wizard.setData({ owner: 'catalogs/role/a', 'last-review': '2026-12-01' });
     expect(await wizard.create()).toBeNull();
     expect(order).toEqual(['keep', 'leave']);
     expect(kit.calls.saved[0]).toMatchObject({
       step: 3,
       parts: {
         model: { fields: { '/project': { name: 'Scheduler overview' } } },
-        data: { fields: { '/owner': 'role:a', '/last-review': '2026-12-01' } },
+        data: { fields: { '/owner': 'catalogs/role/a', '/last-review': '2026-12-01' } },
       },
     });
     expect(wizard.dirty).toBe(false);
@@ -537,7 +537,7 @@ describe('the step-up through the identity provider', () => {
     });
     const wizard = new RecipeWizard('report-scheduler', '2026-11-26', kit.api);
     await wizard.open('quick-start', 'en');
-    wizard.setData({ owner: 'role:a', 'last-review': '2026-12-01' });
+    wizard.setData({ owner: 'catalogs/role/a', 'last-review': '2026-12-01' });
     expect(await wizard.create()).toBeNull();
     expect(leave).not.toHaveBeenCalled();
     expect(wizard.failure).toBe('error.git-unavailable');
@@ -564,7 +564,7 @@ describe('creating', () => {
 
   it('creates from the recipe and both parts, and then has nothing to lose', async () => {
     const { wizard, calls } = await opened({}, draftOf(3));
-    wizard.setData({ owner: 'role:service-owner', 'last-review': '2026-11-26' });
+    wizard.setData({ owner: 'catalogs/role/service-owner', 'last-review': '2026-11-26' });
     expect(wizard.dirty).toBe(true);
     const answer = await wizard.create();
     expect(answer).toEqual(CREATED);
@@ -572,7 +572,9 @@ describe('creating', () => {
       {
         recipe: 'quick-start',
         parts: {
-          data: { fields: { '/owner': 'role:service-owner', '/last-review': '2026-11-26' } },
+          data: {
+            fields: { '/owner': 'catalogs/role/service-owner', '/last-review': '2026-11-26' },
+          },
           model: { fields: { '/project': { name: 'Scheduler overview' } } },
         },
       },
