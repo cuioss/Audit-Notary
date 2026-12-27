@@ -8,13 +8,13 @@
       "state": "unbound",
       "memberships": [
         {
-          "team": "team:payments",
-          "role": "role:developer"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": [
-        "company:gip",
-        "skill:secure-coding"
+        "catalogs/company/gip",
+        "catalogs/skill/secure-coding"
       ]
     },
     {
@@ -24,8 +24,8 @@
       "state": "unbound",
       "memberships": [
         {
-          "team": "team:mobile",
-          "role": "role:developer"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": []

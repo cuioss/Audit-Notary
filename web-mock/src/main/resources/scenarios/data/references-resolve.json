@@ -36,28 +36,28 @@
       "retired": false
     },
     {
-      "ref": "service:payment-api",
+      "ref": "catalogs/service/payment-api",
       "found": true,
       "title": "Payment API",
       "address": "/catalogs/service/payment-api",
       "retired": false
     },
     {
-      "ref": "service:ledger",
+      "ref": "catalogs/service/ledger",
       "found": true,
       "title": "Ledger",
       "address": "/catalogs/service/ledger",
       "retired": true
     },
     {
-      "ref": "team:payments",
+      "ref": "catalogs/team/payments",
       "found": true,
       "title": "Payments",
       "address": "/catalogs/team/payments",
       "retired": false
     },
     {
-      "ref": "service:unknown-service",
+      "ref": "catalogs/service/unknown-service",
       "found": false,
       "title": null,
       "address": null,
@@ -127,56 +127,56 @@
       "retired": false
     },
     {
-      "ref": "team:identity",
+      "ref": "catalogs/team/identity",
       "found": true,
       "title": "Identity Platform",
       "address": "/catalogs/team/identity",
       "retired": false
     },
     {
-      "ref": "team:mobile",
+      "ref": "catalogs/team/mobile",
       "found": true,
       "title": "Mobile Apps",
       "address": "/catalogs/team/mobile",
       "retired": false
     },
     {
-      "ref": "team:security-office",
+      "ref": "catalogs/team/security-office",
       "found": true,
       "title": "Security Office",
       "address": "/catalogs/team/security-office",
       "retired": false
     },
     {
-      "ref": "role:ciso",
+      "ref": "catalogs/role/ciso",
       "found": true,
       "title": "Chief Information Security Officer",
       "address": "/catalogs/role/ciso",
       "retired": false
     },
     {
-      "ref": "role:service-owner",
+      "ref": "catalogs/role/service-owner",
       "found": true,
       "title": "Service Owner",
       "address": "/catalogs/role/service-owner",
       "retired": false
     },
     {
-      "ref": "service:customer-db",
+      "ref": "catalogs/service/customer-db",
       "found": true,
       "title": "Customer database",
       "address": "/catalogs/service/customer-db",
       "retired": false
     },
     {
-      "ref": "system:core-platform",
+      "ref": "catalogs/system/core-platform",
       "found": true,
       "title": "Core platform",
       "address": "/catalogs/system/core-platform",
       "retired": false
     },
     {
-      "ref": "team:organisation",
+      "ref": "catalogs/team/organisation",
       "found": true,
       "title": "Organisation",
       "address": null,

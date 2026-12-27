@@ -4,8 +4,8 @@
   "state": "unbound",
   "memberships": [
     {
-      "team": "team:mobile",
-      "role": "role:developer"
+      "team": "catalogs/team/mobile",
+      "role": "catalogs/role/developer"
     }
   ],
   "tags": [],

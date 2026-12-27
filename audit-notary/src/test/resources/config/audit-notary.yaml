@@ -11,6 +11,14 @@ rights:
   approvers:
     - repository: samm-assessments
       actions: [read, approve]
+placement:
+  configuration:    { repository: samm-assessments, path: configuration }
+  catalogs:         { repository: samm-assessments, path: catalogs }
+  persons:          { repository: samm-assessments }
+  samm:             { repository: samm-assessments, path: samm }
+  threat-models:    { repository: samm-assessments, path: threat-models }
+  incident-reports: { repository: samm-assessments, path: incident-reports }
+  isms:             { repository: samm-assessments, path: isms }
 oidc:
   issuer: https://idp.example.org/realms/audit-notary
   client-id: audit-notary-web

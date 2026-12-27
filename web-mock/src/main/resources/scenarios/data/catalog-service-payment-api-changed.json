@@ -7,19 +7,19 @@
     "id": "payment-api",
     "name": "Payment API",
     "description": "Takes payments for the web shop, talks to the payment provider and books refunds.",
-    "system": "system:webshop",
+    "system": "catalogs/system/webshop",
     "lifecycle": "active",
     "owner": {
-      "team": "team:payments",
-      "role": "role:service-owner"
+      "team": "catalogs/team/payments",
+      "role": "catalogs/role/service-owner"
     },
     "repositories": [
       "https://git.example/payments/payment-api"
     ],
     "dependsOn": [
-      "service:customer-db",
-      "service:identity-provider",
-      "external:psp-provider"
+      "catalogs/service/customer-db",
+      "catalogs/service/identity-provider",
+      "catalogs/external/psp-provider"
     ],
     "protection-needs": {
       "confidentiality": "high",
@@ -27,8 +27,8 @@
       "availability": "high"
     },
     "data-classes": [
-      "data-class:personal",
-      "data-class:payment"
+      "catalogs/data-class/personal",
+      "catalogs/data-class/payment"
     ]
   },
   "effective": {
@@ -38,25 +38,25 @@
       "availability": "high"
     },
     "decidedBy": {
-      "confidentiality": "service:customer-db",
-      "integrity": "service:identity-provider",
-      "availability": "service:payment-api"
+      "confidentiality": "catalogs/service/customer-db",
+      "integrity": "catalogs/service/identity-provider",
+      "availability": "catalogs/service/payment-api"
     },
     "dependencies": [
       {
-        "ref": "external:psp-provider",
+        "ref": "catalogs/external/psp-provider",
         "name": "Payment service provider",
         "depth": 1,
-        "via": "service:payment-api",
+        "via": "catalogs/service/payment-api",
         "retired": false,
         "counts": false,
         "protectionNeeds": null
       },
       {
-        "ref": "service:customer-db",
+        "ref": "catalogs/service/customer-db",
         "name": "Customer database",
         "depth": 1,
-        "via": "service:payment-api",
+        "via": "catalogs/service/payment-api",
         "retired": false,
         "counts": true,
         "protectionNeeds": {
@@ -66,10 +66,10 @@
         }
       },
       {
-        "ref": "service:identity-provider",
+        "ref": "catalogs/service/identity-provider",
         "name": "Identity Provider",
         "depth": 1,
-        "via": "service:payment-api",
+        "via": "catalogs/service/payment-api",
         "retired": false,
         "counts": true,
         "protectionNeeds": {
@@ -79,10 +79,10 @@
         }
       },
       {
-        "ref": "external:cloud-hosting",
+        "ref": "catalogs/external/cloud-hosting",
         "name": "Cloud hosting",
         "depth": 2,
-        "via": "service:customer-db",
+        "via": "catalogs/service/customer-db",
         "retired": false,
         "counts": false,
         "protectionNeeds": null

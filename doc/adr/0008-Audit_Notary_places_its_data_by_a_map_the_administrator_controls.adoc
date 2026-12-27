@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit signed with it that changes a path outside freezes the repository at the commit before it until a commit signed with a key without restriction has restored the files. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Depends in part on the library requirement R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit signed with it that changes a path outside freezes the repository at the commit before it until a commit signed with a key without restriction has restored the files. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link; the library offers that form, logical aliases and the rollover of an alias (its GDR-STORE-28, GDR-STORE-30 and GDR-STORE-31), and of them Audit Notary has built the form of a reference to a catalog entry and of a tag.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -18,7 +18,7 @@ Accepted
 
 == Context
 
-Nothing of the decision below is built yet. The layout the application is built on cuts its data into a `configuration`
+Of the decision below, part 1 of <<_implementation_order>> is built. The layout the application is built on cuts its data into a `configuration`
 repository, a `directory` repository with the person entries and the catalogs
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
 retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository
@@ -52,11 +52,19 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   Protection, Repositories of an Installation]).
 * A rotation replaces the history of `persons` with one signed root commit holding its current files, leaves
   `content` untouched, and is a manual task of the operator until a later plan of the libraries builds it (GDR-GEN-8).
-* A link is `<alias>:<kind>/<id>` or `<catalog>:<id>`
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8];
-  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#links[Schema-Driven
-  Documents, Links]), and a kind names one repository of the registry
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]).
+* A link is a path of segments: `<alias>/<kind>/<id>` for a document, with further pairs `/<name>/<id>` for a thing
+  inside it, and `catalogs/<catalog>/<id>` for a catalog entry. A tag is such a link to a catalog entry
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+  A text with a colon is no link
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
+  An entry of the registry maps an alias to a repository and a path inside it. Several aliases share one repository
+  when their paths do not overlap, and a kind names an alias, never a remote
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30],
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-23[GDR-FORMS-23]).
+  An alias names a further repository, or a further path, from a day on. The earlier repository stays as it is, and one
+  link resolves a document in each of them
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]).
 * Read rights are per repository: the Git servers the library compared grant no read restriction per path, the
   application enforces rights per repository, and the Git server sees only the technical user
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
@@ -68,9 +76,15 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26],
   read at `1f8415a` of `main` on 2026-12-25).
 
-Audit Notary has sent the libraries the requirement R7: logical aliases mapped to a repository and a path, links in a
-path form, and the rollover of an alias by date. It is not answered: it is a staged plan of `libraries-iteration-2`, not
-a decision or a requirement of the libraries. The parts of this record that rest on it are marked _depends on R7_.
+R7 is the name of three things this record rests on: logical aliases mapped to a repository and a path, links in a
+path form, and the rollover of an alias by date. The libraries offer all three
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31];
+the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
+Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`: in the web
+app, in the mock and in the check of an owner in the configuration. It has not built the links to documents in the path
+form, the web addresses in that form and the rollover. The parts of this record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
@@ -335,7 +349,9 @@ is treated as AUN-CONF-4 states.
 [#_one_form_for_links_and_addresses]
 === One Form for Links and Addresses
 
-_Depends on R7._
+_The form is the library's (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
+Built for a reference to a catalog entry and for a tag; not built for a link to a document and for the web addresses
+(<<_implementation_order>>)._
 
 * *A link is `<element>/<type>/<id>`*, nested by further `/<type>/<id>` pairs only where one thing lives inside
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
@@ -345,16 +361,13 @@ Examples:
 
 [cols="1,1"]
 |===
-|The alias form the links have until R7 is answered |The form
+|The form of a link to a document until the path form is built |The form
 
 |`isms-register:risk/R-042`
 |`isms/risk/R-042`
 
 |`samm-assessments:assessment/<ulid>#sm`
 |`samm/scope/<scope>/assessment/<ulid>/practice/sm`
-
-|`team:platform`
-|`catalogs/team/platform`
 
 |a pseudonym `p-…`
 |`persons/person/p-…`
@@ -382,7 +395,8 @@ so a stricter access or retention takes effect only from the move on. The move i
 [#_the_rollover]
 === The Rollover
 
-_Depends on R7; the rollover is part of it._
+_Not built. The library offers the rollover of an alias
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31])._
 
 Deleting a repository deletes all it holds (AUN-DP-4), and a move takes the existing documents along, so neither gives
 yearly deletion. A map entry may therefore name a further repository and path from a date on:
@@ -487,7 +501,7 @@ repository the start setting names
 |The move and the rollover
 
 |xref:../specification/testing.adoc[Testing], `web-mock/README.adoc`, the mock's repository aliases and fixtures
-|The mock
+|The server's repository handling and the rights
 |===
 
 xref:../concepts/choices-and-catalogs.adoc[Choices, Catalogs and Tags] places its catalogs at the organisation
@@ -508,7 +522,8 @@ catalogs' entry.
 * Rights per element are the application's alone: the Git server cannot enforce them, and every reading path must
   filter. A path that forgets the filter shows another element's documents.
 * One repository for everything gives up the rotation: an erased entry stays in the history.
-* The map, the rights, the links and addresses, the move and the rollover are new code in the application, the mock
+* The map is new code in the application, which reads and validates it. The rights, the links and addresses, the
+  move and the rollover are new code in the application, the mock
   and the web app, not built yet (<<_implementation_order>>).
 * A configuration administrator's mistake outside the path stops every element in the repository, not only the
   configuration, and the administrator's own key cannot end the stop.
@@ -528,7 +543,7 @@ catalogs' entry.
   technical user and the configuration administrators may push to `main` of that repository
   (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). An installation that does not accept it keeps the
   configuration area in a repository of its own.
-* Until the library answers R7, a link still names a repository alias, and a move or a rollover would break it.
+* Until the links to documents have the path form, such a link names a repository alias, and a move or a rollover breaks it.
 * A further repository added for a boundary is a boundary only if the Git server limits who besides the technical
   user reads it; the configuration cannot check that.
 
@@ -600,39 +615,46 @@ builds it.
 |===
 |Part |What it builds |Requirements it builds
 
-|1. The mock
-|The placement map, the default layout of two repositories, `persons` and one repository for everything else, and
-rights per content element, in the mock and its fixtures, so that the web app is built against the target before the
-server is. It takes the mock's pages of <<_pages_left_to_later_plans>>: xref:../specification/testing.adoc[Testing],
-`web-mock/README.adoc`, the mock's repository aliases and fixtures
-|xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement`, `rights` per element),
-xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository without rights),
-xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1],
-xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]
-(the places of the person entries and the catalogs), as the mock serves them
+|1. The map in the server
+|The placement map in `audit-notary.yaml`, read by the application and validated at its start and by
+`--validate-config`: an entry for every content element, the configuration area, the organisation catalogs and
+`persons`, an entry of its own for a document type, and a further entry from a day on. The validation runs the rules
+that need only the file; the form of a path, the overlap of two paths and the days of a rollover it asks of the Git
+library. The applied configuration answers the repository and the path of an element, or of one of its document
+types, at an instant. Nothing is served from the map yet, and `rights` stays per repository. This part is built
+|xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement` and the rules on it that
+xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap] names as run)
 
 |2. The server's repository handling and the rights
-|The placement map in the application: the configuration area at the path the start settings name, the validation of
-the map, `persons` and the organisation catalogs at their entries, the index that records the element and the
+|The use of the placement map in the application: the configuration area at the path the start settings name, the
+rules on the map that part 1 leaves out (the alias of a deleted repository, the placement history and the path of the
+`configuration` entry), `persons` and the organisation catalogs at their entries, the index that records the element and the
 repository of each document, and `repository-deletions.yaml` under the catalogs' path. Then the rights per content
 element and the filter by element on every reading path of <<_rights_per_content_element>>, with the pages that plan
-the rights in <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
+the rights in <<_pages_left_to_later_plans>>. The rights per content element are open: the application grants per
+repository until this part is built. The scripted answers of `web-mock` follow the application area by area, each with
+the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
 staged first and the rights second; the layout in which elements share a repository then stays out of use until the
 filter by element is in, because rights per repository would show one element's documents to a user who may read
 another element of the same repository. The layout in which the configuration area shares a repository with documents
 carries the first risk of <<_risks>> until part 4 is built
-|AUN-CONF-1, AUN-CONF-2, xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
+|AUN-CONF-1 (`rights` per element), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
+without rights), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen
-repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; AUN-DIR-1, AUN-DIR-4; AUN-DP-1;
+repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and
+xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4] (the places of the person entries and the catalogs);
+xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1];
 xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4] (the place of `repository-deletions.yaml`); and, for the
 rights, xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a reference into an element the user may not
 read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this part
 rewrites to the content element
 
-|3. Links and addresses, after R7
+|3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
-address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>)
+address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
+reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; open are the links to documents, their
+resolution through the map and the web addresses
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository
@@ -650,10 +672,12 @@ Refusals]
 it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations.adoc[UC-OPS], which this part writes
 |AUN-CONF-1 (`placement`), AUN-DP-1
 
-|6. The rollover, with the move or after R7
+|6. The rollover
 |A placement entry that names a further repository and path from a date on, the index that finds each document's
-repository, and the retention counted from the end of the placement (<<_the_rollover>>). It joins the part of the move
-when R7 is answered by then, and is a part of its own after R7 otherwise
+repository, and the retention counted from the end of the placement (<<_the_rollover>>). It rests on the
+rollover of an alias the library offers
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31])
+and may join the part of the move
 |AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
 |===

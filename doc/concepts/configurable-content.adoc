@@ -408,8 +408,8 @@ part relies on is code and is not written
 the declared order. The list is complete: it holds every field the module declares and every value of each, and no other
 
 |`owner`
-|Optional: who answers for the module's configuration, a team or a role, as a catalog reference `team:<id>` or
-`role:<id>` (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files])
+|Optional: who answers for the module's configuration, a team or a role, as a catalog reference `catalogs/team/<id>` or
+`catalogs/role/<id>` (xref:../specification/configuration.adoc#_module_files[Configuration, Module Files])
 |===
 
 A display descriptor is written in its one form: `name` and `description` per language, `icon` as a name of the

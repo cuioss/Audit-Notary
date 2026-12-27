@@ -34,7 +34,12 @@ record DescriptorReader(Set<String> icons) {
 
     /** The closed set of {@code doc/concepts/choices-and-catalogs.adoc}, The Colours. */
     private static final Set<String> COLORS = Set.of("grey", "blue", "orange", "green", "yellow", "pink");
-    private static final Pattern OWNER_REFERENCE = Pattern.compile("(team|role):[a-z0-9][a-z0-9._-]{0,127}");
+    /**
+     * A reference to an entry of the teams or the roles; the id is the one of a catalog entry, of which {@code new} and
+     * {@code schema} are none ({@code doc/specification/rest-api.adoc}, Directory and Catalog Requests).
+     */
+    private static final Pattern OWNER_REFERENCE =
+            Pattern.compile("catalogs/(team|role)/(?!(?:new|schema)$)[a-z0-9][a-z0-9-]{0,63}");
 
     /**
      * Checks the four members of a descriptor; the caller checks the keys, because an entry of a list holds others
@@ -82,6 +87,6 @@ record DescriptorReader(Set<String> icons) {
      */
     static void owner(YamlNode node) {
         node.optionalText().filter(owner -> !OWNER_REFERENCE.matcher(owner).matches())
-                .ifPresent(_ -> node.report(ViolationCode.PATTERN, "must be team:<id> or role:<id>"));
+                .ifPresent(_ -> node.report(ViolationCode.PATTERN, "must be catalogs/team/<id> or catalogs/role/<id>"));
     }
 }

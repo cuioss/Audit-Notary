@@ -9,13 +9,13 @@
     "name": "Alex Example",
     "memberships": [
       {
-        "team": "team:payments",
-        "role": "role:security-champion"
+        "team": "catalogs/team/payments",
+        "role": "catalogs/role/security-champion"
       }
     ],
     "tags": [
-      "company:gip",
-      "skill:threat-modelling"
+      "catalogs/company/gip",
+      "catalogs/skill/threat-modelling"
     ],
     "confirmedAt": "2025-10-02",
     "confirmationDue": true

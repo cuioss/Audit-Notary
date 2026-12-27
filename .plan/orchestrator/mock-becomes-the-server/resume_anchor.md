@@ -1,4 +1,6 @@
-STATE 2026-12-27: PLAN-01 (test server) runs. PLAN-04 (the placement map, split from PLAN-02) is emitted; its row goes to running only when the operator says so. PLAN-19 of configurable-content-implementation runs beside them: three plans, the limit.
-NEXT ACTION: wait for the landings of PLAN-01 and PLAN-04 and analyze each. Whichever lands second gives the test server's configuration its placement map; check it at the second landing. PLAN-02 follows when both have landed, then PLAN-03.
-AFTER PLAN-01: read its three measurements before PLAN-02 is emitted; every later step rests on the time of a reset.
+RESTART POINT 2026-12-27 (evening): PLAN-04 (the placement map) landed as #286 and is archived; landings/PLAN-04.md. PLAN-01 (test server) runs. Nothing is emittable: PLAN-02 depends on PLAN-01, PLAN-03 on PLAN-02.
+NEXT ACTION: wait for the landing of PLAN-01 and analyze it. It landed second, so check that the test server configuration has its placement map (the message in inbox/to/rb-01-test-server says so) and that it took the change of LoginServiceTest from main. Read its three measurements before PLAN-02 is emitted; every later step rests on the time of a reset. Then emit PLAN-02, then PLAN-03.
+OWNER, OPEN: four minor defects in the placement validation (landings/PLAN-04.md, L3-1 to L3-4), no plan carries them; whether a document type switched off by exclude-kinds is refused as a key of placement.
+PLAN-02 gained the correction of the pages that still call the map not built (its deliverable 4; surface plus directory.adoc).
+EMIT FORM: /land-spec <spec path>, without a model and without an effort, lane runbook; the ledger is landed on main before a plan starts, its pull request carries skip-bot-review.
 TO APPROVE LATER: git-directory (step 4), git-forms (step 5), a renderer for AsciiDoc (step 6).

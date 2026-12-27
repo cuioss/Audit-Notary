@@ -17,6 +17,8 @@ slug: mock-becomes-the-server
 
 ## Vision
 
+> Verbatim record: `history.md:18-25`. Every entry here is live.
+
 The web app is tested against `web-mock`, a second implementation of the API made of 4.9 MB of scripted scenarios and growing code. The application answers the shell requests only. Owner, 2026-12-27: the mock is aligned step by step with the server, because the server mostly
 sends and retrieves documents and data; at its last iteration it *is* the server, with another login and a fixed set of data.
 
@@ -25,6 +27,8 @@ Done when: `web-mock` is gone; the end-to-end suite and manual work run against 
 This is also how the server gets built: moving an area out of the mock means building it in the application.
 
 ## The Target
+
+> Verbatim record: `history.md:27-48`. Every entry here is live.
 
 | Part | Production | Test server |
 |------|------------|-------------|
@@ -49,6 +53,8 @@ The test server is a Maven module of its own that depends on the application. No
 
 ## The Way
 
+> Verbatim record: `history.md:50-73`. Every entry here is live.
+
 **The ratchet.** From PLAN-01 on, the suite talks to the test server. It answers a request itself when the application has it, and hands every other one to the scripted answers of `web-mock`, running inside it. A list in the module names each row and who answers it. An area moves whole, its reads and its
 writes in one plan, because a scripted write is not seen by a real read. The plan that moves it deletes its scenarios, its handlers and its half of `scenarioFetch.ts`; a test fails when a row the application answers still has a scripted answer. The list only gets shorter.
 
@@ -57,7 +63,7 @@ writes in one plan, because a scripted write is not seen by a real read. The pla
 | Step | Moves to the application | Waits for | Staged |
 |------|--------------------------|-----------|--------|
 | 1 | The test server, the test login, the clock, the ratchet; the reset measured | — | PLAN-01 |
-| 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map), PLAN-02 (the rights) |
+| 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map, landed as #286), PLAN-02 (the rights) |
 | 3 | The rail, and the recording for the unit tests; the first area to move | 2 | PLAN-03 |
 | 4 | Persons, catalogs and tags; the first login | 3; the dependency `git-directory` | no |
 | 5 | The document categories: list, read, revisions, diff, draft, save, submit, release, search; the Maven module `categories` | 4; the dependency `git-forms` | no |
@@ -74,9 +80,11 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 ## Queue annotations
 
+> Verbatim record: `history.md:75-90`. Every entry here is live.
+
 - PLAN-01 — touches neither `web-mock` nor `web-app/src`; it can run beside PLAN-19 of `configurable-content-implementation`.
-- PLAN-04 — the map alone, split from PLAN-02 so that it runs beside PLAN-01 and PLAN-19; whichever of PLAN-01 and PLAN-04 lands second gives the test server's configuration its map.
-- PLAN-02 — a plan of the server only; it can run beside PLAN-19 and PLAN-06 of that epic, which share `rest-api.adoc` with it.
+- PLAN-01 — lands second, so it gives the test server's configuration its `placement` map, and it takes PLAN-04's change of `LoginServiceTest` (the constructor of `AuditNotaryConfiguration`) when it takes `main`.
+- PLAN-02 — a plan of the server only; it can run beside PLAN-19 and PLAN-06 of that epic, which share `rest-api.adoc` with it. Its deliverable 4 also corrects the pages that still call the map "not built" (`landings/PLAN-04.md`).
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
@@ -91,6 +99,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 ## Decisions
 
+> Preserved verbatim; no digest.
+
 - 2026-12-27 — **The mock becomes the server** (owner). The orchestrator agrees, with three limits: the test login lives in a module of its own and never in the production artifact; error states come from real causes; the web unit tests read recorded answers, not a running server.
 - 2026-12-27 — ADR-0003 rejected the application as the counterpart of the suite because of Keycloak, Gitea, the native build and hooks in production code. The test server needs none of the four. The record is rewritten by PLAN-01.
 - 2026-12-27 — An epic of its own. Rejected: a workstream of `configurable-content-implementation`, because this builds the server behind every area.
@@ -101,11 +111,28 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 ## Open Defects
 
+> Verbatim record: `history.md:102-110`. Every entry here is live.
+
 - **The application does not answer `GET /api/v1/rail`** (major before a release): PLAN-03. Taken over from `configurable-content-implementation`, landings/PLAN-05.md, L3-1.
+  [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
+
+- **The landing message of PLAN-04 is incomplete in one key** (`rb-04-placement-map-read-and-validated-001.md`, missing `total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from that run could only add the tokens.
+  [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
+- **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. Reported to the owner 2026-12-27; no plan carries them.
+  [keep: open_item — no plan carries them and the owner has not decided]
 
 ## Watches
+
+> Verbatim record: `history.md:112-122`. Every entry here is live.
+
+- **A document type switched off by `exclude-kinds` is accepted as a key of `placement`** (`landings/PLAN-04.md`): the pages say "a document type its element does not have". Whether a switched-off type should be refused is the owner's to say.
+  [keep: open_item — the owner's answer is open]
+- **Three rules on `placement` wait for the applied configuration**: the alias of a deleted repository, the placement history with a changed `catalogs` entry, and the path of the `configuration` entry. `configuration.adoc`, _State of the Bootstrap_, names them; the step that saves the configuration (12) builds them.
+  [keep: open_item — step 12 is not staged]
 
 - **Dependencies to approve**, each before its step: `git-directory` (step 4), `git-forms` (step 5), a renderer for AsciiDoc (step 6). The first two are named in `architecture-and-modules.adoc` and are not in the build. The specification names Asciidoctor's safe mode and no library; whether one runs in the native image is not checked.
 - **Step-up in production** waits for Token Sheriff's session layer (ADR-0004), whose plans are all staged and none has run. The test login can stand in for it, so the steps go on; a release in production can not.
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
 - **The duration of the suite.** PLAN-01 records the baseline; every step compares with it.
+
+<!-- condensed: history.md -->

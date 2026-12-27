@@ -189,13 +189,13 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
   between two releases are read with `?at=` on the sheet.
 . The review date of a document is a fact under its title, in words and without a colour of its own; the list shows none, because the
   summary of a document has no review date. Whether it should is an owner question.
-. A policy that applies to everyone names the reference `team:organisation`; no specification says that the team catalog holds it.
+. A policy that applies to everyone names the reference `catalogs/team/organisation`; no specification says that the team catalog holds it.
 . Opening a document from *All documents* shows the list of its type, because the address of a sheet carries no `kind`.
 . A comparison the server refuses is worded by the page, not by the form.
 
 Register: points 77 to 84. For the owner: whether the summary of a document carries its review date, so that a list can show the
 reviews that fall due (80); the comparison offering the commits between two releases and the working state as the earlier side (79);
-whether `team:organisation` is the entry of the team catalog that a policy for everyone names, or such a policy should say so with a
+whether `catalogs/team/organisation` is the entry of the team catalog that a policy for everyone names, or such a policy should say so with a
 field of its own (82); whether the sheet remembers the list it was opened from (83).
 
 Decided provisionally for the risk register of the ISMS lens (UC-ISMS-2, UC-SAMM-6, UC-TM-3), recorded in

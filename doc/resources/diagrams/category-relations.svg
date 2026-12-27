@@ -23,7 +23,7 @@
   <rect class="stroke" x="24" y="208" width="176" height="96" rx="6"/>
   <text x="112" y="240" class="hdr">directory</text>
   <text x="112" y="260" class="sub">persons, roles, teams</text>
-  <text x="112" y="280" class="sub">resolves team: and role:</text>
+  <text x="112" y="280" class="sub">resolves teams and roles</text>
 
   <!-- hub: service catalog -->
   <rect class="hub" x="272" y="152" width="296" height="208" rx="8"/>

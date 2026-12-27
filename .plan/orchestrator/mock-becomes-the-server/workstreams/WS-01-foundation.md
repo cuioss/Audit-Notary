@@ -18,7 +18,7 @@ The suite runs against the application with a test login and a seed, and what th
 | Plan | Status | Notes |
 |------|--------|-------|
 | PLAN-01-test-server | running | the module, the login, the clock, the ratchet, the measured reset, `closedByClient` |
-| PLAN-04-placement-map-read-and-validated | staged | ADR-0008, part 2: the map |
+| PLAN-04-placement-map-read-and-validated | running | ADR-0008, part 2: the map |
 | PLAN-02-placement-and-rights-on-the-server | staged | ADR-0008, part 2: the rights and the session |
 | PLAN-03-rail-from-the-server | staged | the first area that moves, and the recorded answers |
 

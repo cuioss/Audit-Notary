@@ -141,7 +141,7 @@ AsciiDoc output is generated:
 incidents/<ulid>/
   document.yaml        ← title and workflow state
   triage.yaml          ← one part per stage (gdr-split), each with its completion:
-  privacy-assessment.yaml  times, classification, affected services (service:…),
+  privacy-assessment.yaml  times, classification, affected services (catalogs/service/…),
   response.yaml            data subjects, actions, notifications, root causes,
   notifications.yaml       measures
   review.yaml
@@ -154,7 +154,7 @@ The committed `report.adoc` has to equal a fresh generation, which a CI check en
 generated from it as well. This category supplies the schema, the template and the workflow.
 
 Personal details in the narrative (a named employee who clicked a link) do not go into the report. The narrative names
-roles and pseudonyms ("a member of `team:payments`"); the details stay in the ticket, referenced by its id, and the UI
+roles and pseudonyms ("a member of `catalogs/team/payments`"); the details stay in the ticket, referenced by its id, and the UI
 warns against personal details and interview notes in free text. For a personal data breach the report records the
 categories and approximate number of data subjects and records, which is what the notification to the supervisory
 authority asks for (GDPR Art. 33(3)(a), link:https://eur-lex.europa.eu/eli/reg/2016/679/oj[Regulation (EU)
@@ -246,7 +246,7 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   notification sent after its due time leaves the deadline `MISSED` and records when it was sent. The Due lens lists a
   deadline that is open or missed and not sent, not one that was sent late.
 . The notifications are one member each of the part `notifications`, named as the deadline rules (`supervisory-authority`,
-  `nis2-early-warning`, …), with the time, the recipient as a reference `external:<id>` into the catalog of external parties,
+  `nis2-early-warning`, …), with the time, the recipient as a reference `catalogs/external/<id>` into the catalog of external parties,
   the channel and the reference of the authority.
 . A refused completion or submission names the missing mandatory fields by stage and the stages that are not completed; the
   review stage asks for step-up, reopening a stage does not.

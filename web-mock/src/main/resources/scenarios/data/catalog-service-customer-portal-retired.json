@@ -7,18 +7,18 @@
     "id": "customer-portal",
     "name": "Customer Portal",
     "description": "The place where customers see their orders and their account.",
-    "system": "system:webshop",
+    "system": "catalogs/system/webshop",
     "lifecycle": "active",
     "owner": {
-      "team": "team:mobile",
-      "role": "role:service-owner"
+      "team": "catalogs/team/mobile",
+      "role": "catalogs/role/service-owner"
     },
     "repositories": [
       "https://git.example/mobile/customer-portal"
     ],
     "dependsOn": [
-      "service:payment-api",
-      "service:identity-provider"
+      "catalogs/service/payment-api",
+      "catalogs/service/identity-provider"
     ],
     "protection-needs": {
       "confidentiality": "normal",
@@ -26,7 +26,7 @@
       "availability": "high"
     },
     "data-classes": [
-      "data-class:personal"
+      "catalogs/data-class/personal"
     ]
   },
   "effective": {
@@ -36,16 +36,16 @@
       "availability": "high"
     },
     "decidedBy": {
-      "confidentiality": "service:identity-provider",
-      "integrity": "service:identity-provider",
-      "availability": "service:customer-portal"
+      "confidentiality": "catalogs/service/identity-provider",
+      "integrity": "catalogs/service/identity-provider",
+      "availability": "catalogs/service/customer-portal"
     },
     "dependencies": [
       {
-        "ref": "service:identity-provider",
+        "ref": "catalogs/service/identity-provider",
         "name": "Identity Provider",
         "depth": 1,
-        "via": "service:customer-portal",
+        "via": "catalogs/service/customer-portal",
         "retired": false,
         "counts": true,
         "protectionNeeds": {
@@ -55,10 +55,10 @@
         }
       },
       {
-        "ref": "service:payment-api",
+        "ref": "catalogs/service/payment-api",
         "name": "Payment API",
         "depth": 1,
-        "via": "service:customer-portal",
+        "via": "catalogs/service/customer-portal",
         "retired": false,
         "counts": true,
         "protectionNeeds": {
@@ -68,28 +68,28 @@
         }
       },
       {
-        "ref": "external:cloud-hosting",
+        "ref": "catalogs/external/cloud-hosting",
         "name": "Cloud hosting",
         "depth": 2,
-        "via": "service:identity-provider",
+        "via": "catalogs/service/identity-provider",
         "retired": false,
         "counts": false,
         "protectionNeeds": null
       },
       {
-        "ref": "external:psp-provider",
+        "ref": "catalogs/external/psp-provider",
         "name": "Payment service provider",
         "depth": 2,
-        "via": "service:payment-api",
+        "via": "catalogs/service/payment-api",
         "retired": false,
         "counts": false,
         "protectionNeeds": null
       },
       {
-        "ref": "service:customer-db",
+        "ref": "catalogs/service/customer-db",
         "name": "Customer database",
         "depth": 2,
-        "via": "service:payment-api",
+        "via": "catalogs/service/payment-api",
         "retired": false,
         "counts": true,
         "protectionNeeds": {

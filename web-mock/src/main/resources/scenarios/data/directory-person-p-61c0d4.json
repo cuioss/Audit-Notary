@@ -4,14 +4,14 @@
   "state": "bound",
   "memberships": [
     {
-      "team": "team:identity",
-      "role": "role:product-owner"
+      "team": "catalogs/team/identity",
+      "role": "catalogs/role/product-owner"
     }
   ],
   "tags": [
-    "company:gip",
-    "skill:incident-response",
-    "skill:trainee"
+    "catalogs/company/gip",
+    "catalogs/skill/incident-response",
+    "catalogs/skill/trainee"
   ],
   "erasedOn": null
 }

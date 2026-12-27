@@ -9,19 +9,19 @@
         "id": "payment-api",
         "name": "Payment API",
         "description": "Takes payments for the web shop and talks to the payment provider.",
-        "system": "system:webshop",
+        "system": "catalogs/system/webshop",
         "lifecycle": "active",
         "owner": {
-          "team": "team:payments",
-          "role": "role:service-owner"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/payments/payment-api"
         ],
         "dependsOn": [
-          "service:customer-db",
-          "service:identity-provider",
-          "external:psp-provider"
+          "catalogs/service/customer-db",
+          "catalogs/service/identity-provider",
+          "catalogs/external/psp-provider"
         ],
         "protection-needs": {
           "confidentiality": "high",
@@ -29,8 +29,8 @@
           "availability": "high"
         },
         "data-classes": [
-          "data-class:personal",
-          "data-class:payment"
+          "catalogs/data-class/personal",
+          "catalogs/data-class/payment"
         ]
       },
       "effective": {
@@ -40,25 +40,25 @@
           "availability": "high"
         },
         "decidedBy": {
-          "confidentiality": "service:customer-db",
-          "integrity": "service:identity-provider",
-          "availability": "service:payment-api"
+          "confidentiality": "catalogs/service/customer-db",
+          "integrity": "catalogs/service/identity-provider",
+          "availability": "catalogs/service/payment-api"
         },
         "dependencies": [
           {
-            "ref": "external:psp-provider",
+            "ref": "catalogs/external/psp-provider",
             "name": "Payment service provider",
             "depth": 1,
-            "via": "service:payment-api",
+            "via": "catalogs/service/payment-api",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
           },
           {
-            "ref": "service:customer-db",
+            "ref": "catalogs/service/customer-db",
             "name": "Customer database",
             "depth": 1,
-            "via": "service:payment-api",
+            "via": "catalogs/service/payment-api",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -68,10 +68,10 @@
             }
           },
           {
-            "ref": "service:identity-provider",
+            "ref": "catalogs/service/identity-provider",
             "name": "Identity Provider",
             "depth": 1,
-            "via": "service:payment-api",
+            "via": "catalogs/service/payment-api",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -81,10 +81,10 @@
             }
           },
           {
-            "ref": "external:cloud-hosting",
+            "ref": "catalogs/external/cloud-hosting",
             "name": "Cloud hosting",
             "depth": 2,
-            "via": "service:customer-db",
+            "via": "catalogs/service/customer-db",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
@@ -120,18 +120,18 @@
         "id": "customer-portal",
         "name": "Customer Portal",
         "description": "The place where customers see their orders and their account.",
-        "system": "system:webshop",
+        "system": "catalogs/system/webshop",
         "lifecycle": "active",
         "owner": {
-          "team": "team:mobile",
-          "role": "role:service-owner"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/mobile/customer-portal"
         ],
         "dependsOn": [
-          "service:payment-api",
-          "service:identity-provider"
+          "catalogs/service/payment-api",
+          "catalogs/service/identity-provider"
         ],
         "protection-needs": {
           "confidentiality": "normal",
@@ -139,7 +139,7 @@
           "availability": "high"
         },
         "data-classes": [
-          "data-class:personal"
+          "catalogs/data-class/personal"
         ]
       },
       "effective": {
@@ -149,16 +149,16 @@
           "availability": "high"
         },
         "decidedBy": {
-          "confidentiality": "service:identity-provider",
-          "integrity": "service:identity-provider",
-          "availability": "service:customer-portal"
+          "confidentiality": "catalogs/service/identity-provider",
+          "integrity": "catalogs/service/identity-provider",
+          "availability": "catalogs/service/customer-portal"
         },
         "dependencies": [
           {
-            "ref": "service:identity-provider",
+            "ref": "catalogs/service/identity-provider",
             "name": "Identity Provider",
             "depth": 1,
-            "via": "service:customer-portal",
+            "via": "catalogs/service/customer-portal",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -168,10 +168,10 @@
             }
           },
           {
-            "ref": "service:payment-api",
+            "ref": "catalogs/service/payment-api",
             "name": "Payment API",
             "depth": 1,
-            "via": "service:customer-portal",
+            "via": "catalogs/service/customer-portal",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -181,28 +181,28 @@
             }
           },
           {
-            "ref": "external:cloud-hosting",
+            "ref": "catalogs/external/cloud-hosting",
             "name": "Cloud hosting",
             "depth": 2,
-            "via": "service:identity-provider",
+            "via": "catalogs/service/identity-provider",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
           },
           {
-            "ref": "external:psp-provider",
+            "ref": "catalogs/external/psp-provider",
             "name": "Payment service provider",
             "depth": 2,
-            "via": "service:payment-api",
+            "via": "catalogs/service/payment-api",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
           },
           {
-            "ref": "service:customer-db",
+            "ref": "catalogs/service/customer-db",
             "name": "Customer database",
             "depth": 2,
-            "via": "service:payment-api",
+            "via": "catalogs/service/payment-api",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -234,17 +234,17 @@
         "id": "identity-provider",
         "name": "Identity Provider",
         "description": "Signs customers and staff in and issues the proof of it.",
-        "system": "system:core-platform",
+        "system": "catalogs/system/core-platform",
         "lifecycle": "active",
         "owner": {
-          "team": "team:identity",
-          "role": "role:service-owner"
+          "team": "catalogs/team/identity",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/identity/identity-provider"
         ],
         "dependsOn": [
-          "external:cloud-hosting"
+          "catalogs/external/cloud-hosting"
         ],
         "protection-needs": {
           "confidentiality": "very-high",
@@ -252,8 +252,8 @@
           "availability": "high"
         },
         "data-classes": [
-          "data-class:personal",
-          "data-class:credentials"
+          "catalogs/data-class/personal",
+          "catalogs/data-class/credentials"
         ]
       },
       "effective": {
@@ -263,16 +263,16 @@
           "availability": "high"
         },
         "decidedBy": {
-          "confidentiality": "service:identity-provider",
-          "integrity": "service:identity-provider",
-          "availability": "service:identity-provider"
+          "confidentiality": "catalogs/service/identity-provider",
+          "integrity": "catalogs/service/identity-provider",
+          "availability": "catalogs/service/identity-provider"
         },
         "dependencies": [
           {
-            "ref": "external:cloud-hosting",
+            "ref": "catalogs/external/cloud-hosting",
             "name": "Cloud hosting",
             "depth": 1,
-            "via": "service:identity-provider",
+            "via": "catalogs/service/identity-provider",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
@@ -308,17 +308,17 @@
         "id": "customer-db",
         "name": "Customer database",
         "description": "Holds the master data of every customer.",
-        "system": "system:core-platform",
+        "system": "catalogs/system/core-platform",
         "lifecycle": "active",
         "owner": {
-          "team": "team:identity",
-          "role": "role:service-owner"
+          "team": "catalogs/team/identity",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/identity/customer-db"
         ],
         "dependsOn": [
-          "external:cloud-hosting"
+          "catalogs/external/cloud-hosting"
         ],
         "protection-needs": {
           "confidentiality": "very-high",
@@ -326,7 +326,7 @@
           "availability": "normal"
         },
         "data-classes": [
-          "data-class:personal"
+          "catalogs/data-class/personal"
         ]
       },
       "effective": {
@@ -336,16 +336,16 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:customer-db",
-          "integrity": "service:customer-db",
-          "availability": "service:customer-db"
+          "confidentiality": "catalogs/service/customer-db",
+          "integrity": "catalogs/service/customer-db",
+          "availability": "catalogs/service/customer-db"
         },
         "dependencies": [
           {
-            "ref": "external:cloud-hosting",
+            "ref": "catalogs/external/cloud-hosting",
             "name": "Cloud hosting",
             "depth": 1,
-            "via": "service:customer-db",
+            "via": "catalogs/service/customer-db",
             "retired": false,
             "counts": false,
             "protectionNeeds": null
@@ -373,18 +373,18 @@
         "id": "reporting",
         "name": "Reporting Service",
         "description": "Builds the monthly reports for management.",
-        "system": "system:core-platform",
+        "system": "catalogs/system/core-platform",
         "lifecycle": "active",
         "owner": {
-          "team": "team:security-office",
-          "role": "role:service-owner"
+          "team": "catalogs/team/security-office",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/security-office/reporting"
         ],
         "dependsOn": [
-          "service:report-scheduler",
-          "service:ledger"
+          "catalogs/service/report-scheduler",
+          "catalogs/service/ledger"
         ],
         "protection-needs": {
           "confidentiality": "normal",
@@ -399,16 +399,16 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:reporting",
-          "integrity": "service:reporting",
-          "availability": "service:reporting"
+          "confidentiality": "catalogs/service/reporting",
+          "integrity": "catalogs/service/reporting",
+          "availability": "catalogs/service/reporting"
         },
         "dependencies": [
           {
-            "ref": "service:ledger",
+            "ref": "catalogs/service/ledger",
             "name": "Ledger",
             "depth": 1,
-            "via": "service:reporting",
+            "via": "catalogs/service/reporting",
             "retired": true,
             "counts": false,
             "protectionNeeds": {
@@ -418,10 +418,10 @@
             }
           },
           {
-            "ref": "service:report-scheduler",
+            "ref": "catalogs/service/report-scheduler",
             "name": "Report scheduler",
             "depth": 1,
-            "via": "service:reporting",
+            "via": "catalogs/service/reporting",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -432,8 +432,8 @@
           }
         ],
         "cycle": [
-          "service:reporting",
-          "service:report-scheduler"
+          "catalogs/service/reporting",
+          "catalogs/service/report-scheduler"
         ]
       },
       "at": "2026-03-02T10:30:00Z",
@@ -456,17 +456,17 @@
         "id": "report-scheduler",
         "name": "Report scheduler",
         "description": "Decides when each report is built.",
-        "system": "system:core-platform",
+        "system": "catalogs/system/core-platform",
         "lifecycle": "active",
         "owner": {
-          "team": "team:security-office",
-          "role": "role:service-owner"
+          "team": "catalogs/team/security-office",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/security-office/report-scheduler"
         ],
         "dependsOn": [
-          "service:reporting"
+          "catalogs/service/reporting"
         ],
         "protection-needs": {
           "confidentiality": "normal",
@@ -481,16 +481,16 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:report-scheduler",
-          "integrity": "service:report-scheduler",
-          "availability": "service:report-scheduler"
+          "confidentiality": "catalogs/service/report-scheduler",
+          "integrity": "catalogs/service/report-scheduler",
+          "availability": "catalogs/service/report-scheduler"
         },
         "dependencies": [
           {
-            "ref": "service:reporting",
+            "ref": "catalogs/service/reporting",
             "name": "Reporting Service",
             "depth": 1,
-            "via": "service:report-scheduler",
+            "via": "catalogs/service/report-scheduler",
             "retired": false,
             "counts": true,
             "protectionNeeds": {
@@ -500,10 +500,10 @@
             }
           },
           {
-            "ref": "service:ledger",
+            "ref": "catalogs/service/ledger",
             "name": "Ledger",
             "depth": 2,
-            "via": "service:reporting",
+            "via": "catalogs/service/reporting",
             "retired": true,
             "counts": false,
             "protectionNeeds": {
@@ -514,8 +514,8 @@
           }
         ],
         "cycle": [
-          "service:report-scheduler",
-          "service:reporting"
+          "catalogs/service/report-scheduler",
+          "catalogs/service/reporting"
         ]
       },
       "at": "2026-03-02T10:45:00Z",
@@ -538,11 +538,11 @@
         "id": "ledger",
         "name": "Ledger",
         "description": "The general ledger of the old business system.",
-        "system": "system:legacy-erp",
+        "system": "catalogs/system/legacy-erp",
         "lifecycle": "deprecated",
         "owner": {
-          "team": "team:payments",
-          "role": "role:service-owner"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/service-owner"
         },
         "repositories": [
           "https://git.example/payments/ledger"
@@ -554,7 +554,7 @@
           "availability": "normal"
         },
         "data-classes": [
-          "data-class:financial"
+          "catalogs/data-class/financial"
         ]
       },
       "effective": {
@@ -564,9 +564,9 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:ledger",
-          "integrity": "service:ledger",
-          "availability": "service:ledger"
+          "confidentiality": "catalogs/service/ledger",
+          "integrity": "catalogs/service/ledger",
+          "availability": "catalogs/service/ledger"
         },
         "dependencies": [],
         "cycle": null
@@ -601,8 +601,8 @@
         "description": "Will send messages to customers on every channel.",
         "lifecycle": "planned",
         "owner": {
-          "team": "team:mobile",
-          "role": "role:service-owner"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/service-owner"
         },
         "dependsOn": [],
         "protection-needs": {
@@ -618,9 +618,9 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:notification-service",
-          "integrity": "service:notification-service",
-          "availability": "service:notification-service"
+          "confidentiality": "catalogs/service/notification-service",
+          "integrity": "catalogs/service/notification-service",
+          "availability": "catalogs/service/notification-service"
         },
         "dependencies": [],
         "cycle": null
@@ -645,14 +645,14 @@
         "id": "notification-gateway",
         "name": "Notification gateway",
         "description": "The entry point of the planned notification service.",
-        "system": "system:core-platform",
+        "system": "catalogs/system/core-platform",
         "lifecycle": "planned",
         "owner": {
-          "team": "team:mobile",
-          "role": "role:service-owner"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/service-owner"
         },
         "dependsOn": [
-          "service:notification-service"
+          "catalogs/service/notification-service"
         ],
         "protection-needs": {
           "confidentiality": "normal",
@@ -667,16 +667,16 @@
           "availability": "normal"
         },
         "decidedBy": {
-          "confidentiality": "service:notification-gateway",
-          "integrity": "service:notification-gateway",
-          "availability": "service:notification-gateway"
+          "confidentiality": "catalogs/service/notification-gateway",
+          "integrity": "catalogs/service/notification-gateway",
+          "availability": "catalogs/service/notification-gateway"
         },
         "dependencies": [
           {
-            "ref": "service:notification-service",
+            "ref": "catalogs/service/notification-service",
             "name": "Notification service",
             "depth": 1,
-            "via": "service:notification-gateway",
+            "via": "catalogs/service/notification-gateway",
             "retired": false,
             "counts": true,
             "protectionNeeds": {

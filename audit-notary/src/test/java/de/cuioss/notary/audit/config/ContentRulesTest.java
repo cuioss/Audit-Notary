@@ -64,7 +64,7 @@ class ContentRulesTest {
                   icon: kind-document
                   color: blue
                 requires: {}
-                owner: team:security
+                owner: catalogs/team/security
                 """);
         write(KINDS, """
                 kinds:
@@ -80,6 +80,8 @@ class ContentRulesTest {
                 "  - id: isms\n  - id: supplier-assessment\n    exclude-kinds: [assessment]\n");
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "entries: []",
                 "entries: [supplier-assessment]");
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "+",
+                "  supplier-assessment: { repository: samm-assessments }\n");
     }
 
     private void write(String file, String text) throws IOException {
@@ -143,9 +145,9 @@ class ContentRulesTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
-            "a module without an entry|  - id: isms~|``|/categories CATEGORY_MISSING;/rail/groups/0/entries/3 UNKNOWN_CATEGORY",
-            "a document category without an entry|  - id: supplier-assessment~    exclude-kinds: [assessment]~|``|/categories CATEGORY_MISSING;/rail/groups/1/entries/0 UNKNOWN_CATEGORY",
-            "an unknown content element|  - id: isms~|  - id: isms~  - id: other~|/categories/4/id UNKNOWN_CATEGORY",
+            "a module without an entry|  - id: isms~|``|/categories CATEGORY_MISSING;/placement/isms UNKNOWN_CATEGORY;/rail/groups/0/entries/3 UNKNOWN_CATEGORY",
+            "a document category without an entry|  - id: supplier-assessment~    exclude-kinds: [assessment]~|``|/categories CATEGORY_MISSING;/placement/supplier-assessment UNKNOWN_CATEGORY;/rail/groups/1/entries/0 UNKNOWN_CATEGORY",
+            "an unknown content element|  - id: isms~|  - id: isms~  - id: other~|/categories/4/id UNKNOWN_CATEGORY;/placement/other ENTRY_MISSING",
             "a content element listed twice|  - id: isms~|  - id: isms~  - id: isms~|/categories/4/id DUPLICATE_CATEGORY",
             "exclude-kinds on a module|  - id: isms~|  - {id: isms, exclude-kinds: [risk]}~|/categories/3/exclude-kinds UNKNOWN_PROPERTY",
             "an unknown document type|exclude-kinds: [assessment]|exclude-kinds: [review]|/categories/4/exclude-kinds/0 UNKNOWN_KIND",
@@ -186,6 +188,7 @@ class ContentRulesTest {
             "a colour outside the set|color: blue|color: red|/display/color ENUM",
             "a placeholder|en: Scopes|en: '${SCOPES}'|/parts/0/name/en PLACEHOLDER",
             "an owner that is no team or role|module: samm|module: samm~owner: Alex|/owner PATTERN",
+            "an owner with a colon|module: samm|module: samm~owner: role:ciso|/owner PATTERN",
             "a model version of another release|- version: v2.1.0~      source|- version: v1.5.0~      source|/settings/models/1/version ENUM;/settings/tailoring/1/version REFERENCE_NOT_FOUND;/settings/tailoring ENTRY_MISSING",
             "a security practice that is missing|            - {id: sm, name: Strategy and Metrics}~|``|/settings/tailoring/0/functions/0/practices ENTRY_MISSING",
             "an unknown security practice|- {id: sm,|- {id: xx, name: Other}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/0/id ENUM",
@@ -368,7 +371,8 @@ class ContentRulesTest {
     @Test
     @DisplayName("a document category whose id is no segment of an address is refused")
     void idPattern() throws Exception {
-        assertEquals(List.of("categories/Access Review ID_PATTERN"), violationsOfCategory("Access Review"));
+        assertEquals(List.of("categories/Access Review ID_PATTERN", "audit-notary.yaml#/placement/Access Review ENTRY_MISSING"),
+                violationsOfCategory("Access Review"));
     }
 
     private List<String> violationsOfCategory(String id) throws IOException {
@@ -383,7 +387,13 @@ class ContentRulesTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
             "another id|id: supplier-assessment|id: other|/id ID_MISMATCH",
-            "an owner that is no team or role|owner: team:security|owner: security|/owner PATTERN",
+            "an owner that is no team or role|owner: catalogs/team/security|owner: security|/owner PATTERN",
+            "an owner with a colon|owner: catalogs/team/security|owner: team:security|/owner PATTERN",
+            "an owner of another catalog|owner: catalogs/team/security|owner: catalogs/service/security|/owner PATTERN",
+            "an owner with a further segment|owner: catalogs/team/security|owner: catalogs/team/security/x|/owner PATTERN",
+            "an owner whose id no entry can have|owner: catalogs/team/security|owner: catalogs/team/Security|/owner PATTERN",
+            "an owner with the reserved id new|owner: catalogs/team/security|owner: catalogs/team/new|/owner PATTERN",
+            "an owner with the reserved id schema|owner: catalogs/team/security|owner: catalogs/role/schema|/owner PATTERN",
             "an unknown key|requires: {}|needs: {}|/needs UNKNOWN_PROPERTY",
             "a missing description in German|, de: Bewertungen der Lieferanten|``|/display/description/de REQUIRED"})
     @DisplayName("the category.yaml refuses")

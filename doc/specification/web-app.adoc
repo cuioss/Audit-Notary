@@ -449,7 +449,7 @@ zone of the browser; a value the user did not touch is stored back unchanged, wh
 calendar date `YYYY-MM-DD`
 
 |`CatalogPicker`
-|The reference `<catalog>:<id>` (`service:payment-api`), the form of
+|The reference `catalogs/<catalog>/<id>` (`catalogs/service/payment-api`), the form of
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]
 
 |`PersonPicker`
@@ -462,7 +462,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 |The reference `<alias>:<kind>/<id>` with an optional `#<fragment>`
 
 |Tag field
-|The tag reference `<catalog>:<id>` (`company:gip`), or an array of them for a list of tags; removing the last tag
+|The tag reference `catalogs/<catalog>/<id>` (`catalogs/company/gip`), or an array of them for a list of tags; removing the last tag
 removes the property from the value
 
 |`DataTable`
@@ -516,8 +516,11 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
   transition that needs them, and the server names them in `MANDATORY_FIELDS_MISSING`.
 
 * *`format`* is an annotation for the library: its validator asserts no format (GDR-FORMS-2). The browser asserts
-  `date-time`, `date`, the shape of `gdr-link` (`<alias>:<kind>/<id>[#<fragment>]` or `<catalog>:<id>`, the parts
-  not empty, no white space) and the shape of `gdr-tag` (`<catalog>:<id>`, neither part empty, no white space), so a
+  `date-time`, `date`, the shape of `gdr-link` and the shape of `gdr-tag`. A `gdr-link` is a link as the library reads
+  it, `catalogs/<catalog>/<id>` or `<alias>/<kind>/<id>` with further pairs `/<name>/<id>`
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]),
+  or a link to a document as `<alias>:<kind>/<id>[#<fragment>]`, the parts not empty and without white space. A
+  `gdr-tag` is `catalogs/<catalog>/<id>` and nothing else. A catalog and an id joined by a colon are neither. So a
   format error of the browser can stand where the server finds none. It is shown as
   an error of the field and never stops a draft or a save.
 
@@ -999,7 +1002,7 @@ axe audit of the help.
 |Tag field
 |`PROVISIONAL`. `src/lib/forms/TagField.svelte`, rule 2 of <<_choosing_the_component>>: a `Combobox` over the tag catalog
 named by the schema (`x-catalog` with `format: gdr-tag`), the held tags shown as chips beside it; it stores the
-references `<catalog>:<id>` (`GDR-FORMS-10`,
+references `catalogs/<catalog>/<id>` (`GDR-FORMS-10`,
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
 The typed text matches a part of an entry's name, upper and lower case alike. A held retired tag keeps the mark
 *retired* and a note says it cannot be set again; a held tag that names no entry of the catalog is shown as its

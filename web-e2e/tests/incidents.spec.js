@@ -101,7 +101,7 @@ function noticePart(notice, part) {
 
 /**
  * Picks the recipient of a notice: an entry of the catalog `external`, chosen by its name through the combobox. The field
- * holds the reference to the entry, `external:<id>`.
+ * holds the reference to the entry, `catalogs/external/<id>`.
  *
  * @param notice the field of the notice
  * @param name the name of the entry
@@ -112,7 +112,7 @@ async function pickRecipient(notice, name) {
 
 /**
  * Picks the channel of a notice: an entry of the catalog `notification-channel`, chosen by its name through the
- * combobox. The field holds the reference to the entry, `notification-channel:<id>`.
+ * combobox. The field holds the reference to the entry, `catalogs/notification-channel/<id>`.
  *
  * @param notice the field of the notice
  * @param name the name of the entry

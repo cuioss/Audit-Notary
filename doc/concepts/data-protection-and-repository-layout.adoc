@@ -76,7 +76,9 @@ consequence of each choice:
 documents go there, the earlier ones stay where they are and keep their references, and the old repository is deleted
 when its period ends (xref:../specification/data-protection.adoc#AUN-DP-4[AUN-DP-4]). The application creates no
 repository on the Git server, so the operator creates each year's repository and a configuration administrator adds
-the entry. The rollover depends on a requirement Audit Notary has sent to the library (R7) and is not built yet.
+the entry. The library offers the rollover of an alias
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]);
+Audit Notary has not built it yet.
 
 The configuration area holds the configuration of the application: the list of the repositories, the map, the rights,
 the categories, the document categories included. It holds no secret. Its place, a remote and a path, is a start
@@ -109,8 +111,10 @@ References name the content element, never the repository: `<element>/<type>/<id
 lives inside another (`isms/risk/R-042`, `samm/scope/<scope>/assessment/<ulid>/practice/sm`, `catalogs/team/platform`,
 `persons/person/p-…`). The first segment is resolved through the map, so a reference survives a move of its element
 and a rollover. The application checks on save that the target exists
-(xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). This form depends on the library requirement R7;
-until it is answered, references keep the library's form `<alias>:<kind>/<id>` and `<catalog>:<id>`.
+(xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). The form is the library's
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
+A reference to a catalog entry has it; a link to a document has the form `<alias>:<kind>/<id>` until Audit Notary
+builds the path form for it.
 
 == Personal Data in the Categories
 
@@ -132,7 +136,7 @@ system, referenced by ticket id. Where the reports have a retention period, they
 per year, which is deleted after the period.
 
 |ISMS
-|Owners by role (`owner: role:it-security-lead`), not by person.
+|Owners by role (`owner: catalogs/role/it-security-lead`), not by person.
 
 |Directory
 |Name and memberships of each person in one entry under a pseudonym; the login only as a hash (see below and
