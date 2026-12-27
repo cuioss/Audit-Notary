@@ -8,7 +8,7 @@
   "fields": {
     "/title": "Repudiation of a refund by a support agent",
     "/description": "A support agent refunds a payment and later denies it, and nothing shows who did it.",
-    "/owner": "team:payments",
+    "/owner": "catalogs/team/payments",
     "/treatment": "accept"
   }
 }

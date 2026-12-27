@@ -36,15 +36,15 @@
           "security-incident",
           "personal-data-breach"
         ],
-        "severity": "incident-severity:high",
+        "severity": "catalogs/incident-severity/high",
         "occurred-at": "2026-11-17T22:00:00Z",
         "detected-at": "2026-11-19T07:10:00Z",
         "aware-at": "2026-11-19T07:40:00Z",
         "personal-data-affected": true,
         "nis2-significant": true,
         "affected-services": [
-          "service:payment-api",
-          "service:customer-db"
+          "catalogs/service/payment-api",
+          "catalogs/service/customer-db"
         ],
         "tickets": [
           "SEC-2210"
@@ -84,18 +84,18 @@
       "value": {
         "actions": [
           {
-            "kind": "response-action:containment",
+            "kind": "catalogs/response-action/containment",
             "what": "Mask the card number in the checkout log and purge the affected log index",
-            "role": "role:developer",
+            "role": "catalogs/role/developer",
             "issues": [
               "PAY-1423"
             ],
             "done": true
           },
           {
-            "kind": "response-action:recovery",
+            "kind": "catalogs/response-action/recovery",
             "what": "Rotate the keys of the log store that held the card data",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "issues": [
               "PAY-1431"
             ],
@@ -130,14 +130,14 @@
       "value": {
         "nis2-early-warning": {
           "sent-at": "2026-11-20T06:55:00Z",
-          "recipient": "external:bsi-bbk-reporting-office",
-          "channel": "notification-channel:reporting-portal",
+          "recipient": "catalogs/external/bsi-bbk-reporting-office",
+          "channel": "catalogs/notification-channel/reporting-portal",
           "reference": "BSI-2026-4417"
         },
         "nis2-notification": {
           "sent-at": "2026-11-22T10:20:00Z",
-          "recipient": "external:bsi-bbk-reporting-office",
-          "channel": "notification-channel:reporting-portal"
+          "recipient": "catalogs/external/bsi-bbk-reporting-office",
+          "channel": "catalogs/notification-channel/reporting-portal"
         }
       }
     },
@@ -387,9 +387,9 @@
       "availability": "high"
     },
     "decidedBy": {
-      "confidentiality": "service:payment-api",
-      "integrity": "service:payment-api",
-      "availability": "service:payment-api"
+      "confidentiality": "catalogs/service/payment-api",
+      "integrity": "catalogs/service/payment-api",
+      "availability": "catalogs/service/payment-api"
     }
   }
 }

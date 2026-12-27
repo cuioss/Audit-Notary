@@ -29,7 +29,7 @@
       },
       "address": "/isms/risks/r-004",
       "tags": [
-        "topic:key-management"
+        "catalogs/topic/key-management"
       ]
     },
     {

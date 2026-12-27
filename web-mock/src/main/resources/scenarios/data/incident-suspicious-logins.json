@@ -38,7 +38,7 @@
         "detected-at": "2026-11-26T07:50:00Z",
         "aware-at": "2026-11-26T08:30:00Z",
         "affected-services": [
-          "service:identity-provider"
+          "catalogs/service/identity-provider"
         ],
         "tickets": [
           "SEC-2251"
@@ -221,9 +221,9 @@
       "availability": "high"
     },
     "decidedBy": {
-      "confidentiality": "service:identity-provider",
-      "integrity": "service:identity-provider",
-      "availability": "service:identity-provider"
+      "confidentiality": "catalogs/service/identity-provider",
+      "integrity": "catalogs/service/identity-provider",
+      "availability": "catalogs/service/identity-provider"
     }
   }
 }

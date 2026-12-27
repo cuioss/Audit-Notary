@@ -29,7 +29,7 @@
         "decisions": [
           {
             "what": "Test the restore of the customer database every quarter.",
-            "role": "role:service-owner",
+            "role": "catalogs/role/service-owner",
             "due": "2026-03-31",
             "issues": [
               "OPS-211"
@@ -37,7 +37,7 @@
           },
           {
             "what": "Plan the next internal audit for the autumn.",
-            "role": "role:ciso",
+            "role": "catalogs/role/ciso",
             "due": "2026-09-01",
             "issues": []
           }

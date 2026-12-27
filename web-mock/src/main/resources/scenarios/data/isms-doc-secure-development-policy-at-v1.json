@@ -18,12 +18,12 @@
       },
       "value": {
         "title": "Secure development policy",
-        "owner": "role:ciso",
+        "owner": "catalogs/role/ciso",
         "purpose": "This policy states what a team does so that the software it builds can be operated safely.",
         "statements": "Every change of the software is reviewed by a second person before it is released.\n\n* Dependencies are checked for known vulnerabilities at every build.\n* Secrets are never stored in the source code.",
         "applies-to": [
-          "team:payments",
-          "team:identity"
+          "catalogs/team/payments",
+          "catalogs/team/identity"
         ],
         "review-due": "2027-02-12"
       }
