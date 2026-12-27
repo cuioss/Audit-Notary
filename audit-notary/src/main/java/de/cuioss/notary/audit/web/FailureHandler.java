@@ -23,6 +23,8 @@ import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
+import tools.jackson.core.exc.JacksonIOException;
+
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.UUID;
@@ -52,6 +54,9 @@ public class FailureHandler {
      */
     private static final int ORDER = Integer.MAX_VALUE - 2;
 
+    /** The key under which a routing context holds that the closed connection of its request is logged. */
+    private static final String CLOSED_CONNECTION_LOGGED = FailureHandler.class.getName() + ".closedConnectionLogged";
+
     /** The socket of a request in Netty; it is on the stack only while it reads or writes, never while a handler runs. */
     private static final String SERVER_SOCKET = "io.netty.channel.socket.nio.NioSocketChannel";
 
@@ -73,7 +78,11 @@ public class FailureHandler {
         var method = context.request().method();
         var path = context.normalizedPath();
         if (isClosedByClient(context, failure)) {
-            LOGGER.debug("The client closed the connection of %s %s", method, path);
+            // One closed connection can be reported more than once, by each handler that learns of it: one record.
+            if (context.get(CLOSED_CONNECTION_LOGGED) == null) {
+                context.put(CLOSED_CONNECTION_LOGGED, Boolean.TRUE);
+                LOGGER.debug("The client closed the connection of %s %s", method, path);
+            }
             // No id: an id names a record an operator can find.
             answer(context, response -> response.setStatusCode(500).end());
             return;
@@ -93,11 +102,17 @@ public class FailureHandler {
     /**
      * An {@link IOException} alone does not tell a closed connection from a failed read of the application: it is one
      * when the connection is closed, when Vert.x names the closed connection or stream as its cause, or when the socket
-     * of the request threw it, which happens before Vert.x marks the connection closed.
+     * of the request threw it, which happens before Vert.x marks the connection closed. The writer of a JSON answer
+     * wraps the {@link IOException} of the stream it writes to in a {@link JacksonIOException} ("used to wrap
+     * low-level I/O issues that are reported (as IOException) on reading and writing content", Javadoc of
+     * {@code tools.jackson.core.exc.JacksonIOException}, jackson-core 3.1.4), so the cause of that one decides.
      */
     private static boolean isClosedByClient(RoutingContext context, Throwable failure) {
         if (failure instanceof HttpClosedException || failure instanceof StreamResetException) {
             return true;
+        }
+        if (failure instanceof JacksonIOException && failure.getCause() != null) {
+            return isClosedByClient(context, failure.getCause());
         }
         return failure instanceof IOException && (context.response().closed() || isThrownBySocket(failure)
                 || failure.getCause() != null && isClosedByClient(context, failure.getCause()));

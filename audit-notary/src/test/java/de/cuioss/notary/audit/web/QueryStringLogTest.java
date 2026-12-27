@@ -141,10 +141,33 @@ class QueryStringLogTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    @DisplayName("a client that closes the connection while it sends is no error")
+    @DisplayName("a client that closes the connection while it sends is no error, and is logged once when it is reported twice")
     void closedByClient(boolean reset) throws Exception {
+        closeWhileSending(FailingRequests.UPLOAD, reset);
+
+        // The route reports the failure twice and then logs this line: both reports are handled when it is there.
+        assertEquals(1, log.awaitHolding(FailingRequests.REPORTED_TWICE).size());
+        assertEquals(1, log.holding("The client closed the connection of POST " + FailingRequests.UPLOAD).size());
+        assertEquals(List.of(), log.holding(FAILED));
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    @DisplayName("a connection the client closed is no error when the writer of a JSON answer wraps its exception")
+    void closedByClientWrapped(boolean reset) throws Exception {
+        closeWhileSending(FailingRequests.WRAPPED, reset);
+
+        assertEquals(1, log.awaitHolding(FailingRequests.REPORTED_WRAPPED).size());
+        assertEquals(1, log.holding("The client closed the connection of POST " + FailingRequests.WRAPPED).size());
+        assertEquals(List.of(), log.holding(FAILED));
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    /** Sends the head and a part of the body of a POST, waits for {@code 100 Continue} and closes the connection. */
+    private static void closeWhileSending(String path, boolean reset) throws IOException {
         try (var socket = new Socket("localhost", RestAssured.port)) {
-            socket.getOutputStream().write(("POST " + FailingRequests.UPLOAD + QUERY
+            socket.getOutputStream().write(("POST " + path + QUERY
                     + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc").getBytes(StandardCharsets.US_ASCII));
             // Read to the end: bytes left unread would turn the orderly close into a reset.
             var proceed = "HTTP/1.1 100 Continue\r\n\r\n";
@@ -152,10 +175,6 @@ class QueryStringLogTest {
             // A linger time of zero closes with a TCP reset (java.net.Socket#setSoLinger).
             socket.setSoLinger(reset, 0);
         }
-
-        assertEquals(1, log.awaitHolding("The client closed the connection of POST " + FailingRequests.UPLOAD).size());
-        assertEquals(List.of(), log.holding(FAILED));
-        assertEquals(List.of(), log.holding(MARKER));
     }
 
     @Test
