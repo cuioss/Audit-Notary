@@ -22,14 +22,14 @@
         "rating": "medium",
         "treatment": "mitigate",
         "treatment-notes": "Add an automated test of the checkout flow to the pipeline and plan a penetration test every year.",
-        "owner": "team:payments",
+        "owner": "catalogs/team/payments",
         "review-due": "2027-01-02",
         "issues": [
           "PAY-1477"
         ],
         "origin": "samm-assessments:assessment/payments-2026-q2#st",
         "related": [
-          "service:payment-api"
+          "catalogs/service/payment-api"
         ]
       }
     }

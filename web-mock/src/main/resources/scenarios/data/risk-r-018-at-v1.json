@@ -22,14 +22,14 @@
         "rating": "high",
         "treatment": "mitigate",
         "treatment-notes": "Run a restore test every quarter and write down the time it takes.",
-        "owner": "team:identity",
-        "owner-role": "role:service-owner",
+        "owner": "catalogs/team/identity",
+        "owner-role": "catalogs/role/service-owner",
         "review-due": "2027-04-05",
         "issues": [
           "OPS-211"
         ],
         "related": [
-          "service:customer-db"
+          "catalogs/service/customer-db"
         ]
       }
     }

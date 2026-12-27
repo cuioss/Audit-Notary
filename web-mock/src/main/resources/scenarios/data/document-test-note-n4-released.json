@@ -21,7 +21,7 @@
         "noted": "2026-11-25T11:00:00Z",
         "status": "open",
         "pinned": false,
-        "service": "service:customer-portal",
+        "service": "catalogs/service/customer-portal",
         "owner": "p-2b7f10",
         "related": "isms-register:risk/R-012",
         "summary": "Every supplier with access to production answers the same twenty questions once a year.",

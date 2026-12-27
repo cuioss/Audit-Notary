@@ -21,7 +21,7 @@
         "noted": "2026-11-26T07:00:00Z",
         "status": "open",
         "pinned": true,
-        "service": "service:customer-portal",
+        "service": "catalogs/service/customer-portal",
         "owner": "p-4c1a9e",
         "related": "isms-register:risk/R-042",
         "summary": "Who tells whom, in which order, when a security incident is confirmed.",

@@ -64,7 +64,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "incident-severity:medium",
+      "severity": "catalogs/incident-severity/medium",
       "categories": [
         "security-incident",
         "personal-data-breach"
@@ -112,7 +112,7 @@
       },
       "release": null,
       "tags": [
-        "topic:supplier"
+        "catalogs/topic/supplier"
       ]
     },
     {
@@ -123,7 +123,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "incident-severity:high",
+      "severity": "catalogs/incident-severity/high",
       "categories": [
         "security-incident",
         "personal-data-breach"
@@ -179,7 +179,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "incident-severity:medium",
+      "severity": "catalogs/incident-severity/medium",
       "categories": [
         "security-incident"
       ],
@@ -223,7 +223,7 @@
       },
       "release": null,
       "tags": [
-        "topic:key-management"
+        "catalogs/topic/key-management"
       ]
     },
     {
@@ -234,7 +234,7 @@
       "state": "released",
       "version": 1,
       "frozen": true,
-      "severity": "incident-severity:high",
+      "severity": "catalogs/incident-severity/high",
       "categories": [
         "security-incident"
       ],
@@ -289,7 +289,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "incident-severity:high",
+      "severity": "catalogs/incident-severity/high",
       "categories": [
         "security-incident"
       ],
@@ -341,7 +341,7 @@
       "state": "draft",
       "version": 1,
       "frozen": false,
-      "severity": "incident-severity:low",
+      "severity": "catalogs/incident-severity/low",
       "categories": [
         "personal-data-breach"
       ],

@@ -20,12 +20,12 @@
         "title": "Unpatched build agents",
         "description": "The build agents of the second pipeline are not covered by the patch cycle of the first one. Several of them run an operating system with known vulnerabilities.",
         "rating": "high",
-        "owner": "team:security-office",
+        "owner": "catalogs/team/security-office",
         "issues": [
           "SEC-401"
         ],
         "related": [
-          "system:core-platform"
+          "catalogs/system/core-platform"
         ]
       }
     }
