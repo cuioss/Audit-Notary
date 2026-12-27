@@ -74,7 +74,7 @@
       inset-block-end: 0;
       z-index: var(--layer-bar);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       /*
        * At least the height of the top bar; it grows where a label wraps to a second line (a narrow phone, a long word).
        * The scroll padding keeps a focused element clear of the height it really has, `--bottom-bar-height` (barHeight.ts).
@@ -95,6 +95,16 @@
     font-size: var(--text-xs);
     color: var(--color-rail-text);
     text-decoration: none;
+  }
+
+  /* A name of the configuration wraps inside its fifth of the bar, and a word longer than that breaks. */
+  .bottom-bar__item > span:last-child {
+    max-inline-size: 100%;
+    padding-inline: 1px;
+    text-align: center;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .bottom-bar__item:focus-visible {

@@ -491,8 +491,9 @@ nothing of what the person typed) and English and German
 
 |`incidents.spec.js`
 |The sheet side of the lens Incidents (UC-IR-1, UC-IR-2, UC-IR-3), against `workshop`, `read-only`, `release`, `empty` and
-the `incident-*` states: the years (their figures, a repository that is not set up, a year without a repository and an unlimited retention, no right, the empty installation, a year the
-server refuses), the incidents of a year (the stages of each row, the deadlines, the way to a new incident), the stages as tabs (the status in words, a stage that does not apply greyed with its condition, the question that is
+the `incident-*` states: the years (their figures, a repository that is not set up, a year without a repository and an unlimited retention, a year the
+server refuses), the person without a right and the empty installation (no entry in the rail, the addresses answer as
+unknown ones), the incidents of a year (the stages of each row, the deadlines, the way to a new incident), the stages as tabs (the status in words, a stage that does not apply greyed with its condition, the question that is
 not answered, the marker of a stage signed off before a predecessor was reopened, the arrow keys), the panel of a stage (the
 guidance, the form with the title and the derived protection needs, a completed stage read only), the notices sent (the
 table with the deadline each meets, a list of notices, recording a notice and what follows in the table, the clock and the Due
@@ -625,7 +626,8 @@ repositories of the start page (the entries, the question, the deleted notice an
 |The one list of the configuration in its four places: the rail, the bar of the phone with "More", the command palette and the
 go-to keys, for the default order, a module that is switched off (its addresses answer as unknown ones, with no request of the
 module), a document category placed among the modules, a new order while the page is open (no reload), a list that cannot be
-read (the fixed lenses, one notice, *Try again*) and a long name in both languages
+read (the fixed lenses, one notice, *Try again*), a long name in both languages (whole in the rail, inside its place in the
+bar) and the tooltip of an entry over the top bar
 
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded

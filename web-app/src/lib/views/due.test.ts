@@ -35,7 +35,7 @@ describe('the items of the generic documents lens', () => {
       'href',
       `/categories/test-note/${N4}/release`,
     );
-    expect(review).toHaveTextContent('Review in Documents');
+    expect(review).toHaveTextContent('Review in Test notes');
     // No request: the entry says nothing about one.
     expect(within(review).queryByTestId('due-request')).toBeNull();
     const requested = entryOf('Access review cadence');

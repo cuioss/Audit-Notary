@@ -7,7 +7,8 @@
 import { derived, get, writable, type Readable } from 'svelte/store';
 import { apiClient, type ApiClient } from '../api/client';
 import type { LocalText, RailAnswer, RailEntry, RailSource } from '../api/types';
-import { currentLocale, humanizeKey, t } from '../i18n';
+import { categoryName } from '../documents/categories';
+import { currentLocale, humanizeKey, messagesStore, t } from '../i18n';
 import { ReadFailures } from '../reads/failures.svelte';
 import { checkReturn, LENSES, lensAddress, type Lens } from '../routes';
 
@@ -175,12 +176,13 @@ export const railNav: Readable<Nav> = derived(
 );
 
 /**
- * The name of a module or a document category: the one of its display descriptor, or the id in words while the list does
- * not hold it.
+ * The name of a module or a document category: the one of its display descriptor, or, while the list does not hold it (it
+ * is read, or could not be read), the one the catalogue has for the category, else the id in words.
  */
 export const elementName: Readable<(id: string) => string> = derived(
-  railNav,
-  ({ items }) =>
+  [railNav, messagesStore],
+  ([{ items }, messages]) =>
     (id: string) =>
-      items.find((item) => item.source !== 'lens' && item.id === id)?.name ?? humanizeKey(id),
+      items.find((item) => item.source !== 'lens' && item.id === id)?.name ??
+      categoryName(messages, id),
 );

@@ -49,6 +49,12 @@ const REORDERED = inOrder(
 
 const WITHOUT_THREAT_MODELS = READY.filter(([id]) => id !== 'threat-models');
 
+/** A name longer than a place of the bar, and in German a word longer than one. */
+const LONG_NAME = {
+  en: 'Records of processing activities and technical measures',
+  de: 'Verzeichnis der Verarbeitungstätigkeiten und technischen Maßnahmen',
+};
+
 const names = (entries) => entries.map(([, name]) => name);
 
 /** The links of the rail, below the mark. */
@@ -76,7 +82,10 @@ async function expectPlaces(page, entries) {
   await expect(page.getByTestId('search-input')).toBeHidden();
   for (const [index, [id, , address]] of entries.entries()) {
     await goTo(page, index + 1);
-    await expect(page).toHaveURL(address);
+    // A view may open its first object at once (the catalogs do), so the address may already go on below the entry's.
+    await expect(page).toHaveURL(
+      ({ pathname }) => pathname === address || pathname.startsWith(`${address}/`),
+    );
     await expect(page.getByTestId(`nav-${id}`)).toHaveAttribute('aria-current', 'page');
   }
 }
@@ -217,7 +226,7 @@ test.describe('on the phone', () => {
       const more = page.getByRole('dialog').getByRole('link');
       await expect(more).toHaveText(names(entries.slice(4)));
       const last = entries.at(-2);
-      await more.filter({ hasText: last[1] }).click();
+      await page.getByRole('dialog').getByRole('link', { name: last[1], exact: true }).click();
       await expect(page).toHaveURL(last[2]);
     });
   }
@@ -234,4 +243,58 @@ test.describe('on the phone', () => {
     );
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  for (const locale of ['en', 'de']) {
+    test(`each name of the bar stays in its place, a long one as well (${locale})`, async ({
+      page,
+      request,
+    }) => {
+      await useScenario(request, 'workshop');
+      await page.route('**/api/v1/rail', async (route) => {
+        const answer = await route.fetch();
+        const list = await answer.json();
+        list.groups[0].entries[1].display.name = LONG_NAME;
+        await route.fulfill({ json: list });
+      });
+      await login(page, '/');
+      await useLanguage(page, locale);
+      const items = page.locator('a[data-testid^="bottom-nav-"], [data-testid="bottom-more"]');
+      await expect(items).toHaveCount(5);
+      await expect(items.nth(1)).toHaveText(LONG_NAME[locale]);
+      const outside = await items.evaluateAll(
+        (all) =>
+          all.filter((item) => {
+            const text = document.createRange();
+            text.selectNodeContents(item.querySelector('span:last-child'));
+            const [place, drawn] = [item.getBoundingClientRect(), text.getBoundingClientRect()];
+            return drawn.left < place.left || drawn.right > place.right;
+          }).length,
+      );
+      expect(outside).toBe(0);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
+});
+
+test('the tooltip of an entry lies over the top bar', async ({ page, request }) => {
+  await useScenario(request, 'workshop');
+  await login(page, '/');
+  await page.getByTestId('rail-toggle').click();
+  await page.getByTestId('nav-samm').hover();
+  const tooltip = page.getByRole('tooltip', { name: /OWASP SAMM/ });
+  await expect(tooltip).toBeVisible();
+  const covered = await tooltip.evaluate((tip) => {
+    const box = tip.firstElementChild.getBoundingClientRect();
+    const corners = [
+      [box.left + 4, box.top + 4],
+      [box.right - 4, box.top + 4],
+      [box.left + 4, box.bottom - 4],
+      [box.right - 4, box.bottom - 4],
+    ];
+    return corners.filter(([x, y]) => !tip.contains(document.elementFromPoint(x, y))).length;
+  });
+  expect(covered).toBe(0);
 });

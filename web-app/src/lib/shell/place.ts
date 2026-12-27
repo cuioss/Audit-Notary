@@ -8,7 +8,15 @@ import { derived, type Readable } from 'svelte/store';
 import { hasNoRights } from '../access/access';
 import { t } from '../i18n';
 import { MODULES, moduleOfRoute } from '../modules/registry';
-import { isLens, lensAddress, lensOf, routesUnder, routeTitleKey, type Address } from '../routes';
+import {
+  isLens,
+  lensAddress,
+  lensOf,
+  parseHref,
+  routesUnder,
+  routeTitleKey,
+  type Address,
+} from '../routes';
 import { session } from '../stores/app';
 import { elementName, railRead } from '../stores/rail';
 
@@ -99,14 +107,18 @@ export const placeOf: Readable<(address: Address | null) => Place> = derived(
 );
 
 /**
- * The name of what the Due list calls the lens of an item: a fixed lens, the document categories, or a module by the word
- * of its addresses.
+ * The name of what the Due list calls the lens of an item: a fixed lens, the document category that the address of the item
+ * names, or a module by the word of its addresses.
  */
-export const lensName: Readable<(lens: string) => string> = derived(
+export const lensName: Readable<(lens: string, address: string | null) => string> = derived(
   [elementName, t],
   ([nameOf, translate]) =>
-    (lens: string) =>
-      isLens(lens) || lens === 'categories'
-        ? translate(`lens.${lens}`)
-        : nameOf(MODULES.find((module) => module.lens === lens)?.id ?? lens),
+    (lens: string, address: string | null) => {
+      if (isLens(lens)) return translate(`lens.${lens}`);
+      if (lens === 'categories') {
+        const category = address === null ? null : parseHref(address)?.params.category;
+        return category ? nameOf(category) : translate('lens.categories');
+      }
+      return nameOf(MODULES.find((module) => module.lens === lens)?.id ?? lens);
+    },
 );

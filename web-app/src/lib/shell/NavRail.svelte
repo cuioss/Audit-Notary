@@ -150,6 +150,8 @@
   .rail {
     position: sticky;
     inset-block-start: 0;
+    /* A sticky element is a stacking context: the tooltips of the entries reach over the top bar only with the rail. */
+    z-index: var(--layer-menu);
     display: flex;
     flex-direction: column;
     flex: 0 0 auto;
@@ -232,6 +234,7 @@
   .rail__label:not(:global(.sr-only)) {
     min-inline-size: 0;
     overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .rail__item:hover {

@@ -176,6 +176,14 @@ describe('reading the list again', () => {
     read.mockRestore();
   });
 
+  it('names a module by the catalogue while no list is held, in the language of the page', () => {
+    expect(get(elementName)('isms')).toBe('ISMS');
+    expect(get(elementName)('incident-reports')).toBe('Incident reports');
+    messagesStore.set(loadMessages('de'));
+    expect(get(elementName)('incident-reports')).toBe('Vorfallberichte');
+    messagesStore.set(loadMessages('en'));
+  });
+
   it('drops an answer that arrives after the list was forgotten', async () => {
     let answerLate: (answer: RailAnswer) => void = () => {};
     const late = new Promise<RailAnswer>((resolve) => (answerLate = resolve));

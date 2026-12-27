@@ -267,11 +267,25 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
     }
   });
 
-  test('a person who may not read the threat models is told so and sees no table', async ({
+  test('a person who may not read the threat models has no entry of them, and their address is not found', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'release');
+    await login(page, '/');
+    await expect(page.getByTestId('nav-catalogs')).toBeVisible();
+    await expect(page.getByTestId('nav-threat-models')).toHaveCount(0);
+    await page.goto('/threat-models');
+    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('threat-evaluation-table')).toHaveCount(0);
+  });
+
+  test('a person who may not read the threat models is told so and sees no table while the rail is not known', async ({
+    page,
+    request,
+  }) => {
+    await useScenario(request, 'release');
+    await page.route('**/api/v1/rail', (route) => route.abort());
     await loginToThreats(page);
     const notice = page.getByTestId('threat-forbidden');
     await expect(notice).toContainText('The threat models are not open to you');

@@ -768,7 +768,8 @@ of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the val
 rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
 colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
 lenses and their group keep the texts of the catalogue. A name wraps inside the rail and inside the bar of the phone, and a
-word longer than its place breaks: no name is cut off.
+word longer than its place is hyphenated, or breaks where it cannot be: no name is cut off. The rail lies above the top bar, so
+that the tooltip of an entry is seen whole.
 
 == Keyboard
 

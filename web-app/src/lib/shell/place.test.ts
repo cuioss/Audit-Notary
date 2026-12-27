@@ -72,7 +72,7 @@ describe('the place of an address', () => {
     });
     expect(place('/catalogs').answer).toBe('view');
     railRead.set({ state: 'failed', list: null });
-    expect(place('/samm')).toMatchObject({ answer: 'view', title: 'Samm' });
+    expect(place('/samm')).toMatchObject({ answer: 'view', title: 'OWASP SAMM' });
   });
 
   it('answers with its view for a session without a right, which the page tells in place of every view', async () => {
@@ -90,10 +90,12 @@ describe('the place of an address', () => {
 });
 
 describe('the name of the lens of a due item', () => {
-  it('is the one of the module or of the fixed lens', () => {
-    expect(get(lensName)('incidents')).toBe('Incident reports');
-    expect(get(lensName)('isms')).toBe('ISMS');
-    expect(get(lensName)('settings')).toBe('Settings');
-    expect(get(lensName)('categories')).toBe('Documents');
+  it('is the one of the module, of the fixed lens, or of the document category its address names', () => {
+    expect(get(lensName)('incidents', '/incidents/2026')).toBe('Incident reports');
+    expect(get(lensName)('isms', '/isms/risks')).toBe('ISMS');
+    expect(get(lensName)('settings', '/settings')).toBe('Settings');
+    expect(get(lensName)('categories', '/categories/test-note?at=v1')).toBe('Test notes');
+    expect(get(lensName)('categories', '/categories')).toBe('Documents');
+    expect(get(lensName)('categories', null)).toBe('Documents');
   });
 });

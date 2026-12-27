@@ -165,8 +165,13 @@
 {/snippet}
 
 <style>
+  /*
+   * A holder that sets the room around its notices itself, as the shell does, takes the room of this one away:
+   *
+   *   --failed-reads-padding: 0;
+   */
   .failed-reads {
-    padding: var(--space-4) var(--space-6) 0;
+    padding: var(--failed-reads-padding, var(--space-4) var(--space-6) 0);
   }
 
   .failed-reads__list {

@@ -267,7 +267,7 @@
                         <span class="entry__mark">
                           <KindMark
                             kind={isExpired(item) ? 'settings' : KINDS[item.lens]}
-                            label={$lensName(item.lens)}
+                            label={$lensName(item.lens, item.address)}
                             iconOnly
                           />
                         </span>
@@ -289,7 +289,7 @@
                           <span class="entry__meta">
                             {$t('due.kind-in', {
                               kind: $t(`due.kind.${item.kind}`),
-                              lens: $lensName(item.lens),
+                              lens: $lensName(item.lens, item.address),
                             })}
                           </span>
                           {#if isExpired(item)}
