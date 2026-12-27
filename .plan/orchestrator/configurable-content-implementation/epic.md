@@ -42,7 +42,7 @@ Work that is known and not staged, each with what it waits for:
 | Work | Waits for |
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
-| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-02 of `mock-becomes-the-server`, which builds the map and the rights |
+| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 (the map) and PLAN-02 (the rights) of `mock-becomes-the-server` |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
 | The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004); the rail is wanted before a release, see _Open Defects_ |
@@ -166,7 +166,7 @@ Open, each with its trigger:
 Carried by a staged plan, to be closed by its landing:
 
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
-- **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-02 of `mock-becomes-the-server` (paths and dates). (history.md:138-143)
+- **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-04 of `mock-becomes-the-server` (paths and dates). (history.md:138-143)
   [keep: open_item — staged plans of two epics carry it]
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
 
