@@ -16,7 +16,7 @@
   /**
    * The navigation rail: the mark with the name, the entries of the configuration in their groups, Settings at the foot
    * (`stores/rail.ts`). An entry is drawn with the name and the icon of its display descriptor; its tooltip, under the
-   * pointer and the focus, shows the description, above it the name while the rail is collapsed to icons, and below it the
+   * pointer and the focus and beside the rail, so that it covers no other entry, shows the description, above it the name while the rail is collapsed to icons, and below it the
    * keys. Hidden on the phone, where the bottom bar takes over.
    *
    * The rail holds the registry's go-to-lens sequence (`shortcuts.ts`): G, then the digit of an entry's place in the rail,
@@ -95,6 +95,7 @@
         text={lines.join('\n')}
         {repeatsName}
         fill={!collapsed}
+        side="beside"
         testId="rail-tip-{item.testId}"
       >
         {#snippet children(id)}
@@ -150,7 +151,7 @@
   .rail {
     position: sticky;
     inset-block-start: 0;
-    /* A sticky element is a stacking context: the tooltips of the entries reach over the top bar only with the rail. */
+    /* A sticky element is a stacking context: the tooltips of the entries lie over the page and the top bar only with it. */
     z-index: var(--layer-menu);
     display: flex;
     flex-direction: column;

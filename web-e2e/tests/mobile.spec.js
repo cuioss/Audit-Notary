@@ -239,6 +239,9 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
     await expect(page.getByTestId('bottom-nav-catalogs')).toBeVisible();
     await expect(page.getByTestId('bottom-nav-samm')).toHaveCount(0);
+    // The four fixed lenses fill the bar: there is no "More" that would open an empty dialog.
+    await expect(page.locator('a[data-testid^="bottom-nav-"]')).toHaveCount(4);
+    await expect(page.getByTestId('bottom-more')).toHaveCount(0);
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'no rights (phone)');
   });

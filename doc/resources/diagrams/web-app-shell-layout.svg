@@ -7,7 +7,7 @@
      role="img" aria-labelledby="title desc"
      font-family="ui-sans-serif, -apple-system, system-ui, 'Segoe UI', sans-serif">
   <title id="title">The web app shell with rail, top bar and a triage page of three columns</title>
-  <desc id="desc">The AppShell taken over from pm-web-app. On the left the navigation rail lists the fixed lens Due, the modules SAMM, Threat models, Incidents and ISMS, and the fixed lenses Catalogs, Reports and Settings; switched-on document categories would add entries of their own. Across the top the top bar holds the breadcrumb, the command palette, the link to the own profile and, beside it, the act Sign out; the event stream it once showed runs unseen. The main area shows one page template; here the triage page of the SAMM lens with three columns: the scopes, the assessments of the selected scope, and the selected practice as object column with the generated form, its draft state and the release control saying that step-up follows. On phones a bottom bar replaces the rail.</desc>
+  <desc id="desc">The AppShell taken over from pm-web-app. On the left the navigation rail lists the fixed lens Due, the modules SAMM, Threat models, Incident reports and ISMS, and the fixed lenses Catalogs, Reports and Settings; switched-on document categories would add entries of their own. Across the top the top bar holds the breadcrumb, the command palette, the link to the own profile and, beside it, the act Sign out; the event stream it once showed runs unseen. The main area shows one page template; here the triage page of the SAMM lens with three columns: the scopes, the assessments of the selected scope, and the selected practice as object column with the generated form, its draft state and the release control saying that step-up follows. On phones a bottom bar replaces the rail.</desc>
 
   <defs>
     <style>
@@ -33,7 +33,7 @@
   <text x="56" y="112" class="label">Due</text>
   <text x="56" y="136" class="label-bold">SAMM</text>
   <text x="56" y="160" class="label">Threat models</text>
-  <text x="56" y="184" class="label">Incidents</text>
+  <text x="56" y="184" class="label">Incident reports</text>
   <text x="56" y="208" class="label">ISMS</text>
   <text x="56" y="232" class="label">Catalogs</text>
   <text x="56" y="256" class="label">Reports</text>

@@ -123,7 +123,7 @@ test.describe('the configuration editor reads the configuration (UC-OPS-6)', () 
     await expect(rights.getByRole('row').nth(12)).toContainText('Administer the categories');
     await expect(rights).not.toContainText('administer-categories');
     await expect.poll(() => rowsOf(tableOf(page, 'categories'))).toBe(CATEGORY_ROWS);
-    await expect(tableOf(page, 'categories').getByRole('row').nth(1)).toContainText('OWASP SAMM');
+    await expect(tableOf(page, 'categories').getByRole('row').nth(1)).toContainText('SAMM');
     // The sections of the form are headings of the sheet, in the words of the domain.
     for (const heading of [
       'Settings',

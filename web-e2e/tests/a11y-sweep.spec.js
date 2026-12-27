@@ -82,10 +82,11 @@ const LANGUAGES = ['en', 'de'];
 async function openRow(
   page,
   request,
-  { row: [, , scenario, address, view, ready, reveal], outside },
+  { row: [, , scenario, address, view, ready, reveal, before], outside },
 ) {
   await useScenario(request, scenario);
   await pinClock(page);
+  await before?.(page);
   if (outside) {
     await page.goto(address);
   } else {
@@ -160,7 +161,10 @@ test.describe('the keyboard', () => {
       const reveal = entry.row[6];
       // The page as a visit shows it, before the step of the row: nobody has acted, so nothing holds the focus and the Tab
       // key starts at the top.
-      await openRow(page, request, { ...entry, row: entry.row.slice(0, 6) });
+      await openRow(page, request, {
+        ...entry,
+        row: Object.assign([...entry.row], { 6: undefined }),
+      });
       expect(
         await focusHolder(page),
         `${name}: the page took the focus on a visit, although nobody acted`,
@@ -545,7 +549,7 @@ test.describe('the person picker, its list open', () => {
 
 /**
  * The kit tooltip in the state no address shows, open: a lobe of the seal, whose tooltip describes it, and an entry of the
- * collapsed rail, whose tooltip repeats its name. Each is opened by the focus, the way a keyboard opens it.
+ * collapsed rail, whose tooltip holds its name, its description and its keys. Each is opened by the focus, the way a keyboard opens it.
  */
 const OPEN_TOOLTIPS = [
   [

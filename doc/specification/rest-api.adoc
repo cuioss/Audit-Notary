@@ -7582,8 +7582,8 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
   or twice, is an address that is not found. The reports admit `scope`, `from`, `to` and `as-of`, and `isms.risk`
   admits `at` (<<_decided_reports>>).
 
-. *`GET /api/v1/categories`* is the smallest request that tells the rail whether the lens exists; the administration
-  of categories is a request of its own, `GET /api/v1/admin/categories` (<<_category_requests>>).
+. *`GET /api/v1/categories`* tells the web app which categories the lens shows and which repository holds the documents of
+  each; the entries of the rail come from `GET /api/v1/rail` (<<_the_rail>>); the administration of categories is a request of its own, `GET /api/v1/admin/categories` (<<_category_requests>>).
 
 . *A revision is read with `GET …/{id}?at=`*, `at` being `v<n>`, a commit id or the full Git tag, and listed by
   `GET …/{id}/revisions` with the `ref` the picker passes on. A revision is read-only (`frozen: true`) and has no
@@ -7685,9 +7685,10 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
 . *The generic lens in the web app* (`web-app/src/lib/views/documents/`) takes these readings of the contract, decided
   provisionally (none adds a request):
   `/categories` with exactly one category that is shown is replaced by the address of that category (the history keeps no
-  `/categories` entry), and the column of categories stands beside the documents only with more than one; the rail entry
-  is read with `GET /api/v1/categories` at the start and again whenever the rights of the session change, and on the
-  phone it stands behind "More", because the bar keeps its four lenses; the list of a category merges the documents of
+  `/categories` entry), and the column of categories stands beside the documents only with more than one; each
+  category has an entry of its own in the rail (<<_the_rail>>), and an address with a category that the list read last does
+  not hold has the list read once more before it is answered as unknown, because the category can have been switched on
+  meanwhile; the list of a category merges the documents of
   every repository of its document types, newest change first, and the filters by state and by title are the browser's;
   a document is looked for in the repositories of the category in order, and `NOT_FOUND` from all of them, or `VALIDATION`
   of `at`, is the not-found view; the person's own draft is restored only into a sheet they can edit, so a reader, a

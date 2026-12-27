@@ -404,7 +404,7 @@ describe('reading the configuration', () => {
         .getByLabelText(/^Category/)
         .querySelectorAll('option'),
     ].map((option) => option.textContent);
-    expect(ids).toEqual(expect.arrayContaining(['OWASP SAMM', 'Threat models']));
+    expect(ids).toEqual(expect.arrayContaining(['SAMM', 'Threat models']));
     expect(ids).not.toContain('threat-models');
   });
 

@@ -7,7 +7,7 @@
  */
 import type { Category, Revision } from '../api/types';
 import { daysFrom, parseInstant } from '../format';
-import { formatAddress, routesUnder } from '../routes';
+import { formatAddress } from '../routes';
 
 /** The category of the ISMS, for the texts of the form and the transitions. */
 export const ISMS_CATEGORY = 'isms';
@@ -36,7 +36,7 @@ export const ISMS_ADDRESS = '/isms';
 export const REGISTER_ADDRESS = '/isms/risks';
 
 /**
- * The ISMS as the documents lens needs the category: not a generic one (the rail's lens *Documents* never lists it), so it
+ * The ISMS as the documents lens needs the category: not a generic one (the generic documents view never lists it), so it
  * is not read from `GET /api/v1/categories` but known here, with the four document types of `isms-core`.
  */
 export const ISMS_DOCUMENTS: Category = {
@@ -44,16 +44,6 @@ export const ISMS_DOCUMENTS: Category = {
   generic: false,
   kinds: DOCUMENT_KINDS.map((id) => ({ id, repository: DOCUMENTS_REPOSITORY })),
 };
-
-/**
- * The routes this part of the lens draws: the start, the documents, a new one, one, the comparison of two releases. They are
- * derived from the canonical addresses, the routes under `/isms` without the risk register (a lens of its own in the next
- * part) and without the release of a document (a page of its own), so a canonical document address added later is drawn
- * without an edit here.
- */
-export const DOCUMENT_ROUTES: readonly string[] = routesUnder('isms').filter(
-  (route) => !route.startsWith('isms.risk') && route !== 'isms.document.release',
-);
 
 /**
  * @param kind a document type id

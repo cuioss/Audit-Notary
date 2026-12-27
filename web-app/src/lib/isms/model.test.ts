@@ -3,7 +3,6 @@ import type { Revision } from '../api/types';
 import { parseHref } from '../routes';
 import {
   DOCUMENT_KINDS,
-  DOCUMENT_ROUTES,
   ISMS_DOCUMENTS,
   compareAddress,
   documentAddress,
@@ -50,26 +49,6 @@ describe('the category', () => {
     expect(isDocumentKind('risk')).toBe(false);
     expect(isDocumentKind(null)).toBe(false);
     expect(isDocumentKind(undefined)).toBe(false);
-  });
-
-  it('draws the routes of the documents that the canonical addresses have, and no others', () => {
-    // One address of each route, as the canonical table writes it: parsing it names the route of the iteration.
-    const addresses: Record<string, string> = {
-      isms: '/isms',
-      'isms.documents': '/isms/documents',
-      'isms.documents.new': '/isms/documents/new',
-      'isms.document': `/isms/documents/${ID}`,
-      'isms.document.compare': `/isms/documents/${ID}/compare`,
-    };
-    expect([...DOCUMENT_ROUTES].sort()).toEqual(Object.keys(addresses).sort());
-    for (const route of DOCUMENT_ROUTES) {
-      expect(parseHref(addresses[route])?.route).toBe(route);
-    }
-    expect(DOCUMENT_ROUTES).not.toContain('isms.risks');
-    expect(DOCUMENT_ROUTES).not.toContain('isms.risks.new');
-    expect(DOCUMENT_ROUTES).not.toContain('isms.risk');
-    expect(DOCUMENT_ROUTES).not.toContain('isms.risk.release');
-    expect(DOCUMENT_ROUTES).not.toContain('isms.document.release');
   });
 });
 

@@ -12,13 +12,7 @@
     DocumentSummary,
     Revision,
   } from '../../api/types';
-  import {
-    actionsOn,
-    categoryName,
-    findDocument,
-    isShown,
-    repositoriesOf,
-  } from '../../documents/categories';
+  import { actionsOn, findDocument, isShown, repositoriesOf } from '../../documents/categories';
   import { LIFECYCLE_EVENTS } from '../../api/types';
   import {
     emptyTagFilter,
@@ -29,10 +23,11 @@
   } from '../../catalogs/tags';
   import { canAdminister } from '../../categories/model';
   import { openingByPage } from '../../focus';
-  import { messagesStore, t } from '../../i18n';
+  import { t } from '../../i18n';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
+  import { elementName } from '../../stores/rail';
   import TriagePage, { type Level } from '../../templates/TriagePage.svelte';
   import NotFoundView from '../NotFoundView.svelte';
   import CategoryListColumn from './CategoryListColumn.svelte';
@@ -136,9 +131,15 @@
   let category = $derived(categories?.find((entry) => entry.id === params.category) ?? null);
   /** The schemas of the category of the address: those read for another category are no schemas here. */
   let schemas = $derived(loadedSchemas?.category === category?.id ? loadedSchemas : null);
+  /** The category of the address when the held list was asked for: a list read for another one may lack a newer one. */
+  let askedFor = $state<string | undefined>();
+  /** The address names a category that the list read last does not hold, and that list was not read for it. */
+  let categoryUnread = $derived(
+    categories !== null && !!params.category && !category && askedFor !== params.category,
+  );
   /** The address names a category this lens does not show. */
   let unknownCategory = $derived(
-    categories !== null && !!params.category && (!category || !category.generic),
+    categories !== null && !!params.category && !categoryUnread && !category?.generic,
   );
   let switchedOff = $derived(category?.enabled === false);
   let kind = $derived(
@@ -188,10 +189,12 @@
   /** Reads the categories; with one category the lens opens it. */
   async function readCategories() {
     const read = ++latestCategories;
+    const wanted = params.category;
     try {
       const list = await apiClient.listCategories();
       if (destroyed || read !== latestCategories) return;
       categories = list.categories;
+      askedFor = wanted;
       reads.succeed('categories');
       const only = list.categories.filter(isShown);
       if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
@@ -202,6 +205,12 @@
       if (read === latestCategories) reads.fail('categories', error);
     }
   }
+
+  // A category can be switched on while the lens is open; its entry in the rail leads here at once. The list is read again
+  // only then, never under an open sheet: another list is another category, which would drop the document and its changes.
+  $effect(() => {
+    if (categoryUnread) void untrack(readCategories);
+  });
 
   onMount(() => {
     void readCategories();
@@ -320,7 +329,7 @@
     if (failed === null) reads.succeed('documents');
     else
       reads.fail('documents', failed, () => ({
-        category: categoryName($messagesStore, current.id),
+        category: $elementName(current.id),
       }));
   }
 
@@ -388,7 +397,7 @@
       reads.succeed('schema');
     } catch (error) {
       if (read !== latestSchema) return;
-      reads.fail('schema', error, () => ({ category: categoryName($messagesStore, current.id) }));
+      reads.fail('schema', error, () => ({ category: $elementName(current.id) }));
     }
   }
 
@@ -502,7 +511,7 @@
         kindLabel: $t('kind.category'),
         // A category that could not be read is named by its id, as a document is below.
         title: category
-          ? categoryName($messagesStore, category.id)
+          ? $elementName(category.id)
           : reads.has('categories')
             ? params.category
             : loading,

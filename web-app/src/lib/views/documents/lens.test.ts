@@ -1,15 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
+import { railRead } from '../../stores/rail';
+import { railOf } from '../../../test/rail-fixture';
 import { findAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
 import {
   failTagCatalogs,
+  hold,
   N1,
   N2,
   N3,
@@ -130,6 +134,72 @@ describe('the categories', () => {
     expect(await screen.findByTestId('category-list')).toBeInTheDocument();
     expect(await screen.findByTestId('document-list')).toBeInTheDocument();
     expect(screen.getByTestId('category-test-note')).toHaveAttribute('aria-current', 'page');
+  });
+});
+
+describe('a category that is switched on while the lens is open', () => {
+  const SECTIONS = {
+    id: 'form-sections',
+    generic: true,
+    kinds: [{ id: 'sections', repository: REPOSITORY }],
+  };
+  const OPENED = { route: 'categories.category', params: { category: 'form-sections' } } as const;
+  const READ = 'GET /api/v1/categories';
+
+  it('is read when its address is opened, and is never answered as unknown before', async () => {
+    const answers: Record<string, unknown> = { [READ]: categories(TEST_NOTE) };
+    const { requests } = await useProfile('workshop', 'en', answers);
+    const { rerender } = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    answers[READ] = categories(TEST_NOTE, SECTIONS);
+    const release = hold('GET', '/api/v1/categories');
+    await rerender({ ...OPENED, onnavigate: vi.fn() });
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    release();
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('category-form-sections')).toHaveAttribute('aria-current', 'page'),
+    );
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    expect(requests.filter((request) => request === READ)).toHaveLength(2);
+  });
+
+  it('answers a category the server does not know as unknown, after one more read', async () => {
+    const { requests } = await useProfile('workshop', 'en', { [READ]: categories(TEST_NOTE) });
+    const { rerender } = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    await rerender({ ...OPENED, onnavigate: vi.fn() });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(requests.filter((request) => request === READ)).toHaveLength(2);
+  });
+
+  it('leaves an open document as it is when a configuration takes effect', async () => {
+    const answers: Record<string, unknown> = { [READ]: categories(TEST_NOTE) };
+    const { emit, requests } = await useProfile('workshop', 'en', answers);
+    render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', document: N2 },
+      onnavigate: vi.fn(),
+    });
+    const sheet = await screen.findByTestId('document-sheet');
+    const before = requests.length;
+    answers[READ] = categories(SECTIONS);
+    emit('configuration-applied', { commit: 'e8b41c6' });
+    await tick();
+    expect(screen.getByTestId('document-sheet')).toBe(sheet);
+    expect(requests.slice(before)).not.toContain(READ);
+  });
+
+  it('is named as its entry in the rail is', async () => {
+    const list = await railOf('rail-long-name.json');
+    railRead.set({ state: 'ready', list });
+    await useProfile();
+    render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
+    await screen.findByTestId('document-list');
+    expect(
+      screen.getByRole('heading', {
+        name: 'Records of processing activities and technical measures',
+      }),
+    ).toBeInTheDocument();
   });
 });
 

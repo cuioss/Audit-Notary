@@ -98,10 +98,14 @@ export function clearRail(): void {
   railFailures.succeed('rail');
 }
 
-/** The list while none is read: the fixed lenses, *Due* and then the last group. */
+/**
+ * The list while none is read: the fixed lenses, *Due* and then the last group. The groups carry the ids they have in the
+ * delivered configuration and in the server's answer, so that an entry that stays is not drawn anew by the first answer
+ * and keeps the focus.
+ */
 const START_LIST: RailAnswer = {
   groups: [
-    { id: 'start', name: '', entries: LENSES.filter((lens) => lens === 'due').map(fixedEntry) },
+    { id: 'work', name: '', entries: LENSES.filter((lens) => lens === 'due').map(fixedEntry) },
     {
       id: 'registers',
       name: 'shell.group.registers',

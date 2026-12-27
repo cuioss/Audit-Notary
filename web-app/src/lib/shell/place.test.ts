@@ -72,7 +72,7 @@ describe('the place of an address', () => {
     });
     expect(place('/catalogs').answer).toBe('view');
     railRead.set({ state: 'failed', list: null });
-    expect(place('/samm')).toMatchObject({ answer: 'view', title: 'OWASP SAMM' });
+    expect(place('/samm')).toMatchObject({ answer: 'view', title: 'SAMM' });
   });
 
   it('answers with its view for a session without a right, which the page tells in place of every view', async () => {

@@ -25,10 +25,9 @@
     type TagCatalog,
   } from '../catalogs/tags';
   import { stateWord } from '../choices/choices';
-  import { categoryName } from '../documents/categories';
   import { currentLocale, messagesStore, t } from '../i18n';
   import { checkReturn } from '../routes';
-  import { railNav, type NavItem } from '../stores/rail';
+  import { elementName, railNav, type NavItem } from '../stores/rail';
   import { stateTone } from '../views/samm/workflow';
 
   /**
@@ -314,12 +313,6 @@
       },
     }),
   );
-
-  /** @returns the name of the category of a hit: the one of its entry in the rail, or its own text where it has none */
-  function kindOf(category: string): string {
-    const entry = $railNav.items.find((item) => item.source !== 'lens' && item.id === category);
-    return entry?.name ?? categoryName($messagesStore, category);
-  }
 </script>
 
 <Dialog
@@ -431,7 +424,7 @@
               >
                 <span class="palette__title">{hit.title}</span>
                 <span class="palette__meta">
-                  <span>{kindOf(hit.category)}</span>
+                  <span>{$elementName(hit.category)}</span>
                   <!-- The hits are of every category: the word of the catalogue, and the id of a state it has none
                        for, never its key. -->
                   <StatusLabel

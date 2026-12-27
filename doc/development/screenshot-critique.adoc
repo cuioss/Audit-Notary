@@ -901,8 +901,15 @@ the page 7 px sideways. Each name now stays in its fifth of the bar, centred, an
 
 |The tooltip of an entry
 |Seen, defect, fixed
-|With the description the tooltip has several lines, and its first lines went under the top bar while the rail was
-collapsed. The rail now stands above the top bar, and its tooltips with it; `rail.spec.js` checks the four corners.
+|With the description the tooltip has several lines. It stood above its entry, so it covered the entries before it and
+took their clicks, and its first lines went under the top bar while the rail was collapsed. It now stands beside the
+entry, and the rail above the top bar; `rail.spec.js` checks that every other entry stays free and that nothing covers the
+tooltip.
+
+|The button *More* with four entries
+|Seen, defect, fixed
+|Without a right, and with the list unread, the four fixed lenses fill the bar, and *More* opened an empty dialog. It is
+now drawn only while an entry stands behind it.
 
 |The notice of the unread list
 |Seen, defect, fixed

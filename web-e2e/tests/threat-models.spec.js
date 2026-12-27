@@ -5,6 +5,7 @@ import { field, sentTo, useLanguage } from './helpers/documents.js';
 import { login } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
+import { withoutRail } from './helpers/rail.js';
 import { MODELS, WITHOUT_ALL, WITHOUT_MODEL, rowsOf } from './helpers/reports.js';
 import {
   CHECKOUT,
@@ -285,7 +286,7 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
     request,
   }) => {
     await useScenario(request, 'release');
-    await page.route('**/api/v1/rail', (route) => route.abort());
+    await withoutRail(page);
     await loginToThreats(page);
     const notice = page.getByTestId('threat-forbidden');
     await expect(notice).toContainText('The threat models are not open to you');

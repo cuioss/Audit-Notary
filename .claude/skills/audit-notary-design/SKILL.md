@@ -247,6 +247,7 @@ AUN-WEB-10)
   page as well (the table beside the seal, the table under a chart, the label of a meter that is its name).
 - The text of a lobe of the seal is its accessible description and the row of its practice in the table, from one function
   (`practiceFigures`, `samm/figures.ts`), so seal and table cannot disagree.
+- An entry of a list whose neighbours the tooltip would cover (a rail entry) asks for `side="beside"`.
 - No native `title` attribute in a component or a view: the browser alone decides whether and when it shows, so it cannot
   keep these rules. Two are left, a known follow-up (`Avatar` with `labelled`, the hidden levels of `GapStrip`); a change
   adds none. A text of a tooltip is a catalogue key in both languages like every other text.
@@ -343,7 +344,8 @@ AUN-WEB-10)
 - Texts of a document type's model (SAMM answers, quality criteria) are data served with the model, not catalogue
   keys.
 - The name of a module or a document category is the one of its display descriptor: `$elementName(id)` of
-  `stores/rail.ts` in the app, never a catalogue key of its own. What the rail, the bottom bar, the command palette and the
+  `stores/rail.ts` in the app, never a catalogue key of its own. The administration views of the definitions, the
+  configuration and the catalogs also show an element that has no entry in the rail, and name it by `categoryName`. What the rail, the bottom bar, the command palette and the
   go-to keys offer is `railNav` of the same file; a place that lists the entries reads it and holds no list of its own.
 - A text in another language than the interface carries its `lang`. The report preview of an incident is written in the
   report's language, whatever the interface: the preview names that language, every section carries it as its `lang`, and

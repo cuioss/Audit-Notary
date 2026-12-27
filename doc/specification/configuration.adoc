@@ -1027,8 +1027,8 @@ It does not check yet: the message files, the schemas, workflows, templates and 
 member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
 `repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
 default; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
-ignores. Nothing uses the content elements it has read yet: the web app shows its built-in rail, and a module that is
-switched off is still shown. Until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
+ignores. Nothing in the server uses the content elements it has read yet: it does not answer
+`GET /api/v1/rail`, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. It has no local login, no
 configuration area, no placement map, no rights per content element, no run-time application of a changed
 configuration, no migration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
 `directory`, and the signing keys, apply once their modules are built. The placement of

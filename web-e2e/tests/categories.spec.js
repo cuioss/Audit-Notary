@@ -88,7 +88,7 @@ test.describe('the definitions of the categories (UC-KND-2)', () => {
     }
     // The categories whose documents the lens shows stay in the list above: the definitions are no second lens.
     await expect(page.getByTestId('category-list')).toContainText('Test notes');
-    await expect(page.getByTestId('category-list')).not.toContainText('OWASP SAMM');
+    await expect(page.getByTestId('category-list')).not.toContainText('SAMM');
     await expect(page.getByTestId('definition-new')).toHaveText('New category');
     await expectNoSeriousViolations(page, 'categories: definitions');
   });
@@ -866,7 +866,7 @@ test.describe('a delivered category is read and copied (UC-KND-2, UC-KND-3)', ()
   }) => {
     await useScenario(request, 'category-admin');
     await loginToEditor(page, 'samm');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('OWASP SAMM');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('SAMM');
     await expect(page.getByTestId('definition-view')).toContainText(
       'It ships with the application: you can read it and copy it, but not change it.',
     );
@@ -910,7 +910,7 @@ test.describe('a delivered category is read and copied (UC-KND-2, UC-KND-3)', ()
     await loginToEditor(page, 'samm');
     await clearActs(request);
     await page.getByTestId('definition-copy').click();
-    await expect(page.getByRole('dialog')).toContainText('Copy OWASP SAMM');
+    await expect(page.getByRole('dialog')).toContainText('Copy SAMM');
     // The category to copy is fixed: there is no choice to make.
     await expect(page.getByTestId('new-category-copy')).toHaveCount(0);
     await expect(page.getByTestId('new-category-submit')).toHaveText('Create the copy');

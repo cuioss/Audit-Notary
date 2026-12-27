@@ -681,7 +681,8 @@ the field; Escape closes the popup first and leaves the dialog open). A native r
 own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 |===
 
-A row of the table may end in a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
+A row whose state needs an answer the profile does not give, such as a read that fails, has a step that runs before the page is
+opened (`before`). A row of the table may have a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
 reload of a pass): the configuration is listed twice, as it stands (the eight settings sections folded) and with every section open.
 
 The keyboard pass looks at a row twice. Before the step of the row it asserts that nothing holds the focus: a view that takes

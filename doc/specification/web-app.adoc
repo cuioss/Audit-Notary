@@ -103,6 +103,8 @@ web app, the check of a login's `return` and the mock, holds the addresses of th
 shell and the generic rule `/<element>/<type>/<id>` with its segment and query patterns, and nothing per module. An
 address of a module or a document category that is switched off and holds no documents, or of a content element the
 user may not read, answers as an unknown address does, so an address reveals nothing about content the user cannot see.
+That holds for an open page of a module as well: when the module is switched off, the page gives way to that answer as soon
+as the list of the rail is read again, without a question about unsaved changes.
 The generic addresses of a document category that is switched off but still holds documents stay readable, because the
 references to its documents and the search results resolve through them
 (xref:../use-cases/09-categories.adoc#UC-KND-5[UC-KND-5], _Switched off with documents_): the document sheet and the
@@ -204,7 +206,7 @@ Requests]): the lens *Threat models* has `/threat-models/<service>/new` (the rec
 the segment `new` is reserved as a model, and the address of a model admits `at`.
 
 Provisionally (xref:rest-api.adoc#_incident_addresses[REST API Register, Incident Report
-Requests]): the lens *Incidents* has `/incidents/<year>/new` (a new incident); the segment `new` is reserved as an incident,
+Requests]): the module *Incident reports* has `/incidents/<year>/new` (a new incident); the segment `new` is reserved as an incident,
 the id of an incident is a ULID (case sensitive), and the address of an incident admits `at` and `stage` (the tab).
 
 Provisionally (xref:rest-api.adoc#_isms_addresses[REST API Register, ISMS Requests]): the lens *ISMS*
@@ -717,7 +719,8 @@ AsciiDoc: rendered by the server in safe mode; the HTML is sanitised against an 
 
 * The shell must start from three requests: the application status, the message catalogue and the session; once the
   session is there and `firstLoginRequired` is `false`, it must read the entries of the rail from one more request,
-  `GET /api/v1/rail`, and read them again when a configuration is applied and whenever it reads the session again,
+  `GET /api/v1/rail`, and read them again when a configuration is applied, when the event stream is connected again after a break, in which that
+  event can have been lost, and whenever it reads the session again,
   because a refresh of the session's tokens can change the user's groups and so the rights
   (xref:../use-cases/01-access.adoc[UC-ACC, Changed groups]). The rail is navigation convenience only: the
   authorization of every request stays the guard, so an entry the rail still shows after a revocation opens nothing.
@@ -759,7 +762,7 @@ xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6] on every page. Carries no person
 (xref:rest-api.adoc#_the_rail[REST API Register, The Rail]): the rail groups in order, each with its name per language
 and its entries in order; `source` is `lens`, `module` or `category`, `display` the display descriptor, `address` the
 canonical address the entry opens. The fixed lenses stand at their fixed places; an entry the user may not read is
-absent. Read again after the event `configuration-applied` and whenever the session is read again
+absent. Read again after the event `configuration-applied`, after a break of the event stream and whenever the session is read again
 
 |`GET /api/v1/due`
 |yes

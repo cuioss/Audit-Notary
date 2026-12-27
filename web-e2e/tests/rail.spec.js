@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { useLanguage } from './helpers/documents.js';
 import { gotoShell, login } from './helpers/login.js';
 import { broadcast, gotoState, useScenario } from './helpers/mock.js';
@@ -108,7 +109,11 @@ test('a module that is switched off is in none of the places, and its addresses 
   await useScenario(request, 'workshop#rail-module-off');
   await login(page, '/settings');
   await expectPlaces(page, WITHOUT_THREAT_MODELS);
+  // Eight entries are left: the ninth digit opens nothing, the eighth the last one.
+  await gotoShell(page, '/');
   await goTo(page, 9);
+  await expect(page).toHaveURL('/');
+  await goTo(page, 8);
   await expect(page).toHaveURL('/settings');
   const asked = [];
   page.on('request', (sent) => {
@@ -242,6 +247,7 @@ test.describe('on the phone', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+    await expectNoSeriousViolations(page, 'the long name in "More" (phone)');
   });
 
   for (const locale of ['en', 'de']) {
@@ -279,12 +285,43 @@ test.describe('on the phone', () => {
   }
 });
 
-test('the tooltip of an entry lies over the top bar', async ({ page, request }) => {
+test('the tooltip of an entry leaves the other entries free', async ({ page, request }) => {
+  await useScenario(request, 'workshop');
+  await login(page, '/');
+  const toggle = page.getByTestId('rail-toggle');
+  for (const collapsed of ['false', 'true']) {
+    if ((await toggle.getAttribute('aria-pressed')) !== collapsed) await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', collapsed);
+    for (const id of ['nav-due', 'nav-isms', 'nav-settings']) {
+      await page.getByTestId(id).hover();
+      await expect(page.getByTestId(`rail-tip-${id}`)).toBeVisible();
+      const covered = await railLinks(page).evaluateAll(
+        (all) =>
+          all.filter((entry) => {
+            const box = entry.getBoundingClientRect();
+            const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+            return !entry.contains(document.elementFromPoint(x, y));
+          }).length,
+      );
+      expect(covered, `${id}, collapsed ${collapsed}`).toBe(0);
+    }
+  }
+  // From the entry onto its tooltip: the pointer crosses no gap that would close it.
+  const tip = page.getByTestId('rail-tip-nav-isms');
+  await page.getByTestId('nav-isms').hover();
+  await expect(tip).toBeVisible();
+  const from = await page.getByTestId('nav-isms').boundingBox();
+  const to = await tip.boundingBox();
+  await page.mouse.move(to.x + to.width / 2, from.y + from.height / 2, { steps: 12 });
+  await expect(tip).toBeVisible();
+});
+
+test('the tooltip of an entry lies over the page and the top bar', async ({ page, request }) => {
   await useScenario(request, 'workshop');
   await login(page, '/');
   await page.getByTestId('rail-toggle').click();
   await page.getByTestId('nav-samm').hover();
-  const tooltip = page.getByRole('tooltip', { name: /OWASP SAMM/ });
+  const tooltip = page.getByTestId('rail-tip-nav-samm');
   await expect(tooltip).toBeVisible();
   const covered = await tooltip.evaluate((tip) => {
     const box = tip.firstElementChild.getBoundingClientRect();

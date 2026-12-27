@@ -726,7 +726,8 @@ the note keeps its edge.
 
 *The placement* is measured, without a positioning library: the tooltip stands above its trigger when it fits there, below it
 when only that side has room, and otherwise on the side with more room; across, it is centred on the trigger and pushed back
-inside the window, 8 px from either edge, so it stays whole on a phone of 390 px. It is placed again when the window is
+inside the window, 8 px from either edge, so it stays whole on a phone of 390 px. The tooltip of an entry of the rail stands
+beside its trigger. It is placed again when the window is
 resized or scrolled.
 
 *The behaviour* follows WCAG 2.1 success criterion 1.4.13
@@ -768,8 +769,8 @@ of the closed icon set (`uiIcons.ts`); a name outside it is a warning of the val
 rail draws that entry without an icon, with its name and its tooltip. The rail draws no colour of the descriptor: its
 colours are the rail's own tokens. The rail groups carry their own names per language in the configuration; the fixed
 lenses and their group keep the texts of the catalogue. A name wraps inside the rail and inside the bar of the phone, and a
-word longer than its place is hyphenated, or breaks where it cannot be: no name is cut off. The rail lies above the top bar, so
-that the tooltip of an entry is seen whole.
+word longer than its place is hyphenated, or breaks where it cannot be: no name is cut off. The
+tooltip of an entry stands beside the entry, over the page and the top bar, so that it covers no other entry.
 
 == Keyboard
 

@@ -280,7 +280,8 @@ the configuration.
 
 |`web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` and `messages_de.properties`
 |Texts of the modules in the release: the names of the dimensions of a protection need
-(`catalogs.dimension.*`) and the form texts of the entries of the catalogs (`category.catalog.*`)
+(`catalogs.dimension.*`), the names of the modules as shown while the rail is not read (`category.<module>.name`) and the
+form texts of the entries of the catalogs (`category.catalog.*`)
 
 |`web-app/src/lib/categories/model.ts`, `isChangeable`
 |The rule that a module's category definition comes with the release and is read and copied, never changed

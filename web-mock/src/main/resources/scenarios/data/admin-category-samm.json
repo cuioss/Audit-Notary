@@ -62,13 +62,13 @@
       "path": "messages_en.properties",
       "type": "messages",
       "language": "en",
-      "content": "category.samm.name=OWASP SAMM\ncategory.samm.scope.name=Scope\ncategory.samm.scope.field.title=Title\ncategory.samm.scope.field.subject=Subject\ncategory.samm.scope.field.description=Description\ncategory.samm.assessment.name=Assessment\ncategory.samm.assessment.field.title=Title\ncategory.samm.assessment.field.date=Date\ncategory.samm.assessment.field.modelVersion=Model version\ncategory.samm.assessment.field.assessors=Assessors\ncategory.samm.transition.samm.release=Release\n"
+      "content": "category.samm.name=SAMM\ncategory.samm.scope.name=Scope\ncategory.samm.scope.field.title=Title\ncategory.samm.scope.field.subject=Subject\ncategory.samm.scope.field.description=Description\ncategory.samm.assessment.name=Assessment\ncategory.samm.assessment.field.title=Title\ncategory.samm.assessment.field.date=Date\ncategory.samm.assessment.field.modelVersion=Model version\ncategory.samm.assessment.field.assessors=Assessors\ncategory.samm.transition.samm.release=Release\n"
     },
     {
       "path": "messages_de.properties",
       "type": "messages",
       "language": "de",
-      "content": "category.samm.name=OWASP SAMM\ncategory.samm.scope.name=Geltungsbereich\ncategory.samm.scope.field.title=Titel\ncategory.samm.scope.field.subject=Gegenstand\ncategory.samm.scope.field.description=Beschreibung\ncategory.samm.assessment.name=Bewertung\ncategory.samm.assessment.field.title=Titel\ncategory.samm.assessment.field.date=Datum\ncategory.samm.assessment.field.modelVersion=Modellversion\ncategory.samm.assessment.field.assessors=Beurteilende\ncategory.samm.transition.samm.release=Freigeben\n"
+      "content": "category.samm.name=SAMM\ncategory.samm.scope.name=Geltungsbereich\ncategory.samm.scope.field.title=Titel\ncategory.samm.scope.field.subject=Gegenstand\ncategory.samm.scope.field.description=Beschreibung\ncategory.samm.assessment.name=Bewertung\ncategory.samm.assessment.field.title=Titel\ncategory.samm.assessment.field.date=Datum\ncategory.samm.assessment.field.modelVersion=Modellversion\ncategory.samm.assessment.field.assessors=Beurteilende\ncategory.samm.transition.samm.release=Freigeben\n"
     }
   ]
 }

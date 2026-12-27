@@ -745,10 +745,9 @@ its document types. The web app as built reads the two names as catalogue keys o
 `messages_*.properties`: a category definition that carries them is refused by the validation with the place of the
 descriptor that holds the name, and the editor of a category moves them into `display` when it opens such a definition.
 The other keys of `messages_*.properties` (the names of fields, options, states and transitions) stay there: they are
-texts of the forms, not descriptors of a rail entry. The same holds for the rail's texts in the release's catalogue
-(`lens.*` for the modules, `shell.group.*` for configured groups): a module's name and description are its descriptor,
-a group's name is the group's (<<_order_and_groups>>), and the release's catalogue keeps only the texts of the fixed
-lenses and of the shell.
+texts of the forms, not descriptors of a rail entry. A module's name and description in the rail are its descriptor and a
+group's name is the group's (<<_order_and_groups>>); the release's catalogue holds the texts of the fixed lenses and of the
+shell, and as built also `category.<module>.name`, which names a module while the list of the rail is not read.
 
 [#_order_and_groups]
 == Order and Groups
@@ -855,7 +854,8 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 (`web-app/src/lib/stores/rail.ts`): the fixed lenses, the switched-on modules and the switched-on document categories the
 user may read, in the order of `rail`.
 
-* *The list is read again* when a configuration is applied and whenever the shell reads the session again, because a
+* *The list is read again* when a configuration is applied, after a break of the event stream, in which that event can have
+  been lost, and whenever the shell reads the session again, because a
   refresh of the session's tokens can change the user's groups and so the entries the user may read
   (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]). The list is navigation convenience only: the authorization
   of every request stays the guard, so an entry that is still drawn after a revocation opens nothing.
@@ -866,13 +866,13 @@ user may read, in the order of `rail`.
   about its requests. When a later read fails, the list stays as it was.
 
 * *The rail* draws each entry with the name and the icon of its descriptor, under the name of its group. Its tooltip is
-  the kit's `Tooltip`: it shows the description of the descriptor, and while the rail is collapsed the name above it,
+  the kit's `Tooltip`, beside the rail: it shows the description of the descriptor, and while the rail is collapsed the name above it,
   and the go-to keys of the entry below it. With the description it is more than the name, so it
   describes the link (`aria-describedby`), and the link keeps its name (xref:visual-design.adoc#_tooltips[Visual Design,
   Tooltips]). This page defines no second tooltip.
 
 * *The bottom bar* on the phone shows the first four entries of the same list and the rest behind *More*, so the order
-  of `rail` decides which four stand in the bar.
+  of `rail` decides which four stand in the bar; with four entries or fewer there is no *More*.
 
 * *The command palette* lists every entry of the list by its name and finds them by it; its search of documents does
   not depend on the list.

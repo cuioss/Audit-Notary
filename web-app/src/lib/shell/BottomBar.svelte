@@ -7,7 +7,8 @@
   import { BOTTOM_COUNT } from './nav';
 
   /**
-   * The phone's navigation below 768 px: the first four entries of the rail (`stores/rail.ts`) and "More" with the rest.
+   * The phone's navigation below 768 px: the first four entries of the rail (`stores/rail.ts`) and "More" with the
+   * rest, while there is one.
    */
   interface Props {
     /** The id of the entry the current address belongs to, or `null`. */
@@ -20,6 +21,11 @@
   let bottom = $derived($railNav.items.slice(0, BOTTOM_COUNT));
   let more = $derived($railNav.items.slice(BOTTOM_COUNT));
   let moreActive = $derived(more.some((item) => item.id === activeEntry));
+
+  // The entries behind "More" go (a new list, the end of the session): its dialog goes with them and stays closed.
+  $effect(() => {
+    if (more.length === 0) moreOpen = false;
+  });
 </script>
 
 <nav class="bottom-bar" aria-label={$t('shell.bottom.label')} {@attach publishBarHeight('bottom')}>
@@ -34,15 +40,15 @@
       <span>{item.name}</span>
     </a>
   {/each}
-  <button
-    class={['bottom-bar__item', moreActive && 'bottom-bar__item--active']}
-    type="button"
-    onclick={() => (moreOpen = true)}
-    data-testid="bottom-more"
-  >
-    <Icon name="act.more" size={20} />
-    <span>{$t('shell.more')}</span>
-  </button>
+  {#if more.length > 0}<button
+      class={['bottom-bar__item', moreActive && 'bottom-bar__item--active']}
+      type="button"
+      onclick={() => (moreOpen = true)}
+      data-testid="bottom-more"
+    >
+      <Icon name="act.more" size={20} />
+      <span>{$t('shell.more')}</span>
+    </button>{/if}
 </nav>
 
 <Dialog bind:open={moreOpen} title={$t('shell.more')} closeLabel={$t('common.close')}>
@@ -74,7 +80,8 @@
       inset-block-end: 0;
       z-index: var(--layer-bar);
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       /*
        * At least the height of the top bar; it grows where a label wraps to a second line (a narrow phone, a long word).
        * The scroll padding keeps a focused element clear of the height it really has, `--bottom-bar-height` (barHeight.ts).
@@ -97,7 +104,7 @@
     text-decoration: none;
   }
 
-  /* A name of the configuration wraps inside its fifth of the bar, and a word longer than that breaks. */
+  /* A name of the configuration wraps inside its place in the bar, and a word longer than that breaks. */
   .bottom-bar__item > span:last-child {
     max-inline-size: 100%;
     padding-inline: 1px;

@@ -3,6 +3,7 @@ import { expectNoSeriousViolations, useTheme } from './helpers/a11y.js';
 import { expectScenario, expectScenarioReached, gotoState, useScenario } from './helpers/mock.js';
 import { login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
+import { withoutRail } from './helpers/rail.js';
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import {
   CANDIDATES,
@@ -141,14 +142,6 @@ import {
   reviewDeletion,
   typeMaxAge,
 } from './helpers/configuration.js';
-
-/**
- * Lets the read of the rail fail. The view of a module without an entry for the person is reached only while the list is
- * not known: with it, the address answers as an unknown one (AUN-WEB-3).
- */
-async function withoutRail(page) {
-  await page.route('**/api/v1/rail', (route) => route.abort());
-}
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set

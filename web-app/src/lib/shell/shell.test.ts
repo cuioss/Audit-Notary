@@ -301,9 +301,7 @@ describe('TopBar', () => {
   it('keeps sign-out a separate act beside the link', () => {
     signedIn();
     render(TopBar, { title: 'SAMM', onSearch: () => {} });
-    expect(screen.getByTestId('user-profile')).not.toContainElement(
-      screen.getByTestId('sign-out'),
-    );
+    expect(screen.getByTestId('user-profile')).not.toContainElement(screen.getByTestId('sign-out'));
   });
 
   it('gives the link a target of its own, hides the name below 1024 px and keeps the avatar link on the phone', () => {
@@ -314,9 +312,9 @@ describe('TopBar', () => {
       'link--target',
       'link--target-square',
     );
-    expect(declarationsOf('shell/TopBar.svelte', '.top-bar__user')?.['--link-quiet-hover-color']).toBe(
-      'var(--color-text-primary)',
-    );
+    expect(
+      declarationsOf('shell/TopBar.svelte', '.top-bar__user')?.['--link-quiet-hover-color'],
+    ).toBe('var(--color-text-primary)');
     expect(
       declarationsOf('shell/TopBar.svelte', '.top-bar__user-name', '@media (max-width: 1023px)')
         ?.display,
@@ -409,6 +407,24 @@ describe('TopBar breadcrumb', () => {
   });
 });
 
+describe('the first answer of the rail', () => {
+  it('leaves the focus on an entry that stays', async () => {
+    clearRail();
+    render(NavRail, { activeEntry: 'due', collapsed: false, onToggle: () => {} });
+    for (const id of ['nav-due', 'nav-catalogs']) {
+      clearRail();
+      await tick();
+      const entry = screen.getByTestId(id);
+      entry.focus();
+      await useRail('rail.json');
+      await tick();
+      expect(screen.getByTestId('nav-samm')).toBeInTheDocument();
+      expect(document.activeElement).toBe(entry);
+      expect(screen.getByTestId(id)).toBe(entry);
+    }
+  });
+});
+
 describe('BottomBar', () => {
   /** @returns the names of the bar's own entries, without "More" */
   const barNames = () =>
@@ -445,6 +461,19 @@ describe('BottomBar', () => {
     clearRail();
     render(BottomBar, { activeEntry: 'due' });
     expect(barNames()).toEqual(['Due', 'Catalogs', 'Reports', 'Settings']);
+  });
+
+  it('offers "More" only while there is an entry behind it', async () => {
+    clearRail();
+    render(BottomBar, { activeEntry: 'due' });
+    expect(screen.queryByTestId('bottom-more')).toBeNull();
+    await useRail('rail.json');
+    await fireEvent.click(screen.getByTestId('bottom-more'));
+    expect(screen.getByRole('link', { name: /Reports/ })).toBeInTheDocument();
+    clearRail();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await useRail('rail.json');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
