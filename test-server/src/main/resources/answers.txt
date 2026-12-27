@@ -18,7 +18,7 @@
 # Shell
 GET /api/v1/status | application with additions | degraded, repositories, loginProvider, stepUp
 GET /api/v1/messages | application with additions | the labels of the fixture categories
-GET /api/v1/session | application with additions | user.pseudonym, rights, firstLoginRequired, directoryConfirmationDue
+GET /api/v1/session | application with additions | user.name, user.pseudonym, rights, firstLoginRequired, directoryConfirmationDue
 GET /api/v1/due | scripted
 GET /api/v1/events | application
 GET /api/v1/rail | scripted

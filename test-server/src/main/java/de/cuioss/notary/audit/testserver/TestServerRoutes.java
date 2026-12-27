@@ -118,7 +118,7 @@ public class TestServerRoutes {
         switch (row.get().who()) {
             case APPLICATION, APPLICATION_WITH_ADDITIONS -> {
                 if (EVENTS_PATH.equals(path)) {
-                    streams.track(context.response());
+                    streams.track(context.request());
                 }
                 context.next();
             }
@@ -138,7 +138,7 @@ public class TestServerRoutes {
         answer(context, MockEngine::handle);
     }
 
-    /** Reads the body, lets the engine answer on a worker thread (a scenario may delay its answer) and writes it. */
+    /** Reads the body, lets the engine answer on a worker thread (it answers one request at a time, under a lock) and writes it. */
     private void answer(RoutingContext context,
             BiFunction<MockEngine, MockRequest, MockResponse> answerer) {
         var request = context.request();

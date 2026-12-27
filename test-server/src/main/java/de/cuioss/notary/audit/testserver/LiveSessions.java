@@ -51,7 +51,7 @@ public class LiveSessions {
      * @param user the user
      * @return the value of the {@code Set-Cookie} header, the session cookie of the application
      */
-    public String open(ScenarioUser user) {
+    public synchronized String open(ScenarioUser user) {
         var pseudonym = user.pseudonym();
         var identity = new LoginIdentity(ISSUER, pseudonym == null ? user.name() : pseudonym, user.name(),
                 user.groups(), clock.instant(), null);
@@ -61,7 +61,7 @@ public class LiveSessions {
     }
 
     /** Ends every session the test login opened. */
-    public void endAll() {
+    public synchronized void endAll() {
         open.keySet().forEach(store::close);
         open.clear();
         successors.clear();
@@ -69,15 +69,19 @@ public class LiveSessions {
 
     /**
      * Replaces every session by a new one of the same user, as a login in another tab does: the old session ends, and
-     * the browser that still sends its cookie gets the new one with {@link #successor(String)}.
+     * the browser that still sends its cookie gets the new one with {@link #successor(String)}. A session that has
+     * ended since, by a logout for example, is forgotten and not replaced.
      */
-    public void replaceAll() {
+    public synchronized void replaceAll() {
         Map.copyOf(open).forEach((id, identity) -> {
-            var next = store.open(identity);
-            store.close(id);
             open.remove(id);
-            open.put(next.id(), identity);
-            successors.put(id, next.id());
+            if (store.close(id).isPresent()) {
+                var next = store.open(identity);
+                open.put(next.id(), identity);
+                // A browser that still sends the cookie of a session replaced before this one gets the newest.
+                successors.replaceAll((_, successor) -> successor.equals(id) ? next.id() : successor);
+                successors.put(id, next.id());
+            }
         });
     }
 
@@ -85,7 +89,7 @@ public class LiveSessions {
      * @param id the id of a session
      * @return the id of the session that replaced it, or empty when it was not replaced
      */
-    public Optional<String> successor(String id) {
+    public synchronized Optional<String> successor(String id) {
         return Optional.ofNullable(successors.get(id));
     }
 }

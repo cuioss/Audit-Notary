@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -140,28 +141,19 @@ class QueryStringLogTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    @DisplayName("a client that closes the connection while it sends is no error, and is logged once when it is reported twice")
-    void closedByClient(boolean reset) throws Exception {
-        closeWhileSending(FailingRequests.UPLOAD, reset);
+    @CsvSource({"true," + FailingRequests.UPLOAD + "," + FailingRequests.REPORTED_TWICE,
+            "false," + FailingRequests.UPLOAD + "," + FailingRequests.REPORTED_TWICE,
+            "true," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED,
+            "false," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED})
+    @DisplayName("a client that closes the connection while it sends is no error and is logged once, also when the failure is reported twice or wrapped by the writer of a JSON answer")
+    void closedByClient(boolean reset, String path, String reported) throws Exception {
+        closeWhileSending(path, reset);
 
-        // The route reports the failure twice and then logs this line: both reports are handled when it is there.
-        // The exception handler of the route has itself been called twice for one reset connection in a run of this
-        // test, so the line is there once or twice, and the failure is reported two or four times.
-        assertFalse(log.awaitHolding(FailingRequests.REPORTED_TWICE).isEmpty());
-        assertEquals(1, log.holding("The client closed the connection of POST " + FailingRequests.UPLOAD).size());
-        assertEquals(List.of(), log.holding(FAILED));
-        assertEquals(List.of(), log.holding(MARKER));
-    }
-
-    @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    @DisplayName("a connection the client closed is no error when the writer of a JSON answer wraps its exception")
-    void closedByClientWrapped(boolean reset) throws Exception {
-        closeWhileSending(FailingRequests.WRAPPED, reset);
-
-        assertFalse(log.awaitHolding(FailingRequests.REPORTED_WRAPPED).isEmpty());
-        assertEquals(1, log.holding("The client closed the connection of POST " + FailingRequests.WRAPPED).size());
+        // The route reports the failure and then logs this line: every report is handled when it is there. The
+        // exception handler of the route has itself been called twice for one reset connection in a run of this
+        // test, so the line is there once or twice.
+        assertFalse(log.awaitHolding(reported).isEmpty());
+        assertEquals(1, log.holding("The client closed the connection of POST " + path).size());
         assertEquals(List.of(), log.holding(FAILED));
         assertEquals(List.of(), log.holding(MARKER));
     }

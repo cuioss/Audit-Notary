@@ -128,8 +128,9 @@ public class ScriptedAnswers implements EngineEffects {
     }
 
     /**
-     * The session as the scenario states it: the name and the anti-CSRF token of the session of the application, and
-     * the pseudonym, the rights and the two flags of the scenario in its current state.
+     * The session as the scenario states it: the anti-CSRF token of the session of the application, and the user, the
+     * rights and the two flags of the scenario in its current state. The user is the one of the scenario and not the
+     * one of the login, because a switch of the scenario keeps the sessions.
      *
      * @param session the session the application answers
      * @return the body
@@ -147,7 +148,7 @@ public class ScriptedAnswers implements EngineEffects {
         } else {
             user.put("pseudonym", pseudonym);
         }
-        user.put("name", session.user().name());
+        user.put("name", scenario.user().name());
         var rights = body.putArray("rights");
         scenario.rights().forEach(right -> {
             var actions = rights.addObject().put("repository", right.repository()).putArray("actions");

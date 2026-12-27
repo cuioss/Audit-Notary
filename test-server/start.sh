@@ -162,6 +162,10 @@ start_background() {
         sleep 0.25
     done
     echo "Error: test-server did not report readiness within 60 s; see $LOG_FILE" >&2
+    # The process is the one this script started a moment ago: it is stopped, so that no later start takes it for a
+    # server that is ready.
+    kill -TERM "$(cat "$PID_FILE")" 2>/dev/null || true
+    rm -f "$PID_FILE"
     exit 1
 }
 

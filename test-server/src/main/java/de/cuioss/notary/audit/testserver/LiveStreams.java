@@ -11,9 +11,12 @@
 package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.vertx.core.http.HttpConnection;
+import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.http.HttpServerResponse;
 import jakarta.enterprise.context.ApplicationScoped;
 
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -26,17 +29,18 @@ import java.util.concurrent.atomic.AtomicLong;
 @ApplicationScoped
 public class LiveStreams {
 
-    private final Set<HttpServerResponse> open = ConcurrentHashMap.newKeySet();
+    private final Map<HttpServerResponse, HttpConnection> connections = new ConcurrentHashMap<>();
+    private final Set<HttpServerResponse> open = connections.keySet();
     private final AtomicLong ids = new AtomicLong();
 
     /**
      * Remembers the response of an event stream the application is about to answer.
      *
-     * @param response the response
+     * @param request the request of the stream
      */
-    public void track(HttpServerResponse response) {
+    public void track(HttpServerRequest request) {
         open.removeIf(LiveStreams::over);
-        open.add(response);
+        connections.put(request.response(), request.connection());
     }
 
     /**
@@ -48,19 +52,30 @@ public class LiveStreams {
     public void publish(String event, JsonNode data) {
         String frame = "id: scripted-" + ids.incrementAndGet() + "\nevent: " + event + "\ndata: " + data + "\n\n";
         open.removeIf(LiveStreams::over);
-        open.stream().filter(HttpServerResponse::headWritten)
-                .forEach(response -> response.write(frame));
+        open.stream().filter(HttpServerResponse::headWritten).forEach(response -> {
+            try {
+                response.write(frame);
+            } catch (IllegalStateException _) {
+                // The application ended the stream between the check and the write: it gets no event.
+                open.remove(response);
+            }
+        });
     }
 
     /**
-     * Ends every open stream; a client that reconnects opens a new one. The response is ended and not reset: the dev
-     * server of the web app passes the end of a response on to the browser.
+     * Ends every open stream; a client that reconnects opens a new one. The response is ended, so that the client
+     * reads the end of the stream, and its connection is closed then, so that the application drops the stream as it
+     * drops one whose client has gone.
      */
     public void endAll() {
-        Set.copyOf(open).forEach(response -> {
+        Map.copyOf(connections).forEach((response, connection) -> {
             open.remove(response);
-            if (!response.closed() && !response.ended()) {
-                response.end();
+            try {
+                if (!over(response)) {
+                    response.end().onComplete(_ -> connection.close());
+                }
+            } catch (IllegalStateException _) {
+                // The application ended the stream between the check and the end.
             }
         });
     }

@@ -19,7 +19,6 @@ import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
-import jakarta.ws.rs.Path;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,11 +31,14 @@ import java.net.URISyntaxException;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,8 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("The answers: every request of the web app has a row, and a row tells the truth (AUN-TEST-1)")
 class AnswersTest {
 
-    private static final java.nio.file.Path SCENARIOS = java.nio.file.Path.of("../web-mock/src/main/resources/scenarios");
-    private static final java.nio.file.Path REST_API = java.nio.file.Path.of("../doc/specification/rest-api.adoc");
+    private static final Path SCENARIOS = Path.of("../web-mock/src/main/resources/scenarios");
+    private static final Path REST_API = Path.of("../doc/specification/rest-api.adoc");
     private static final Pattern SPECIFIED = Pattern.compile("^\\|`((?:GET|POST|PUT|DELETE|PATCH) /[^`?]*)");
     private static final String EVENTS = "GET /api/v1/events";
     private static final String STATUS = "GET /api/v1/status";
@@ -86,7 +88,7 @@ class AnswersTest {
     static Set<String> specifiedRequests() {
         Set<String> requests = new TreeSet<>();
         try (var lines = Files.lines(REST_API)) {
-            lines.map(line -> SPECIFIED.matcher(line.replace("\\", ""))).filter(java.util.regex.Matcher::find)
+            lines.map(line -> SPECIFIED.matcher(line.replace("\\", ""))).filter(Matcher::find)
                     .forEach(matcher -> requests.add(matcher.group(1).strip()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -98,14 +100,14 @@ class AnswersTest {
     static Set<String> applicationRequests() {
         Set<String> requests = new TreeSet<>();
         for (Class<?> type : webClasses()) {
-            Path root = type.getAnnotation(Path.class);
+            jakarta.ws.rs.Path root = type.getAnnotation(jakarta.ws.rs.Path.class);
             if (root == null) {
                 continue;
             }
             for (Method method : type.getDeclaredMethods()) {
                 METHODS.forEach((annotation, name) -> {
                     if (method.isAnnotationPresent(annotation)) {
-                        Path sub = method.getAnnotation(Path.class);
+                        jakarta.ws.rs.Path sub = method.getAnnotation(jakarta.ws.rs.Path.class);
                         requests.add(name + " " + root.value() + (sub == null ? "" : sub.value()));
                     }
                 });
@@ -118,7 +120,7 @@ class AnswersTest {
         String folder = StatusResource.class.getPackageName().replace('.', '/');
         try {
             URI location = StatusResource.class.getProtectionDomain().getCodeSource().getLocation().toURI();
-            var root = java.nio.file.Path.of(location);
+            var root = Path.of(location);
             if (Files.isDirectory(root)) {
                 return classesBelow(root.resolve(folder));
             }
@@ -130,7 +132,7 @@ class AnswersTest {
         }
     }
 
-    private static List<Class<?>> classesBelow(java.nio.file.Path folder) throws IOException {
+    private static List<Class<?>> classesBelow(Path folder) throws IOException {
         List<Class<?>> classes = new ArrayList<>();
         try (var files = Files.list(folder)) {
             for (var file : files.toList()) {
@@ -171,7 +173,7 @@ class AnswersTest {
                 .map(Row::key).filter(key -> !applicationRequests.contains(key)).toList();
     }
 
-    private static java.util.Optional<Row> find(Answers answers, String request) {
+    private static Optional<Row> find(Answers answers, String request) {
         var parts = request.split(" ", 2);
         return answers.find(parts[0], parts[1]);
     }

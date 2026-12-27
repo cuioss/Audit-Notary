@@ -246,7 +246,6 @@ public final class MockEngine implements AutoCloseable {
      * @param outside   where the sessions and the event streams live
      * @return the engine
      */
-    @SuppressWarnings("java:S107") // the collaborators of the engine and the one that stands for its surroundings
     public static MockEngine behind(ScenarioReference initial, Timing timing, ObjectMapper mapper,
             ScenarioRegistry registry, CanonicalAddresses addresses, MessageCatalogue catalogue, EngineEffects outside) {
         return new MockEngine(initial, timing, mapper, new Collaborators(registry, addresses, catalogue), outside);
@@ -258,14 +257,11 @@ public final class MockEngine implements AutoCloseable {
 
     private MockEngine(ScenarioReference initial, Timing timing, ObjectMapper mapper, Collaborators collaborators,
             @Nullable EngineEffects outside) {
-        var registry = collaborators.registry();
-        var addresses = collaborators.addresses();
-        var catalogue = collaborators.catalogue();
         this.outside = outside;
         this.mapper = mapper;
-        this.registry = registry;
-        this.addresses = addresses;
-        this.catalogue = catalogue;
+        this.registry = collaborators.registry();
+        this.addresses = collaborators.addresses();
+        this.catalogue = collaborators.catalogue();
         this.timing = timing;
         this.broadcaster = new EventBroadcaster(mapper);
         this.scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("web-mock-timer").factory());

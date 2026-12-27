@@ -81,7 +81,7 @@ The login against Keycloak and the work on a Git server are tested in the integr
   specification (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]); the mock's own tests check the scenario
   files against it.
 
-* The test server starts a Quarkus application, which takes seconds where the plain mock took less than one.
+* The test server starts a Quarkus application, which takes seconds; `web-mock` alone starts faster.
 * A row with additions is answered by two sources, and the additions are code of the test server that the application
   has to take over before the row is the application's alone.
 

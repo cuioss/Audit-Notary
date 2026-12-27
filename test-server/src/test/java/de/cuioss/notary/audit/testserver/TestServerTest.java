@@ -56,6 +56,7 @@ class TestServerTest {
     private static final String CSRF_TOKEN = "csrfToken";
     private static final String ORIGIN_HEADER = "Origin";
     private static final String CONFIRMATION = "/api/v1/directory/me/confirmation";
+    private static final String SESSION_REPLACED = "/mock/goto/session-replaced";
 
     @Inject
     Clock clock;
@@ -301,7 +302,7 @@ class TestServerTest {
             String cookie = login();
             String token = csrfToken(cookie);
 
-            given().post("/mock/goto/session-replaced").then().statusCode(200);
+            given().post(SESSION_REPLACED).then().statusCode(200);
             Response response = with(cookie).get(SESSION);
 
             assertEquals(200, response.statusCode());
@@ -313,6 +314,30 @@ class TestServerTest {
             with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, ORIGIN).post(CONFIRMATION).then()
                     .statusCode(403);
         }
+
+        @Test
+        @DisplayName("a session that was replaced twice leads the browser to the newest one")
+        void sessionReplacedTwice() {
+            String cookie = login();
+
+            given().post(SESSION_REPLACED).then().statusCode(200);
+            given().post("/mock/reset").then().statusCode(200);
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(200);
+        }
+
+        @Test
+        @DisplayName("a session that was logged out is not replaced: its cookie stays refused")
+        void loggedOutIsNotReplaced() {
+            String cookie = login();
+            with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
+                    .post(Additions.LOGOUT_PATH).then().statusCode(200);
+
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
     }
 
     @Nested
@@ -322,14 +347,8 @@ class TestServerTest {
         @Test
         @DisplayName("starts with the status of the scenario, carries a scripted event and ends with the streams")
         void stream() throws Exception {
-            String cookie = login();
             try (var client = HttpClient.newHttpClient()) {
-                var request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port
-                        + TestServerRoutes.EVENTS_PATH)).header("Cookie", Cookies.SESSION + "=" + cookie)
-                        .timeout(Duration.ofSeconds(30)).build();
-                var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
-                assertEquals(200, response.statusCode());
-                var lines = new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8));
+                var lines = open(client, login());
 
                 assertNotNull(await(lines, line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
                         "the first status event carries the members of the scenario");
@@ -342,8 +361,42 @@ class TestServerTest {
                 assertNotNull(await(lines, line -> line.startsWith("data:") && line.contains("R-042")));
 
                 given().post("/mock/goto/session-ended").then().statusCode(200);
-                assertTrue(ended(lines), "the stream ends with the session");
+                readToEnd(lines);
+                assertEquals(0, streams.count(), "the stream ends with the session");
             }
+        }
+
+        @Test
+        @DisplayName("a stream opened after the streams were ended carries the next scripted event")
+        void streamAfterTheEnd() throws Exception {
+            try (var client = HttpClient.newHttpClient()) {
+                var first = open(client, login());
+                assertNotNull(await(first, line -> line.startsWith("data:")));
+                given().post("/mock/goto/session-ended").then().statusCode(200);
+                readToEnd(first);
+                given().post("/mock/reset").then().statusCode(200);
+
+                var second = open(client, login());
+                assertNotNull(await(second, line -> line.startsWith("data:")));
+                given().contentType("application/json")
+                        .body(Map.of("event", "document-changed", "data", Map.of("id", "R-043")))
+                        .post("/mock/broadcast").then().statusCode(200);
+
+                assertNotNull(await(second, line -> line.startsWith("data:") && line.contains("R-043")));
+                assertEquals(1, streams.count());
+                // The second stream is still open, and closing the client waits for it.
+                client.shutdownNow();
+            }
+        }
+
+        /** Opens the event stream of the application with a session and returns its lines. */
+        private static BufferedReader open(HttpClient client, String cookie) throws Exception {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port
+                    + TestServerRoutes.EVENTS_PATH)).header("Cookie", Cookies.SESSION + "=" + cookie)
+                    .timeout(Duration.ofSeconds(30)).build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            assertEquals(200, response.statusCode());
+            return new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8));
         }
 
         /** The first line that matches, read with a time limit; fails when the stream ends first. */
@@ -361,15 +414,15 @@ class TestServerTest {
             }).get(20, TimeUnit.SECONDS);
         }
 
-        private static boolean ended(BufferedReader lines) throws Exception {
-            return CompletableFuture.supplyAsync(() -> {
+        /** Reads to the end of the stream; fails with a timeout when it does not end. */
+        private static void readToEnd(BufferedReader lines) throws Exception {
+            CompletableFuture.runAsync(() -> {
                 try {
                     while (lines.readLine() != null) {
                         // read to the end
                     }
-                    return true;
                 } catch (IOException _) {
-                    return true;
+                    // A connection that was closed is an ended stream too.
                 }
             }).get(20, TimeUnit.SECONDS);
         }

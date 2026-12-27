@@ -53,7 +53,7 @@ case "$COMMAND" in
         ;;
 esac
 
-kill -TERM "$PID"
+kill -TERM "$PID" 2>/dev/null || true
 for _ in $(seq 1 40); do
     if ! kill -0 "$PID" 2>/dev/null; then
         rm -f "$PID_FILE"

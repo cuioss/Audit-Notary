@@ -52,7 +52,7 @@ Stop_); the menu is the same script. The test server takes the port of the mock,
 |===
 
 * *Build:* `start.sh` packages the module when `target/quarkus-app/quarkus-run.jar` is missing or older than the
-  sources of `test-server`, `audit-notary` or `web-mock`; a build of Maven that has just packaged it is taken as it is.
+  sources of `test-server`, `audit-notary` or `web-mock`, the resources of `web-app` or the root `pom.xml`; a build of Maven that has just packaged it is taken as it is.
 
 * *Readiness:* `start.sh` returns when the log holds the line `Listening on: http://`.
 * *PID and log:* `target/test-server-<port>.pid` and `target/test-server-<port>.log`. A PID file whose process is not
@@ -90,21 +90,22 @@ and those it cannot answer for a scenario
 |The test server signs in as the user of the scenario, or answers what the scenario scripts for the login
 |===
 
-The application answers the message catalogue, the event stream and the logout, and the session and the status with
-additions:
+The application answers the event stream alone, and the message catalogue, the logout, the session and the status
+with additions:
 
 [cols="2,3"]
 |===
 |Request |Additions
 
 |`GET /api/v1/status`
-|`degraded`, `repositories`, `loginProvider`, `stepUp` of the scenario
+|`degraded`, `repositories`, `loginProvider`, `stepUp`: the members of the scenario's route for the status. A scenario
+without that route gets the status of the application
 
 |`GET /api/v1/messages`
 |The labels of the fixture categories of `web-mock`
 
 |`GET /api/v1/session`
-|`user.pseudonym`, `rights`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario
+|`user.name`, `user.pseudonym`, `rights`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario
 
 |`POST /api/v1/auth/logout`
 |`redirect`: the address `/signed-out`
@@ -116,13 +117,15 @@ additions:
 A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`. `AnswersTest` fails for
 
 * a request of a scenario or of `doc/specification/rest-api.adoc` that is in no row,
-* a row the application answers in full that a scenario still scripts, and
+* a row the application answers, alone or with additions, that a scenario still scripts; the status is the one
+  exception, because its additions are the route of the scenario, and
 * a row that names the application for a request it does not answer.
 
 == The Test Login
 
-`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and redirects to the checked
-`return` address; no identity provider takes part. The form login (`POST /j_security_check`), the wrong password, the
+`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and answers the page that
+leads to the checked `return` address; no identity provider takes part. For a scenario with local users it redirects
+to the login page of the web app. The form login (`POST /j_security_check`), the wrong password, the
 login that cannot start and the step-up answer as the scenario scripts them. The session, the cookie
 `__Host-audit-notary-session`, the anti-CSRF header and the `Origin` check are those of the application
 (`doc/specification/web-app.adoc`, AUN-WEB-8), and a scripted answer is given only to a request that passed them.

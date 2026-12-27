@@ -137,11 +137,11 @@ reasoning in xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[A
 
 |Answers
 |`test-server/src/main/resources/answers.txt`: one row per request with `application`, `application with additions`
-(the members named), `scripted` or `test login`. The application answers the message catalogue, the event stream and
-the logout, and the session and the status with additions; `AnswersTest` keeps the list
+(the members named), `scripted` or `test login`. The application answers the event stream alone, and the message
+catalogue, the logout, the session and the status with additions; `AnswersTest` keeps the list
 
 |Test login
-|`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and returns to the checked
+|`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and leads back to the checked
 address; the form login, the wrong password, the login that cannot start and the step-up answer as the scenario says
 
 |Clock
