@@ -1,0 +1,38 @@
+# audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the one repository is here
+# because the file must name one, and its remote does not exist, so the application never fetches a document. The identity provider is never contacted: the login is the test login. The origin is replaced at the
+# start by audit-notary.test-server.origin, the address of the dev server (http on a loopback address), which the
+# rules of this file would refuse.
+repositories:
+  - alias: samm-assessments
+    remote: file:target/remotes/samm-assessments.git
+    confidentiality: restricted
+    retention: unlimited
+rights:
+  assessors:
+    - repository: samm-assessments
+      actions: [read]
+oidc:
+  issuer: https://idp.invalid/realms/audit-notary
+  client-id: audit-notary-web
+  client-credential-ref: file:config/client-secret
+web:
+  origin: https://audit-notary.invalid
+  session:
+    idle-timeout: PT30M
+    max-lifetime: PT8H
+fetch:
+  interval: PT1H
+content-language: en
+categories:
+  - id: samm
+  - id: threat-models
+  - id: incident-reports
+  - id: isms
+rail:
+  groups:
+    - id: work
+      name: {en: Work, de: Arbeit}
+      entries: [samm, threat-models, incident-reports, isms]
+    - id: documents
+      name: {en: Documents, de: Dokumente}
+      entries: []

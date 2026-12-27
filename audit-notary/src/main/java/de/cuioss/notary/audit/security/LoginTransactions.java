@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.security;
 
 import de.cuioss.sheriff.token.client.flow.FlowContext;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -51,9 +52,12 @@ public class LoginTransactions {
     private final Clock clock;
     private final int maxPending;
 
-    /** Creates the store with the system clock. */
-    public LoginTransactions() {
-        this(Clock.systemUTC(), MAX_PENDING);
+    /**
+     * @param clock the clock of the application
+     */
+    @Inject
+    public LoginTransactions(Clock clock) {
+        this(clock, MAX_PENDING);
     }
 
     /**

@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("EventStream: the status event and the keep-alive comment (AUN-WEB-9)")
 class EventStreamTest {
@@ -57,7 +58,7 @@ class EventStreamTest {
     void setUp() {
         built.clear();
         repositories = EasyMock.createMock(RepositoryService.class);
-        stream = new EventStream(repositories, "test");
+        stream = new EventStream(repositories, "test", JsonMapper.builder().build());
         broadcaster = EasyMock.createMock(SseBroadcaster.class);
         sse = EasyMock.createMock(Sse.class);
         EasyMock.expect(sse.newBroadcaster()).andReturn(broadcaster).anyTimes();
@@ -206,7 +207,7 @@ class EventStreamTest {
     @DisplayName("stopping shuts the scheduler down and closes the broadcaster, and stopping a stream that never started is harmless")
     void startAndStop() throws Exception {
         status(true);
-        var never = new EventStream(repositories, "test");
+        var never = new EventStream(repositories, "test", JsonMapper.builder().build());
         never.onStop(new ShutdownEvent());
         assertNull(schedulerOf(never));
         var sink = sink();

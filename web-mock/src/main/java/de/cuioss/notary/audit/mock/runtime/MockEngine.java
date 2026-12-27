@@ -208,6 +208,8 @@ public final class MockEngine implements AutoCloseable {
     private final ReentrantLock lock = new ReentrantLock();
     private final Map<String, MockSession> sessions = new ConcurrentHashMap<>();
     private final List<Act> acts = new ArrayList<>();
+    /** Where sessions and event streams live when they are not the engine's own; {@code null} for the engine's own. */
+    private final @Nullable EngineEffects outside;
 
     private Scenario scenario;
     private ScenarioState state;
@@ -225,6 +227,41 @@ public final class MockEngine implements AutoCloseable {
      */
     public MockEngine(ScenarioReference initial, Timing timing, ObjectMapper mapper, ScenarioRegistry registry,
             CanonicalAddresses addresses, MessageCatalogue catalogue) {
+        this(initial, timing, mapper, new Collaborators(registry, addresses, catalogue), null);
+    }
+
+    /**
+     * Creates an engine whose sessions and event streams are kept by the caller: a transition that ends or replaces the
+     * sessions, and every event the engine publishes, goes to {@code outside} instead of to the engine's own session
+     * map and broadcaster, and a login opens its session there. The caller answers the requests of a signed-in user
+     * with {@link #scripted(MockRequest)} behind its own session check, and the login, the control routes and the form
+     * login with {@link #handle(MockRequest)}.
+     *
+     * @param initial   the scenario and state to start in
+     * @param timing    how delays are played
+     * @param mapper    the JSON mapper
+     * @param registry  the registry that resolves control requests
+     * @param addresses the canonical addresses for the login's {@code return} check
+     * @param catalogue the message catalogue
+     * @param outside   where the sessions and the event streams live
+     * @return the engine
+     */
+    @SuppressWarnings("java:S107") // the collaborators of the engine and the one that stands for its surroundings
+    public static MockEngine behind(ScenarioReference initial, Timing timing, ObjectMapper mapper,
+            ScenarioRegistry registry, CanonicalAddresses addresses, MessageCatalogue catalogue, EngineEffects outside) {
+        return new MockEngine(initial, timing, mapper, new Collaborators(registry, addresses, catalogue), outside);
+    }
+
+    /** What the engine reads from: the registry, the canonical addresses and the message catalogue. */
+    private record Collaborators(ScenarioRegistry registry, CanonicalAddresses addresses, MessageCatalogue catalogue) {
+    }
+
+    private MockEngine(ScenarioReference initial, Timing timing, ObjectMapper mapper, Collaborators collaborators,
+            @Nullable EngineEffects outside) {
+        var registry = collaborators.registry();
+        var addresses = collaborators.addresses();
+        var catalogue = collaborators.catalogue();
+        this.outside = outside;
         this.mapper = mapper;
         this.registry = registry;
         this.addresses = addresses;
@@ -266,6 +303,38 @@ public final class MockEngine implements AutoCloseable {
     }
 
     /**
+     * The active scenario and state, as one value.
+     *
+     * @return the scenario and the id of its current state
+     */
+    public ScenarioReference reference() {
+        lock.lock();
+        try {
+            return new ScenarioReference(scenario, state.id());
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
+     * Answers a request of a signed-in user from the scenario, for a caller that has checked the session and the
+     * anti-CSRF token itself: the record of a state-changing request, the first-login restriction, the refusal of a
+     * session without a right, then the links and routes of the current state and the scenario.
+     *
+     * @param request the request
+     * @return the scripted answer
+     */
+    public MockResponse scripted(MockRequest request) {
+        String key = request.method() + " " + request.path();
+        lock.lock();
+        try {
+            return restricted(request, key).orElseGet(() -> scenarioAnswer(request, key));
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /**
      * Answers a request.
      *
      * @param request the request
@@ -298,19 +367,29 @@ public final class MockEngine implements AutoCloseable {
             if (request.isStateChanging() && !passesCsrf(request, session.get())) {
                 return json(403, object().put(OUTCOME, "CSRF_REJECTED"));
             }
-            if (request.isStateChanging()) {
-                acts.add(new Act(request.method(), request.target(), state.id(), redacted(parseBody(request))));
-            }
-            if (scenario.firstLoginRequired(state) && !FIRST_LOGIN_ALLOWED.contains(key)) {
-                return json(403, object().put(OUTCOME, "FIRST_LOGIN_REQUIRED"));
-            }
-            if (scenario.rights().isEmpty() && !scenario.firstLoginRequired(state) && !SHELL.contains(key)) {
-                return json(403, object().put(OUTCOME, "FORBIDDEN"));
-            }
-            return builtIn(key, session.get()).orElseGet(() -> scenarioAnswer(request, key));
+            return restricted(request, key).or(() -> builtIn(key, session.get()))
+                    .orElseGet(() -> scenarioAnswer(request, key));
         } finally {
             lock.unlock();
         }
+    }
+
+    /**
+     * Records a state-changing request and refuses what the state of the scenario does not allow: everything outside
+     * the first login while it is required, and everything outside the shell for a session without a right. Called with
+     * the lock held.
+     */
+    private Optional<MockResponse> restricted(MockRequest request, String key) {
+        if (request.isStateChanging()) {
+            acts.add(new Act(request.method(), request.target(), state.id(), redacted(parseBody(request))));
+        }
+        if (scenario.firstLoginRequired(state) && !FIRST_LOGIN_ALLOWED.contains(key)) {
+            return Optional.of(json(403, object().put(OUTCOME, "FIRST_LOGIN_REQUIRED")));
+        }
+        if (scenario.rights().isEmpty() && !scenario.firstLoginRequired(state) && !SHELL.contains(key)) {
+            return Optional.of(forbidden());
+        }
+        return Optional.empty();
     }
 
     private Optional<MockResponse> publicRequest(MockRequest request, String key) {
@@ -325,7 +404,7 @@ public final class MockEngine implements AutoCloseable {
             }
             case "GET /api/v1/messages" -> Optional.of(messages(request));
             case LOGIN_ROUTE -> Optional.of(login(request));
-            case CALLBACK_ROUTE -> callback(request);
+            case CALLBACK_ROUTE -> scriptedLogin(request);
             default -> Optional.empty();
         };
     }
@@ -812,9 +891,9 @@ public final class MockEngine implements AutoCloseable {
     private MockResponse login(MockRequest request) {
         lock.lock();
         try {
-            var route = scenario.route(state, request.method(), request.path(), request.queryParameters());
-            if (route.isPresent()) {
-                return permitted(route.get().requires()) ? navigation(request, route.get()) : forbidden();
+            var scripted = scriptedLogin(request);
+            if (scripted.isPresent()) {
+                return scripted.get();
             }
             String target = addresses.checkReturn(request.queryParameter("return").orElse(null));
             if (scenario.login().isLocal()) {
@@ -835,8 +914,12 @@ public final class MockEngine implements AutoCloseable {
         }
     }
 
-    /** The callback of the identity provider: only a scenario that defines it answers; the mock has no built-in one. */
-    private Optional<MockResponse> callback(MockRequest request) {
+    /**
+     * The answer the scenario scripts for the login start or the callback of the identity provider, when it defines a
+     * route for the request; the callback has no other answer. A refusal that has a page of its own is answered to a
+     * browser navigation as a redirect to that page.
+     */
+    private Optional<MockResponse> scriptedLogin(MockRequest request) {
         lock.lock();
         try {
             return scenario.route(state, request.method(), request.path(), request.queryParameters())
@@ -887,6 +970,9 @@ public final class MockEngine implements AutoCloseable {
 
     /** Creates a session and returns its {@code Set-Cookie} value. */
     private String startSession() {
+        if (outside != null) {
+            return outside.startSession(scenario.user());
+        }
         var session = new MockSession(token(), token());
         sessions.put(session.id(), session);
         return SESSION_COOKIE + "=" + session.id() + "; HttpOnly; SameSite=Strict; Path=/";
@@ -971,7 +1057,7 @@ public final class MockEngine implements AutoCloseable {
                     yield json(200, object().put(OUTCOME, "OK"));
                 }
                 case POST + " /mock/sessions/clear" -> {
-                    sessions.clear();
+                    endSessions();
                     yield json(200, object().put(OUTCOME, "OK"));
                 }
                 default -> noRoute(request);
@@ -1013,7 +1099,7 @@ public final class MockEngine implements AutoCloseable {
             return validation("/event", "REQUIRED");
         }
         var data = body.path("data");
-        broadcaster.publish(event, data.isMissingNode() ? object() : data);
+        publish(event, data.isMissingNode() ? object() : data);
         return json(200, object().put(OUTCOME, "OK"));
     }
 
@@ -1037,15 +1123,15 @@ public final class MockEngine implements AutoCloseable {
         state = target;
         long current = ++generation;
         if (target.sessionEnded()) {
-            sessions.clear();
-            broadcaster.endStreams();
+            endSessions();
+            endStreams();
         }
         if (target.sessionReplaced()) {
-            sessions.replaceAll((id, session) -> new MockSession(id, token()));
-            broadcaster.endStreams();
+            replaceSessions();
+            endStreams();
         }
         if (timing == Timing.ORDERED) {
-            target.events().forEach(event -> broadcaster.publish(event.event(), event.data()));
+            target.events().forEach(event -> publish(event.event(), event.data()));
             var auto = target.auto();
             if (auto != null && depth < ORDERED_DEPTH_LIMIT) {
                 enter(scenario.state(auto.next()).orElseThrow(), depth + 1);
@@ -1053,7 +1139,7 @@ public final class MockEngine implements AutoCloseable {
             return;
         }
         target.events().forEach(event -> scheduler.schedule(() -> whenCurrent(current,
-                () -> broadcaster.publish(event.event(), event.data())), event.afterMs(), TimeUnit.MILLISECONDS));
+                () -> publish(event.event(), event.data())), event.afterMs(), TimeUnit.MILLISECONDS));
         var auto = target.auto();
         if (auto != null) {
             scheduler.schedule(() -> whenCurrent(current, () -> enter(scenario.state(auto.next()).orElseThrow(), 0)),
@@ -1074,7 +1160,39 @@ public final class MockEngine implements AutoCloseable {
 
     /** Announces the status a state answers, before the state's own events are played. */
     private void publishStatus(ScenarioState target) {
-        scenario.route(target, STATUS_ROUTE).ifPresent(route -> broadcaster.publish("status", route.body()));
+        scenario.route(target, STATUS_ROUTE).ifPresent(route -> publish("status", route.body()));
+    }
+
+    private void publish(String event, JsonNode data) {
+        if (outside == null) {
+            broadcaster.publish(event, data);
+        } else {
+            outside.publish(event, data);
+        }
+    }
+
+    private void endStreams() {
+        if (outside == null) {
+            broadcaster.endStreams();
+        } else {
+            outside.endStreams();
+        }
+    }
+
+    private void endSessions() {
+        if (outside == null) {
+            sessions.clear();
+        } else {
+            outside.endSessions();
+        }
+    }
+
+    private void replaceSessions() {
+        if (outside == null) {
+            sessions.replaceAll((id, session) -> new MockSession(id, token()));
+        } else {
+            outside.replaceSessions();
+        }
     }
 
     private JsonNode parseBody(MockRequest request) {

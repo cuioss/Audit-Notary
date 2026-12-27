@@ -75,6 +75,7 @@
         <module>web-app</module>
         <module>web-mock</module>
         <module>audit-notary</module>
+        <module>test-server</module>
         <module>web-e2e</module>
         <module>integration-tests</module>
     </modules>

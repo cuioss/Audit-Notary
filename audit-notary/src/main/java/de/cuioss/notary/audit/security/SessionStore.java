@@ -46,10 +46,11 @@ public class SessionStore {
 
     /**
      * @param configuration the configuration with the session lifetimes
+     * @param clock         the clock of the application
      */
     @Inject
-    public SessionStore(AuditNotaryConfiguration configuration) {
-        this(configuration.web().idleTimeout(), configuration.web().maxLifetime(), Clock.systemUTC());
+    public SessionStore(AuditNotaryConfiguration configuration, Clock clock) {
+        this(configuration.web().idleTimeout(), configuration.web().maxLifetime(), clock);
     }
 
     /**
