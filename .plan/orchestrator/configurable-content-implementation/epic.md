@@ -126,11 +126,14 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-26 — PLAN-20 (#272, `12da3afd`) is analyzed: three of three, no defect in the change. The run kept the register's code `PSEUDONYM_UNKNOWN` where the spec asked for `REFERENCE_NOT_FOUND`, which is right. The claims of the staged specs were read and stamped again at `12da3afd`; none is contradicted.
 - 2026-12-26 — **The two questions on the directory are answered** (owner: "1: yes, 2: yes"). A user may change the own name and memberships after the first login; the library has to allow it. When a save of a prefill fails, the persons saved before it stay, as the register says. Follow-up: the open questions of `rest-api.adoc` on both go with the next change of that page; not staged.
 - 2026-12-27 — PLAN-05 (#271, #274, #276) is analyzed: six deliverables, one of them in part, no blocker, one major before a release (L3-1). The claims of the ten staged specs were read and stamped again at `9cebf7fd`; none is contradicted.
+- 2026-12-27 — **The mock becomes the server** (owner: "it should align step-by-step to the final server"). The epic `mock-becomes-the-server` holds the plan. Its proposal for this queue waits for the owner's word: PLAN-19 and PLAN-06 go on; PLAN-10 and PLAN-13 are not built in the mock; PLAN-07 to PLAN-09 and PLAN-14 to PLAN-16 wait. No row is changed.
+- 2026-12-27 — **The rail group id `registers` is reserved, and the app asks before unsaved input is lost when a module is switched off** (owner: "2. yes", "4 yes"). Both are in PLAN-07, the second as its seventh deliverable; the server's rule is in PLAN-03 of `mock-becomes-the-server`.
+- 2026-12-27 — `closedByClient` and the rail on the server are taken by `mock-becomes-the-server` (owner: "3: See 1"), PLAN-01 and PLAN-03.
 
 ## Open Defects
 
-- **The application does not answer `GET /api/v1/rail`** (landings/PLAN-05.md, L3-1; major before a release). The web app it serves shows a permanent notice on every page and no entry of a module or a document category. No plan has it: the row waits for the rights per content element and Token Sheriff's session.
-  [keep: open_item — no plan answers the request on the server]
+- **The application does not answer `GET /api/v1/rail`** (landings/PLAN-05.md, L3-1; major before a release). The web app it serves shows a permanent notice on every page and no entry of a module or a document category. PLAN-03 of `mock-becomes-the-server` answers it, after the rights per content element in its PLAN-02.
+  [keep: open_item — a staged plan of another epic carries it]
 
 Before that, none without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
 
@@ -145,14 +148,14 @@ Open, each with its trigger:
 - **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:146-146)
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:163-163)
 - **Slow web tests near the 15 s limit.** `transfer.test.ts` failed once on a loaded machine (history.md:144-145), and `configuration.test.ts` (*asks last, keeps the edit across the detour*) passed the limit under load. Look again when one fails a second time.
-- **`QueryStringLogTest.closedByClient`** failed in CI a second time (run 52012830891, 2026-12-26, the orderly close, 2 records instead of 1), and once in a local gate. `FailureHandler` has no guard against a second call for one request (landings/PLAN-18.md, L3-1; the cause is inferred). Its trigger, a second failure, has come: it is due, and no plan has it.
+- **`QueryStringLogTest.closedByClient`** failed in CI a second time (run 52012830891, 2026-12-26, the orderly close, 2 records instead of 1), and once in a local gate. `FailureHandler` has no guard against a second call for one request (landings/PLAN-18.md, L3-1; the cause is inferred). Its trigger, a second failure, has come: PLAN-01 of `mock-becomes-the-server` fixes it.
   [keep: open_item — the double call is not fixed]
 - **A step-up after the view was left.** `ReleaseFlow` and `AssessmentSheet` can still send the browser to the identity provider (landings/PLAN-03.md, L3-2). It belongs to Token Sheriff's step-up (ADR-0004).
   [keep: owed_outside — Token Sheriff's step-up]
 - **Signing out can end at the login.** #274 holds the login back while the app logs out, as a stopgap until Token Sheriff's logout (ADR-0004). Two rare cases are left: a logout that fails after a parallel read got `401`, and a `401` within 15 s after the person stayed on the page (landings/PLAN-05.md, L3-5).
   [keep: owed_outside — Token Sheriff's logout]
-- **The group id `registers` is not reserved** (landings/PLAN-05.md, L3-2). A configured rail group of that id has the key of the shell's own last group. Settle it before PLAN-07 lets an administrator name groups.
-  [keep: open_item — PLAN-07 does not name it yet]
+- **The group id `registers` is not reserved** (landings/PLAN-05.md, L3-2). A configured rail group of that id has the key of the shell's own last group. It is decided that it is; PLAN-07 carries it here.
+  [keep: open_item — PLAN-07 carries it]
 - **The library's rules after a rollover.** Since its #256 an earlier repository has to be closed before the later one gives numbers, and the listing names collections no index reads (GDR-STORE-31 and its `git-forms.adoc`, read at `23bd5ef`). Read them when ADR-0008 parts 5 and 6 are planned.
 - **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2.
 - **A missing catalog file.** Since the library's #250 a configured catalog without its file is unreadable, not empty, and an empty one is written `entries: []` (`git-directory.adoc`, read at `5e1fbbf`). The part of the server that writes catalogs has to follow it; look when that part is planned.
