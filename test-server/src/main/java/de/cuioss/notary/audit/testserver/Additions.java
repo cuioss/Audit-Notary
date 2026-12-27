@@ -41,7 +41,7 @@ import tools.jackson.databind.ser.std.StdSerializer;
 public class Additions implements JsonMapperBuilderCustomizer {
 
     /** The path of the logout. */
-    static final String LOGOUT_PATH = "/api/v1/auth/logout";
+    static final String LOGOUT_REQUEST = "/api/v1/auth/logout";
 
     /** The page the web app shows after a logout without an identity provider (doc/specification/rest-api.adoc). */
     static final String SIGNED_OUT = "/signed-out";
@@ -83,7 +83,7 @@ public class Additions implements JsonMapperBuilderCustomizer {
             Map<Object, Object> messages = new TreeMap<>(body);
             scripted.messages(language == null ? "en" : language).forEach(messages::putIfAbsent);
             response.setEntity(messages);
-        } else if (LOGOUT_PATH.equals(path) && body.containsKey(REDIRECT)) {
+        } else if (LOGOUT_REQUEST.equals(path) && body.containsKey(REDIRECT)) {
             response.setEntity(Map.of(REDIRECT, SIGNED_OUT));
         }
     }
@@ -94,7 +94,7 @@ public class Additions implements JsonMapperBuilderCustomizer {
      */
     private static final class TreeWriter<T> extends StdSerializer<T> {
 
-        private final transient Function<T, ? extends JsonNode> tree;
+        private final Function<T, ? extends JsonNode> tree;
 
         TreeWriter(Class<T> type, Function<T, ? extends JsonNode> tree) {
             super(type);

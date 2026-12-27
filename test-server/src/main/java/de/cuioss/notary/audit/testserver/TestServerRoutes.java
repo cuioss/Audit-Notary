@@ -44,7 +44,7 @@ public class TestServerRoutes {
     /** The path of the form login. */
     public static final String SECURITY_CHECK = "/j_security_check";
 
-    static final String EVENTS_PATH = "/api/v1/events";
+    static final String EVENTS_REQUEST = "/api/v1/events";
 
     private static final CuiLogger LOGGER = new CuiLogger(TestServerRoutes.class);
 
@@ -117,7 +117,7 @@ public class TestServerRoutes {
         }
         switch (row.get().who()) {
             case APPLICATION, APPLICATION_WITH_ADDITIONS -> {
-                if (EVENTS_PATH.equals(path)) {
+                if (EVENTS_REQUEST.equals(path)) {
                     streams.track(context.request());
                 }
                 context.next();

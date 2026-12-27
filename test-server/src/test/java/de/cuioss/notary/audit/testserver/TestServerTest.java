@@ -214,7 +214,7 @@ class TestServerTest {
             String cookie = login();
 
             var body = with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
-                    .post(Additions.LOGOUT_PATH).then().statusCode(200).extract().jsonPath();
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200).extract().jsonPath();
 
             assertEquals(Additions.SIGNED_OUT, body.getString("redirect"));
             with(cookie).get(SESSION).then().statusCode(401);
@@ -332,7 +332,7 @@ class TestServerTest {
         void loggedOutIsNotReplaced() {
             String cookie = login();
             with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
-                    .post(Additions.LOGOUT_PATH).then().statusCode(200);
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200);
 
             given().post(SESSION_REPLACED).then().statusCode(200);
 
@@ -392,7 +392,7 @@ class TestServerTest {
         /** Opens the event stream of the application with a session and returns its lines. */
         private static BufferedReader open(HttpClient client, String cookie) throws Exception {
             var request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port
-                    + TestServerRoutes.EVENTS_PATH)).header("Cookie", Cookies.SESSION + "=" + cookie)
+                    + TestServerRoutes.EVENTS_REQUEST)).header("Cookie", Cookies.SESSION + "=" + cookie)
                     .timeout(Duration.ofSeconds(30)).build();
             var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             assertEquals(200, response.statusCode());
