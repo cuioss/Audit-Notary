@@ -12,15 +12,15 @@
   },
   "entries": [
     { "id": "platform", "name": { "en": "Platform", "de": "Platform" }, "color": "grey", "retired": false },
-    { "id": "payments", "name": { "en": "Payments", "de": "Payments" }, "parent": "team:platform", "color": "blue", "retired": false },
-    { "id": "checkout", "name": { "en": "Checkout", "de": "Checkout" }, "parent": "team:payments", "retired": false },
-    { "id": "billing", "name": { "en": "Billing", "de": "Billing" }, "parent": "team:payments", "retired": false },
-    { "id": "legacy-billing", "name": "Legacy Billing", "parent": "team:payments", "retired": true },
-    { "id": "identity", "name": { "en": "Identity Platform", "de": "Identity Platform" }, "parent": "team:platform", "color": "green", "icon": "state-lock", "retired": false },
-    { "id": "accounts", "name": { "en": "Accounts", "de": "Accounts" }, "parent": "team:identity", "retired": false },
+    { "id": "payments", "name": { "en": "Payments", "de": "Payments" }, "parent": "catalogs/team/platform", "color": "blue", "retired": false },
+    { "id": "checkout", "name": { "en": "Checkout", "de": "Checkout" }, "parent": "catalogs/team/payments", "retired": false },
+    { "id": "billing", "name": { "en": "Billing", "de": "Billing" }, "parent": "catalogs/team/payments", "retired": false },
+    { "id": "legacy-billing", "name": "Legacy Billing", "parent": "catalogs/team/payments", "retired": true },
+    { "id": "identity", "name": { "en": "Identity Platform", "de": "Identity Platform" }, "parent": "catalogs/team/platform", "color": "green", "icon": "state-lock", "retired": false },
+    { "id": "accounts", "name": { "en": "Accounts", "de": "Accounts" }, "parent": "catalogs/team/identity", "retired": false },
     { "id": "mobile", "name": { "en": "Mobile Apps", "de": "Mobile Apps" }, "color": "orange", "retired": false },
-    { "id": "ios", "name": "iOS", "parent": "team:mobile" },
-    { "id": "android", "name": "Android", "parent": "team:mobile" },
+    { "id": "ios", "name": "iOS", "parent": "catalogs/team/mobile" },
+    { "id": "android", "name": "Android", "parent": "catalogs/team/mobile" },
     { "id": "security-office", "name": { "en": "Security Office", "de": "Security Office" }, "color": "pink", "icon": "state-seal", "retired": false }
   ]
 }

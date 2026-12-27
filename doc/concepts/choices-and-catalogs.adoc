@@ -154,7 +154,7 @@ criterion gives a scale by default
 |Incident reports: tailored by the installation
 
 |The recipient of a notification
-|A reference into the catalog of external parties (`external:`)
+|A reference into the catalog of external parties (`external`)
 |The authorities and bodies an organisation notifies are parties it knows; a choice, so no free text (point 20 of
 xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the incident reports])
 |Incident reports: tailored by the installation (an organisation catalog)
@@ -200,7 +200,7 @@ configuration)
 |--
 
 |The data classes of a service, `data-classes`
-|References into the organisation catalog `data-class` (`data-class:<id>`, format `gdr-link` with `gdr-catalogs`), in
+|References into the organisation catalog `data-class` (`catalogs/data-class/<id>`, format `gdr-link` with `gdr-catalogs`), in
 the mock and the web app
 |An organisation names its own data classes; a choice, so no free text
 |--
@@ -302,8 +302,8 @@ catalogs the category definitions deliver.
   module catalog edited in the module's configuration view (<<_modules_and_document_categories>>).
 * *A catalog carries* its display descriptor, whether it is read-only, and its `tag` block when it is a tag catalog
   (<<_tags>>).
-* *A reference names the catalog and the entry*, `catalogs/<catalog>/<id>` as the target form and `<catalog>:<id>` as
-  the stored form until it is built (<<_where_the_catalogs_live>>).
+* *A reference names the catalog and the entry*, `catalogs/<catalog>/<id>`
+  (<<_where_the_catalogs_live>>).
 
 A set the method fixes and nobody tailors is no delivered catalog: it is an `enum` with translated labels, and the
 inventory decides per row. The threat-model module therefore delivers no catalog: each of its choices is an `enum`.
@@ -429,10 +429,13 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 * *A module catalog* goes with its module's configuration; it is structure, part of the module's complete
   configuration.
 
-*The form of a reference*: the target form is `catalogs/<catalog>/<id>`, for
-example `catalogs/team/platform` (xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). The stored form stays
-`<catalog>:<id>` (`team:platform`) until the libraries build logical references; _depends on R7_
-(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
+*The form of a reference* is `catalogs/<catalog>/<id>`, for example `catalogs/team/platform`
+(xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). It is the form in which the library reads a link to a
+catalog entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28])
+and a tag
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10];
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]).
 
 == Related

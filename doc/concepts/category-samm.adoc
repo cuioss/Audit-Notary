@@ -37,7 +37,7 @@ repository: they are the setting `models` of SAMM's module file, `modules/samm.y
 
 ----
 scopes/<ulid>/
-    document.yaml                      # kind scope; subject: team:<id>, service:<id> or organisation
+    document.yaml                      # kind scope; subject: catalogs/team/<id>, catalogs/service/<id> or organisation
     targets.yaml                       # declared split: target maturity, roadmap
 assessments/<ulid>/
     document.yaml                      # kind assessment; header: scope (samm-assessments:scope/<ulid>), date,

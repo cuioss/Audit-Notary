@@ -7,13 +7,13 @@
       "state": "bound",
       "memberships": [
         {
-          "team": "team:payments",
-          "role": "role:security-champion"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/security-champion"
         }
       ],
       "tags": [
-        "company:gip",
-        "skill:threat-modelling"
+        "catalogs/company/gip",
+        "catalogs/skill/threat-modelling"
       ]
     },
     {
@@ -23,13 +23,13 @@
       "state": "bound",
       "memberships": [
         {
-          "team": "team:payments",
-          "role": "role:developer"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": [
-        "company:gip",
-        "skill:secure-coding"
+        "catalogs/company/gip",
+        "catalogs/skill/secure-coding"
       ]
     },
     {
@@ -39,14 +39,14 @@
       "state": "bound",
       "memberships": [
         {
-          "team": "team:identity",
-          "role": "role:product-owner"
+          "team": "catalogs/team/identity",
+          "role": "catalogs/role/product-owner"
         }
       ],
       "tags": [
-        "company:gip",
-        "skill:incident-response",
-        "skill:trainee"
+        "catalogs/company/gip",
+        "catalogs/skill/incident-response",
+        "catalogs/skill/trainee"
       ]
     },
     {
@@ -56,12 +56,12 @@
       "state": "unbound",
       "memberships": [
         {
-          "team": "team:mobile",
-          "role": "role:developer"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": [
-        "company:google"
+        "catalogs/company/google"
       ]
     },
     {
@@ -71,8 +71,8 @@
       "state": "bound",
       "memberships": [
         {
-          "team": "team:payments",
-          "role": "role:developer"
+          "team": "catalogs/team/payments",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": []
@@ -84,13 +84,13 @@
       "state": "bound",
       "memberships": [
         {
-          "team": "team:security-office",
-          "role": "role:ciso"
+          "team": "catalogs/team/security-office",
+          "role": "catalogs/role/ciso"
         }
       ],
       "tags": [
-        "company:gip",
-        "skill:incident-response"
+        "catalogs/company/gip",
+        "catalogs/skill/incident-response"
       ]
     },
     {
@@ -100,12 +100,12 @@
       "state": "unbound",
       "memberships": [
         {
-          "team": "team:mobile",
-          "role": "role:developer"
+          "team": "catalogs/team/mobile",
+          "role": "catalogs/role/developer"
         }
       ],
       "tags": [
-        "company:amazon"
+        "catalogs/company/amazon"
       ]
     },
     {
@@ -115,8 +115,8 @@
       "state": "unbound",
       "memberships": [
         {
-          "team": "team:identity",
-          "role": "role:security-champion"
+          "team": "catalogs/team/identity",
+          "role": "catalogs/role/security-champion"
         }
       ],
       "tags": []

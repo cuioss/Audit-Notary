@@ -97,7 +97,7 @@
         "id": "legacy-billing",
         "name": "Legacy Billing",
         "description": "The former team of the old billing system, now part of Payments.",
-        "parent": "team:payments"
+        "parent": "catalogs/team/payments"
       },
       "effective": null,
       "at": "2026-07-01T09:00:00Z",

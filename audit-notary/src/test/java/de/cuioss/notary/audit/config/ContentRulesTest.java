@@ -64,7 +64,7 @@ class ContentRulesTest {
                   icon: kind-document
                   color: blue
                 requires: {}
-                owner: team:security
+                owner: catalogs/team/security
                 """);
         write(KINDS, """
                 kinds:
@@ -188,6 +188,7 @@ class ContentRulesTest {
             "a colour outside the set|color: blue|color: red|/display/color ENUM",
             "a placeholder|en: Scopes|en: '${SCOPES}'|/parts/0/name/en PLACEHOLDER",
             "an owner that is no team or role|module: samm|module: samm~owner: Alex|/owner PATTERN",
+            "an owner with a colon|module: samm|module: samm~owner: role:ciso|/owner PATTERN",
             "a model version of another release|- version: v2.1.0~      source|- version: v1.5.0~      source|/settings/models/1/version ENUM;/settings/tailoring/1/version REFERENCE_NOT_FOUND;/settings/tailoring ENTRY_MISSING",
             "a security practice that is missing|            - {id: sm, name: Strategy and Metrics}~|``|/settings/tailoring/0/functions/0/practices ENTRY_MISSING",
             "an unknown security practice|- {id: sm,|- {id: xx, name: Other}~            - {id: sm,|/settings/tailoring/0/functions/0/practices/0/id ENUM",
@@ -386,7 +387,13 @@ class ContentRulesTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
             "another id|id: supplier-assessment|id: other|/id ID_MISMATCH",
-            "an owner that is no team or role|owner: team:security|owner: security|/owner PATTERN",
+            "an owner that is no team or role|owner: catalogs/team/security|owner: security|/owner PATTERN",
+            "an owner with a colon|owner: catalogs/team/security|owner: team:security|/owner PATTERN",
+            "an owner of another catalog|owner: catalogs/team/security|owner: catalogs/service/security|/owner PATTERN",
+            "an owner with a further segment|owner: catalogs/team/security|owner: catalogs/team/security/x|/owner PATTERN",
+            "an owner whose id no entry can have|owner: catalogs/team/security|owner: catalogs/team/Security|/owner PATTERN",
+            "an owner with the reserved id new|owner: catalogs/team/security|owner: catalogs/team/new|/owner PATTERN",
+            "an owner with the reserved id schema|owner: catalogs/team/security|owner: catalogs/role/schema|/owner PATTERN",
             "an unknown key|requires: {}|needs: {}|/needs UNKNOWN_PROPERTY",
             "a missing description in German|, de: Bewertungen der Lieferanten|``|/display/description/de REQUIRED"})
     @DisplayName("the category.yaml refuses")

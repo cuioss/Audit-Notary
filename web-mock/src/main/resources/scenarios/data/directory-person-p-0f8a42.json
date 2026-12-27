@@ -4,8 +4,8 @@
   "state": "former",
   "memberships": [
     {
-      "team": "team:payments",
-      "role": "role:developer"
+      "team": "catalogs/team/payments",
+      "role": "catalogs/role/developer"
     }
   ],
   "erasedOn": "2026-09-30"

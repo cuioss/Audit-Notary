@@ -4,8 +4,8 @@
   "state": "unbound",
   "memberships": [
     {
-      "team": "team:identity",
-      "role": "role:security-champion"
+      "team": "catalogs/team/identity",
+      "role": "catalogs/role/security-champion"
     }
   ],
   "tags": [],

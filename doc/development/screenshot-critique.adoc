@@ -475,7 +475,7 @@ than the field leaves beside the button (`web-app/src/lib/components/Combobox.sv
 
 |A tag in the changes of a release
 |Seen, fixed
-|The triage of the incident's release view printed the tag as its reference (`topic:key-management`) under the property
+|The triage of the incident's release view printed the tag as its reference (`catalogs/topic/key-management`) under the property
 name `tags`. It now reads _Tags_ and draws the entry as a chip does: the icon, _Key management_
 (_Schlüsselverwaltung_) and the dot of its colour, on the tint of an added value. The label was missing from the
 messages of the incident's triage and of the threat model, so their forms named the field `tags` as well.

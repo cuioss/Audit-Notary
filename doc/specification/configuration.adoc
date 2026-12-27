@@ -436,7 +436,7 @@ the declared order
 
 |`owner`
 |no
-|Who answers for the module's configuration: a team or a role, as a catalog reference `team:<id>` or `role:<id>`
+|Who answers for the module's configuration: a team or a role, as a catalog reference `catalogs/team/<id>` or `catalogs/role/<id>`
 |===
 
 An owner is not a right. A right says who may change a file (`administer-configuration`, `administer-categories`,
@@ -481,7 +481,9 @@ placement:
 * `catalogs` holds the entries of the catalogs and `repository-deletions.yaml`
   (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4], xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]).
 * An entry may name a further repository and path from a date on, the rollover of
-  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; it depends on the library requirement R7 (ADR-0008). The `catalogs`
+  xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]; the library offers the rollover of an
+  alias (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]),
+  and the application has not built it (ADR-0008). The `catalogs`
   entry is the exception: it is one entry without a `from` date, and validation refuses a `from` date or a list on it.
   Once the placement map is applied, a configuration does not change it: validation on save and on apply refuses a
   configuration whose `catalogs` entry, its alias or its path, differs from the applied one (AUN-DP-4, the placement

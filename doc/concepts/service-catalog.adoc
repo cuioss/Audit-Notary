@@ -10,7 +10,7 @@ xref:../README.adoc[Audit Notary documentation] » Concepts
 Most documents of Audit Notary hang on an application or service: its SAMM assessment, its threat model, the incidents
 that affected it, the risks it carries. Written as free text, "Payment API", "payments-api" and "the PSP service" end up
 in three documents that mean the same thing. The application therefore keeps a catalog of services and refers to its
-entries by stable id (`service:payment-api`), the same way the library's directory catalogs refer to roles and teams
+entries by stable id (`catalogs/service/payment-api`), the same way the library's directory catalogs refer to roles and teams
 (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc[Directory and Catalogs]).
 
 == The Catalog Entry
@@ -28,21 +28,21 @@ and hold no personal data.
 id: payment-api
 name: Payment API
 description: Payment processing for the web shop
-system: system:webshop                 # optional: the product or system above
+system: catalogs/system/webshop                 # optional: the product or system above
 lifecycle: active                      # planned | active | deprecated
 owner:
-  team: team:payments
-  role: role:service-owner             # responsibility by role, not by person
+  team: catalogs/team/payments
+  role: catalogs/role/service-owner             # responsibility by role, not by person
 repositories:
   - https://git.example/payments/payment-api
 dependsOn:
-  - service:customer-db
-  - external:psp-provider
+  - catalogs/service/customer-db
+  - catalogs/external/psp-provider
 protection-needs:                      # confidentiality, integrity, availability
   confidentiality: high
   integrity: high
   availability: high
-data-classes: [data-class:personal, data-class:payment]
+data-classes: [catalogs/data-class/personal, catalogs/data-class/payment]
 ----
 
 * *Responsibility by team and role.* The directory resolves them to persons; the catalog holds no personal data.

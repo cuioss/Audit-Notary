@@ -9,12 +9,12 @@
     "name": "Sam Outsider",
     "memberships": [
       {
-        "team": "team:identity",
-        "role": "role:developer"
+        "team": "catalogs/team/identity",
+        "role": "catalogs/role/developer"
       }
     ],
     "tags": [
-      "company:amazon"
+      "catalogs/company/amazon"
     ],
     "confirmedAt": "2026-03-02",
     "confirmationDue": false

@@ -699,7 +699,7 @@ export interface SammModelList {
   models: SammModelPin[];
 }
 
-/** The body of `POST /api/v1/samm/scopes` (PROVISIONAL): `subject` is `team:<id>`, `service:<id>` or `organisation`. */
+/** The body of `POST /api/v1/samm/scopes` (PROVISIONAL): `subject` is `catalogs/team/<id>`, `catalogs/service/<id>` or `organisation`. */
 export interface SammScopeDraft {
   title: string;
   subject: string;

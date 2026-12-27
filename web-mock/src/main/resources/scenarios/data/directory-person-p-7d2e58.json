@@ -4,13 +4,13 @@
   "state": "bound",
   "memberships": [
     {
-      "team": "team:security-office",
-      "role": "role:ciso"
+      "team": "catalogs/team/security-office",
+      "role": "catalogs/role/ciso"
     }
   ],
   "tags": [
-    "company:gip",
-    "skill:incident-response"
+    "catalogs/company/gip",
+    "catalogs/skill/incident-response"
   ],
   "erasedOn": null
 }

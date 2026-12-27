@@ -45,7 +45,7 @@
     {
       "id": "legacy-billing",
       "name": "Legacy Billing",
-      "parent": "team:payments",
+      "parent": "catalogs/team/payments",
       "retired": true
     }
   ]

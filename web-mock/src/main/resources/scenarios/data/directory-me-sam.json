@@ -9,12 +9,12 @@
     "name": "Sam Firstuser",
     "memberships": [
       {
-        "team": "team:security-office",
-        "role": "role:ciso"
+        "team": "catalogs/team/security-office",
+        "role": "catalogs/role/ciso"
       }
     ],
     "tags": [
-      "company:gip"
+      "catalogs/company/gip"
     ],
     "confirmedAt": "2026-04-01",
     "confirmationDue": false
