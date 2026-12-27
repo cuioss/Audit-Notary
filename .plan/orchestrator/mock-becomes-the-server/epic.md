@@ -81,12 +81,12 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
 
-| Plan there | Proposal |
+| Plan there | Decided by the owner, 2026-12-27 |
 |------------|----------|
 | PLAN-19, PLAN-06 | go on: they bring the data and the addresses to their final form, which the seed takes over |
-| PLAN-10 (placement map in the mock, 440 files) | not built in the mock. PLAN-02 builds the map in the server; each area moves to the default layout with its step |
-| PLAN-13 (the mock computes the tailored scores) | not built in the mock; part of step 7 |
-| PLAN-07 to PLAN-09, PLAN-14 to PLAN-16 | wait: each builds mock answers that step 12 or step 7 would throw away. Their views stay as specified |
+| PLAN-10 (placement map in the mock, 440 files) | not built in the mock. transferred: PLAN-02 builds the map in the server; each area moves to the default layout with its step |
+| PLAN-13 (the mock computes the tailored scores) | not built in the mock; transferred to step 7. Its archived spec holds the owner's answers to the points 172, 173 and 176 to 178 |
+| PLAN-07 to PLAN-09, PLAN-14 to PLAN-16 | parked, 07 to 09 until step 12, 14 to 16 until step 7: each builds mock answers that step 12 or step 7 would throw away. Their views stay as specified |
 
 ## Decisions
 
@@ -94,6 +94,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - 2026-12-27 — ADR-0003 rejected the application as the counterpart of the suite because of Keycloak, Gitea, the native build and hooks in production code. The test server needs none of the four. The record is rewritten by PLAN-01.
 - 2026-12-27 — An epic of its own. Rejected: a workstream of `configurable-content-implementation`, because this builds the server behind every area.
 - 2026-12-27 — The ratchet, area by area. Rejected: a second suite against the server beside the mock (two sets of data for the whole time), and the server first with one switch at the end (the drift is found last).
+- 2026-12-27 — The module `test-server` and the changes to the other epic's queue are approved (owner: "yes, land it").
 - 2026-12-27 — `QueryStringLogTest.closedByClient` is fixed in PLAN-01 (owner: "3: See 1"). The rail on the server is PLAN-03; it needs the map of PLAN-02, because the configuration does not say today which repository holds an element.
 
 ## Open Defects

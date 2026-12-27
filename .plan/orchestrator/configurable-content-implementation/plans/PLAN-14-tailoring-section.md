@@ -81,7 +81,8 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-13
+- Depends on: PLAN-08
+- Waits for: step 7 of the epic `mock-becomes-the-server`, which serves, saves and scores the tailoring in the application, in the place of the mock
 - Overlaps with: PLAN-15 in `web-app/src/lib/samm/`, the catalogue and the pages; PLAN-09 in the frame of the view.
 - Adjacent to: the scores on the server (`ScoreCalculator`), which are not built; the mock serves them.
 

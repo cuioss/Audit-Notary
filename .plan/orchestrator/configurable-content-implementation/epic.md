@@ -29,10 +29,11 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-19 (next), PLAN-06, PLAN-07, PLAN-08, PLAN-09, then PLAN-10 and PLAN-13 to PLAN-16.
-- **PLAN-06, PLAN-10 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
-- **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-13 to PLAN-16, one after the other, after PLAN-08).
-- **PLAN-10** waits for PLAN-06 and PLAN-09.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-19 (next), then PLAN-06.
+- **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
+- **PLAN-06 and PLAN-19** pass 100 files; their specs name the cut into parts. Nothing of the web app or the mock runs beside them.
+- **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
+- **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
 - **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the pull request of a plan does not (operator, 2026-12-25).
 - **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read from `main`: the ledger is landed before a plan starts.
 
@@ -41,7 +42,7 @@ Work that is known and not staged, each with what it waits for:
 | Work | Waits for |
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
-| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-10 |
+| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-02 of `mock-becomes-the-server`, which builds the map and the rights |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
 | The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004); the rail is wanted before a release, see _Open Defects_ |
@@ -126,7 +127,7 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-26 — PLAN-20 (#272, `12da3afd`) is analyzed: three of three, no defect in the change. The run kept the register's code `PSEUDONYM_UNKNOWN` where the spec asked for `REFERENCE_NOT_FOUND`, which is right. The claims of the staged specs were read and stamped again at `12da3afd`; none is contradicted.
 - 2026-12-26 — **The two questions on the directory are answered** (owner: "1: yes, 2: yes"). A user may change the own name and memberships after the first login; the library has to allow it. When a save of a prefill fails, the persons saved before it stay, as the register says. Follow-up: the open questions of `rest-api.adoc` on both go with the next change of that page; not staged.
 - 2026-12-27 — PLAN-05 (#271, #274, #276) is analyzed: six deliverables, one of them in part, no blocker, one major before a release (L3-1). The claims of the ten staged specs were read and stamped again at `9cebf7fd`; none is contradicted.
-- 2026-12-27 — **The mock becomes the server** (owner: "it should align step-by-step to the final server"). The epic `mock-becomes-the-server` holds the plan. Its proposal for this queue waits for the owner's word: PLAN-19 and PLAN-06 go on; PLAN-10 and PLAN-13 are not built in the mock; PLAN-07 to PLAN-09 and PLAN-14 to PLAN-16 wait. No row is changed.
+- 2026-12-27 — **The mock becomes the server** (owner: "it should align step-by-step to the final server"). The epic `mock-becomes-the-server` holds the plan. For this queue (owner: "yes, land it"): PLAN-19 and PLAN-06 go on; PLAN-10 and PLAN-13 are transferred; PLAN-07 to PLAN-09 and PLAN-14 to PLAN-16 are parked.
 - 2026-12-27 — **The rail group id `registers` is reserved, and the app asks before unsaved input is lost when a module is switched off** (owner: "2. yes", "4 yes"). Both are in PLAN-07, the second as its seventh deliverable; the server's rule is in PLAN-03 of `mock-becomes-the-server`.
 - 2026-12-27 — `closedByClient` and the rail on the server are taken by `mock-becomes-the-server` (owner: "3: See 1"), PLAN-01 and PLAN-03.
 
@@ -165,8 +166,8 @@ Open, each with its trigger:
 Carried by a staged plan, to be closed by its landing:
 
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
-- **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-10 (paths and dates). (history.md:138-143)
-  [keep: open_item — three staged plans carry it]
+- **The library's R7**: PLAN-19 (catalog entries and tags), PLAN-06 (links to documents), PLAN-02 of `mock-becomes-the-server` (paths and dates). (history.md:138-143)
+  [keep: open_item — staged plans of two epics carry it]
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
 
 Closed: the small behaviours of the lenses (PLAN-05; history.md:161-162), the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167).

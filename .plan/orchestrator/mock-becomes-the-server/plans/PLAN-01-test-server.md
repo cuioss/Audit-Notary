@@ -52,7 +52,7 @@ because every later step rests on that.
 
 1. The mock becomes the server, with another login and a fixed set of data (2026-12-27).
 2. `closedByClient` is part of this plan (2026-12-27).
-3. The new module `test-server` is approved with the landing of this spec.
+3. The new module `test-server` is approved (2026-12-27).
 
 ## Done when
 

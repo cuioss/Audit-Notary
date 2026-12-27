@@ -47,7 +47,7 @@ element, so neither the rail nor any document can be served before this. This pl
 ## Owner's Choices
 
 1. The default layout and the rights per element are decided (2026-12-09), and ADR-0008 is _Accepted_ (2026-12-25).
-2. The map is built in the server and not in `web-mock`; PLAN-10 of `configurable-content-implementation` is replaced by this plan and the steps after it. Confirmed with the landing of this spec.
+2. The map is built in the server and not in `web-mock`; PLAN-10 of `configurable-content-implementation` is replaced by this plan and the steps after it. Approved 2026-12-27.
 
 ## Done when
 
