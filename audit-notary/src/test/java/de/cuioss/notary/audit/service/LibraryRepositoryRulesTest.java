@@ -39,8 +39,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -410,8 +410,8 @@ class LibraryRepositoryRulesTest {
     @DisplayName("placements: no rule names a value")
     void placementsRule() {
         var findings = new LibraryRepositoryRules().placements(List.of(placement("/a", "subject-x", "alias-x", "Path-x",
-                null), placement("/b", "subject-x", "alias-x", "path-y", null), placement("/c", "c", "alias-x", "path-y",
-                null), placement("/d", "d", "alias-x", "d", "2027-01-01"), placement("/e", "subject-x", "alias-x", "e", null)),
+                        null), placement("/b", "subject-x", "alias-x", "path-y", null), placement("/c", "c", "alias-x", "path-y",
+                        null), placement("/d", "d", "alias-x", "d", "2027-01-01"), placement("/e", "subject-x", "alias-x", "e", null)),
                 Set.of());
 
         assertEquals(4, findings.size());
