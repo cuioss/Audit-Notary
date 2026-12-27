@@ -311,7 +311,7 @@
           }
         ],
         "defaults": {
-          "owner-role": "role:service-owner",
+          "owner-role": "catalogs/role/service-owner",
           "protection-needs": {
             "confidentiality": "normal",
             "integrity": "normal",

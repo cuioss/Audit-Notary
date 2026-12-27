@@ -4,13 +4,13 @@
   "state": "bound",
   "memberships": [
     {
-      "team": "team:payments",
-      "role": "role:developer"
+      "team": "catalogs/team/payments",
+      "role": "catalogs/role/developer"
     }
   ],
   "tags": [
-    "company:gip",
-    "skill:secure-coding"
+    "catalogs/company/gip",
+    "catalogs/skill/secure-coding"
   ],
   "erasedOn": null
 }

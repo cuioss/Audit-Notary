@@ -9,8 +9,8 @@
     "name": "Kim Reader",
     "memberships": [
       {
-        "team": "team:identity",
-        "role": "role:product-owner"
+        "team": "catalogs/team/identity",
+        "role": "catalogs/role/product-owner"
       }
     ],
     "confirmedAt": "2026-03-03",
