@@ -108,7 +108,7 @@ Session Layer]).
 === Forms from Schemas
 
 Every document is edited in a form generated from the category's JSON Schema: field types map to the field components,
-`required` marks mandatory fields, enumerations become pickers, references to catalogs (`service:`, `team:`, `role:`)
+`required` marks mandatory fields, enumerations become pickers, references to catalogs (`service`, `team`, `role`)
 become pickers over the catalog, a person field a picker over the person directory, and AsciiDoc fragments get a text
 area with a preview that the server renders. The same schema validates in the browser and in the server; the server's
 verdict wins. No category has a hand-written view.

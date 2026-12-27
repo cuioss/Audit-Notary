@@ -141,7 +141,7 @@ AsciiDoc output is generated:
 incidents/<ulid>/
   document.yaml        ← title and workflow state
   triage.yaml          ← one part per stage (gdr-split), each with its completion:
-  privacy-assessment.yaml  times, classification, affected services (service:…),
+  privacy-assessment.yaml  times, classification, affected services (catalogs/service/…),
   response.yaml            data subjects, actions, notifications, root causes,
   notifications.yaml       measures
   review.yaml

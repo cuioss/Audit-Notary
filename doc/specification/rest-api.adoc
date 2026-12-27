@@ -7178,7 +7178,8 @@ retention ended:
 
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year), `ROLLOVER` for a repository that an
 element rolled over from (`startedOn` the date of the rollover, the last day a new document could be written there; PROVISIONAL,
-not built yet, AUN-DP-4; the library offers the rollover of an alias, GDR-STORE-31), `MOVE` for a repository that the last move of an element left
+not built yet, AUN-DP-4; the library offers the rollover of an alias,
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]), `MOVE` for a repository that the last move of an element left
 (`startedOn` the day of the move, PROVISIONAL, not built yet) and `CREATION` for another repository (`startedOn` the day it
 was created); `end = startedOn + retention`. Where more than one date applies to a repository, such as `YEAR_END` and
 `ROLLOVER` for `isms-incidents-2026` when an element also rolled over from it after the end of 2026, `startedOn` is the
@@ -8884,7 +8885,7 @@ register of the lens is points 85 to 101):
   not have (the risk among them) is the not-found view.
 
 . *A policy that applies to the whole organisation names the reference `catalogs/team/organisation`.* The form kit checks the shape of a
-  reference (`<alias>:<kind>/<id>` or `catalogs/<catalog>/<id>`, <<_form_kit_requests>>), and the bare word `organisation` does not have it,
+  reference (`catalogs/<catalog>/<id>`, `<alias>/<kind>/<id>` or, for a document, `<alias>:<kind>/<id>`, <<_form_kit_requests>>), and the bare word `organisation` does not have it,
   so a released policy would show *Check this row* on that value. The data of the mock therefore names `catalogs/team/organisation` (`applies-to`
   of the information security policy and the access control policy), and the mock's `GET /api/v1/references/resolve` answers it (title *Organisation*, no address) so that the
   sheet does not show *Not found*. No specification says that the team catalog holds such an entry.

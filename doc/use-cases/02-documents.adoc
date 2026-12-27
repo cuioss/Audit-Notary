@@ -534,7 +534,8 @@ and the ISMS documents are read again with the filter while the server cut them 
 refuses is shown at the field that named it. Once the filter rests, the number of the documents that match is
 announced. The command palette offers *Search by tag* under the text: the chosen tag is sent as `tagAll`, with the text
 or without it. Mock: `workshop` and `read-only` (the tagged notes N1 and N2;
-`GET /api/v1/documents/test-notes?tagAll=company%3Agip` and `GET /api/v1/search?tagAll=company%3Agip` find N1 alone),
+`GET /api/v1/documents/test-notes?tagAll=catalogs%2Fcompany%2Fgip` and
+`GET /api/v1/search?tagAll=catalogs%2Fcompany%2Fgip` find N1 alone),
 and the tagged ISMS documents and risks, threat models and incidents of the mock's data
 (`web-mock/README.adoc`).
 

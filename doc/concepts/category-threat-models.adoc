@@ -92,7 +92,7 @@ Not a diagram editor; Threat Dragon has one. The value lies in the life cycle:
 
 * *Confidentiality*: threat models describe attack paths; the `threat-models` repository is restricted.
 * *Personal data*: hardly any, apart from owners; roles instead of names, as elsewhere.
-* *Service*: every threat model refers to its entry in the service catalog (`service:…`)
+* *Service*: every threat model refers to its entry in the service catalog (`catalogs/service/…`)
   (xref:service-catalog.adoc[Service Catalog]).
 * *Diagrams* are stored as data (OTM or JSON); images are generated, so diffs stay readable.
 

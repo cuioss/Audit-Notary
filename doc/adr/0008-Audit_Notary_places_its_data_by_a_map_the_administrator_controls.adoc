@@ -53,7 +53,9 @@ record reads those, not the staged plan of `libraries-iteration-2`:
 * A rotation replaces the history of `persons` with one signed root commit holding its current files, leaves
   `content` untouched, and is a manual task of the operator until a later plan of the libraries builds it (GDR-GEN-8).
 * A link is a path of segments: `<alias>/<kind>/<id>` for a document, with further pairs `/<name>/<id>` for a thing
-  inside it, and `catalogs/<catalog>/<id>` for a catalog entry, also as a tag. A text with a colon is no link
+  inside it, and `catalogs/<catalog>/<id>` for a catalog entry. A tag is such a link to a catalog entry
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10]).
+  A text with a colon is no link
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
   An entry of the registry maps an alias to a repository and a path inside it. Several aliases share one repository
@@ -74,12 +76,15 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26],
   read at `1f8415a` of `main` on 2026-12-25).
 
-The three requirements of the list above for links, aliases and the rollover are what Audit Notary asked of the
-libraries as R7, and the libraries have built them; their ADR-0018 holds the decision, and the requirements name it as
-their source (GDR-STORE-28, GDR-STORE-30, GDR-STORE-31, read at `342a1c1` of `main` on 2026-12-27). Of what they offer,
-Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`, in the web
-app and the mock. It has not built the links to documents in the path form, the web addresses in that form and the
-rollover. The parts of this record that are not built say so.
+R7 is the name of three things this record rests on: logical aliases mapped to a repository and a path, links in a
+path form, and the rollover of an alias by date. The libraries offer all three
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31];
+the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
+Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`: in the web
+app, in the mock and in the check of an owner in the configuration. It has not built the links to documents in the path
+form, the web addresses in that form and the rollover. The parts of this record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
@@ -364,9 +369,6 @@ Examples:
 |`samm-assessments:assessment/<ulid>#sm`
 |`samm/scope/<scope>/assessment/<ulid>/practice/sm`
 
-|a reference to a catalog entry, which has the form
-|`catalogs/team/platform`
-
 |a pseudonym `p-…`
 |`persons/person/p-…`
 |===
@@ -645,7 +647,7 @@ rewrites to the content element
 |3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
 address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
-reference to a catalog entry and of a tag, in the web app and the mock; open are the links to documents, their
+reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; open are the links to documents, their
 resolution through the map and the web addresses
 |AUN-DP-2 (the reference form)
 
@@ -667,7 +669,9 @@ it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations
 |6. The rollover
 |A placement entry that names a further repository and path from a date on, the index that finds each document's
 repository, and the retention counted from the end of the placement (<<_the_rollover>>). It rests on the
-rollover of an alias the library offers (GDR-STORE-31) and may join the part of the move
+rollover of an alias the library offers
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31])
+and may join the part of the move
 |AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
 |===

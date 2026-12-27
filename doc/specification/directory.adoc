@@ -88,7 +88,7 @@ confirmation date.
 == AUN-DIR-4: Catalogs
 
 * Besides the library's catalogs of roles and teams, the application must keep the catalogs of services
-  (`service:`), systems (`system:`) and external parties (`external:`).
+  (`service`), systems (`system`) and external parties (`external`).
 * Catalog entries must be created or changed only by users with the right *administer catalogs*, through the
   application.
 * A catalog entry must be retired, never deleted; documents referring to a retired entry must show it as retired.
@@ -105,8 +105,8 @@ confirmation date.
   entries of other catalogs) and whether a carrier holds one or many of them (`cardinality`); tag catalogs are
   organisation catalogs, maintained with
   *administer catalogs* (<<AUN-DIR-9>>).
-* Besides these, the application must keep the organisation catalogs of data classes (`data-class:`, <<AUN-DIR-5>>) and
-  of the types of an external party (`external-party-type:`), and the incident-report module the module catalogs
+* Besides these, the application must keep the organisation catalogs of data classes (`data-class`, <<AUN-DIR-5>>) and
+  of the types of an external party (`external-party-type`), and the incident-report module the module catalogs
   `incident-severity`, `response-action`, `notification-channel` and `root-cause-category`
   (xref:../concepts/choices-and-catalogs.adoc#_the_inventory[Choices, Catalogs and Tags, The Inventory]).
 
@@ -152,7 +152,7 @@ placement; the mock answers the catalog requests from the fixture data of its ca
 `retired: true` like every catalog entry
 |`owner.team`, `owner.role` |yes |references into the team and role catalogs
 |`repositories` |no |list of repository URLs
-|`dependsOn` |no |`service:` or `external:` references
+|`dependsOn` |no |references into `service` or `external`
 |`protection-needs` |yes |`confidentiality`, `integrity`, `availability`, each an `enum` of the service schema:
 `normal`, `high`, `very-high`
 |`data-classes` |no |list of references into the organisation catalog of data classes (`catalogs/data-class/<id>`); a data class
@@ -169,7 +169,7 @@ configuration (xref:../adr/0007-Code_holds_what_the_logic_relies_on_and_the_conf
 per field (`service.lifecycle`, `service.protection-needs.confidentiality`, `service.protection-needs.integrity`,
 `service.protection-needs.availability`). The three dimensions are fields of the schema, not a choice.
 
-An entry of the catalog of external parties (`external:`) has the fields `id`, `name`, `description` and `kind`. Its
+An entry of the catalog of external parties (`external`) has the fields `id`, `name`, `description` and `kind`. Its
 `kind` is a reference into the organisation catalog of the types of an external party, `catalogs/external-party-type/<id>`
 (`gdr-catalogs: [external-party-type]`), not an `enum`: an organisation extends the set, and neither the logic nor a
 method fixes it

@@ -1157,7 +1157,7 @@ classes of a service are references to the catalog `data-class` (`catalogs/data-
 |===
 
 *The effective protection needs* of a service are held in the data files, not computed by the engine, with the rules of
-AUN-DIR-5: `dependencies` are every `service:` and `external:` reference reachable through `dependsOn`, each once, breadth
+AUN-DIR-5: `dependencies` are every reference into `service` and `external` reachable through `dependsOn`, each once, breadth
 first (depth 1 first, sorted by `ref`, then depth 2 in the order of discovery, each parent's children sorted by `ref`); `via`
 is the reference it was first reached from; a dependency `counts` when it is a service that is not retired (an external
 party has no protection needs, a retired service is listed and does not count); the needs of the service are, per dimension,

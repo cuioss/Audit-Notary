@@ -25,7 +25,7 @@ xref:../concepts/category-threat-models.adoc[Threat Models]. Repository: `threat
 
 Files of a threat model:
 
-* `models/<ulid>/document.yaml`: `service`, `owner` (`role:`), `state`, `last-review`.
+* `models/<ulid>/document.yaml`: `service`, `owner` (a reference into `role`), `state`, `last-review`.
 * `models/<ulid>/model.yaml` or `model.json`: the threat model in the chosen format. The kind's schema validates the
   parts the application reads; unknown fields are preserved on write. The serialisation is decided with the format:
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3] stores structured data as YAML, which OTM allows;
@@ -62,7 +62,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-
 [#AUN-TM-4]
 == AUN-TM-4: Links and Evaluation
 
-* Every threat model must refer to exactly one `service:` entry.
+* Every threat model must refer to exactly one entry of the catalog `service`.
 * An accepted or untreated threat must be transferable into an ISMS risk entry.
 * The application must show per service: open threats, untreated threats and the age of the model.
 

@@ -154,7 +154,7 @@ criterion gives a scale by default
 |Incident reports: tailored by the installation
 
 |The recipient of a notification
-|A reference into the catalog of external parties (`external:`)
+|A reference into the catalog of external parties (`external`)
 |The authorities and bodies an organisation notifies are parties it knows; a choice, so no free text (point 20 of
 xref:../specification/rest-api.adoc#_decided_incidents[Decided provisionally for the incident reports])
 |Incident reports: tailored by the installation (an organisation catalog)
@@ -431,8 +431,10 @@ xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_control
 
 *The form of a reference* is `catalogs/<catalog>/<id>`, for example `catalogs/team/platform`
 (xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). It is the form in which the library reads a link to a
-catalog entry and a tag
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28];
+catalog entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28])
+and a tag
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10[GDR-FORMS-10];
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]).
 
