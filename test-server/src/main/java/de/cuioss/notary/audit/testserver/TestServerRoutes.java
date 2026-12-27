@@ -158,10 +158,10 @@ public class TestServerRoutes {
                     headers(request), body.toString(StandardCharsets.UTF_8));
             context.vertx().executeBlocking(() -> answerer.apply(engine, scriptedRequest), false)
                     .onSuccess(response -> write(context, response)).onFailure(failure -> {
-                        LOGGER.error(failure, TestServerLogMessages.ERROR.SCRIPTED_ANSWER_FAILED,
-                                request.method().name(), path);
-                        context.fail(failure);
-                    });
+                LOGGER.error(failure, TestServerLogMessages.ERROR.SCRIPTED_ANSWER_FAILED,
+                        request.method().name(), path);
+                context.fail(failure);
+            });
         }).onFailure(context::fail);
         request.resume();
     }

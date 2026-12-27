@@ -30,7 +30,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
-
 import tools.jackson.core.exc.JacksonIOException;
 
 import java.io.IOException;
@@ -62,7 +61,7 @@ class FailureHandlerTest {
         expect(context.response()).andStubReturn(response);
         expect(context.normalizedPath()).andStubReturn("/persons");
         // The data of the routing context, which holds that a closed connection is logged.
-        expect(context.get(anyString())).andStubAnswer(() -> data.get(EasyMock.<String> getCurrentArgument(0)));
+        expect(context.get(anyString())).andStubAnswer(() -> data.get(EasyMock.<String>getCurrentArgument(0)));
         expect(context.put(anyString(), EasyMock.anyObject())).andStubAnswer(() -> {
             data.put(EasyMock.getCurrentArgument(0), EasyMock.getCurrentArgument(1));
             return context;

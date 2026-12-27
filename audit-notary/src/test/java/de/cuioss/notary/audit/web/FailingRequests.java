@@ -17,7 +17,6 @@ import jakarta.enterprise.event.Observes;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.QueryParam;
-
 import tools.jackson.core.exc.JacksonIOException;
 
 import java.io.IOException;

@@ -10,10 +10,10 @@
  */
 package de.cuioss.notary.audit.testserver;
 
+import de.cuioss.notary.audit.mock.scenario.ScenarioUser;
 import de.cuioss.notary.audit.security.LoginIdentity;
 import de.cuioss.notary.audit.security.SessionStore;
 import de.cuioss.notary.audit.web.Cookies;
-import de.cuioss.notary.audit.mock.scenario.ScenarioUser;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.time.Clock;

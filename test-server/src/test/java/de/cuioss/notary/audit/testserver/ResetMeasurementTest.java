@@ -102,11 +102,11 @@ class ResetMeasurementTest {
     @Test
     @DisplayName("200 documents with 3 revisions in two repositories: a save is undone by the reset")
     void seedChangeResetRead(@Remote LocalRemote first, @Remote LocalRemote second, @TempDir Path data)
-            throws IOException {
+            throws Exception {
         var operations = new JGitRepositoryOperations(POLICY);
         var providers = new StoreProviders(new Signer(), new Persons(), null);
         try (var one = open("first", first, data, providers, operations);
-                var two = open("second", second, data, providers, operations)) {
+             var two = open("second", second, data, providers, operations)) {
             long seedStarted = System.nanoTime();
             List<DocumentKey> keys = new ArrayList<>();
             for (int index = 0; index < DOCUMENTS; index++) {
@@ -176,7 +176,7 @@ class ResetMeasurementTest {
 
     private static void save(StoreWriter writer, DocumentKey key, String content) {
         var draft = writer.draft(CALLER, key,
-                List.<GitTreeEdit> of(new GitTreeEdit.Put(path(key), content.getBytes(StandardCharsets.UTF_8))),
+                List.<GitTreeEdit>of(new GitTreeEdit.Put(path(key), content.getBytes(StandardCharsets.UTF_8))),
                 "Draft");
         assertTrue(draft.isOk(), draft::detail);
         assertInstanceOf(SaveResult.Saved.class,

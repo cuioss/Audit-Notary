@@ -115,14 +115,14 @@ public class ScriptedAnswers implements EngineEffects {
         var reference = engine.reference();
         var scenario = reference.scenario();
         ObjectNode body = scenario.state(reference.state()).flatMap(state -> scenario.route(state, STATUS_ROUTE))
-                .map(route -> route.body().<JsonNode> deepCopy()).filter(JsonNode::isObject)
+                .map(route -> route.body().<JsonNode>deepCopy()).filter(JsonNode::isObject)
                 .map(ObjectNode.class::cast).orElseGet(() -> {
-                    ObjectNode own = mapper.createObjectNode().put("degraded", status.degraded());
-                    var repositories = own.putArray("repositories");
-                    status.repositories().forEach(repository -> repositories.addObject()
-                            .put("alias", repository.alias()).put("fetch", repository.fetch()));
-                    return own;
-                });
+            ObjectNode own = mapper.createObjectNode().put("degraded", status.degraded());
+            var repositories = own.putArray("repositories");
+            status.repositories().forEach(repository -> repositories.addObject()
+                    .put("alias", repository.alias()).put("fetch", repository.fetch()));
+            return own;
+        });
         body.put("version", status.version());
         return body;
     }
