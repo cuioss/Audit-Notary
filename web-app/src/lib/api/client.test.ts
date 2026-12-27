@@ -5,6 +5,7 @@ import {
   STREAM_RETRY_LIMIT,
   parseSseChunk,
   type StreamState,
+  REQUEST_TIMEOUT_MS,
 } from './client';
 import { ApiError, errorMessageKey, readOnlyTailoredIn } from './errors';
 
@@ -232,6 +233,44 @@ describe('requests', () => {
     // The page is still there until the browser has left it: a read that ends now takes nobody back either.
     await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
     expect(navigate.mock.calls).toEqual([['/signed-out']]);
+  });
+
+  it('follows a session that is gone again when the person stays on the page after the logout', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/session') return json(200, SESSION);
+      if (path === '/api/v1/due') return json(401, { outcome: 'UNAUTHENTICATED' });
+      return json(200, { redirect: '/signed-out' });
+    });
+    await client.getSession();
+    await client.logout();
+    // The browser asked about unsaved changes, and the person stayed: the page lives on without a session.
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(navigate.mock.calls).toEqual([['/signed-out']]);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([
+      ['/signed-out'],
+      ['/api/v1/auth/login?return=%2Fsamm%2Fpayments%3Fx%3D1'],
+    ]);
+  });
+
+  it('holds the login for the whole time of a second logout, whatever is left of the first', async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/api/v1/session') return json(200, SESSION);
+      if (path === '/api/v1/due') return json(401, { outcome: 'UNAUTHENTICATED' });
+      return json(200, { redirect: '/signed-out' });
+    });
+    await client.getSession();
+    await client.logout();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await client.logout();
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
+    await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
+    expect(navigate.mock.calls).toEqual([['/signed-out'], ['/signed-out']]);
   });
 
   it('lands on the signed-out page when the session was over before the logout', async () => {

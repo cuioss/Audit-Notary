@@ -207,6 +207,8 @@ export class ApiClient {
   private loggingOut = false;
   /** The login a request asked for meanwhile, with the address to return to; `null` for none. */
   private heldLogin: string | null = null;
+  /** The time after which a page that is still there follows a `401` to the login again. */
+  private stayTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly listeners = new Set<EventListener>();
   private readonly stateListeners = new Set<(state: StreamState) => void>();
   private readonly endListeners = new Set<() => void>();
@@ -1426,9 +1428,13 @@ export class ApiClient {
    * no `401` leaves for the login. A `401` to the logout itself counts as signed out (rest-api.adoc, the row of the
    * request). When the logout fails otherwise, a login asked for meanwhile is followed after all.
    *
+   * The page can outlive the logout: the browser asks about unsaved changes, and the person stays. Once every request from
+   * before the logout has ended ({@link REQUEST_TIMEOUT_MS}), a `401` leaves for the login again.
+   *
    * To be replaced by Token Sheriff `client-framework-aspects` (the planned session layer, ADR-0004); kept to this order.
    */
   async logout(): Promise<void> {
+    clearTimeout(this.stayTimer);
     this.loggingOut = true;
     this.heldLogin = null;
     let landing = SIGNED_OUT;
@@ -1445,6 +1451,7 @@ export class ApiClient {
     this.csrfToken = null;
     this.closeEvents();
     this.navigate(landing);
+    this.stayTimer = setTimeout(() => (this.loggingOut = false), REQUEST_TIMEOUT_MS);
   }
 
   /**
