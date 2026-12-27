@@ -64,7 +64,7 @@ class ContentRulesTest {
                   icon: kind-document
                   color: blue
                 requires: {}
-                owner: team:security
+                owner: catalogs/team/security
                 """);
         write(KINDS, """
                 kinds:
@@ -383,7 +383,10 @@ class ContentRulesTest {
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
             "another id|id: supplier-assessment|id: other|/id ID_MISMATCH",
-            "an owner that is no team or role|owner: team:security|owner: security|/owner PATTERN",
+            "an owner that is no team or role|owner: catalogs/team/security|owner: security|/owner PATTERN",
+            "an owner with a colon|owner: catalogs/team/security|owner: team:security|/owner PATTERN",
+            "an owner of another catalog|owner: catalogs/team/security|owner: catalogs/service/security|/owner PATTERN",
+            "an owner with a further segment|owner: catalogs/team/security|owner: catalogs/team/security/x|/owner PATTERN",
             "an unknown key|requires: {}|needs: {}|/needs UNKNOWN_PROPERTY",
             "a missing description in German|, de: Bewertungen der Lieferanten|``|/display/description/de REQUIRED"})
     @DisplayName("the category.yaml refuses")

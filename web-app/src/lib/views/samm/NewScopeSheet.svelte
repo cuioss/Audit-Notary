@@ -67,7 +67,7 @@
 
   let title = $state('');
   let kind = $state<SubjectKind>('team');
-  /** The reference a picker holds, `team:<id>` or `service:<id>`. */
+  /** The reference a picker holds, `catalogs/team/<id>` or `catalogs/service/<id>`. */
   let reference = $state<string | undefined>(undefined);
   let chosenVersion = $state<string | null>(null);
   let targets = $state<Record<string, SammTarget>>({});

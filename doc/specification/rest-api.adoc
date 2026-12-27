@@ -268,9 +268,9 @@ as signed out: the web app navigates to `/signed-out`
 PROVISIONAL). `name` is the one of the token, `teams` the candidates from the groups; `entry` is `null` while the first
 login is required and, once the entry is saved, the own entry `{"pseudonym", "name", "memberships": [{"team", "role"}],
 "confirmedAt", "confirmationDue"}` (PROVISIONAL, <<_directory_and_catalog_requests>>). `memberships` are catalog
-references (`team:payments`); `confirmedAt` is a date; `confirmationDue` is `true` when `confirmedAt` is older than
+references (`catalogs/team/payments`); `confirmedAt` is a date; `confirmationDue` is `true` when `confirmedAt` is older than
 `directory.confirmation-interval` (<<_decided_directory>>, point 13). The own entry carries `tags` (PROVISIONAL), the
-list of tag references (`<catalog>:<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`.
+list of tag references (`catalogs/<catalog>/<id>`) set on the person, retired ones marked by `GET /api/v1/catalogs/{catalog}`.
 The library reads them with the entry
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-12[GDR-DIR-12]).
 The mock serves the member `tags` and answers the request in every profile with a signed-in user
@@ -325,7 +325,7 @@ and absent means `false`. The entries come in the catalog's declared order, thos
 id order
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-9[GDR-DIR-9]),
 and the web app keeps that order. The entries of `team` carry the member `parent` as well (PROVISIONAL): the team
-reference of the team above it (`team:payments`), absent for a top-level team; the form kit's `PersonPicker` builds the
+reference of the team above it (`catalogs/team/payments`), absent for a top-level team; the form kit's `PersonPicker` builds the
 team hierarchy from it (<<_form_kit_requests>>). The list holds the retired entries too, so that a reference to one
 resolves (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]); the form kit's `CatalogPicker` reads it for every catalog its
 schemas name (<<_form_kit_requests>>). There is no cut-off. The library holds the names and
@@ -428,7 +428,7 @@ for text that is no YAML); `413 TOO_LARGE` with `limit`
 
 |`POST /api/v1/directory/persons`
 |`{"persons": [{"name", "memberships": [{"team", "role"}], "tags"}]}`: one to 100 entries, each with a name, one to
-five memberships (catalog references) and optionally `tags` (PROVISIONAL), the tag references (`<catalog>:<id>`) of tag
+five memberships (catalog references) and optionally `tags` (PROVISIONAL), the tag references (`catalogs/<catalog>/<id>`) of tag
 catalogs whose `appliesTo` names `persons`; absent sets no tag
 |`201 {"outcome": "CREATED", "persons": [{"pseudonym", "name", "initials", "state", "memberships", "tags"}]}`: the
 saved, unbound entries, in the order sent. The application checks every entry before it saves the first one, and the
@@ -463,7 +463,7 @@ the requirement; the answer names no person); `404 NOT_FOUND` for a pseudonym wi
 the person
 entries a document may reference, the bound ones (`state` `bound`) and the prefilled, unbound ones (`unbound`), ordered
 by name, at most 100; `truncated` is `true` when more entries matched. `team` and `role` are catalog references
-(`team:payments`). The erased are not listed. `initials` (PROVISIONAL) are those the library keeps
+(`catalogs/team/payments`). The erased are not listed. `initials` (PROVISIONAL) are those the library keeps
 with the entry, 2 to 6 letters `A` to `Z` that no other member holds: the first letters of the first and of the last
 word of the name, or other letters when a member has these already; an entry file written by hand may lack them or
 share them
@@ -785,7 +785,7 @@ bodies `PROVISIONAL`; not answered by the mock or the application yet
 |`PROVISIONAL`
 
 |`POST /api/v1/samm/scopes`
-|`{"title", "subject", "modelVersion", "targets"}`: a new scope; `subject` is `team:<id>`, `service:<id>` or
+|`{"title", "subject", "modelVersion", "targets"}`: a new scope; `subject` is `catalogs/team/<id>`, `catalogs/service/<id>` or
 `organisation`; `targets` (optional) maps a practice id to `{"target", "due"}`. The exact body is in <<_samm_requests>>
 |`201 {"outcome": "CREATED", "id", "document", "address", "at", "parts"}`: the server assigns the address segment `id` and
 the document id and writes the first commit
@@ -1610,7 +1610,7 @@ A body without `source`, or with a `source` that is no string, answers `422`
 {
   "persons": [
     { "pseudonym": "p-7d52e8", "name": "Mira Haas", "initials": "MH", "state": "unbound",
-      "memberships": [ { "team": "team:mobile", "role": "role:developer" } ] }
+      "memberships": [ { "team": "catalogs/team/mobile", "role": "catalogs/role/developer" } ] }
   ],
   "truncated": false
 }
@@ -1624,7 +1624,7 @@ A body without `source`, or with a `source` that is no string, answers `422`
 {
   "persons": [
     { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "initials": "JW", "state": "bound",
-      "memberships": [ { "team": "team:payments", "role": "role:developer" } ] }
+      "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] }
   ],
   "truncated": false
 }
@@ -1638,7 +1638,7 @@ retired team keeps its place in the hierarchy:
 {
   "entries": [
     { "id": "payments", "name": "Payments" },
-    { "id": "legacy-billing", "name": "Legacy Billing", "parent": "team:payments", "retired": true }
+    { "id": "legacy-billing", "name": "Legacy Billing", "parent": "catalogs/team/payments", "retired": true }
   ]
 }
 ----
@@ -1648,16 +1648,16 @@ and one person, `GET /api/v1/directory/persons/p-0f8a42`, here an erased one:
 [source,json]
 ----
 { "pseudonym": "p-0f8a42", "name": null, "state": "former", "erasedOn": "2026-09-30",
-  "memberships": [ { "team": "team:payments", "role": "role:developer" } ] }
+  "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] }
 ----
 
-*The references*, `GET /api/v1/references/resolve?ref=service:ledger&ref=isms-register:risk/R-999`:
+*The references*, `GET /api/v1/references/resolve?ref=catalogs/service/ledger&ref=isms-register:risk/R-999`:
 
 [source,json]
 ----
 {
   "references": [
-    { "ref": "service:ledger", "found": true, "title": "Ledger", "address": "/catalogs/service/ledger",
+    { "ref": "catalogs/service/ledger", "found": true, "title": "Ledger", "address": "/catalogs/service/ledger",
       "retired": true },
     { "ref": "isms-register:risk/R-999", "found": false, "title": null, "address": null, "retired": false }
   ]
@@ -2341,7 +2341,7 @@ The other four, with the same `id` pattern and the same `name` (required) and `d
 
 |`external`
 |`kind`: `gdr-link` with `gdr-catalogs: [external-party-type]`, a reference into the organisation catalog of the kinds
-of an external party (`external-party-type:supplier`), delivered with the entries `supplier`, `provider` and `other`
+of an external party (`catalogs/external-party-type/supplier`), delivered with the entries `supplier`, `provider` and `other`
 |===
 
 A further declared catalog has the same `id` pattern, `name` and `description`, and the fields of the entry's display
@@ -2356,7 +2356,7 @@ tailored in the module's configuration view, <<_declared_catalogs>>).
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-12[GDR-FORMS-12]),
 which for `dependsOn` holds two (<<_decided_directory>>, point 7). The data classes
 of a service are references, not free text: each item of `data-classes` must belong to the organisation catalog
-`data-class` and names one of its entries (`data-class:personal`). `retired` is not
+`data-class` and names one of its entries (`catalogs/data-class/personal`). `retired` is not
 a property of the form: the entry has it beside its `value`. The texts of the form are the catalogue keys
 `category.catalog.<catalog>.field.<path>` with `.help` and `.option.<value>`: the form kit is given the category `catalog`
 and the kind `<catalog>`. A catalog has no `required` mark on `id` while an entry is changed: the `id` is read-only
@@ -2384,27 +2384,27 @@ then, and the path decides.
   "catalog": "service", "id": "payment-api", "name": "Payment API", "retired": false,
   "value": {
     "id": "payment-api", "name": "Payment API", "description": "Payment processing for the web shop",
-    "system": "system:webshop", "lifecycle": "active",
-    "owner": { "team": "team:payments", "role": "role:service-owner" },
+    "system": "catalogs/system/webshop", "lifecycle": "active",
+    "owner": { "team": "catalogs/team/payments", "role": "catalogs/role/service-owner" },
     "repositories": ["https://git.example/payments/payment-api"],
-    "dependsOn": ["service:customer-db", "service:identity-provider", "external:psp-provider"],
+    "dependsOn": ["catalogs/service/customer-db", "catalogs/service/identity-provider", "catalogs/external/psp-provider"],
     "protection-needs": { "confidentiality": "high", "integrity": "high", "availability": "high" },
-    "data-classes": ["data-class:personal", "data-class:payment"]
+    "data-classes": ["catalogs/data-class/personal", "catalogs/data-class/payment"]
   },
   "effective": {
     "protectionNeeds": { "confidentiality": "very-high", "integrity": "very-high", "availability": "high" },
-    "decidedBy": { "confidentiality": "service:customer-db", "integrity": "service:identity-provider",
-                   "availability": "service:payment-api" },
+    "decidedBy": { "confidentiality": "catalogs/service/customer-db", "integrity": "catalogs/service/identity-provider",
+                   "availability": "catalogs/service/payment-api" },
     "dependencies": [
-      { "ref": "external:psp-provider", "name": "Payment service provider", "depth": 1, "via": "service:payment-api",
+      { "ref": "catalogs/external/psp-provider", "name": "Payment service provider", "depth": 1, "via": "catalogs/service/payment-api",
         "retired": false, "counts": false, "protectionNeeds": null },
-      { "ref": "service:customer-db", "name": "Customer database", "depth": 1, "via": "service:payment-api",
+      { "ref": "catalogs/service/customer-db", "name": "Customer database", "depth": 1, "via": "catalogs/service/payment-api",
         "retired": false, "counts": true,
         "protectionNeeds": { "confidentiality": "very-high", "integrity": "high", "availability": "normal" } },
-      { "ref": "service:identity-provider", "name": "Identity Provider", "depth": 1, "via": "service:payment-api",
+      { "ref": "catalogs/service/identity-provider", "name": "Identity Provider", "depth": 1, "via": "catalogs/service/payment-api",
         "retired": false, "counts": true,
         "protectionNeeds": { "confidentiality": "very-high", "integrity": "very-high", "availability": "high" } },
-      { "ref": "external:cloud-hosting", "name": "Cloud hosting", "depth": 2, "via": "service:customer-db",
+      { "ref": "catalogs/external/cloud-hosting", "name": "Cloud hosting", "depth": 2, "via": "catalogs/service/customer-db",
         "retired": false, "counts": false, "protectionNeeds": null }
     ],
     "cycle": null
@@ -2428,10 +2428,10 @@ The rules of `effective` (AUN-DIR-5; each one is also decided in <<_decided_dire
   has none (`protectionNeeds` `null`), and a retired service is listed with the mark and does not count.
 
 * `decidedBy` names, per dimension, the first of the service itself and then `dependencies` that counts and holds the
-  highest value; the service itself is `service:<own id>`.
+  highest value; the service itself is `catalogs/service/<own id>`.
 
 * `cycle` is `null`, or the `refs` of the services on a cycle in `dependsOn` that the service is on or reaches, in
-  the order they depend on each other: `["service:reporting", "service:report-scheduler"]`. A cycle is a notice and
+  the order they depend on each other: `["catalogs/service/reporting", "catalogs/service/report-scheduler"]`. A cycle is a notice and
   never a refusal: the maximum is taken over every service reached once.
 
 * For a catalog other than `service` `effective` is `null`.
@@ -2515,9 +2515,9 @@ The answer of the preview (`PREVIEW`) and of the import (`IMPORTED`) has one sha
 [source,json]
 ----
 { "persons": [
-    { "name": "Nadia Kovac", "memberships": [ { "team": "team:payments", "role": "role:developer" } ],
-      "tags": [ "company:gip", "skill:secure-coding" ] },
-    { "name": "Omar Haddad", "memberships": [ { "team": "team:mobile", "role": "role:developer" } ] } ] }
+    { "name": "Nadia Kovac", "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ],
+      "tags": [ "catalogs/company/gip", "catalogs/skill/secure-coding" ] },
+    { "name": "Omar Haddad", "memberships": [ { "team": "catalogs/team/mobile", "role": "catalogs/role/developer" } ] } ] }
 ----
 
 answers `201`
@@ -2526,10 +2526,10 @@ answers `201`
 ----
 { "outcome": "CREATED", "persons": [
     { "pseudonym": "p-5c2d19", "name": "Nadia Kovac", "initials": "NK", "state": "unbound",
-      "memberships": [ { "team": "team:payments", "role": "role:developer" } ],
-      "tags": [ "company:gip", "skill:secure-coding" ] },
+      "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ],
+      "tags": [ "catalogs/company/gip", "catalogs/skill/secure-coding" ] },
     { "pseudonym": "p-a7e341", "name": "Omar Haddad", "initials": "OH", "state": "unbound",
-      "memberships": [ { "team": "team:mobile", "role": "role:developer" } ], "tags": [] } ] }
+      "memberships": [ { "team": "catalogs/team/mobile", "role": "catalogs/role/developer" } ], "tags": [] } ] }
 ----
 
 and a team that is in no catalog answers `422` with `{"pointer": "/persons/1/memberships/0/team", "code":
@@ -2553,13 +2553,13 @@ confirmation says so and names the person only by the name the table shows.
 ----
 { "name": "Alex Example", "teams": ["payments"], "informationText": "…",
   "entry": { "pseudonym": "p-4c1a9e", "name": "Alex Example",
-             "memberships": [ { "team": "team:payments", "role": "role:security-champion" } ],
-             "tags": [ "company:gip", "skill:threat-modelling" ],
+             "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/security-champion" } ],
+             "tags": [ "catalogs/company/gip", "catalogs/skill/threat-modelling" ],
              "confirmedAt": "2026-01-14", "confirmationDue": false } }
 ----
 
-`PUT /api/v1/directory/me` with `{"name": "Alex Example", "memberships": [{"team": "team:payments", "role":
-"role:developer"}]}` answers `200 {"outcome": "SAVED", "pseudonym": "p-4c1a9e", "confirmedAt": "2026-11-26"}`.
+`PUT /api/v1/directory/me` with `{"name": "Alex Example", "memberships": [{"team": "catalogs/team/payments", "role":
+"catalogs/role/developer"}]}` answers `200 {"outcome": "SAVED", "pseudonym": "p-4c1a9e", "confirmedAt": "2026-11-26"}`.
 `POST /api/v1/directory/me/confirmation` answers `200 {"outcome": "CONFIRMED", "confirmedAt": "2026-11-26"}`. Neither
 needs step-up.
 
@@ -2571,9 +2571,9 @@ entry holds, saves nothing and answers `409`:
 ----
 { "outcome": "BINDING_CANDIDATES", "candidates": [
     { "pseudonym": "p-3d7a15", "name": "Robin Newcomer",
-      "memberships": [ { "team": "team:payments", "role": "role:developer" } ] },
+      "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] },
     { "pseudonym": "p-8e2b40", "name": "Rowan Newman",
-      "memberships": [ { "team": "team:payments", "role": "role:developer" } ] } ] }
+      "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] } ] }
 ----
 
 The repeated request carries `"binding": "p-3d7a15"` (bind) or `"binding": "new"` (a new entry) and answers
@@ -2633,7 +2633,7 @@ marks the catalog.
     { "id": "platform", "name": { "en": "Platform", "de": "Plattform" },
       "description": { "en": "Runs the shared infrastructure", "de": "Betreibt die gemeinsame Infrastruktur" },
       "color": "blue", "retired": false },
-    { "id": "payments", "parent": "team:platform", "name": { "en": "Payments", "de": "Zahlungsverkehr" },
+    { "id": "payments", "parent": "catalogs/team/platform", "name": { "en": "Payments", "de": "Zahlungsverkehr" },
       "retired": false } ] }
 ----
 
@@ -2662,7 +2662,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 for the persons and https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-11[GDR-FORMS-11]
 for the document lists and the search). The persons request, the document lists and the
 search take three optional query parameters, each repeated once per tag and each value a tag reference
-(`<catalog>:<id>`, URL-encoded):
+(`catalogs/<catalog>/<id>`, URL-encoded):
 
 [cols="1,3"]
 |===
@@ -2684,10 +2684,10 @@ the value (`/tagAny/1`), never an empty list. A retired tag is accepted in a fil
 directory, the index of the documents or the catalog a tag names, it answers that it is unavailable, never with a
 partial list: the request answers `503 GIT_UNAVAILABLE`. A document that cannot be decoded ends the library's search of
 its repository as a whole: the request answers `500 UNEXPECTED`, and the log record names the document. For example
-`GET /api/v1/directory/persons?tagAll=skill%3Athreat-modelling&tagNone=skill%3Atrainee`, or, with the tag catalogs of
+`GET /api/v1/directory/persons?tagAll=catalogs%2Fskill%2Fthreat-modelling&tagNone=catalogs%2Fskill%2Ftrainee`, or, with the tag catalogs of
 documents the mock declares (`company` and `topic`),
-`GET /api/v1/documents/test-notes?tagAll=company%3Agip&tagNone=topic%3Apaper-archive` and
-`GET /api/v1/search?tagAny=topic%3Aretention&tagAny=topic%3Akey-management`.
+`GET /api/v1/documents/test-notes?tagAll=catalogs%2Fcompany%2Fgip&tagNone=catalogs%2Ftopic%2Fpaper-archive` and
+`GET /api/v1/search?tagAny=catalogs%2Ftopic%2Fretention&tagAny=catalogs%2Ftopic%2Fkey-management`.
 
 The tags a person holds never appear in an address: the filter names tags, not a person's tags, and the person rows
 carry them in the body only (xref:directory.adoc#AUN-DIR-9[AUN-DIR-9]). The query string of a request, the filter
@@ -2843,7 +2843,7 @@ this request. Until it is added, a query parameter of this request selects no va
 ----
 {
   "title": "Mobile Apps",
-  "subject": "team:mobile",
+  "subject": "catalogs/team/mobile",
   "modelVersion": "v2.2.0",
   "targets": {
     "sm": { "target": 2 },
@@ -2853,7 +2853,7 @@ this request. Until it is added, a query parameter of this request selects no va
 }
 ----
 
-`subject` is `team:<id>`, `service:<id>` or `organisation` (AUN-SAMM-2), the form a `CatalogPicker` stores; `title` is
+`subject` is `catalogs/team/<id>`, `catalogs/service/<id>` or `organisation` (AUN-SAMM-2), the form a `CatalogPicker` stores; `title` is
 1 to 200 characters; `modelVersion` is a pinned version, the default when absent; `targets` is optional: a practice of
 the model maps to a `target`, one of 0, 0.5, 1, 1.5, 2, 2.5 or 3, and an optional `due`, a date `YYYY-MM-DD`. A
 practice without an entry has no target. The request answers `201`
@@ -3592,7 +3592,7 @@ has two files and the document read two parts:
 
 |`data`
 |`models/<ulid>/document.yaml`
-|`service` (a reference `service:<id>`), `owner` (a reference `role:<id>`), `last-review` (a date) and, when the model was
+|`service` (a reference `catalogs/service/<id>`), `owner` (a reference `catalogs/role/<id>`), `last-review` (a date) and, when the model was
 started from a recipe, `recipe` (the recipe's id, not editable). The workflow state is the document's, not a field
 
 |`model`
@@ -3608,8 +3608,8 @@ diagram is data: the `components`, `dataflows` and `trustZones`; the image is ge
 [source,yaml]
 ----
 # models/01JZ…/document.yaml
-service: service:payment-api
-owner: role:service-owner
+service: catalogs/service/payment-api
+owner: catalogs/role/service-owner
 last-review: 2026-06-01
 recipe: stride
 
@@ -3872,7 +3872,7 @@ row are computed as in <<_threat_evaluation>>; a model that was never released h
   "parts": {
     "data": { "blob": "4d2a7e1", "savedAt": "2026-06-01T09:40:00Z",
               "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Developer" },
-              "value": { "service": "service:payment-api", "owner": "role:service-owner", "last-review": "2026-06-01",
+              "value": { "service": "catalogs/service/payment-api", "owner": "catalogs/role/service-owner", "last-review": "2026-06-01",
                          "recipe": "stride" } },
     "model": { "blob": "9c1b3f8", "savedAt": "2026-06-01T09:40:00Z",
                "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Developer" },
@@ -3959,7 +3959,7 @@ is shortened):
 ----
 { "recipe": "quick-start",
   "parts": {
-    "data":  { "fields": { "/owner": "role:service-owner", "/last-review": "2026-11-26" } },
+    "data":  { "fields": { "/owner": "catalogs/role/service-owner", "/last-review": "2026-11-26" } },
     "model": { "fields": {
         "/project": { "name": "Scheduler overview", "description": "How a report is scheduled and sent." },
         "/trustZones": [ { "id": "internal", "name": "Internal", "risk": { "trustRating": 80 } } ],
@@ -4211,7 +4211,7 @@ Protection and Repository Layout, Open Questions]); the web app never reads it. 
 The severity, the kind of a response action, the channel of a notification and the category of a root cause are
 references into the module catalogs `incident-severity`, `response-action`, `notification-channel` and
 `root-cause-category`, and the recipient of a notification is a reference into the catalog of external parties,
-`external:<id>` (<<_decided_incidents>>, points 20 and 22;
+`catalogs/external/<id>` (<<_decided_incidents>>, points 20 and 22;
 xref:../concepts/choices-and-catalogs.adoc#_the_schemas_of_the_modules_and_categories[Choices, Catalogs and Tags, The
 Schemas of the Modules and Categories]); the classification and the risk of the privacy assessment stay `enum`s:
 
@@ -4519,20 +4519,20 @@ What the shape says (the rules the server enforces, and the mock follows):
 
 * *The classification* is `categories` (one or both of `security-incident`, `personal-data-breach`), `severity` (a
   reference into the module catalog `incident-severity`, delivered with `low`, `medium`, `high` and `critical`:
-  `incident-severity:high`), and the two decisions that carry the deadlines, `personal-data-affected` and
+  `catalogs/incident-severity/high`), and the two decisions that carry the deadlines, `personal-data-affected` and
   `nis2-significant`. A boolean that is absent is unanswered; `false` is an answer.
 
-* *The affected services* are references `service:<id>` of the service catalog (AUN-IR-4); the protection needs of the
+* *The affected services* are references `catalogs/service/<id>` of the service catalog (AUN-IR-4); the protection needs of the
   incident are derived (<<_incident_read>>), not stored.
 
 * *No person is named* (AUN-DP-5): the free-text fields carry the hint of the form kit (`x-free-text`); the narrative fields
   (`risk-assessment`, `course`, `root-cause-analysis`, `lessons`) are `x-asciidoc` and carry the hint as well, with a bound
   of 8,000 characters each (<<_incident_report>>); a person is a pseudonym only in a field of the format `gdr-person` (`completion.by`). A recipient of a notification
-  is a reference `external:<id>` to an organisation or an office of the catalog of external parties, never a person.
+  is a reference `catalogs/external/<id>` to an organisation or an office of the catalog of external parties, never a person.
 
-* *A notification* is an object with `sent-at`, `recipient` (a reference `external:<id>`, checked on save like every
+* *A notification* is an object with `sent-at`, `recipient` (a reference `catalogs/external/<id>`, checked on save like every
   reference: `REFERENCE_NOT_FOUND`, AUN-DP-2), `channel` (a reference into the module catalog `notification-channel`,
-  delivered with `reporting-portal`, `email`, `phone`, `post` and `other`: `notification-channel:reporting-portal`) and an
+  delivered with `reporting-portal`, `email`, `phone`, `post` and `other`: `catalogs/notification-channel/reporting-portal`) and an
   optional `reference` (the number the authority gave). `supervisory-authority` (GDPR Art. 33),
   `nis2-early-warning`, `nis2-notification`, `nis2-progress-report` and `nis2-final-report` are single objects;
   `nis2-intermediate-reports` is a list whose entries also carry the `due` the authority asked for; `data-subjects`
@@ -4541,7 +4541,7 @@ What the shape says (the rules the server enforces, and the mock follows):
   members, one row each, in this order.
 
 * *The kind of a response action and the category of a root cause* are references into the module catalogs
-  `response-action` (`response-action:containment`) and `root-cause-category` (`root-cause-category:configuration`).
+  `response-action` (`catalogs/response-action/containment`) and `root-cause-category` (`catalogs/root-cause-category/configuration`).
   The four module catalogs are tailored in the configuration view of the incident reports and read-only in the
   Catalogs lens (<<_declared_catalogs>>); their labels are the descriptors of their entries, not texts of the web app.
 
@@ -4683,7 +4683,7 @@ repository, and the address of that year answers its list and not `404`.
     { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "repository": "isms-incidents-2026",
       "title": "Card data exposed in the checkout log",
       "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K", "state": "draft", "version": 1, "frozen": false,
-      "severity": "incident-severity:high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
+      "severity": "catalogs/incident-severity/high", "categories": ["security-incident", "personal-data-breach"], "personalDataAffected": true,
       "nis2Significant": true, "awareAt": "2026-11-19T07:40:00Z", "resolvedAt": "2026-11-20T16:00:00Z",
       "stages": [ { "id": "triage", "status": "completed" }, { "id": "privacy-assessment", "status": "open" },
                   { "id": "response", "status": "open" }, { "id": "notifications", "status": "open" },
@@ -4698,7 +4698,7 @@ repository, and the address of that year answers its list and not `404`.
 
 * The rows are ordered by `awareAt`, newest first, a row without one last; `severity`, `personalDataAffected`,
   `nis2Significant` and `resolvedAt` are `null` while unanswered. `severity` is the stored reference
-  (`incident-severity:high`); the web app shows the descriptor of the catalog entry. `categories` is the list of the triage.
+  (`catalogs/incident-severity/high`); the web app shows the descriptor of the catalog entry. `categories` is the list of the triage.
 
 * `repository` of a row is the repository that holds that incident: it is the one a lookup of the report uses and the one
   whose retention and Due item (<<_expired_repositories>>) govern the report's deletion. After a rollover the rows of one
@@ -4734,10 +4734,10 @@ repository, and the address of that year answers its list and not `404`.
               "value": { "title": "Card data exposed in the checkout log" } },
     "triage": { "blob": "b81d4f3", "savedAt": "2026-11-19T09:30:00Z",
                 "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
-                "value": { "categories": ["security-incident", "personal-data-breach"], "severity": "incident-severity:high",
+                "value": { "categories": ["security-incident", "personal-data-breach"], "severity": "catalogs/incident-severity/high",
                            "occurred-at": "2026-11-17T22:00:00Z", "detected-at": "2026-11-19T07:10:00Z",
                            "aware-at": "2026-11-19T07:40:00Z", "personal-data-affected": true, "nis2-significant": true,
-                           "affected-services": ["service:payment-api", "service:customer-db"], "tickets": ["SEC-2210"],
+                           "affected-services": ["catalogs/service/payment-api", "catalogs/service/customer-db"], "tickets": ["SEC-2210"],
                            "completion": { "at": "2026-11-19T09:30:00Z", "by": "p-4c1a9e" } } },
     "privacy-assessment": { "blob": "0a97c3d", "savedAt": "2026-11-20T11:00:00Z", "savedBy": { "…": "…" },
                             "value": { "data-subjects": [ { "category": "Customers", "approximate-number": 1200 } ],
@@ -4774,7 +4774,7 @@ repository, and the address of that year answers its list and not `404`.
   "deadlines": [ "…" ],
   "protection": {
     "needs": { "confidentiality": "very-high", "integrity": "very-high", "availability": "high" },
-    "decidedBy": { "confidentiality": "service:payment-api", "integrity": "service:payment-api", "availability": "service:payment-api" }
+    "decidedBy": { "confidentiality": "catalogs/service/payment-api", "integrity": "catalogs/service/payment-api", "availability": "catalogs/service/payment-api" }
   }
 }
 ----
@@ -4988,7 +4988,7 @@ shortened):
   "parts": {
     "data":   { "fields": { "/title": "Suspicious logins from the VPN gateway" } },
     "triage": { "fields": { "/categories": ["security-incident"], "/detected-at": "2026-11-26T08:05:00Z",
-                            "/aware-at": "2026-11-26T08:30:00Z", "/affected-services": ["service:identity-provider"] } } } }
+                            "/aware-at": "2026-11-26T08:30:00Z", "/affected-services": ["catalogs/service/identity-provider"] } } } }
 ----
 
 answers `201`
@@ -5017,9 +5017,9 @@ part to its new value, the properties of the top level of the part as a whole (a
 ----
 { "parts": {
     "notifications": { "blob": "9d2b6e4", "fields": {
-        "/supervisory-authority": { "sent-at": "2026-11-26T09:45:00Z", "recipient": "external:state-data-protection-authority",
-                                    "channel": "notification-channel:reporting-portal", "reference": "2026-1187" } } },
-    "response": { "blob": "c0a3f55", "fields": { "/actions": [ { "kind": "response-action:containment",
+        "/supervisory-authority": { "sent-at": "2026-11-26T09:45:00Z", "recipient": "catalogs/external/state-data-protection-authority",
+                                    "channel": "catalogs/notification-channel/reporting-portal", "reference": "2026-1187" } } },
+    "response": { "blob": "c0a3f55", "fields": { "/actions": [ { "kind": "catalogs/response-action/containment",
                                                                  "what": "Block the exposed log index" } ] } } } }
 ----
 
@@ -5544,8 +5544,8 @@ What the shape says (the rules the server enforces, and the mock follows):
   note). The *first save* of a new document or risk needs only `/title` (`422 REQUIRED` otherwise), so that nothing has to be
   decided before the person starts.
 
-* *`owner` of a document is a role* (`role:<id>`, a catalog reference), as the owner of a threat model is: policies are owned by
-  a role, never by a person. *`owner` of a risk is a team* (`team:<id>`), the owning team the register lists; `owner-role` is the
+* *`owner` of a document is a role* (`catalogs/role/<id>`, a catalog reference), as the owner of a threat model is: policies are owned by
+  a role, never by a person. *`owner` of a risk is a team* (`catalogs/team/<id>`), the owning team the register lists; `owner-role` is the
   optional role within the team. The register names roles and teams, not people
   (xref:data-protection.adoc[Data Protection]).
 
@@ -5609,7 +5609,7 @@ by `kind` and filters by it itself, which is complete while `truncated` is `fals
   "parts": {
     "data": { "blob": "6a0d4f2", "savedAt": "2026-05-20T13:40:00Z",
               "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
-              "value": { "title": "Information security policy", "owner": "role:ciso",
+              "value": { "title": "Information security policy", "owner": "catalogs/role/ciso",
                          "purpose": "…", "statements": "…", "applies-to": ["organisation"], "review-due": "2027-05-20" } }
   },
   "draft": null,
@@ -5639,7 +5639,7 @@ of a release, the commit id of a commit or `working`:
   "sections": [
     { "part": "data", "changes": [
         { "pointer": "/statements", "before": "…", "after": "…" },
-        { "pointer": "/applies-to", "before": ["team:payments"], "after": ["team:organisation"] },
+        { "pointer": "/applies-to", "before": ["catalogs/team/payments"], "after": ["catalogs/team/organisation"] },
         { "pointer": "/review-due", "before": "2026-11-18", "after": "2027-05-20" } ] }
   ]
 }
@@ -5717,9 +5717,9 @@ entries):
     "data": { "blob": "c9e07a1", "savedAt": "2026-11-25T14:30:00Z",
               "savedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Developer" },
               "value": { "title": "No tested restore of the customer database", "description": "…",
-                         "rating": "high", "treatment": "mitigate", "treatment-notes": "…", "owner": "team:identity",
-                         "owner-role": "role:service-owner", "review-due": "2027-05-05", "issues": ["OPS-211", "OPS-212"],
-                         "related": ["service:customer-db"] } }
+                         "rating": "high", "treatment": "mitigate", "treatment-notes": "…", "owner": "catalogs/team/identity",
+                         "owner-role": "catalogs/role/service-owner", "review-due": "2027-05-05", "issues": ["OPS-211", "OPS-212"],
+                         "related": ["catalogs/service/customer-db"] } }
   },
   "draft": null,
   "history": [ "…" ],
@@ -5750,7 +5750,7 @@ generic create `POST /api/v1/documents/isms-register`:
 ----
 { "kind": "risk", "parts": { "data": { "fields": {
     "/title": "Signing keys of the release pipeline are not rotated", "/rating": "medium", "/treatment": "mitigate",
-    "/owner": "team:security-office", "/issues": ["SEC-418"] } } } }
+    "/owner": "catalogs/team/security-office", "/issues": ["SEC-418"] } } } }
 ----
 
 and answers `201`
@@ -5834,7 +5834,7 @@ link.
   "fields": {
     "/title": "Strategy and Metrics of the Payments scope is below its target",
     "/description": "The released assessment Payments 2026 Q2 scores 1.25 for Strategy and Metrics; the target of the scope is 2.",
-    "/owner": "team:payments",
+    "/owner": "catalogs/team/payments",
     "/treatment": "mitigate"
   }
 }
@@ -5850,7 +5850,7 @@ and for a threat, `origin=threat-models:threat-model/payment-api-checkout-flow%2
   "fields": {
     "/title": "Account takeover by credential stuffing at checkout",
     "/description": "Credentials leaked elsewhere are tried at the checkout login until one works.",
-    "/owner": "team:payments"
+    "/owner": "catalogs/team/payments"
   }
 }
 ----
@@ -5884,7 +5884,7 @@ new threat model):
   "parts": { "data": { "fields": {
       "/title": "Account takeover by credential stuffing at checkout",
       "/description": "Credentials leaked elsewhere are tried at the checkout login until …",
-      "/rating": "high", "/treatment": "mitigate", "/owner": "team:payments", "/review-due": "2027-05-26" } } } }
+      "/rating": "high", "/treatment": "mitigate", "/owner": "catalogs/team/payments", "/review-due": "2027-05-26" } } } }
 ----
 
 answers `201` as above and, because the request named an origin, the member `origin`:
@@ -7089,7 +7089,7 @@ their forms (xref:web-app.adoc#AUN-WEB-13[AUN-WEB-13]), both PROVISIONAL:
   category. A configuration without a warning answers `[]`. The list is not `violations` of `head`, which holds the
   errors of a head that was rejected and is `[]` for an applied one.
 
-* `owner` is who answers for the content element: the catalog reference `team:<id>` or `role:<id>` that `owner` of its
+* `owner` is who answers for the content element: the catalog reference `catalogs/team/<id>` or `catalogs/role/<id>` that `owner` of its
   file names (`modules/<id>.yaml` for a module, `category.yaml` for a document category;
   xref:configuration.adoc#_module_files[Configuration, Module Files]), or `null` for an element whose file names none.
   It is no member of `value`: the views show it and do not edit it, and a save of a view leaves `owner` of the file as
@@ -7178,7 +7178,7 @@ retention ended:
 
 `basis` is `YEAR_END` for `isms-incidents-<year>` (counted from 31 December of the year), `ROLLOVER` for a repository that an
 element rolled over from (`startedOn` the date of the rollover, the last day a new document could be written there; PROVISIONAL,
-not built yet: depends on the library requirement R7, AUN-DP-4), `MOVE` for a repository that the last move of an element left
+not built yet, AUN-DP-4; the library offers the rollover of an alias, GDR-STORE-31), `MOVE` for a repository that the last move of an element left
 (`startedOn` the day of the move, PROVISIONAL, not built yet) and `CREATION` for another repository (`startedOn` the day it
 was created); `end = startedOn + retention`. Where more than one date applies to a repository, such as `YEAR_END` and
 `ROLLOVER` for `isms-incidents-2026` when an element also rolled over from it after the end of 2026, `startedOn` is the
@@ -7948,7 +7948,7 @@ change each one. The bodies and addresses are in <<_samm_requests>>:
 . *The title and the subject of a scope cannot be changed* after the create; only the targets can. A scope of another
   subject is a new scope. A subject may have several scopes: the register does not forbid it.
 
-. *A subject is written as the reference* `team:<id>`, `service:<id>` or `organisation` (AUN-SAMM-2) and read as
+. *A subject is written as the reference* `catalogs/team/<id>`, `catalogs/service/<id>` or `organisation` (AUN-SAMM-2) and read as
   `{kind, id, name}`.
 
 . *A target is 0 to 3 in steps of 0.5,* with an optional due date; a practice without an entry has no target and no gap.
@@ -8388,9 +8388,11 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   the web app learns the repository from `GET /api/v1/incidents`, never builds a name from the year. The year of awareness
   is the incident's own: the create request carries it as `year` and the part `data` keeps it, `READ_ONLY`, so that
   `/incidents/<year>/<id>` stays one address while the repository changes with a rollover. The schema answer's
-  `repository` is the binding of the kind until the placement map is built (AUN-DP-1). This does not close the open
-  question of the library (a kind is bound to one repository alias, GDR-FORMS-1; further repositories by date are the
-  library requirement R7 of ADR-0008).
+  `repository` is the binding of the kind until the placement map is built (AUN-DP-1). In the library a kind names a logical
+  alias of the registry, and an alias names a further repository from a day on
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-23[GDR-FORMS-23],
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]);
+  the application has not built the rollover (ADR-0008).
 
 . *The id of an incident is a ULID,* as of every document, and is the address segment.
   There is no incident number. A readable label is the `title`.
@@ -8475,7 +8477,7 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   the rules) and a list `others`; `nis2-intermediate-reports` is a list whose entries carry the `due` that the authority
   asked for. The channel is a reference into the module catalog `notification-channel`, delivered with
   `reporting-portal`, `email`, `phone`, `post`, `other` (point 22). The recipient is a reference into the
-  catalog of external parties, `external:<id>`, and never free text (decided by the operator): an authority is an entry of
+  catalog of external parties, `catalogs/external/<id>`, and never free text (decided by the operator): an authority is an entry of
   that catalog, and the application still connects to none of them. The table of the lens is these members.
 
 . *The privacy assessment has the fields the concept names,* the data subjects by category with approximate numbers, the
@@ -8490,7 +8492,7 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   `reporting-portal`, `email`, `phone`, `post`, `other`; the category of a root cause is the module catalog
   `root-cause-category`, delivered with `configuration`, `software-defect`, `process`, `access-control`, `third-party`,
   `other`; a field of the schema names its catalog (`format: gdr-link`, `gdr-catalogs`) and a value is the reference
-  `<catalog>:<id>` (`incident-severity:high`); the classification (`security-incident`,
+  `catalogs/<catalog>/<id>` (`catalogs/incident-severity/high`); the classification (`security-incident`,
   `personal-data-breach`) stays the schema's `enum`, because the privacy assessment counts only for a personal data breach. The
   bounds are those of the schema above.
 
@@ -8881,9 +8883,9 @@ register of the lens is points 85 to 101):
   address the `201` names in place of its own; without `kind` the four types are offered as a choice, and a type the category does
   not have (the risk among them) is the not-found view.
 
-. *A policy that applies to the whole organisation names the reference `team:organisation`.* The form kit checks the shape of a
-  reference (`<alias>:<kind>/<id>` or `<catalog>:<id>`, <<_form_kit_requests>>), and the bare word `organisation` does not have it,
-  so a released policy would show *Check this row* on that value. The data of the mock therefore names `team:organisation` (`applies-to`
+. *A policy that applies to the whole organisation names the reference `catalogs/team/organisation`.* The form kit checks the shape of a
+  reference (`<alias>:<kind>/<id>` or `catalogs/<catalog>/<id>`, <<_form_kit_requests>>), and the bare word `organisation` does not have it,
+  so a released policy would show *Check this row* on that value. The data of the mock therefore names `catalogs/team/organisation` (`applies-to`
   of the information security policy and the access control policy), and the mock's `GET /api/v1/references/resolve` answers it (title *Organisation*, no address) so that the
   sheet does not show *Not found*. No specification says that the team catalog holds such an entry.
 
@@ -8899,7 +8901,7 @@ register of the lens is points 85 to 101):
 
 For the owner, besides the questions of the earlier points: whether the summary of a document in `GET /api/v1/documents/{repository}`
 should carry its review date, so that a list could show the reviews that fall due (80); whether the comparison should offer the commits
-between two releases and the working state as the earlier side (79); whether `team:organisation` is the entry of the team catalog that a policy for
+between two releases and the working state as the earlier side (79); whether `catalogs/team/organisation` is the entry of the team catalog that a policy for
 everyone names, or such a policy should say so with a field of its own (82); whether the sheet should remember the list it was
 opened from (83).
 

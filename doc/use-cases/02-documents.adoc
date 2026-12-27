@@ -486,7 +486,7 @@ Built, as the mock serves it: the tag field of the form kit
 a retired tag the document holds is kept with the mark *retired* and a note that it cannot be set again, and a tag that
 names no entry is kept with the mark *not found*. The refusals of the save stand at the field or its item, in words for a
 document. The sheet that is only read shows the tags by their names, icons and colours. Mock: `workshop` (the test note
-N1 with `topic:key-management` and `company:gip`, N2 with the retired `topic:paper-archive`, `note-tags-invalid` with
+N1 with `catalogs/topic/key-management` and `catalogs/company/gip`, N2 with the retired `catalogs/topic/paper-archive`, `note-tags-invalid` with
 the four refusals of a tag field).
 
 [#UC-DOC-11]

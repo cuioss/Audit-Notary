@@ -264,7 +264,7 @@ Because stages are generic, need the workflow and change what a release checks, 
 . Decide whether completing a stage may also release a checkpoint (a version of the document at that moment, with its Git tag), for example
   the triage decision as evidence of when the classification was made. Without it the signed commit of the completion
   is the evidence.
-. Decide whether completing a stage needs a right of its own (for example only `role:dpo` completes the data
+. Decide whether completing a stage needs a right of its own (for example only `catalogs/role/dpo` completes the data
   protection assessment), or whether the right to edit the repository suffices.
 . Repeating stages are left out on purpose: what repeats (a round of actions, an intermediate report) is an array
   within a stage. Decide whether a case needs more.

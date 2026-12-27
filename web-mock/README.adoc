@@ -835,7 +835,7 @@ name `incident-reports` in `tailoredIn`. `company`, `skill` and `topic` are the 
 |The entry lists of the fourteen catalogs in the shape with the descriptor (`catalog`, `readOnly`, `descriptor`, and
 per entry `name` in English and German, `description`, `color`, `icon`, `retired`) (_Directory and Catalogs_) and the two
 lists of the states `service-created` and `service-retired`; the list of `service` holds the eight entries of the table
-without `notification-gateway`; in the list of `team`, `legacy-billing` carries `parent` `team:payments`
+without `notification-gateway`; in the list of `team`, `legacy-billing` carries `parent` `catalogs/team/payments`
 
 |`directory-persons-large.json`, `catalogs-team-large.json`
 |The person list of the state `large-directory` of `workshop` (the data file of the handler `directory-persons`: the
@@ -946,8 +946,8 @@ that the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catal
 
 |`GET /api/v1/references/resolve`
 |`references-resolve.json` whatever the `ref` query: found with an address, found without an address
-(`test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G`), found and retired (`service:ledger`), not found
-(`isms-register:risk/R-999`, `service:unknown-service`); the client picks its entries by `ref`
+(`test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G`), found and retired (`catalogs/service/ledger`), not found
+(`isms-register:risk/R-999`, `catalogs/service/unknown-service`); the client picks its entries by `ref`
 
 |`POST /api/v1/render/asciidoc`
 |The built-in handler `render-asciidoc`, below
@@ -1122,7 +1122,7 @@ entry and no person. Beside them it serves the lists of `company`, `skill`, `inc
 
 |`team`
 |`payments`: Payments, `identity`: Identity Platform, `mobile`: Mobile Apps, `security-office`: Security Office,
-`legacy-billing`*: Legacy Billing (`parent: team:payments`)
+`legacy-billing`*: Legacy Billing (`parent: catalogs/team/payments`)
 
 |`role`
 |`developer`, `product-owner`, `security-champion`, `ciso`, `service-owner`, `release-manager`*
@@ -1137,7 +1137,7 @@ verification supplier (`supplier`), `old-sms-gateway`*: SMS gateway (old) (`supp
 |`service`
 |`payment-api`, `customer-portal`, `identity-provider`, `customer-db`, `reporting`, `report-scheduler`, `ledger`*,
 `notification-service`; `notification-gateway` is what the create flow adds (in the data file, not in the list). The data
-classes of a service are references to the catalog `data-class` (`data-class:personal`), not free text
+classes of a service are references to the catalog `data-class` (`catalogs/data-class/personal`), not free text
 
 |`company`
 |`gip`: GIP, `google`: Google, `amazon`: Amazon
@@ -1185,8 +1185,8 @@ read after the create); a read of the others is `404`, and a second create answe
 * `POST /api/v1/catalogs/import/backstage/preview` answers `PREVIEW`, `POST /api/v1/catalogs/import/backstage` answers
 `IMPORTED`: 3 created, 2 updated, 4 unchanged and five items left out with every reason of the register.
 
-* `POST /api/v1/directory/persons` answers `201` with Nadia Kovac (`p-5c2d19`, the tags `company:gip` and
-`skill:secure-coding`) and Omar Haddad (`p-a7e341`, no tag), both unbound;
+* `POST /api/v1/directory/persons` answers `201` with Nadia Kovac (`p-5c2d19`, the tags `catalogs/company/gip` and
+`catalogs/skill/secure-coding`) and Omar Haddad (`p-a7e341`, no tag), both unbound;
 `POST /api/v1/directory/erasures` answers `200 ERASED` for `p-2b7f10`. The mock ignores the request body.
 
 *The states of `catalog-admin`* (the start state is `ready`; `goto` states are reached with `POST /mock/goto/<state>`):
@@ -1251,8 +1251,8 @@ the import preview stay `200`
 
 *Tags on persons.* The person rows of `GET /api/v1/directory/persons`, the person reads
 `GET /api/v1/directory/persons/{pseudonym}` and the own entry carry `tags`, the tag references of `company` and `skill`
-(`doc/specification/rest-api.adoc`, _The Tag Filter_): Alex Example holds `company:gip` and `skill:threat-modelling`, an unbound row holds
-`company:google`, and the data hold a hit and a miss for every filter of `tagAll`, `tagAny` and `tagNone`. The person
+(`doc/specification/rest-api.adoc`, _The Tag Filter_): Alex Example holds `catalogs/company/gip` and `catalogs/skill/threat-modelling`, an unbound row holds
+`catalogs/company/google`, and the data hold a hit and a miss for every filter of `tagAll`, `tagAny` and `tagNone`. The person
 reads of `p-4c1a9e`, `p-2b7f10` and `p-7d52e8` carry the same tags as their rows; a former person carries none. The tags never appear in a log line of the mock.
 
 *The own entry.* `GET /api/v1/directory/me` answers `{name, teams, informationText, entry}` in every profile with a
@@ -1276,7 +1276,7 @@ stores nothing, and the e2e flows type the same values.
 |What |Value
 
 |Created scope
-|`mobile` (id and document), address `/samm/mobile`, "Mobile Apps", subject `team:mobile` (read as `{"kind": "team", "id":
+|`mobile` (id and document), address `/samm/mobile`, "Mobile Apps", subject `catalogs/team/mobile` (read as `{"kind": "team", "id":
 "mobile", "name": "Mobile Apps"}`), model `v2.2.0`, targets `sm` 2, `ta` 2.5 due 2027-03-31, `sb` 1.5; created at
 `2026-11-26T09:30:00Z` by Alex Example; blobs `c41e07d` (data) and `9a02f5b` (targets)
 
@@ -1602,9 +1602,9 @@ and compares them with the threat evaluation and the summary of _Reports_, asser
 the diagram of each model as well-formed SVG and compares the lists and the pages with the reads.
 
 *The tagged models.* The schema of `threat-model` has the tag field `tags` (catalog `topic`, several) in the part
-`data`, not required. `payment-api-checkout-flow` carries `topic:supplier` and `topic:retention` from its release `v3` on
+`data`, not required. `payment-api-checkout-flow` carries `catalogs/topic/supplier` and `catalogs/topic/retention` from its release `v3` on
 (the release read `-at-v3` carries them, `-at-v1` and `-at-v2` do not), `identity-provider-login-flow` carries
-`topic:key-management` (its only release read, `-at-v1`, predates the tag). Their rows on the service pages and in
+`catalogs/topic/key-management` (its only release read, `-at-v1`, predates the tag). Their rows on the service pages and in
 `threat-models-index.json` and their entries in every search index carry the same references as `tags`. The other
 models carry no tag, so a filter drops their rows. The files served only in a state (the state reads, `-at-v4` and the
 state copies of `threat-models-index.json`) stay untagged.
@@ -1876,7 +1876,7 @@ there answers `403 FORBIDDEN`). Kim Reader (`read-only`) holds `read` on both; N
 `isms-incidents-2025`, the transitions `incident.submit` and `incident.release`, the Git tag of a release `incidents/<id>/v1`.
 
 *The tagged incidents.* The part `triage` has the tag field `tags` (catalog `topic`, several) beside `categories`, not
-required. *Credential stuffing* carries `topic:key-management` and *Phishing link* carries `topic:supplier`, in the base
+required. *Credential stuffing* carries `catalogs/topic/key-management` and *Phishing link* carries `catalogs/topic/supplier`, in the base
 and in every state read of the two (the release `-released-at-v1` included); the diffs of *Credential stuffing* (`-diff`,
 `-diff-changed`, `-diff-reopened`) add `/tags` to the triage. Their rows in the list of 2026 and its state copies, in
 `incidents-documents-2026.json` and its copy, and their entries in every search index carry the same references as
@@ -2172,7 +2172,7 @@ has one `create` revision, its save answers `200 SAVED` (10:05) and its draft `2
 
 *The report* is built by one template from the data of the read (a test checks the order of the headings): `= <title>`, `== Summary` (a
 two-column table: State, Severity, Occurred, Detected, Aware, Resolved, Classification, Personal data affected, NIS2 significant;
-"not answered" for a missing value), `== Affected services` (`<name> (service:<id>)` and one line `Protection needs: …`),
+"not answered" for a missing value), `== Affected services` (`<name> (catalogs/service/<id>)` and one line `Protection needs: …`),
 `== Deadlines` (`Deadline | Due | Status | Sent`, `*MISSED*` in bold, "No deadline applies."), `== Notifications` (`Notice | Sent |
 Recipient | Channel | Reference`, "Nothing recorded."), one section for each stage that applies (`Triage`, `Privacy assessment`, `Response`,
 `Review`; "Nothing recorded." for an empty one), and `== Course`, `== Root-cause analysis`, `== Lessons` where the review has them. It names
@@ -2234,7 +2234,7 @@ person of the conflict and the author of the drafts; releases are by Noor Haddad
 `risks/R-<n>/v<n>`.
 
 *The tagged documents.* The schemas of `policy` and `risk` have the tag field `tags` (catalog `topic`, several). The
-information security policy carries `topic:supplier` and R-004 carries `topic:key-management`, each from its first
+information security policy carries `catalogs/topic/supplier` and R-004 carries `catalogs/topic/key-management`, each from its first
 release `v1` on, so every release read (`-at-v1` to `-at-v3`) carries the same tags as the working value and the compares
 of two releases show no change of `/tags`. Their rows in `isms-documents.json`, the register, `isms-register-documents.json`
 and the state copies of these lists, and their entries in every search index, carry the same references as `tags`. The
@@ -2282,7 +2282,7 @@ other documents and risks carry no tag, so a filter drops their rows.
 
 The numbers are not consecutive; the next free number is `R-043` (`R-001` in `empty`).
 
-*The eight documents* (the id is a ULID, the address `/isms/documents/<id>`, `owner` `role:ciso`):
+*The eight documents* (the id is a ULID, the address `/isms/documents/<id>`, `owner` `catalogs/role/ciso`):
 
 [cols="2,2,1,3"]
 |===
@@ -2361,7 +2361,7 @@ the same, `release` those of `isms-register`, `degraded` and `local` the lists, 
 |`isms-gaps-payments.json` (15 gaps, `st` carries `R-015`), `-shop` (15), `-organisation` (14, `sb` reaches its target and is none); `identity` (an assessment in review only) answers no assessment and no gap; an unknown scope (`mobile` before `create-scope` too) is `404 NOT_FOUND`
 
 |`GET /api/v1/isms/risks/draft?origin=<reference>` (`edit` on `isms-register`)
-|The route without a query names the handler `risk-draft` (also in `read-only`, `degraded` and `local`): it builds the answer from the gap answers (`GET /api/v1/samm/<scope>/gaps`) and the threat-model reads (`GET /api/v1/documents/threat-models/<document>`) of the state and the scenario, with the practice name of the model the gap answer names and the owning team of the scope's subject or of the model's service. The title and the description of a gap's prefill are written in the content language, which the handler learns from the member `language` of that model answer (`GET /api/v1/samm/models/<version>`): German when it is `de`, as in the state `content-language-de`, which answers the German model variant, and English otherwise; the prefill of a threat carries the threat's own name and description. A keyed route (below) answers its fixed file in every state, whatever the language. A gap or threat with a risk is `409 ORIGIN_HAS_RISK` with that risk, a threat that is neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin those answers do not hold (or that the user may not read) `404 NOT_FOUND`, a malformed one `422 PATTERN`, none or only blanks `422 REQUIRED`; the rating is never prefilled. A route whose key lists the origin (the `#` is written `%23`) is more specific and overrides the handler for that origin, but only at the same level: a route of the current state is matched before any route of the scenario whatever their keys, so the keyed route and the `risk-draft` row both belong to the state, or both to the scenario. The keyed routes: the prefill `isms-draft-gap-sm.json`, `-threat-t02` and `-threat-t09`; `409` `ORIGIN_HAS_RISK` (`st`, `T-07`), `ORIGIN_NOT_TRANSFERABLE` (`T-03`, `T-04`), `ORIGIN_NOT_RELEASED` and `ORIGIN_NOT_A_GAP`, which the handler cannot derive (a gap answer does not tell them from an origin that does not exist); `404` for an unknown threat or assessment; `422 PATTERN` for `service:payment-api`
+|The route without a query names the handler `risk-draft` (also in `read-only`, `degraded` and `local`): it builds the answer from the gap answers (`GET /api/v1/samm/<scope>/gaps`) and the threat-model reads (`GET /api/v1/documents/threat-models/<document>`) of the state and the scenario, with the practice name of the model the gap answer names and the owning team of the scope's subject or of the model's service. The title and the description of a gap's prefill are written in the content language, which the handler learns from the member `language` of that model answer (`GET /api/v1/samm/models/<version>`): German when it is `de`, as in the state `content-language-de`, which answers the German model variant, and English otherwise; the prefill of a threat carries the threat's own name and description. A keyed route (below) answers its fixed file in every state, whatever the language. A gap or threat with a risk is `409 ORIGIN_HAS_RISK` with that risk, a threat that is neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin those answers do not hold (or that the user may not read) `404 NOT_FOUND`, a malformed one `422 PATTERN`, none or only blanks `422 REQUIRED`; the rating is never prefilled. A route whose key lists the origin (the `#` is written `%23`) is more specific and overrides the handler for that origin, but only at the same level: a route of the current state is matched before any route of the scenario whatever their keys, so the keyed route and the `risk-draft` row both belong to the state, or both to the scenario. The keyed routes: the prefill `isms-draft-gap-sm.json`, `-threat-t02` and `-threat-t09`; `409` `ORIGIN_HAS_RISK` (`st`, `T-07`), `ORIGIN_NOT_TRANSFERABLE` (`T-03`, `T-04`), `ORIGIN_NOT_RELEASED` and `ORIGIN_NOT_A_GAP`, which the handler cannot derive (a gap answer does not tell them from an origin that does not exist); `404` for an unknown threat or assessment; `422 PATTERN` for `catalogs/service/payment-api`
 
 |`POST …/save`, `PUT …/drafts/<repository>/<id>` (`edit`)
 |`200 SAVED` and `200 DRAFT_SAVED`, static, for `R-018`, `R-021`, the policy, the secure development policy and the audit 2026; `R-012` and `R-042` have the save as a link (below), a draft only
@@ -2373,7 +2373,7 @@ the same, `release` those of `isms-register`, `degraded` and `local` the lists, 
 |Four items of the kind `review`, lens `isms`: `R-007` (2026-11-18), the scope of the ISMS (2026-11-20), the access control policy (2026-12-08), `R-012` (2026-12-15). The rule: the released entries whose review date is before today or within 30 days; none for an entry in review or a draft. `release` lists the two risks only (it reads `isms-register`, not `isms-core`)
 
 |`GET /api/v1/search?q=policy`, `GET /api/v1/references/resolve`
-|`documents-index*.json` hold the sixteen entries (three hits for `policy`, one for `R-009`); the references of `R-009`, `R-015`, `R-043` (*not found*: the number is not assigned yet), the policy, the gaps `st` and `sm` and the threat `T-02` resolve, and `team:organisation` (title *Organisation*, no address), which the policies name in `applies-to`
+|`documents-index*.json` hold the sixteen entries (three hits for `policy`, one for `R-009`); the references of `R-009`, `R-015`, `R-043` (*not found*: the number is not assigned yet), the policy, the gaps `st` and `sm` and the threat `T-02` resolve, and `catalogs/team/organisation` (title *Organisation*, no address), which the policies name in `applies-to`
 |===
 
 *How the number and the origin work.* The engine matches the method, the path and the query, never the body, so that the create
@@ -2407,7 +2407,7 @@ base. The event `document-created`
 
 |`risk-origin-gap`, `risk-created-from-gap`
 |By `goto`; the link `created-from-gap` answers `201 R-043` with the origin `…payments-2026-q2#sm` recorded: *Strategy and Metrics of the Payments scope is
-below its target* (medium, mitigate, `team:payments`); `risk-r-043-gap.json`, the register with the origin object, the gaps of `payments` carry
+below its target* (medium, mitigate, `catalogs/team/payments`); `risk-r-043-gap.json`, the register with the origin object, the gaps of `payments` carry
 `R-043` on `sm` (`isms-gaps-payments-risk.json`), the draft of `#sm` answers `409 ORIGIN_HAS_RISK`. The event `document-created`
 
 |`risk-origin-threat`, `risk-created-from-threat`
@@ -3007,12 +3007,12 @@ the next version); `POST …/<id>/transitions/test-note.submit` answers `TRANSIT
 answers `403 FORBIDDEN`. The other profiles answer `GET /api/v1/categories` with `{"categories": []}`.
 
 *The tagged notes.* The schema of `test-note` has the tag fields `tags` (catalog `topic`, several) and `company` (catalog
-`company`, one). N1 carries `topic:key-management` and `company:gip`, from its only release `v1` on (the read `?at=v1`
-carries them too); N2 carries `topic:retention`, the retired `topic:paper-archive` and `company:google`. The other notes
+`company`, one). N1 carries `catalogs/topic/key-management` and `catalogs/company/gip`, from its only release `v1` on (the read `?at=v1`
+carries them too); N2 carries `catalogs/topic/retention`, the retired `catalogs/topic/paper-archive` and `catalogs/company/google`. The other notes
 carry no tag, so a filter drops their rows. The rows of N1 and N2 in every list of the test notes and their entries in
 every search index carry the same references as `tags`. The list of the test notes is the handler `document-list` in
 `workshop` (the base and the states that change the list) and in `read-only`, so
-`GET /api/v1/documents/test-notes?tagAll=company%3Agip` answers the list with N1 alone (`documents-test-notes-tagged-gip.json`
+`GET /api/v1/documents/test-notes?tagAll=catalogs%2Fcompany%2Fgip` answers the list with N1 alone (`documents-test-notes-tagged-gip.json`
 holds that answer).
 
 *The handler `search-documents`* answers `GET /api/v1/search?q=` from the index `documents-index.json` (the notes N1 to N9
@@ -3021,7 +3021,7 @@ filter, `MIN_LENGTH` for fewer than two characters after trimming, `MAX_LENGTH` 
 a tag of the filter that documents cannot carry; otherwise `200 {"query", "results", "truncated"}` with the entries whose
 repository the rights of the scenario grant `read` on (not a session), whose `title` or `id` contains the trimmed text,
 upper and lower case alike, and whose `tags` pass the tag filter, ordered by title (case-insensitive), at most 20,
-`truncated` when more matched; `GET /api/v1/search?tagAll=company%3Agip` finds N1 alone. The mock logs no `q` beyond its
+`truncated` when more matched; `GET /api/v1/search?tagAll=catalogs%2Fcompany%2Fgip` finds N1 alone. The mock logs no `q` beyond its
 request line.
 
 *The flow of N9* (the links of `ready`): `POST /api/v1/documents/test-notes/<N9>/transitions/test-note.submit` answers

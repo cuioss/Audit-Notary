@@ -84,12 +84,14 @@ kind names its repository in the `kinds.yaml` of its category, and the mock and 
 |===
 
 The id segment of a document is the id its specification gives it, for a SAMM assessment its ULID
-(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]). _Depends on the library requirement R7; not built yet_
+(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]). _Built for a reference to a catalog entry; not built yet for a link to a document_
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
-One Form for Links and Addresses]). Until it is answered, the reference forms are the library's:
-`<alias>:<kind>/<id>` for a document (`isms-register:risk/R-042`, `samm-assessments:assessment/<ulid>`), and
-`<catalog>:<id>` for a catalog entry (`service:payment-api`, `role:ciso`). The application uses the library's optional
-`#<fragment>` to name a part of the target document (a practice, a threat); the existence check applies to the document
+One Form for Links and Addresses]). The form is the library's
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
+A reference to a catalog entry is `catalogs/<catalog>/<id>` (`catalogs/service/payment-api`, `catalogs/role/ciso`). Until
+the path form is built for it, a link to a document is `<alias>:<kind>/<id>` (`isms-register:risk/R-042`,
+`samm-assessments:assessment/<ulid>`), with an optional `#<fragment>` that names a part of the target document (a
+practice, a threat). The existence check applies to the document
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
 
 Schema markers: every reference field carries the library's `"format": "gdr-link"`
@@ -218,8 +220,9 @@ C while B exists, so the entry of B stays while either exists; a repository that
 entries of all of them. When a repository is deleted, the pair that it holds is released, and a configuration
 administrator removes the entry once no other pair of an existing repository holds it. An organisation that wants
 yearly deletion of its incident reports rolls them over each year and deletes the old repository when its retention
-period ends. _Depends on the library requirement R7; not built
-yet_ (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
+period ends. _Not built yet; the library offers the rollover of an alias,
+https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]_
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_rollover[ADR-0008,
 The Rollover]); until it is built, the record of deletions lies in the `directory` repository, and the first placement
 map is refused unless the record at the place of its `catalogs` entry already holds every alias with its date, each
 with the same date, that the record in `directory` holds; the carry-over of the record and of the catalog files is an

@@ -399,7 +399,7 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 For the owner (ISMS, points 51 to 101): one workflow or one per type, and a document released once only (53); a generated page (55); the
 fields and vocabularies of the five types and likelihood and impact (56, 66); a paged request at a few thousand entries (58, 87); more
 than one origin (65); the transfer stored in the threat model or derived (68, 76); closing a risk (70); the Due list of entries in
-review (71); `team:organisation` as the policy for everyone (82); the sheet remembering the list it was opened from (83); the
+review (71); `catalogs/team/organisation` as the policy for everyone (82); the sheet remembering the list it was opened from (83); the
 register column at 1440 px (101); English texts naming the right in words (100); the create of a risk under step-up, as 48.
 
 Decided provisionally for the categories and the operations (UC-KND-2 to UC-KND-5, UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6),

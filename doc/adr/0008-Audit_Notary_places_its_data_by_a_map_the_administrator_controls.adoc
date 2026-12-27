@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit signed with it that changes a path outside freezes the repository at the commit before it until a commit signed with a key without restriction has restored the files. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link. Depends in part on the library requirement R7.
+// summary: A placement map in audit-notary.yaml names, for each content element, for the configuration area, for the organisation catalogs and for persons, a repository of the registry and a path in it; a document type may override its element's entry. By default an installation has two repositories, persons (the person entries, their memberships and tags, the inbox, erasures.yaml), which the operator rotates after an erasure, and one repository for everything else; one repository for everything, without rotation, and further repositories for a Git-level boundary are the administrator's documented choices. Rights are granted per content element, the configuration area and the catalogs, and every reading path filters by content element. A configuration administrator's key counts only under the configuration area's path; a commit signed with it that changes a path outside freezes the repository at the commit before it until a commit signed with a key without restriction has restored the files. Links and web addresses take one form, <element>/<type>/<id>, that names no repository, so a move and a rollover by date keep every link; the library offers that form, logical aliases and the rollover of an alias (its GDR-STORE-28, GDR-STORE-30 and GDR-STORE-31), and of them Audit Notary has built the form of a reference to a catalog entry and of a tag.
 // tags: repositories, placement, topology, data-protection, rights, links, addresses, configuration
 // affects: audit-notary, web-app, web-mock, categories
 // supersedes:
@@ -52,11 +52,17 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   Protection, Repositories of an Installation]).
 * A rotation replaces the history of `persons` with one signed root commit holding its current files, leaves
   `content` untouched, and is a manual task of the operator until a later plan of the libraries builds it (GDR-GEN-8).
-* A link is `<alias>:<kind>/<id>` or `<catalog>:<id>`
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8];
-  https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#links[Schema-Driven
-  Documents, Links]), and a kind names one repository of the registry
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]).
+* A link is a path of segments: `<alias>/<kind>/<id>` for a document, with further pairs `/<name>/<id>` for a thing
+  inside it, and `catalogs/<catalog>/<id>` for a catalog entry, also as a tag. A text with a colon is no link
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
+  An entry of the registry maps an alias to a repository and a path inside it. Several aliases share one repository
+  when their paths do not overlap, and a kind names an alias, never a remote
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30],
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-23[GDR-FORMS-23]).
+  An alias names a further repository, or a further path, from a day on. The earlier repository stays as it is, and one
+  link resolves a document in each of them
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]).
 * Read rights are per repository: the Git servers the library compared grant no read restriction per path, the
   application enforces rights per repository, and the Git server sees only the technical user
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
@@ -68,9 +74,12 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26],
   read at `1f8415a` of `main` on 2026-12-25).
 
-Audit Notary has sent the libraries the requirement R7: logical aliases mapped to a repository and a path, links in a
-path form, and the rollover of an alias by date. It is not answered: it is a staged plan of `libraries-iteration-2`, not
-a decision or a requirement of the libraries. The parts of this record that rest on it are marked _depends on R7_.
+The three requirements of the list above for links, aliases and the rollover are what Audit Notary asked of the
+libraries as R7, and the libraries have built them; their ADR-0018 holds the decision, and the requirements name it as
+their source (GDR-STORE-28, GDR-STORE-30, GDR-STORE-31, read at `342a1c1` of `main` on 2026-12-27). Of what they offer,
+Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`, in the web
+app and the mock. It has not built the links to documents in the path form, the web addresses in that form and the
+rollover. The parts of this record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
@@ -335,7 +344,9 @@ is treated as AUN-CONF-4 states.
 [#_one_form_for_links_and_addresses]
 === One Form for Links and Addresses
 
-_Depends on R7._
+_The form is the library's (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
+Built for a reference to a catalog entry and for a tag; not built for a link to a document and for the web addresses
+(<<_implementation_order>>)._
 
 * *A link is `<element>/<type>/<id>`*, nested by further `/<type>/<id>` pairs only where one thing lives inside
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
@@ -345,7 +356,7 @@ Examples:
 
 [cols="1,1"]
 |===
-|The alias form the links have until R7 is answered |The form
+|The form of a link to a document until the path form is built |The form
 
 |`isms-register:risk/R-042`
 |`isms/risk/R-042`
@@ -353,7 +364,7 @@ Examples:
 |`samm-assessments:assessment/<ulid>#sm`
 |`samm/scope/<scope>/assessment/<ulid>/practice/sm`
 
-|`team:platform`
+|a reference to a catalog entry, which has the form
 |`catalogs/team/platform`
 
 |a pseudonym `p-…`
@@ -382,7 +393,8 @@ so a stricter access or retention takes effect only from the move on. The move i
 [#_the_rollover]
 === The Rollover
 
-_Depends on R7; the rollover is part of it._
+_Not built. The library offers the rollover of an alias
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31])._
 
 Deleting a repository deletes all it holds (AUN-DP-4), and a move takes the existing documents along, so neither gives
 yearly deletion. A map entry may therefore name a further repository and path from a date on:
@@ -528,7 +540,7 @@ catalogs' entry.
   technical user and the configuration administrators may push to `main` of that repository
   (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). An installation that does not accept it keeps the
   configuration area in a repository of its own.
-* Until the library answers R7, a link still names a repository alias, and a move or a rollover would break it.
+* Until the links to documents have the path form, such a link names a repository alias, and a move or a rollover breaks it.
 * A further repository added for a boundary is a boundary only if the Git server limits who besides the technical
   user reads it; the configuration cannot check that.
 
@@ -630,9 +642,11 @@ rights, xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (a referen
 read is not found) and the filter of xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], which this part
 rewrites to the content element
 
-|3. Links and addresses, after R7
+|3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
-address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>)
+address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
+reference to a catalog entry and of a tag, in the web app and the mock; open are the links to documents, their
+resolution through the map and the web addresses
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository
@@ -650,10 +664,10 @@ Refusals]
 it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations.adoc[UC-OPS], which this part writes
 |AUN-CONF-1 (`placement`), AUN-DP-1
 
-|6. The rollover, with the move or after R7
+|6. The rollover
 |A placement entry that names a further repository and path from a date on, the index that finds each document's
-repository, and the retention counted from the end of the placement (<<_the_rollover>>). It joins the part of the move
-when R7 is answered by then, and is a part of its own after R7 otherwise
+repository, and the retention counted from the end of the placement (<<_the_rollover>>). It rests on the
+rollover of an alias the library offers (GDR-STORE-31) and may join the part of the move
 |AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
 |===

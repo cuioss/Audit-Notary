@@ -56,8 +56,8 @@
 
   <rect class="stroke" x="232" y="168" width="152" height="272" rx="4"/>
   <text x="244" y="190" class="label-bold">scopes</text>
-  <text x="244" y="214" class="item">team:payments</text>
-  <text x="244" y="236" class="item">service:shop</text>
+  <text x="244" y="214" class="item">Payments (team)</text>
+  <text x="244" y="236" class="item">Shop (service)</text>
   <text x="244" y="258" class="item">organisation</text>
 
   <rect class="stroke" x="400" y="168" width="168" height="272" rx="4"/>
