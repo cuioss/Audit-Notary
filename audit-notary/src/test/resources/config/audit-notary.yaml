@@ -4,6 +4,14 @@ repositories:
     remote: file:target/test-remotes/samm-assessments.git
     confidentiality: restricted
     retention: unlimited
+placement:
+  configuration:    { repository: samm-assessments, path: configuration }
+  catalogs:         { repository: samm-assessments, path: catalogs }
+  persons:          { repository: samm-assessments }
+  samm:             { repository: samm-assessments, path: samm }
+  threat-models:    { repository: samm-assessments, path: threat-models }
+  incident-reports: { repository: samm-assessments, path: incident-reports }
+  isms:             { repository: samm-assessments, path: isms }
 rights:
   assessors:
     - repository: samm-assessments

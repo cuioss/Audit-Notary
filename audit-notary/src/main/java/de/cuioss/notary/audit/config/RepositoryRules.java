@@ -10,12 +10,18 @@
  */
 package de.cuioss.notary.audit.config;
 
+import org.jspecify.annotations.Nullable;
+
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /**
- * The rules of the Git library on the list {@code repositories}, as the validation asks for them (AUN-CONF-1). The
- * {@code service} package implements them, because it is the only one that uses the library (AUN-GEN-4).
+ * The rules of the Git library on the list {@code repositories} and on the entries of {@code placement}, as the
+ * validation asks for them (AUN-CONF-1). The {@code service} package implements them, because it is the only one that
+ * uses the library (AUN-GEN-4).
  */
 public interface RepositoryRules {
 
@@ -36,6 +42,16 @@ public interface RepositoryRules {
         @Override
         public Optional<String> refusal(List<RepositorySettings> repositories) {
             return Optional.empty();
+        }
+
+        @Override
+        public List<Finding> placements(List<Placement> placements) {
+            return List.of();
+        }
+
+        @Override
+        public OptionalInt inForce(List<@Nullable LocalDate> days, Instant at) {
+            return OptionalInt.empty();
         }
     };
 
@@ -64,6 +80,24 @@ public interface RepositoryRules {
     Optional<String> refusal(List<RepositorySettings> repositories);
 
     /**
+     * Checks the entries of {@code placement}: the form of each path, the paths of one repository against each other,
+     * and the days of the entries of one element.
+     *
+     * @param placements the entries in the order in which a later one is refused for an earlier one
+     * @return what the library refuses, with the place of the entry; no text names a value
+     */
+    List<Finding> placements(List<Placement> placements);
+
+    /**
+     * Says which entry of one element takes the new documents at an instant.
+     *
+     * @param days the day of each entry of the element; {@code null} for the entry it starts with
+     * @param at   the instant
+     * @return the position of the entry in {@code days}; empty when the library names none
+     */
+    OptionalInt inForce(List<@Nullable LocalDate> days, Instant at);
+
+    /**
      * A remote and its place.
      *
      * @param pointer the JSON Pointer of the remote in {@code audit-notary.yaml}
@@ -73,9 +107,23 @@ public interface RepositoryRules {
     }
 
     /**
+     * One entry of {@code placement} and its place.
+     *
+     * @param pointer     the JSON Pointer of the entry in {@code audit-notary.yaml}
+     * @param pathPointer the JSON Pointer of its path, or of the entry when the path is its default
+     * @param subject     what the entry places; the entries of one subject follow each other by their days
+     * @param repository  the alias of its repository
+     * @param path        the path in the repository
+     * @param from        the day from which the entry is in force; {@code null} for the entry its subject starts with
+     */
+    record Placement(String pointer, String pathPointer, String subject, String repository, String path,
+    @Nullable LocalDate from) {
+    }
+
+    /**
      * What a rule refuses.
      *
-     * @param pointer the JSON Pointer of the refused remote
+     * @param pointer the JSON Pointer of the refused remote or entry
      * @param code    the code of the register
      * @param rule    the rule, without the remote
      */

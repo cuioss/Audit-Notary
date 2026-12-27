@@ -10,17 +10,26 @@
  */
 package de.cuioss.notary.audit.service;
 
+import de.cuioss.git.document.core.RemotePolicy;
+import de.cuioss.git.document.store.RepositoryRegistry;
+import de.cuioss.git.document.store.StoreRepository;
 import de.cuioss.git.document.store.TypedLink;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.ViolationCode;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.jspecify.annotations.Nullable;
 
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 /**
  * Asks the {@code git-document-repository} library what it refuses in {@code repositories}, so that the validation
@@ -29,6 +38,19 @@ import java.util.Optional;
  */
 @ApplicationScoped
 public class LibraryRepositoryRules implements RepositoryRules {
+
+    /**
+     * The detail of an entry the registry refuses names its position and the rule, and never a value
+     * (GDR-STORE-30, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30).
+     */
+    private static final Pattern REFUSED_ENTRY = Pattern.compile("repositories\\[(\\d{1,9})]: (.+)");
+    private static final String INVALID_PATH = "invalid path";
+    private static final String DUPLICATE_DAY = "duplicate alias";
+    private static final String OVERLAP = "a path that overlaps the path of an earlier entry of the same repository";
+    private static final String NO_START = "a rollover of an alias without the repository it starts with";
+    private static final String PLACEMENT = "/placement";
+    /** A class for the entries the library is asked about; it compares none. */
+    private static final String ANY_CLASS = "restricted";
 
     /**
      * The first segment of a catalog link is no alias
@@ -97,5 +119,79 @@ public class LibraryRepositoryRules implements RepositoryRules {
     /** The remote as an entry of its own; what else an entry holds does not count here. */
     private static RepositorySettings settings(Remote remote) {
         return new RepositorySettings("remote", remote.url(), "restricted", null, null);
+    }
+
+    /**
+     * The library is asked until it takes the rest, because it names the first refusal only. An entry is one of its
+     * repositories, under an alias that stands for what the entry places and a remote that stands for the alias of the
+     * repository: a placement is compared by the alias of its repository, never by its remote (AUN-CONF-1, Placement).
+     */
+    @Override
+    public List<Finding> placements(List<Placement> placements) {
+        var findings = new ArrayList<Finding>();
+        var open = new ArrayList<>(placements);
+        while (!open.isEmpty()) {
+            var registry = RepositoryRegistry.of(storeRepositories(open), RemotePolicy.localOnly());
+            if (registry.isOk()) {
+                break;
+            }
+            var detail = String.valueOf(registry.detail());
+            var refused = REFUSED_ENTRY.matcher(detail);
+            if (!refused.matches() || Integer.parseInt(refused.group(1)) >= open.size()) {
+                findings.add(new Finding(PLACEMENT, ViolationCode.PATTERN, "is refused by the Git library: " + detail));
+                break;
+            }
+            var index = Integer.parseInt(refused.group(1));
+            var entry = open.get(index);
+            var problem = refused.group(2);
+            findings.add(finding(entry, problem));
+            if (NO_START.equals(problem)) {
+                // Without its start every entry of the subject is refused in turn, so they leave together.
+                open.removeIf(other -> other.subject().equals(entry.subject()));
+            } else {
+                open.remove(index);
+            }
+        }
+        return findings;
+    }
+
+    private static Finding finding(Placement entry, String problem) {
+        return switch (problem) {
+            case INVALID_PATH -> new Finding(entry.pathPointer(), ViolationCode.PATTERN,
+                    "is no path the Git library takes: segments of [a-z0-9-]+, separated by /");
+            case OVERLAP -> new Finding(entry.pointer(), ViolationCode.PATH_OVERLAP,
+                    "has a path that is equal to, inside or around the path of an earlier entry of the same repository");
+            case DUPLICATE_DAY -> new Finding(entry.pointer(), ViolationCode.ROLLOVER_DAY,
+                    "has the from day of an earlier entry of the same element, or none as that one");
+            case NO_START -> new Finding(entry.pointer(), ViolationCode.ROLLOVER_DAY,
+                    "is from a day on, and the element has no entry without a from day to start with");
+            default -> new Finding(entry.pointer(), ViolationCode.PATTERN, "is refused by the Git library: " + problem);
+        };
+    }
+
+    private static List<StoreRepository> storeRepositories(List<Placement> placements) {
+        Map<String, String> aliases = new HashMap<>();
+        Map<String, String> remotes = new HashMap<>();
+        return placements.stream().map(entry -> new StoreRepository(
+                aliases.computeIfAbsent(entry.subject(), _ -> "subject-" + aliases.size()),
+                remotes.computeIfAbsent(entry.repository(), _ -> "/placement/repository-" + remotes.size()),
+                entry.path(), ANY_CLASS, null, entry.from())).toList();
+    }
+
+    /**
+     * The registry answers the repository that takes new content at an instant; a day begins in UTC
+     * (GDR-STORE-31, https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31).
+     */
+    @Override
+    public OptionalInt inForce(List<@Nullable LocalDate> days, Instant at) {
+        var alias = "subject";
+        var entries = IntStream.range(0, days.size()).mapToObj(index -> new StoreRepository(alias,
+                "/placement/repository-" + index, "", ANY_CLASS, null, days.get(index))).toList();
+        var registry = RepositoryRegistry.of(entries, RemotePolicy.localOnly()).value();
+        if (registry == null) {
+            return OptionalInt.empty();
+        }
+        var current = registry.current(alias, at);
+        return current.isPresent() ? OptionalInt.of(entries.indexOf(current.get())) : OptionalInt.empty();
     }
 }

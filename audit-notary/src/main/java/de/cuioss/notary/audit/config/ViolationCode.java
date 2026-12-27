@@ -77,6 +77,12 @@ public enum ViolationCode {
     DUPLICATE_ENTRY,
     /** Two rail groups with one id. */
     DUPLICATE_GROUP,
+    /** Two entries of {@code placement} in one repository whose paths are equal or one inside the other. */
+    PATH_OVERLAP,
+    /** A further entry or a day on an entry of {@code placement} that does not roll over. */
+    NO_ROLLOVER,
+    /** Entries of one element in {@code placement} whose days do not follow each other from an entry without one. */
+    ROLLOVER_DAY,
     /** An icon name outside the closed icon set. */
     ICON_UNKNOWN(Severity.WARNING),
     /** A business function whose security practices are all switched off. */

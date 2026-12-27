@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Reads and checks the content elements: {@code content-language}, {@code categories} and {@code rail} of
@@ -37,6 +38,8 @@ final class ContentReader {
     private final YamlNode root;
     private final ConfigurationFiles files;
     private final SharedNames shared;
+    /** The document types per document category, as the last {@link #read()} found them. */
+    private final Map<String, Optional<Set<String>>> kinds = new LinkedHashMap<>();
 
     /**
      * @param root   the mapping of {@code audit-notary.yaml}
@@ -55,12 +58,24 @@ final class ContentReader {
     ContentSettings read() {
         var language = language();
         var definitions = new CategoryDefinitionReader(files, shared);
-        var kinds = new LinkedHashMap<String, Optional<Set<String>>>();
+        kinds.clear();
         var directories = files.categoryDirectories();
         directories.orElse(List.of()).forEach(id -> kinds.put(id, definitions.read(id)));
         var elements = elements(kinds, directories.isPresent());
         var parts = modules(elements);
         return new ContentSettings(language, List.copyOf(elements.values()), rail(elements), parts);
+    }
+
+    /**
+     * @param element the id of a content element
+     * @return the ids of its document types, of a module as the release declares them and of a document category as its
+     *         definition lists them; empty when the definition could not be read or the id names no content element
+     */
+    Optional<Set<String>> documentTypes(String element) {
+        return ModuleRegistry.find(element)
+                .map(module -> module.parts().stream().filter(ModulePart::documentType).map(ModulePart::id)
+                        .collect(Collectors.toUnmodifiableSet()))
+                .or(() -> kinds.getOrDefault(element, Optional.empty()));
     }
 
     private String language() {

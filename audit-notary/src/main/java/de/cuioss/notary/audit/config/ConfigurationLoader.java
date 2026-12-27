@@ -102,7 +102,12 @@ public class ConfigurationLoader {
         var oidc = policy.oidc();
         var web = policy.web();
         var fetchInterval = policy.fetchInterval();
-        var content = new ContentReader(root, files, SharedNames.fromClassPath()).read();
+        var contentReader = new ContentReader(root, files, SharedNames.fromClassPath());
+        var content = contentReader.read();
+        var elements = root.child("categories").isList() ? content.elements().stream().map(ContentSettings.Element::id)
+                .collect(Collectors.toUnmodifiableSet()) : null;
+        var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
+                contentReader::documentTypes).read();
 
         var warnings = findings.stream().filter(Violation::isWarning).toList();
         var violations = findings.stream().filter(finding -> !finding.isWarning()).toList();
@@ -110,7 +115,7 @@ public class ConfigurationLoader {
             return new ConfigurationResult(null, violations, warnings);
         }
         return new ConfigurationResult(new AuditNotaryConfiguration(repositories, rights, oidc.get(), web.get(),
-                fetchInterval, content), List.of(), warnings);
+                fetchInterval, content, placement), List.of(), warnings);
     }
 
     private Object resolvePlaceholders(Map<String, Object> tree, Consumer<Violation> sink) {

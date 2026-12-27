@@ -20,6 +20,7 @@ import de.cuioss.notary.audit.config.InvalidConfigurationException;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.Violation;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,9 +32,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
@@ -297,5 +301,92 @@ class LibraryRepositoryRulesTest {
         return StreamSupport.stream(list.spliterator(), false)
                 .map(entry -> new RepositorySettings(entry.get("alias").asText(), entry.get("remote").asText(),
                         entry.get("confidentiality").asText(), null, null)).toList();
+    }
+
+    private static RepositoryRules.Placement placement(String pointer, String subject, String repository, String path,
+            @Nullable String from) {
+        return new RepositoryRules.Placement(pointer, pointer + "/path", subject, repository, path,
+                from == null ? null : LocalDate.parse(from));
+    }
+
+    private static List<String> findings(RepositoryRules.Placement... placements) {
+        return new LibraryRepositoryRules().placements(List.of(placements)).stream()
+                .map(finding -> finding.pointer() + " " + finding.code()).toList();
+    }
+
+    @Test
+    @DisplayName("placements: paths of one repository that do not overlap, one path in two repositories, a rollover")
+    void placementsAccepted() {
+        assertEquals(List.of(), findings(placement("/a", "a", "content", "a", null),
+                placement("/b", "b", "content", "b/c", null), placement("/c", "c", "other", "a", null),
+                placement("/d", "a", "content", "a-2027", "2027-01-01"), placement("/e", "a", "other", "e", "2028-01-01")));
+        assertEquals(List.of(), findings());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {"equal|a|a", "inside|a/b|a", "around|a|a/b", "the root around a path||a"})
+    @DisplayName("placements: two paths of one repository that overlap are PATH_OVERLAP at the later entry")
+    void placementsOverlap(String name, String first, String second) {
+        assertEquals(List.of("/second PATH_OVERLAP"),
+                findings(placement("/first", "a", "content", first == null ? "" : first, null),
+                        placement("/second", "b", "content", second, null)), name);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"A", "/a", "a/", "a//b", "../a", "a b", "a.git", "ä"})
+    @DisplayName("placements: a path of another form is PATTERN at the path")
+    void placementsPath(String path) {
+        assertEquals(List.of("/a/path PATTERN"), findings(placement("/a", "a", "content", path, null)));
+    }
+
+    @Test
+    @DisplayName("placements: the days of one subject, each refusal once, and every refusal of one list")
+    void placementsDays() {
+        assertEquals(List.of("/b ROLLOVER_DAY"), findings(placement("/a", "a", "content", "a", null),
+                placement("/b", "a", "content", "b", null)));
+        assertEquals(List.of("/c ROLLOVER_DAY"), findings(placement("/a", "a", "content", "a", null),
+                placement("/b", "a", "content", "b", "2027-01-01"), placement("/c", "a", "content", "c", "2027-01-01")));
+        assertEquals(List.of("/a ROLLOVER_DAY"), findings(placement("/a", "a", "content", "a", "2027-01-01"),
+                placement("/b", "a", "content", "b", "2028-01-01"), placement("/c", "c", "content", "c", null)));
+        assertEquals(List.of("/a/path PATTERN", "/c PATH_OVERLAP", "/d ROLLOVER_DAY", "/e ROLLOVER_DAY"),
+                findings(placement("/a", "a", "content", "A", null), placement("/b", "b", "content", "b", null),
+                        placement("/c", "c", "content", "b/c", null), placement("/d", "b", "content", "d", null),
+                        placement("/e", "e", "content", "e", "2027-01-01")));
+    }
+
+    @Test
+    @DisplayName("placements: no rule names a value")
+    void placementsRule() {
+        var findings = new LibraryRepositoryRules().placements(List.of(placement("/a", "subject-x", "alias-x", "Path-x",
+                null), placement("/b", "subject-x", "alias-x", "path-y", null), placement("/c", "c", "alias-x", "path-y",
+                null), placement("/d", "d", "alias-x", "d", "2027-01-01")));
+
+        assertEquals(4, findings.size());
+        for (String value : List.of("subject-x", "alias-x", "Path-x", "path-y", "2027")) {
+            assertTrue(findings.stream().noneMatch(finding -> finding.rule().contains(value)), value);
+        }
+    }
+
+    @Test
+    @DisplayName("inForce: the entry without a day until the first day, then the latest day reached, the day in UTC")
+    void inForce() {
+        var rules = new LibraryRepositoryRules();
+        var days = new ArrayList<@Nullable LocalDate>(List.of(LocalDate.parse("2028-01-01")));
+        days.add(null);
+        days.add(LocalDate.parse("2027-01-01"));
+
+        assertEquals(OptionalInt.of(1), rules.inForce(days, Instant.parse("2026-12-31T23:59:59.999Z")));
+        assertEquals(OptionalInt.of(2), rules.inForce(days, Instant.parse("2027-01-01T00:00:00Z")));
+        assertEquals(OptionalInt.of(2), rules.inForce(days, Instant.parse("2027-12-31T23:59:59Z")));
+        assertEquals(OptionalInt.of(0), rules.inForce(days, Instant.parse("2028-01-01T00:00:00Z")));
+        assertEquals(OptionalInt.empty(), rules.inForce(List.of(), Instant.EPOCH));
+        assertEquals(OptionalInt.empty(), rules.inForce(List.of(LocalDate.parse("2027-01-01")), Instant.EPOCH));
+    }
+
+    @Test
+    @DisplayName("the rules that find nothing find nothing in a placement and name no entry in force")
+    void none() {
+        assertEquals(List.of(), RepositoryRules.NONE.placements(List.of(placement("/a", "a", "content", "A", null))));
+        assertEquals(OptionalInt.empty(), RepositoryRules.NONE.inForce(new ArrayList<>(), Instant.EPOCH));
     }
 }

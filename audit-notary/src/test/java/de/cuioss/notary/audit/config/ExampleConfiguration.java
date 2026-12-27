@@ -39,6 +39,14 @@ public final class ExampleConfiguration {
                 confidentiality: strongly-restricted
                 retention: unlimited
                 credential-ref: file:/run/secrets/git/token
+            placement:
+              configuration: {repository: samm-assessments}
+              catalogs: {repository: directory}
+              persons: {repository: directory}
+              samm: {repository: samm-assessments}
+              threat-models: {repository: samm-assessments}
+              incident-reports: {repository: samm-assessments}
+              isms: {repository: samm-assessments}
             rights:
               assessors:
                 - repository: samm-assessments
@@ -60,6 +68,14 @@ public final class ExampleConfiguration {
     public static final String LOGIN = """
             repositories:
               - {alias: directory, remote: "file:/srv/directory.git", confidentiality: restricted, retention: unlimited}
+            placement:
+              configuration: {repository: directory}
+              catalogs: {repository: directory}
+              persons: {repository: directory}
+              samm: {repository: directory}
+              threat-models: {repository: directory}
+              incident-reports: {repository: directory}
+              isms: {repository: directory}
             rights: {}
             oidc:
               issuer: https://idp.example.org/realms/audit-notary/
@@ -102,5 +118,32 @@ public final class ExampleConfiguration {
         var start = text.indexOf(original);
         assertTrue(start >= 0, () -> file + " does not hold: " + original);
         Files.writeString(file, text.substring(0, start) + replacement + text.substring(start + original.length()));
+    }
+
+    /**
+     * Changes {@code placement} of the {@code audit-notary.yaml} of the directory.
+     *
+     * @param file  the file
+     * @param key   the key of the entry to replace; {@code +} to add an entry, {@code *} to replace the whole key
+     * @param entry the lines that take its place, each ending with a line feed; empty to remove it
+     * @throws IOException if the file cannot be read or written
+     */
+    public static void place(Path file, String key, String entry) throws IOException {
+        var text = Files.readString(file);
+        var start = text.indexOf("placement:\n");
+        var end = text.indexOf("rights:", start);
+        assertTrue(start >= 0 && end > start, () -> file + " has no placement before its rights");
+        var block = text.substring(start, end);
+        String changed;
+        if ("*".equals(key)) {
+            changed = entry;
+        } else if ("+".equals(key)) {
+            changed = block + entry;
+        } else {
+            var line = block.lines().filter(candidate -> candidate.startsWith("  " + key + ":")).findFirst();
+            assertTrue(line.isPresent(), () -> file + " places no " + key);
+            changed = block.replace(line.get() + "\n", entry);
+        }
+        Files.writeString(file, text.substring(0, start) + changed + text.substring(end));
     }
 }
