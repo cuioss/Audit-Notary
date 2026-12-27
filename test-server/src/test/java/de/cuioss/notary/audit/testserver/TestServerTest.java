@@ -20,9 +20,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -34,6 +36,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 
 import static io.restassured.RestAssured.given;
@@ -42,6 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
@@ -349,18 +353,18 @@ class TestServerTest {
         void stream() throws Exception {
             // The stream is closed before the client: closing the client waits for a stream that is still open.
             try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
-                assertNotNull(await(lines, line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
                         "the first status event carries the members of the scenario");
                 assertEquals(1, streams.count());
 
                 given().contentType("application/json")
                         .body(Map.of("event", "document-changed", "data", Map.of("id", "R-042")))
                         .post("/mock/broadcast").then().statusCode(200);
-                assertNotNull(await(lines, "event: document-changed"::equals));
-                assertNotNull(await(lines, line -> line.startsWith("data:") && line.contains("R-042")));
+                assertNotNull(lines.await("event: document-changed"::equals));
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("R-042")));
 
                 given().post("/mock/goto/session-ended").then().statusCode(200);
-                readToEnd(lines);
+                lines.readToEnd();
                 assertEquals(0, streams.count(), "the stream ends with the session");
             }
         }
@@ -370,61 +374,89 @@ class TestServerTest {
         void streamAfterTheEnd() throws Exception {
             try (var client = HttpClient.newHttpClient()) {
                 try (var first = open(client, login())) {
-                    assertNotNull(await(first, line -> line.startsWith("data:")));
+                    assertNotNull(first.await(line -> line.startsWith("data:")));
                     given().post("/mock/goto/session-ended").then().statusCode(200);
-                    readToEnd(first);
+                    first.readToEnd();
                 }
                 given().post("/mock/reset").then().statusCode(200);
 
                 // The second stream is still open at the end, so it is closed before the client.
                 try (var second = open(client, login())) {
-                    assertNotNull(await(second, line -> line.startsWith("data:")));
+                    assertNotNull(second.await(line -> line.startsWith("data:")));
                     given().contentType("application/json")
                             .body(Map.of("event", "document-changed", "data", Map.of("id", "R-043")))
                             .post("/mock/broadcast").then().statusCode(200);
 
-                    assertNotNull(await(second, line -> line.startsWith("data:") && line.contains("R-043")));
+                    assertNotNull(second.await(line -> line.startsWith("data:") && line.contains("R-043")));
                     assertEquals(1, streams.count());
                 }
             }
         }
 
+        @Test
+        @DisplayName("a stream that sends nothing more is given up at the time limit and closed, with a read still waiting")
+        @Timeout(30)
+        void stalledStream() throws Exception {
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:")));
+
+                assertThrows(TimeoutException.class, () -> lines.await("never sent"::equals, 1));
+            }
+        }
+
+        /**
+         * The lines of an event stream. Closing it closes the body of the response and not the reader: a read that
+         * still waits holds the lock of the reader, and closing the body is what ends that read.
+         */
+        private record Lines(InputStream body, BufferedReader reader) implements AutoCloseable {
+
+            /** The first line that matches, read with a time limit of 20 seconds; fails when the stream ends first. */
+            String await(Predicate<String> wanted) throws Exception {
+                return await(wanted, 20);
+            }
+
+            String await(Predicate<String> wanted, int seconds) throws Exception {
+                return CompletableFuture.supplyAsync(() -> {
+                    try {
+                        String line = reader.readLine();
+                        while (line != null && !wanted.test(line)) {
+                            line = reader.readLine();
+                        }
+                        return line;
+                    } catch (IOException _) {
+                        return null;
+                    }
+                }).get(seconds, TimeUnit.SECONDS);
+            }
+
+            /** Reads to the end of the stream; fails with a timeout when it does not end. */
+            void readToEnd() throws Exception {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        while (reader.readLine() != null) {
+                            // read to the end
+                        }
+                    } catch (IOException _) {
+                        // A connection that was closed is an ended stream too.
+                    }
+                }).get(20, TimeUnit.SECONDS);
+            }
+
+            @Override
+            public void close() throws IOException {
+                body.close();
+            }
+        }
+
         /** Opens the event stream of the application with a session and returns its lines. */
-        private static BufferedReader open(HttpClient client, String cookie) throws Exception {
+        private static Lines open(HttpClient client, String cookie) throws Exception {
             var request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port
                     + TestServerRoutes.EVENTS_REQUEST)).header("Cookie", Cookies.SESSION + "=" + cookie)
                     .timeout(Duration.ofSeconds(30)).build();
             var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             assertEquals(200, response.statusCode());
-            return new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8));
-        }
-
-        /** The first line that matches, read with a time limit; fails when the stream ends first. */
-        private static String await(BufferedReader lines, Predicate<String> wanted) throws Exception {
-            return CompletableFuture.supplyAsync(() -> {
-                try {
-                    String line = lines.readLine();
-                    while (line != null && !wanted.test(line)) {
-                        line = lines.readLine();
-                    }
-                    return line;
-                } catch (IOException _) {
-                    return null;
-                }
-            }).get(20, TimeUnit.SECONDS);
-        }
-
-        /** Reads to the end of the stream; fails with a timeout when it does not end. */
-        private static void readToEnd(BufferedReader lines) throws Exception {
-            CompletableFuture.runAsync(() -> {
-                try {
-                    while (lines.readLine() != null) {
-                        // read to the end
-                    }
-                } catch (IOException _) {
-                    // A connection that was closed is an ended stream too.
-                }
-            }).get(20, TimeUnit.SECONDS);
+            return new Lines(response.body(), new BufferedReader(new InputStreamReader(response.body(),
+                    StandardCharsets.UTF_8)));
         }
     }
 }

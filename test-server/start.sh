@@ -67,10 +67,10 @@ SERVER_RUNNING=false
 if [ -f "$PID_FILE" ]; then
     EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
     # A PID file can outlive its server, and the system gives the number to another process: only a process whose
-    # command line is this test server on this port counts as running.
+    # command line is this test server on this port counts as running. The JAR is the last argument of the launch.
     EXISTING_COMMAND="$(ps -p "${EXISTING_PID:-0}" -o command= 2>/dev/null || true)"
     if [ -n "$EXISTING_PID" ] && [ "${EXISTING_COMMAND#*-Dquarkus.http.port="$PORT" }" != "$EXISTING_COMMAND" ] \
-        && [ "${EXISTING_COMMAND#*-jar "$RUN_JAR"}" != "$EXISTING_COMMAND" ]; then
+        && [ "${EXISTING_COMMAND%-jar "$RUN_JAR"}" != "$EXISTING_COMMAND" ]; then
         echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
         if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
             SERVER_RUNNING=true

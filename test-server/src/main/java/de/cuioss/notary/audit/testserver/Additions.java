@@ -53,6 +53,9 @@ public class Additions implements JsonMapperBuilderCustomizer {
     /** The page the web app shows after a logout without an identity provider (doc/specification/rest-api.adoc). */
     static final String SIGNED_OUT = "/signed-out";
 
+    /** The name of the addition to the messages in its row of {@link Answers}. */
+    static final String FIXTURE_LABELS = "the labels of the fixture categories";
+
     private static final String REDIRECT = "redirect";
     private static final String GET = "GET";
     private static final String SESSION_REQUEST = "/api/v1/session";
@@ -90,15 +93,13 @@ public class Additions implements JsonMapperBuilderCustomizer {
             return;
         }
         var path = request.getUriInfo().getPath();
-        if (additions(answers, request.getMethod(), path).isEmpty()) {
-            return;
-        }
-        if (MessagesResource.PATH.equals(path)) {
+        var members = additions(answers, request.getMethod(), path);
+        if (MessagesResource.PATH.equals(path) && members.contains(FIXTURE_LABELS)) {
             var language = request.getUriInfo().getQueryParameters().getFirst("lang");
             Map<Object, Object> messages = new TreeMap<>(body);
             scripted.messages(language == null ? "en" : language).forEach(messages::putIfAbsent);
             response.setEntity(messages);
-        } else if (LOGOUT_REQUEST.equals(path) && body.containsKey(REDIRECT)) {
+        } else if (LOGOUT_REQUEST.equals(path) && members.contains(REDIRECT) && body.containsKey(REDIRECT)) {
             response.setEntity(Map.of(REDIRECT, SIGNED_OUT));
         }
     }
@@ -125,7 +126,7 @@ public class Additions implements JsonMapperBuilderCustomizer {
     }
 
     /** The members the row of a request adds; empty when the application answers it unchanged or no row matches. */
-    private static List<String> additions(Answers answers, String method, String path) {
+    static List<String> additions(Answers answers, String method, String path) {
         return answers.find(method, path).filter(row -> row.who() == Who.APPLICATION_WITH_ADDITIONS)
                 .map(Row::members).orElse(List.of());
     }

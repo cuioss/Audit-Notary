@@ -73,6 +73,21 @@ class AdditionsTest {
     }
 
     @Test
+    @DisplayName("names the additions of a row, and none for a row the application answers alone")
+    void additionsOfARow() {
+        assertEquals(List.of("redirect"), Additions.additions(row(WITH_ADDITIONS + "redirect"), METHOD, REQUEST));
+        assertEquals(List.of(), Additions.additions(row("application"), METHOD, REQUEST));
+        assertEquals(List.of(), Additions.additions(row(WITH_ADDITIONS + "redirect"), "POST", REQUEST));
+    }
+
+    @Test
+    @DisplayName("the row of the messages names the addition the test server makes to them")
+    void messagesRow() {
+        assertEquals(List.of(Additions.FIXTURE_LABELS),
+                Additions.additions(Answers.load(), METHOD, "/api/v1/messages"));
+    }
+
+    @Test
     @DisplayName("leaves the answer of a request without a row alone")
     void noRow() {
         var answer = Additions.extended(row(WITH_ADDITIONS + "user.name"), METHOD, "/api/v1/other", own(),
