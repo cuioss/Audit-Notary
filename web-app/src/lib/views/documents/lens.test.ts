@@ -589,7 +589,11 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await screen.findByTestId('document-list');
     await walkTagsUnread(mend, {
       rows: () => rows(screen.getByTestId('document-list')).length,
-      chip: { testId: `document-${N1}-tag-company:gip`, reference: 'company:gip', name: 'GIP' },
+      chip: {
+        testId: `document-${N1}-tag-catalogs/company/gip`,
+        reference: 'catalogs/company/gip',
+        name: 'GIP',
+      },
     });
   });
 
@@ -664,13 +668,15 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
   it('shows the tags of a document as chips in the order of the catalogs, a retired one marked', async () => {
     await useProfile();
     await openList();
-    await screen.findByTestId(`document-${N1}-tag-company:gip`);
+    await screen.findByTestId(`document-${N1}-tag-catalogs/company/gip`);
     expect(chips(N1)).toEqual(['GIP', 'Key management']);
     expect(chips(N2)).toEqual(['Google', 'Retention', 'Paper archive']);
-    expect(screen.getByTestId(`document-${N2}-tag-topic:paper-archive`)).toHaveTextContent(
+    expect(screen.getByTestId(`document-${N2}-tag-catalogs/topic/paper-archive`)).toHaveTextContent(
       'Retired',
     );
-    expect(screen.getByTestId(`document-${N1}-tag-company:gip`)).not.toHaveTextContent('Retired');
+    expect(screen.getByTestId(`document-${N1}-tag-catalogs/company/gip`)).not.toHaveTextContent(
+      'Retired',
+    );
     // A note without tags has no list of them.
     expect(
       within(screen.getByTestId(`document-${N3}`)).queryByRole('list', { name: 'Tags' }),
@@ -688,7 +694,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(screen.getByTestId('filter-tags-none')).toHaveAccessibleName('Tagged with none of');
   });
 
-  it('filtered all of company:gip shows only the documents tagged company:gip, and the announcer says the count', async () => {
+  it('filtered all of catalogs/company/gip shows only the documents tagged catalogs/company/gip, and the announcer says the count', async () => {
     const kit = await useProfile();
     await openList();
     await choose('all', 'gip', /GIP/);
@@ -754,7 +760,9 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(listed()).not.toContain(N1);
     await choose('all', 'gip', /GIP/);
     await vi.waitFor(() =>
-      expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}?tagAll=company%3Agip`),
+      expect(kit.requests).toContain(
+        `GET /api/v1/documents/${REPOSITORY}?tagAll=catalogs%2Fcompany%2Fgip`,
+      ),
     );
     // The filter rests, but the read for it is still out: no count of the list the filter has left is said.
     await new Promise((resolve) => setTimeout(resolve, 700));
@@ -817,7 +825,9 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await openList();
     await choose('all', 'gip', /GIP/);
     await vi.waitFor(() =>
-      expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}?tagAll=company%3Agip`),
+      expect(kit.requests).toContain(
+        `GET /api/v1/documents/${REPOSITORY}?tagAll=catalogs%2Fcompany%2Fgip`,
+      ),
     );
     await fireEvent.click(screen.getByRole('button', { name: 'Remove GIP' }));
     release();
@@ -958,7 +968,9 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     await screen.findByTestId('document-list');
     // The references as the server listed them: without the catalogs there is no declared order either.
-    await vi.waitFor(() => expect(chips(N1)).toEqual(['topic:key-management', 'company:gip']));
+    await vi.waitFor(() =>
+      expect(chips(N1)).toEqual(['catalogs/topic/key-management', 'catalogs/company/gip']),
+    );
     expect(screen.queryByTestId('filter-tags')).toBeNull();
     // Nothing tells the person why the tags stand as references and the filter is missing.
     expect(queryAlert()).toBeNull();
@@ -971,7 +983,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     expect(screen.getByTestId('filter-tags-all')).toHaveAccessibleName('Mit allen diesen Tags');
     expect(screen.getByTestId('filter-tags-any')).toHaveAccessibleName('Mit einem dieser Tags');
     expect(screen.getByTestId('filter-tags-none')).toHaveAccessibleName('Ohne diese Tags');
-    await screen.findByTestId(`document-${N1}-tag-company:gip`);
+    await screen.findByTestId(`document-${N1}-tag-catalogs/company/gip`);
     expect(
       within(screen.getByTestId(`document-${N1}`)).getByRole('list', { name: 'Tags' }),
     ).toBeInTheDocument();

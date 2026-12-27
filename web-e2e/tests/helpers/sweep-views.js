@@ -59,7 +59,7 @@ export function controlOf(step) {
   return step === undefined ? undefined : CONTROL_STEPS.get(step);
 }
 
-/** Narrows the persons table to the persons of company:gip; the tag is named alike in both languages. */
+/** Narrows the persons table to the persons of catalogs/company/gip; the tag is named alike in both languages. */
 const filterByGip = usingControl(
   async (page) => {
     await chooseTag(page, 'persons-filter-all', 'GIP');
@@ -79,7 +79,7 @@ async function openNoteFilters(page) {
   await expect(page.getByTestId('filter-tags')).toBeVisible();
 }
 
-/** Narrows the list of the test notes to the notes of company:gip; the tag is named alike in both languages. */
+/** Narrows the list of the test notes to the notes of catalogs/company/gip; the tag is named alike in both languages. */
 const filterNotesByGip = usingControl(
   async (page) => {
     await openNoteFilters(page);
@@ -97,7 +97,7 @@ const openOwnerTeamPicker = usingControl(
 );
 
 const NOTE = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
-/** N1: released and tagged, with topic:key-management and company:gip. */
+/** N1: released and tagged, with catalogs/topic/key-management and catalogs/company/gip. */
 const TAGGED_NOTE = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
 const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
 const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';

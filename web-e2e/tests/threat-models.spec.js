@@ -535,7 +535,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     ]) {
       await expect(review).toContainText(text);
     }
-    // The owner (the reference role:service-owner) is held as the combobox shows it: by the entry's name on its chip.
+    // The owner (the reference catalogs/role/service-owner) is held as the combobox shows it: by the entry's name on its chip.
     await expect(heldCatalogEntry(field(page, '/owner'), 'Service Owner')).toBeVisible();
     await expect(field(page, '/last-review').locator('input')).toHaveValue('2026-06-01');
     // The diagram is the data URL of the read, drawn as an image that loaded.

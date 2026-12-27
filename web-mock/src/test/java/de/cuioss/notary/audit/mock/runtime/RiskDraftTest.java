@@ -195,7 +195,7 @@ class RiskDraftTest {
                 body.at("/fields/~1title").asText());
         assertEquals("The released assessment Assessment H1 scores 1 for Strategy and Metrics; the target of the scope"
                 + " is 2.5.", body.at("/fields/~1description").asText());
-        assertEquals("team:platform", body.at("/fields/~1owner").asText());
+        assertEquals("catalogs/team/platform", body.at("/fields/~1owner").asText());
         assertEquals("mitigate", body.at("/fields/~1treatment").asText());
     }
 
@@ -231,7 +231,7 @@ class RiskDraftTest {
         assertEquals("Die freigegebene Bewertung Assessment H1 erreicht 1 für Strategy and Metrics; das Ziel des Bereichs"
                 + " ist 2,5.", body.at("/fields/~1description").asText());
         assertEquals("Assessment H1, Strategy and Metrics", body.at("/origin/title").asText());
-        assertEquals("team:platform", body.at("/fields/~1owner").asText());
+        assertEquals("catalogs/team/platform", body.at("/fields/~1owner").asText());
         assertEquals("mitigate", body.at("/fields/~1treatment").asText());
     }
 
@@ -241,12 +241,12 @@ class RiskDraftTest {
         var fake = new Fake().with(GAPS, gapAnswer(openGap("0", "1")))
                 .with("/api/v1/samm/scopes", "{\"scopes\":[{\"id\":\"other\",\"title\":\"Other\"},{\"id\":\"organisation\","
                         + "\"title\":\"Payments\",\"subject\":{\"kind\":\"service\",\"id\":\"payments\"}}]}")
-                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"team:billing\"}}}");
+                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"catalogs/team/billing\"}}}");
 
         var answer = RiskDraft.draft(GAP_ORIGIN, fake);
 
         assertEquals(200, answer.status());
-        assertEquals("team:billing", answer.body().at("/fields/~1owner").asText());
+        assertEquals("catalogs/team/billing", answer.body().at("/fields/~1owner").asText());
         assertEquals("sm of the Payments scope is below its target", answer.body().at("/fields/~1title").asText());
     }
 
@@ -363,7 +363,7 @@ class RiskDraftTest {
     @DisplayName("drafts an open threat without a countermeasure, with no treatment and the owner of its service")
     void shouldDraftAnOpenThreat() {
         var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{}"), "{\"attributes\":{\"threat\":\"T-02\"}}", SERVICE))
-                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"team:billing\"}}}");
+                .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"catalogs/team/billing\"}}}");
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
 
@@ -374,7 +374,7 @@ class RiskDraftTest {
         assertEquals("/threat-models/payments/v3", body.at("/origin/address").asText());
         assertEquals("Tampering", body.at("/fields/~1title").asText());
         assertEquals("Data is changed in transit", body.at("/fields/~1description").asText());
-        assertEquals("team:billing", body.at("/fields/~1owner").asText());
+        assertEquals("catalogs/team/billing", body.at("/fields/~1owner").asText());
         assertTrue(body.at("/fields/~1treatment").isMissingNode());
     }
 

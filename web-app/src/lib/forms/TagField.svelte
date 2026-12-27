@@ -18,7 +18,7 @@
    * user's language and in the catalog's declared order; a held tag that is retired stays, with the mark *retired*, and
    * is never offered again; a held tag that names no entry of the catalog stays as its reference, with the mark *not
    * found*. A field of one tag, or of a catalog whose tags are one per document, holds at most one. A
-   * catalog whose tags do not apply to documents offers nothing and says so. The value is `<catalog>:<id>`, or a list of
+   * catalog whose tags do not apply to documents offers nothing and says so. The value is `catalogs/<catalog>/<id>`, or a list of
    * them for a field that holds a list.
    */
   interface Props {

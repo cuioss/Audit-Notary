@@ -807,7 +807,7 @@ describe('a retry', () => {
     render(lens(view), { ...props, onnavigate: vi.fn() });
     await vi.waitFor(() => expect(lists[0]?.documents?.truncated).toBe(true));
     list.mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    lists[0].documentsTagFilter = { ...emptyTagFilter(), all: ['company:gip'] };
+    lists[0].documentsTagFilter = { ...emptyTagFilter(), all: ['catalogs/company/gip'] };
     changed('document-saved', { repository: 'isms-core', id: 'x' });
     await vi.waitFor(() => {
       expect(screen.getByTestId('read-failed-documents')).toBeInTheDocument();

@@ -305,7 +305,7 @@ class IncidentsTest {
         }
 
         @Test
-        @DisplayName("every read stores severity, response kind, channel and root-cause category as <catalog>:<id> and the recipient as external:<id>, each naming an entry")
+        @DisplayName("every read stores severity, response kind, channel and root-cause category as catalogs/<catalog>/<id> and the recipient as catalogs/external/<id>, each naming an entry")
         void shouldStoreCatalogReferences() throws Exception {
             // Arrange
             var files = readFiles();
@@ -332,13 +332,14 @@ class IncidentsTest {
         @DisplayName("the reference check refuses a plain value, a reference to another catalog and a malformed id")
         void shouldRefuseWhatIsNoReference() {
             assertAll(
-                    () -> assertTrue(new Reference("/triage/severity", "incident-severity", "incident-severity:high").wellFormed()),
-                    () -> assertEquals("high", new Reference("/triage/severity", "incident-severity", "incident-severity:high").entryId()),
+                    () -> assertTrue(new Reference("/triage/severity", "incident-severity", "catalogs/incident-severity/high").wellFormed()),
+                    () -> assertEquals("high", new Reference("/triage/severity", "incident-severity", "catalogs/incident-severity/high").entryId()),
                     () -> assertFalse(new Reference("/triage/severity", "incident-severity", "high").wellFormed()),
                     () -> assertFalse(new Reference("/x/recipient", "external", "Joint reporting office BSI and BBK").wellFormed()),
-                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "external:email").wellFormed()),
-                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "notification-channel:Email").wellFormed()),
-                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "notification-channel:").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "catalogs/external/email").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "catalogs/notification-channel/Email").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "catalogs/notification-channel/").wellFormed()),
+                    () -> assertFalse(new Reference("/x/channel", "notification-channel", "notification-channel:email").wellFormed()),
                     () -> assertNull(new Reference("/x/channel", "notification-channel", "email").entryId()));
         }
 

@@ -10,6 +10,7 @@
     type ProtectionNeeds,
   } from '../../api/types';
   import { entryName, nameOfRef, refAddress } from '../../catalogs/catalogs';
+  import { catalogReference, parseCatalogReference, referenceId } from '../../catalogs/reference';
   import { labelsOf, valueLabel } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import { currentLocale, t } from '../../i18n';
@@ -32,7 +33,7 @@
 
   let { entry, effective, stored }: Props = $props();
 
-  let own = $derived({ ref: `service:${entry.id}`, name: entry.name });
+  let own = $derived({ ref: catalogReference('service', entry.id), name: entry.name });
   /**
    * The names of the dependencies by reference in the user's language, built once per reading, not searched for every
    * row.
@@ -41,7 +42,7 @@
     new Map(
       effective.dependencies.map((item) => [
         item.ref,
-        entryName(item.name, $currentLocale, item.ref.slice(item.ref.indexOf(':') + 1)),
+        entryName(item.name, $currentLocale, referenceId(item.ref)),
       ]),
     ),
   );
@@ -84,9 +85,10 @@
     }
     return {
       tone: 'neutral',
-      label: dependency.ref.startsWith('external:')
-        ? $t('catalogs.depends.not-counted.external')
-        : $t('catalogs.depends.not-counted.unknown'),
+      label:
+        parseCatalogReference(dependency.ref)?.catalog === 'external'
+          ? $t('catalogs.depends.not-counted.external')
+          : $t('catalogs.depends.not-counted.unknown'),
     };
   }
 </script>

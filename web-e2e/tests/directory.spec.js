@@ -586,8 +586,14 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0].body).toEqual({
       persons: [
-        { name: 'Nadia Kovac', memberships: [{ team: 'team:payments', role: 'role:developer' }] },
-        { name: 'Omar Haddad', memberships: [{ team: 'team:mobile', role: 'role:developer' }] },
+        {
+          name: 'Nadia Kovac',
+          memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+        },
+        {
+          name: 'Omar Haddad',
+          memberships: [{ team: 'catalogs/team/mobile', role: 'catalogs/role/developer' }],
+        },
       ],
     });
     await expect(page.getByTestId('person-row-0-name')).toHaveValue('');
@@ -1019,11 +1025,11 @@ test.describe('the own entry (UC-ACC-5)', () => {
     expect(sent[0].body).toEqual({
       name: 'Alexandra Example',
       memberships: [
-        { team: 'team:payments', role: 'role:security-champion' },
-        { team: 'team:identity', role: 'role:developer' },
+        { team: 'catalogs/team/payments', role: 'catalogs/role/security-champion' },
+        { team: 'catalogs/team/identity', role: 'catalogs/role/developer' },
       ],
       // The tags stand on the page, so they are sent as they are: the whole list, unchanged.
-      tags: ['company:gip', 'skill:threat-modelling'],
+      tags: ['catalogs/company/gip', 'catalogs/skill/threat-modelling'],
     });
     // What was saved is the new state: nothing to save, and no write for the confirmation.
     await expect(page.getByTestId('profile-save')).toBeDisabled();
@@ -1151,9 +1157,9 @@ test.describe('tags on persons', () => {
     const sent = sentTo(await acts(request), ME_PATH, 'PUT');
     expect(sent).toHaveLength(1);
     expect(sent[0].body.tags).toEqual([
-      'company:gip',
-      'skill:secure-coding',
-      'skill:incident-response',
+      'catalogs/company/gip',
+      'catalogs/skill/secure-coding',
+      'catalogs/skill/incident-response',
     ]);
     // The saved tags are the new state: nothing is left to save.
     await expect(page.getByTestId('profile-save')).toBeDisabled();
@@ -1175,7 +1181,7 @@ test.describe('tags on persons', () => {
           })
         : route.fallback(),
     );
-    // Sent as [company:gip, skill:secure-coding]: the pointer /tags/1 names the skill.
+    // Sent as [catalogs/company/gip, catalogs/skill/secure-coding]: the pointer /tags/1 names the skill.
     await removeTag(page, 'profile-tags-skill', 'Threat modelling');
     await chooseTag(page, 'profile-tags-skill', 'Secure coding');
     const skill = page.getByTestId('profile-tags-skill');
@@ -1209,14 +1215,14 @@ test.describe('tags on persons', () => {
       persons: [
         {
           name: 'Nadia Kovac',
-          memberships: [{ team: 'team:payments', role: 'role:developer' }],
-          tags: ['company:gip', 'skill:secure-coding'],
+          memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+          tags: ['catalogs/company/gip', 'catalogs/skill/secure-coding'],
         },
       ],
     });
   });
 
-  test('the table shows the tags as labels, and the filter keeps every person of company:gip', async ({
+  test('the table shows the tags as labels, and the filter keeps every person of catalogs/company/gip', async ({
     page,
     request,
   }) => {
@@ -1227,7 +1233,7 @@ test.describe('tags on persons', () => {
     await expect(page.getByTestId('person-p-4c1a9e-tags')).toContainText('Threat modelling');
     await expect(page.getByTestId('person-p-7d52e8-tags')).toContainText('Google');
     const asked = page.waitForRequest((sent) =>
-      sent.url().includes(`${PERSONS_PATH}?tagAll=company%3Agip`),
+      sent.url().includes(`${PERSONS_PATH}?tagAll=catalogs%2Fcompany%2Fgip`),
     );
     await chooseTag(page, 'persons-filter-all', 'GIP');
     await asked;

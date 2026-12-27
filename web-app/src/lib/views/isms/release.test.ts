@@ -69,7 +69,7 @@ describe('the review', () => {
     await screen.findByTestId('release-record');
     const applies = screen.getByTestId('record-applies-to');
     await vi.waitFor(() => expect(applies).toHaveTextContent('Mobile Apps'));
-    expect(applies).not.toHaveTextContent('team:');
+    expect(applies).not.toHaveTextContent('catalogs/team/');
   });
 
   it('draws the lens in the breadcrumb and leads back to the document of the lens', async () => {

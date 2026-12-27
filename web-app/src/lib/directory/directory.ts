@@ -25,6 +25,7 @@ import { humanizeKey, hasMessage } from '../i18n';
 import { errorKey, tagErrorKey } from '../forms/fieldErrors';
 import { labelOf } from '../forms/texts';
 import { CATALOG_CATEGORY, entryName } from '../catalogs/catalogs';
+import { referenceId } from '../catalogs/reference';
 import { tagCatalogOf, tagFilterSet, type TagFilterState } from '../catalogs/tags';
 
 export { MAX_IMPORT_BYTES, MAX_IMPORT_DOCUMENTS, MAX_MEMBERSHIPS, MAX_PERSONS_PER_REQUEST };
@@ -145,12 +146,12 @@ export function namesOf(entries: CatalogEntry[], locale: string): Names {
 }
 
 /**
- * @param reference a catalog reference, `team:payments`
+ * @param reference a catalog reference, `catalogs/team/payments`
  * @param names the names of the entries of its catalog
  * @returns the name of the entry, or its id when the catalog does not know it
  */
 export function referenceName(reference: string, names: Names): string {
-  const id = reference.slice(reference.indexOf(':') + 1);
+  const id = referenceId(reference);
   return names.get(id) ?? id;
 }
 
@@ -358,7 +359,8 @@ export function tagErrors(
     if (!/^\d+$/.test(rest)) continue;
     const tag = sent[Number(rest)];
     const catalog = tag === undefined ? null : tagCatalogOf(tag);
-    if (catalog !== null && !Object.hasOwn(result, catalog)) result[catalog] = tagErrorKey(error.code);
+    if (catalog !== null && !Object.hasOwn(result, catalog))
+      result[catalog] = tagErrorKey(error.code);
   }
   return result;
 }

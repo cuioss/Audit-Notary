@@ -21,6 +21,7 @@ import { isObject } from '../forms/schema';
 import { formatAgo, formatDateTime } from '../format';
 import { humanizeKey, LOCALES } from '../i18n';
 import { uiIconUrl, type IconName } from '../icons/uiIcons';
+import { parseCatalogReference, referenceId } from './reference';
 
 /** The repository whose rights govern the catalogs (rest-api.adoc, Decided provisionally for the directory and the catalogs, point 10). */
 export const CATALOG_REPOSITORY = 'directory';
@@ -250,23 +251,23 @@ export function entryAddress(catalog: string, id: string): string {
 }
 
 /**
- * @param ref a reference, `<catalog>:<id>`
+ * @param ref a reference, `catalogs/<catalog>/<id>`
  * @param catalogs the declared catalogs, what the store holds now by default
  * @returns the canonical address of the entry it names, or `null` for a text that is no reference to a declared catalog,
  * and while the declared list is not read or could not be read
  */
 export function refAddress(ref: string, catalogs: DeclaredCatalogs = get(declared)): string | null {
-  const split = ref.indexOf(':');
-  if (split <= 0 || split === ref.length - 1) return null;
-  const catalog = ref.slice(0, split);
-  return isCatalog(catalog, catalogs) ? entryAddress(catalog, ref.slice(split + 1)) : null;
+  const parts = parseCatalogReference(ref);
+  return parts !== null && isCatalog(parts.catalog, catalogs)
+    ? entryAddress(parts.catalog, parts.id)
+    : null;
 }
 
 /**
  * The name a reference goes by in a sentence: the name of the entry in the user's language when the service's own reads
  * know it, else the id.
  *
- * @param ref a reference, `<catalog>:<id>`
+ * @param ref a reference, `catalogs/<catalog>/<id>`
  * @param own the reference of the service being read, and its name
  * @param effective what the service's dependencies come to
  * @param locale the user's language
@@ -278,7 +279,7 @@ export function nameOfRef(
   effective: EffectiveNeeds | null,
   locale: string,
 ): string {
-  const id = ref.slice(ref.indexOf(':') + 1);
+  const id = referenceId(ref);
   if (ref === own.ref) return entryName(own.name, locale, id);
   const dependency = effective?.dependencies.find((entry) => entry.ref === ref);
   return dependency ? entryName(dependency.name, locale, id) : id;

@@ -181,10 +181,10 @@ describe('the review', () => {
             changes: [
               {
                 pointer: '/tags',
-                before: ['topic:paper-archive'],
-                after: ['topic:key-management', 'topic:retention'],
+                before: ['catalogs/topic/paper-archive'],
+                after: ['catalogs/topic/key-management', 'catalogs/topic/retention'],
               },
-              { pointer: '/company', before: null, after: 'company:gip' },
+              { pointer: '/company', before: null, after: 'catalogs/company/gip' },
             ],
           },
         ],
@@ -194,7 +194,7 @@ describe('the review', () => {
     await vi.waitFor(() => expect(tags).toHaveTextContent('Key management'));
     expect(tags).toHaveTextContent('Retention');
     // Never the reference, and never the count of a list read as data.
-    expect(tags).not.toHaveTextContent('topic:');
+    expect(tags).not.toHaveTextContent('catalogs/topic/');
     expect(tags).not.toHaveTextContent('entries');
     // Each tag is the label of its entry, with the icon and the colour the catalog declares for it.
     const after = within(tags.querySelector('ins') as HTMLElement);
@@ -214,12 +214,14 @@ describe('the review', () => {
     // One tag reads the same way.
     const company = screen.getByTestId('record-company');
     await vi.waitFor(() => expect(company).toHaveTextContent('GIP'));
-    expect(company).not.toHaveTextContent('company:gip');
+    expect(company).not.toHaveTextContent('catalogs/company/gip');
     expect(within(company).getByTestId('resolved-catalog-label')).toBeInTheDocument();
   });
 
   it('reads the tag of a row that is new field by field, and a tag the catalog does not list as not found', async () => {
-    const answer = await (await fetchRead('workshop', '/api/v1/categories/test-note/schema')).json();
+    const answer = await (
+      await fetchRead('workshop', '/api/v1/categories/test-note/schema')
+    ).json();
     // The rows of the actions hold a tag and a list of tags, as a category of an installation may declare them.
     const row = answer.kinds[0].schema.properties.actions.items;
     row.properties.area = { type: 'string', format: 'gdr-tag', 'x-catalog': 'topic' };
@@ -243,8 +245,8 @@ describe('the review', () => {
                 before: null,
                 after: {
                   what: 'Rotate the keys',
-                  area: 'topic:key-management',
-                  areas: ['topic:retention', 'topic:vanished'],
+                  area: 'catalogs/topic/key-management',
+                  areas: ['catalogs/topic/retention', 'catalogs/topic/vanished'],
                 },
               },
             ],
@@ -258,9 +260,9 @@ describe('the review', () => {
     expect(actions).toHaveTextContent('Retention');
     // The row is read field by field, not told as a section of so many fields.
     expect(actions).not.toHaveTextContent('3 fields');
-    expect(actions).not.toHaveTextContent('topic:key-management');
+    expect(actions).not.toHaveTextContent('catalogs/topic/key-management');
     // A tag that names no entry stays as its reference and says that it was not found.
-    expect(actions).toHaveTextContent('topic:vanished');
+    expect(actions).toHaveTextContent('catalogs/topic/vanished');
     expect(actions).toHaveTextContent('Not found');
   });
 

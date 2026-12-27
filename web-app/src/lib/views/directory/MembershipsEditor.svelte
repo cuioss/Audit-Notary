@@ -4,6 +4,7 @@
   import Select, { type SelectOption } from '../../components/Select.svelte';
   import type { CatalogEntry, Membership } from '../../api/types';
   import { entryName } from '../../catalogs/catalogs';
+  import { catalogReference } from '../../catalogs/reference';
   import { MAX_MEMBERSHIPS } from '../../directory/directory';
   import { currentLocale, t } from '../../i18n';
 
@@ -39,17 +40,17 @@
 
   /**
    * @param entries the entries of a catalog
-   * @param catalog its id, the prefix of a reference
+   * @param catalog its id, the catalog of a reference
    * @param held the reference the row holds
    * @returns the options: every entry that is not retired, and the held one whatever it is
    */
   function optionsOf(entries: CatalogEntry[], catalog: string, held: string): SelectOption[] {
     return entries
-      .filter((entry) => !entry.retired || `${catalog}:${entry.id}` === held)
+      .filter((entry) => !entry.retired || catalogReference(catalog, entry.id) === held)
       .map((entry) => {
         const name = entryName(entry.name, $currentLocale, entry.id);
         return {
-          value: `${catalog}:${entry.id}`,
+          value: catalogReference(catalog, entry.id),
           label: entry.retired ? `${name} (${$t('form.mark.retired')})` : name,
         };
       });

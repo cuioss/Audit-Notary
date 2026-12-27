@@ -437,7 +437,7 @@ describe('scenarioFetch', () => {
         'Die freigegebene Bewertung Assessment H1 erreicht 1 für Strategy and Metrics; das Ziel des Bereichs ist 2,5.',
       );
       expect(body.origin.title).toBe('Assessment H1, Strategy and Metrics');
-      expect(body.fields['/owner']).toBe('team:platform');
+      expect(body.fields['/owner']).toBe('catalogs/team/platform');
       expect(body.fields['/treatment']).toBe('mitigate');
     });
 
@@ -525,7 +525,9 @@ describe('scenarioFetch', () => {
         status: 422,
         body: { outcome: 'VALIDATION', errors: [{ pointer: '/origin', code: 'REQUIRED' }] },
       });
-      expect((await handle('service:payment-api', {})).body.errors[0].code).toBe('PATTERN');
+      expect((await handle('catalogs/service/payment-api', {})).body.errors[0].code).toBe(
+        'PATTERN',
+      );
     });
 
     /** The read of a threat model with one threat and the given countermeasures. */
@@ -703,7 +705,12 @@ describe('scenarioFetch', () => {
         url: new URL(`http://localhost/api/v1/search${query}`),
         data: {
           entries: [
-            { repository: 'docs', id: 'n-1', title: 'Retention', tags: ['topic:retention'] },
+            {
+              repository: 'docs',
+              id: 'n-1',
+              title: 'Retention',
+              tags: ['catalogs/topic/retention'],
+            },
           ],
         },
         captures: {},
@@ -721,7 +728,11 @@ describe('scenarioFetch', () => {
         status: 422,
         body: { outcome: 'VALIDATION', errors: [{ pointer: '/q', code: 'REQUIRED' }] },
       });
-      expect(await searchTiny('?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip')).toEqual({
+      expect(
+        await searchTiny(
+          '?tagAll=catalogs%2Ftopic%2Fretention&tagAll=&tagNone=catalogs%2Fcompany%2Fgip',
+        ),
+      ).toEqual({
         status: 422,
         body: {
           outcome: 'VALIDATION',
@@ -732,11 +743,11 @@ describe('scenarioFetch', () => {
         },
       });
       // an unknown tag is named by its position in the request, the empty value before it counted
-      expect((await searchTiny('?tagAll=&tagAll=topic%3Anope')).body.errors).toEqual([
+      expect((await searchTiny('?tagAll=&tagAll=catalogs%2Ftopic%2Fnope')).body.errors).toEqual([
         { pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' },
       ]);
       // a q that is given keeps its rules beside a tag filter
-      expect((await searchTiny('?q=a&tagAll=topic%3Aretention')).body.errors).toEqual([
+      expect((await searchTiny('?q=a&tagAll=catalogs%2Ftopic%2Fretention')).body.errors).toEqual([
         { pointer: '/q', code: 'MIN_LENGTH' },
       ]);
     });
@@ -762,16 +773,16 @@ describe('scenarioFetch', () => {
       };
 
       it('keeps every tag of tagAll', async () => {
-        expect(await located('tagAll=topic%3Asupplier')).toEqual(SUPPLIER);
-        expect(await located('tagAll=topic%3Akey-management')).toEqual(KEY_MANAGEMENT);
-        expect(await located('tagAll=topic%3Asupplier&tagAll=topic%3Aretention')).toEqual([
-          'threat-models/payment-api-checkout-flow',
-        ]);
+        expect(await located('tagAll=catalogs%2Ftopic%2Fsupplier')).toEqual(SUPPLIER);
+        expect(await located('tagAll=catalogs%2Ftopic%2Fkey-management')).toEqual(KEY_MANAGEMENT);
+        expect(
+          await located('tagAll=catalogs%2Ftopic%2Fsupplier&tagAll=catalogs%2Ftopic%2Fretention'),
+        ).toEqual(['threat-models/payment-api-checkout-flow']);
       });
 
       it.each([
-        ['topic%3Asupplier', SUPPLIER],
-        ['topic%3Akey-management', KEY_MANAGEMENT],
+        ['catalogs%2Ftopic%2Fsupplier', SUPPLIER],
+        ['catalogs%2Ftopic%2Fkey-management', KEY_MANAGEMENT],
       ])(
         'drops each document of %s by tagNone, while its id alone finds it',
         async (tag, documents) => {
@@ -827,41 +838,54 @@ describe('scenarioFetch', () => {
       expect((await list('workshop', '')).body).toEqual(
         bodyOf({ body_file: 'documents-test-notes.json' }),
       );
-      expect((await list('workshop', '?tagAll=company%3Agip')).body).toEqual(
+      expect((await list('workshop', '?tagAll=catalogs%2Fcompany%2Fgip')).body).toEqual(
         bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
       );
-      expect((await list('read-only', '?tagAll=company%3Agip')).body).toEqual(
+      expect((await list('read-only', '?tagAll=catalogs%2Fcompany%2Fgip')).body).toEqual(
         bodyOf({ body_file: 'documents-test-notes-tagged-gip.json' }),
       );
     });
 
     it('keeps every tag of tagAll, one of tagAny and none of tagNone, combined with and', async () => {
-      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agoogle')).toEqual([RETENTION]);
-      expect(await ids('?tagAll=topic%3Aretention&tagAll=company%3Agip')).toEqual([]);
-      expect(await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle')).toEqual([RETENTION, N1]);
-      const untagged = await ids('?tagNone=company%3Agip&tagNone=company%3Agoogle');
+      expect(
+        await ids('?tagAll=catalogs%2Ftopic%2Fretention&tagAll=catalogs%2Fcompany%2Fgoogle'),
+      ).toEqual([RETENTION]);
+      expect(
+        await ids('?tagAll=catalogs%2Ftopic%2Fretention&tagAll=catalogs%2Fcompany%2Fgip'),
+      ).toEqual([]);
+      expect(
+        await ids('?tagAny=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fcompany%2Fgoogle'),
+      ).toEqual([RETENTION, N1]);
+      const untagged = await ids(
+        '?tagNone=catalogs%2Fcompany%2Fgip&tagNone=catalogs%2Fcompany%2Fgoogle',
+      );
       expect(untagged).toHaveLength(7);
       expect(untagged).not.toContain(N1);
       expect(untagged).not.toContain(RETENTION);
       expect(
-        await ids('?tagAny=company%3Agip&tagAny=company%3Agoogle&tagNone=topic%3Aretention'),
+        await ids(
+          '?tagAny=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fcompany%2Fgoogle&tagNone=catalogs%2Ftopic%2Fretention',
+        ),
       ).toEqual([N1]);
     });
 
     it('accepts a retired tag, keeps kind and state, and counts an empty value as absent', async () => {
-      expect(await ids('?tagAll=topic%3Apaper-archive')).toEqual([RETENTION]);
-      expect(await ids('?state=released&tagAny=company%3Agip')).toEqual([N1]);
-      expect(await ids('?state=draft&tagAny=company%3Agip')).toEqual([]);
+      expect(await ids('?tagAll=catalogs%2Ftopic%2Fpaper-archive')).toEqual([RETENTION]);
+      expect(await ids('?state=released&tagAny=catalogs%2Fcompany%2Fgip')).toEqual([N1]);
+      expect(await ids('?state=draft&tagAny=catalogs%2Fcompany%2Fgip')).toEqual([]);
       expect(await ids('?kind=minutes')).toEqual([]);
       expect(await ids('?kind=&state=&tagAll=&tagAny=&tagNone=')).toHaveLength(9);
-      expect(await ids('?tagAll=&tagAll=company%3Agip')).toEqual([N1]);
+      expect(await ids('?tagAll=&tagAll=catalogs%2Fcompany%2Fgip')).toEqual([N1]);
       // A value of blanks only counts as absent too, and a tag is read without the blanks at its ends, as for persons.
-      expect(await ids('?tagAll=%20&tagAll=%20company%3Agip%20')).toEqual([N1]);
+      expect(await ids('?tagAll=%20&tagAll=%20catalogs%2Fcompany%2Fgip%20')).toEqual([N1]);
     });
 
     it('refuses an unknown tag and a tag of a catalog that does not apply to documents, at the pointer of each value', async () => {
       expect(
-        await list('workshop', '?tagAll=company%3Agip&tagAll=topic%3Anope&tagNone=team%3Aplatform'),
+        await list(
+          'workshop',
+          '?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Ftopic%2Fnope&tagNone=catalogs%2Fteam%2Fplatform',
+        ),
       ).toEqual({
         status: 422,
         body: {
@@ -901,13 +925,16 @@ describe('scenarioFetch', () => {
     it('computes the effective needs of the cycle and the retired dependency like the mock data', async () => {
       const scenario = scenarioFetch('workshop');
       const reporting = await (await scenario.fetch(`${CATALOG}/service/reporting`)).json();
-      expect(reporting.effective.cycle).toEqual(['service:reporting', 'service:report-scheduler']);
+      expect(reporting.effective.cycle).toEqual([
+        'catalogs/service/reporting',
+        'catalogs/service/report-scheduler',
+      ]);
       expect(reporting.effective.dependencies[0]).toMatchObject({
-        ref: 'service:ledger',
+        ref: 'catalogs/service/ledger',
         retired: true,
         counts: false,
       });
-      expect(reporting.effective.decidedBy.integrity).toBe('service:reporting');
+      expect(reporting.effective.decidedBy.integrity).toBe('catalogs/service/reporting');
     });
 
     it('refuses a write without the right administer-catalogs with 403 FORBIDDEN, and answers it with the right', async () => {
@@ -1391,39 +1418,48 @@ describe('scenarioFetch', () => {
         'Mira Haas',
         'Sam Okafor',
       ]);
-      expect(all.persons[0].tags).toEqual(['company:gip', 'skill:threat-modelling']);
+      expect(all.persons[0].tags).toEqual([
+        'catalogs/company/gip',
+        'catalogs/skill/threat-modelling',
+      ]);
     });
 
     it('keeps by tagAll, tagAny and tagNone alone, each given once or repeated', async () => {
-      expect(await tagged('?tagAll=company%3Agip')).toEqual([
+      expect(await tagged('?tagAll=catalogs%2Fcompany%2Fgip')).toEqual([
         'Alex Example',
         'Jordan Weber',
         'Lea Brandt',
       ]);
-      expect(await tagged('?tagAll=company%3Agip&tagAll=skill%3Asecure-coding')).toEqual([
-        'Jordan Weber',
-      ]);
-      expect(await tagged('?tagAny=skill%3Athreat-modelling')).toEqual(['Alex Example']);
-      expect(await tagged('?tagAny=skill%3Athreat-modelling&tagAny=company%3Agoogle')).toEqual([
-        'Alex Example',
+      expect(
+        await tagged('?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Fskill%2Fsecure-coding'),
+      ).toEqual(['Jordan Weber']);
+      expect(await tagged('?tagAny=catalogs%2Fskill%2Fthreat-modelling')).toEqual(['Alex Example']);
+      expect(
+        await tagged(
+          '?tagAny=catalogs%2Fskill%2Fthreat-modelling&tagAny=catalogs%2Fcompany%2Fgoogle',
+        ),
+      ).toEqual(['Alex Example', 'Mira Haas']);
+      expect(await tagged('?tagNone=catalogs%2Fcompany%2Fgip')).toEqual([
         'Mira Haas',
-      ]);
-      expect(await tagged('?tagNone=company%3Agip')).toEqual(['Mira Haas', 'Sam Okafor']);
-      expect(await tagged('?tagNone=company%3Agip&tagNone=company%3Agoogle')).toEqual([
         'Sam Okafor',
       ]);
+      expect(
+        await tagged('?tagNone=catalogs%2Fcompany%2Fgip&tagNone=catalogs%2Fcompany%2Fgoogle'),
+      ).toEqual(['Sam Okafor']);
     });
 
     it('narrows by tagAll, tagAny, tagNone, q and team together', async () => {
       expect(
         await tagged(
-          '?tagAll=company%3Agip&tagAny=skill%3Athreat-modelling&tagAny=skill%3Aincident-response&tagNone=skill%3Asecure-coding',
+          '?tagAll=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fskill%2Fthreat-modelling&tagAny=catalogs%2Fskill%2Fincident-response&tagNone=catalogs%2Fskill%2Fsecure-coding',
         ),
       ).toEqual(['Alex Example', 'Lea Brandt']);
       expect(
-        await tagged('?tagAll=company%3Agip&team=payments&tagNone=skill%3Asecure-coding'),
+        await tagged(
+          '?tagAll=catalogs%2Fcompany%2Fgip&team=payments&tagNone=catalogs%2Fskill%2Fsecure-coding',
+        ),
       ).toEqual(['Alex Example']);
-      expect(await tagged('?q=lea&tagAll=company%3Agip')).toEqual(['Lea Brandt']);
+      expect(await tagged('?q=lea&tagAll=catalogs%2Fcompany%2Fgip')).toEqual(['Lea Brandt']);
     });
 
     it('counts an empty or blank tag value as absent, and accepts a retired tag', async () => {
@@ -1431,16 +1467,18 @@ describe('scenarioFetch', () => {
       expect(everybody).toHaveLength(5);
       expect(await tagged('?tagAll=&tagAny=&tagNone=')).toEqual(everybody);
       expect(await tagged('?tagAll=%20&tagAny')).toEqual(everybody);
-      expect(await tagged('?tagAll=&tagAll=skill%3Asecure-coding')).toEqual(['Jordan Weber']);
-      expect(await tagged('?tagAll=skill%3Atrainee')).toEqual(['Lea Brandt']);
+      expect(await tagged('?tagAll=&tagAll=catalogs%2Fskill%2Fsecure-coding')).toEqual([
+        'Jordan Weber',
+      ]);
+      expect(await tagged('?tagAll=catalogs%2Fskill%2Ftrainee')).toEqual(['Lea Brandt']);
     });
 
     it('refuses an unknown tag and a tag of a catalog that does not apply to persons with REFERENCE_NOT_FOUND at the pointer of the value', async () => {
       for (const [query, pointer] of [
-        ['?tagAll=company%3Anope', '/tagAll/0'],
-        ['?tagAny=company%3Agip&tagAny=team%3Apayments', '/tagAny/1'],
-        ['?tagNone=&tagNone=service%3Apayment-api', '/tagNone/1'],
-        ['?tagAll=company%3Agip&tagNone=nope', '/tagNone/0'],
+        ['?tagAll=catalogs%2Fcompany%2Fnope', '/tagAll/0'],
+        ['?tagAny=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fteam%2Fpayments', '/tagAny/1'],
+        ['?tagNone=&tagNone=catalogs%2Fservice%2Fpayment-api', '/tagNone/1'],
+        ['?tagAll=catalogs%2Fcompany%2Fgip&tagNone=nope', '/tagNone/0'],
       ]) {
         const answer = await scenarioFetch('workshop').fetch(`/api/v1/directory/persons${query}`);
         expect(answer.status, query).toBe(422);
@@ -1454,7 +1492,7 @@ describe('scenarioFetch', () => {
 
     it('refuses every unknown tag of the filter at its own pointer, as the document lists do', async () => {
       const answer = await scenarioFetch('workshop').fetch(
-        '/api/v1/directory/persons?tagAll=company%3Agip&tagAll=company%3Anope&tagNone=%20&tagNone=topic%3Aretention',
+        '/api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Fcompany%2Fnope&tagNone=%20&tagNone=catalogs%2Ftopic%2Fretention',
       );
       expect(answer.status).toBe(422);
       expect(await answer.json()).toEqual({

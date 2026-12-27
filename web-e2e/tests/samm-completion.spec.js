@@ -168,7 +168,7 @@ test.describe('a new scope', () => {
     expect(created).toHaveLength(1);
     expect(created[0].body).toEqual({
       title: 'Mobile Apps',
-      subject: 'team:mobile',
+      subject: 'catalogs/team/mobile',
       modelVersion: 'v2.2.0',
       targets: { sm: { target: 2 }, ta: { target: 2.5, due: '2027-03-31' }, sb: { target: 1.5 } },
     });

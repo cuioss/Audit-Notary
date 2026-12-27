@@ -153,7 +153,7 @@ final class IncidentFixtures {
 
     // ------------------------------------------------------------------------------------------- the catalog references
     /**
-     * The five catalogs an incident refers to by a {@code <catalog>:<id>} reference instead of a fixed value: the severity,
+     * The five catalogs an incident refers to by a {@code catalogs/<catalog>/<id>} reference instead of a fixed value: the severity,
      * the kind of a response action, the channel and the recipient of a notice and the category of a root cause.
      */
     static final Set<String> REFERENCED_CATALOGS = Set.of("incident-severity", "response-action", "notification-channel",
@@ -164,15 +164,19 @@ final class IncidentFixtures {
     /** One stored value of a read that refers to a catalog entry: where it is, the catalog it must name and the value. */
     record Reference(String pointer, String catalog, String value) {
 
-        /** Whether the value is {@code <catalog>:<id>} of this reference's catalog. */
+        /** Whether the value is {@code catalogs/<catalog>/<id>} of this reference's catalog. */
         boolean wellFormed() {
-            String prefix = catalog + ":";
+            String prefix = prefix();
             return value.startsWith(prefix) && ENTRY_ID.matcher(value.substring(prefix.length())).matches();
         }
 
         /** The id of the entry the value names, or {@code null} when the value is not well formed. */
         String entryId() {
-            return wellFormed() ? value.substring(catalog.length() + 1) : null;
+            return wellFormed() ? value.substring(prefix().length()) : null;
+        }
+
+        private String prefix() {
+            return "catalogs/" + catalog + "/";
         }
     }
 
@@ -383,7 +387,7 @@ final class IncidentFixtures {
             String best = null;
             String by = null;
             for (var reference : triage.path("affected-services")) {
-                String id = reference.asText().substring("service:".length());
+                String id = reference.asText().substring("catalogs/service/".length());
                 for (var entry : services.path("entries")) {
                     if (id.equals(entry.path("id").asText())) {
                         String need = entry.path("effective").path("protectionNeeds").path(dimension).asText();
@@ -478,10 +482,10 @@ final class IncidentFixtures {
                 () -> assertTopicTags(row.path("tags")));
     }
 
-    /** Every tag of an incident is an entry of the catalog {@code topic}, written {@code topic:<entry>}. */
+    /** Every tag of an incident is an entry of the catalog {@code topic}, written {@code catalogs/topic/<entry>}. */
     static void assertTopicTags(JsonNode tags) {
         var topics = entryIds("topic");
-        tags.forEach(tag -> assertTrue(tag.asText().startsWith("topic:") && topics.contains(tag.asText().substring("topic:".length())),
+        tags.forEach(tag -> assertTrue(tag.asText().startsWith("catalogs/topic/") && topics.contains(tag.asText().substring("catalogs/topic/".length())),
                 "not a topic entry: " + tag.asText()));
     }
 }

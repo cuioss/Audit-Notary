@@ -444,8 +444,8 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
     await walkTagsUnread(mend, {
       rows: () => within(screen.getByTestId('incident-list')).getAllByRole('link').length,
       chip: {
-        testId: `incident-${STUFFING}-tag-topic:key-management`,
-        reference: 'topic:key-management',
+        testId: `incident-${STUFFING}-tag-catalogs/topic/key-management`,
+        reference: 'catalogs/topic/key-management',
         name: 'Key management',
       },
     });
@@ -468,11 +468,11 @@ describe('the tags of the incidents of a year (AUN-WEB-12)', () => {
   it('shows the tags of an incident as chips, and none on an incident without them', async () => {
     await open('workshop', 'incidents.year', { year: '2026' });
     expect(
-      await screen.findByTestId(`incident-${STUFFING}-tag-topic:key-management`),
+      await screen.findByTestId(`incident-${STUFFING}-tag-catalogs/topic/key-management`),
     ).toHaveTextContent('Key management');
-    expect(screen.getByTestId(`incident-${PHISHING}-tag-topic:supplier`)).toHaveTextContent(
-      'Suppliers',
-    );
+    expect(
+      screen.getByTestId(`incident-${PHISHING}-tag-catalogs/topic/supplier`),
+    ).toHaveTextContent('Suppliers');
     expect(
       within(screen.getByTestId(`incident-${CARD}`)).queryByRole('list', { name: 'Tags' }),
     ).toBeNull();

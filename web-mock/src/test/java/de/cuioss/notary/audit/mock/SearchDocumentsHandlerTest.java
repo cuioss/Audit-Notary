@@ -118,7 +118,7 @@ class SearchDocumentsHandlerTest {
     @DisplayName("takes a tag filter in place of q, counts an empty tag value as absent and refuses a tag no catalog declares")
     void shouldTakeATagFilterInPlaceOfTheQuery() {
         var emptyTag = json(client.get("/api/v1/search?tagAll="));
-        var response = client.get("/api/v1/search?tagAll=topic%3Aretention&tagAll=&tagNone=company%3Agip");
+        var response = client.get("/api/v1/search?tagAll=catalogs%2Ftopic%2Fretention&tagAll=&tagNone=catalogs%2Fcompany%2Fgip");
         var refused = json(response);
         assertAll(
                 () -> assertEquals("REQUIRED", emptyTag.path("errors").get(0).path("code").asText()),
@@ -135,7 +135,7 @@ class SearchDocumentsHandlerTest {
     @Test
     @DisplayName("names an unknown tag by its position in the request, the empty values before it counted")
     void shouldKeepThePositionOfAnUnknownTagInTheRequest() {
-        var refused = json(client.get("/api/v1/search?tagAll=&tagAll=topic%3Anope"));
+        var refused = json(client.get("/api/v1/search?tagAll=&tagAll=catalogs%2Ftopic%2Fnope"));
         assertAll(
                 () -> assertEquals(1, refused.path("errors").size()),
                 () -> assertEquals("/tagAll/1", refused.path("errors").get(0).path("pointer").asText()),
@@ -151,12 +151,12 @@ class SearchDocumentsHandlerTest {
                 "threat-models/identity-provider-login-flow", "test-notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G");
         try (var workshop = MockClient.start("workshop").login()) {
             assertAll(
-                    () -> assertEquals(supplier, located(workshop, "tagAll=topic%3Asupplier")),
-                    () -> assertEquals(keyManagement, located(workshop, "tagAll=topic%3Akey-management")),
+                    () -> assertEquals(supplier, located(workshop, "tagAll=catalogs%2Ftopic%2Fsupplier")),
+                    () -> assertEquals(keyManagement, located(workshop, "tagAll=catalogs%2Ftopic%2Fkey-management")),
                     () -> assertEquals(List.of("threat-models/payment-api-checkout-flow"),
-                            located(workshop, "tagAll=topic%3Asupplier&tagAll=topic%3Aretention")),
-                    () -> assertDroppedByTagNone(workshop, supplier, "topic%3Asupplier"),
-                    () -> assertDroppedByTagNone(workshop, keyManagement, "topic%3Akey-management"));
+                            located(workshop, "tagAll=catalogs%2Ftopic%2Fsupplier&tagAll=catalogs%2Ftopic%2Fretention")),
+                    () -> assertDroppedByTagNone(workshop, supplier, "catalogs%2Ftopic%2Fsupplier"),
+                    () -> assertDroppedByTagNone(workshop, keyManagement, "catalogs%2Ftopic%2Fkey-management"));
         }
     }
 

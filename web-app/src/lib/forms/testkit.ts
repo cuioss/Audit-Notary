@@ -88,7 +88,7 @@ export const CLEAN_NOTE: JsonObject = {
   noted: '2026-11-24T09:30:00Z',
   status: 'agreed',
   pinned: true,
-  service: 'service:payment-api',
+  service: 'catalogs/service/payment-api',
   owner: 'p-4c1a9e',
   related: 'samm-assessments:assessment/payments-2026-q4',
   summary:
@@ -105,7 +105,7 @@ export const MARKED_NOTE: JsonObject = {
   title: 'Old decision',
   noted: '2025-03-02T14:00:00+01:00',
   status: 'dropped',
-  service: 'service:ledger',
+  service: 'catalogs/service/ledger',
   owner: 'p-7d52e8',
   related: 'isms-register:risk/R-999',
   actions: [

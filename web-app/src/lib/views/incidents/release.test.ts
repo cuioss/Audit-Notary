@@ -120,7 +120,9 @@ describe('the review', () => {
   it('reads a field as the form reads it: the words of the field and of its value, never a code', async () => {
     await open('workshop#incident-submitted');
     const triage = screen.getByTestId('record-triage');
-    await vi.waitFor(() => expect(triage).not.toHaveTextContent('incident-severity:medium'));
+    await vi.waitFor(() =>
+      expect(triage).not.toHaveTextContent('catalogs/incident-severity/medium'),
+    );
     expect(triage).toHaveTextContent('Severity');
     expect(triage).toHaveTextContent('Medium');
     expect(triage).toHaveTextContent('Became aware at');
@@ -132,7 +134,7 @@ describe('the review', () => {
     await open('workshop#incident-submitted');
     const triage = screen.getByTestId('record-triage');
     await vi.waitFor(() => expect(triage).toHaveTextContent('Key management'));
-    expect(triage).not.toHaveTextContent('topic:key-management');
+    expect(triage).not.toHaveTextContent('catalogs/topic/key-management');
     const label = within(triage).getByText('Key management').closest('.label') as HTMLElement;
     expect(label.querySelector('.ui-icon')).not.toBeNull();
     expect(label.querySelector('.label__swatch')).not.toBeNull();
@@ -154,7 +156,7 @@ describe('the review', () => {
   it('reads a row that holds a list field by field: the role by its name, the issues one by one', async () => {
     await open('workshop#incident-submitted');
     const response = screen.getByTestId('record-response');
-    await vi.waitFor(() => expect(response).not.toHaveTextContent('role:developer'));
+    await vi.waitFor(() => expect(response).not.toHaveTextContent('catalogs/role/developer'));
     expect(response).toHaveTextContent('Role');
     expect(response).toHaveTextContent('Tickets');
     expect(response).toHaveTextContent('ID-901');
@@ -164,7 +166,7 @@ describe('the review', () => {
   it('reads the same row in German with the German name of the role', async () => {
     await open('workshop#incident-submitted', 'de');
     const response = screen.getByTestId('record-response');
-    await vi.waitFor(() => expect(response).not.toHaveTextContent('role:developer'));
+    await vi.waitFor(() => expect(response).not.toHaveTextContent('catalogs/role/developer'));
     expect(response).toHaveTextContent('Rolle');
   });
 

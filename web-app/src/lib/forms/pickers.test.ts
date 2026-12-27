@@ -65,7 +65,7 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
       'Notification service',
     ]);
     await chooseOption(service, 'Payment API');
-    expect(last(onchange)).toEqual({ service: 'service:payment-api' });
+    expect(last(onchange)).toEqual({ service: 'catalogs/service/payment-api' });
     await waitFor(() => expect(heldOf(service)).toEqual(['Payment API']));
     await fireEvent.click(
       within(frameOf(service)).getByRole('button', { name: 'Remove Payment API' }),
@@ -84,7 +84,7 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
     expect(offeredOf(service)).toContain('Payment API');
     expect(offeredOf(service)).not.toContain('Ledger');
     await chooseOption(service, 'Payment API');
-    expect(last(onchange).service).toBe('service:payment-api');
+    expect(last(onchange).service).toBe('catalogs/service/payment-api');
     await waitFor(() => expect(within(frame).queryByText('Retired')).toBeNull());
   });
 
@@ -99,14 +99,14 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
   });
 
   it('shows a held reference that names no entry as the reference, marked not found', async () => {
-    await open('test-note', { service: 'service:unknown-service' });
+    await open('test-note', { service: 'catalogs/service/unknown-service' });
     const service = catalogField('Service');
-    expect(heldOf(service)).toEqual(['service:unknown-service']);
+    expect(heldOf(service)).toEqual(['catalogs/service/unknown-service']);
     await within(frameOf(service)).findByText('Not found');
   });
 
   it('marks a held reference that is malformed or names another catalog as not found', async () => {
-    for (const held of ['no-colon', 'team:payments']) {
+    for (const held of ['no-colon', 'catalogs/team/payments']) {
       await open('test-note', { service: held });
       const service = catalogField('Service');
       expect(heldOf(service)).toEqual([held]);
@@ -116,15 +116,15 @@ describe('CatalogPicker (AUN-WEB-4, The Pickers)', () => {
   });
 
   it('says that a list that could not be read could not be read, and keeps the held value', async () => {
-    await open('test-note', { service: 'service:payment-api' }, {}, 'no-rights');
+    await open('test-note', { service: 'catalogs/service/payment-api' }, {}, 'no-rights');
     const service = catalogField('Service');
     await within(frameOf(service)).findByText('The list could not be loaded.');
-    expect(heldOf(service)).toEqual(['service:payment-api']);
+    expect(heldOf(service)).toEqual(['catalogs/service/payment-api']);
   });
 
   it('picks entries of a catalog in a list of references, and the held ones in a row', async () => {
     await open('form-sections', {
-      scope: { teams: ['team:payments'], services: ['service:ledger'] },
+      scope: { teams: ['catalogs/team/payments'], services: ['catalogs/service/ledger'] },
     });
     const teams = screen.getByTestId('table--scope-teams');
     expect(await within(teams).findByText('Payments')).toBeInTheDocument();
@@ -180,16 +180,16 @@ describe('CatalogPicker over several catalogs (gdr-catalogs with several names)'
     expect(groups[1][1]).toContain('Payment service provider');
     await fireEvent.click(optionsNamed(input, 'Payment service provider')[0]);
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
-    expect(last(onchange)).toEqual({ dependsOn: ['external:psp-provider'] });
+    expect(last(onchange)).toEqual({ dependsOn: ['catalogs/external/psp-provider'] });
   });
 
   it('names a held reference of either catalog in the row, and marks a retired one', async () => {
     await openService({
       dependsOn: [
-        'service:ledger',
-        'external:psp-provider',
-        'external:unknown-party',
-        'team:payments',
+        'catalogs/service/ledger',
+        'catalogs/external/psp-provider',
+        'catalogs/external/unknown-party',
+        'catalogs/team/payments',
       ],
     });
     const table = screen.getByTestId('table--dependsOn');
@@ -362,7 +362,7 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
   it('holds a retired entry with its name and the mark retired, and does not offer it', async () => {
     currentLocale.set('de');
     useMessages('de');
-    const { input, frame } = await openTeam('team:old');
+    const { input, frame } = await openTeam('catalogs/team/old');
     await waitFor(() => expect(heldOf(input)).toEqual(['Altes Team']));
     expect(await within(frame).findByText('Stillgelegt')).toBeInTheDocument();
     // The held entry stands once, as the held chip; the offered ones are the entries that are not retired.
@@ -372,7 +372,7 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
   it('keeps the mark of a held retired entry while the person searches, and with the list open', async () => {
     currentLocale.set('de');
     useMessages('de');
-    const { input, frame } = await openTeam('team:old');
+    const { input, frame } = await openTeam('catalogs/team/old');
     await within(frame).findByText('Stillgelegt');
     await fireEvent.input(input, { target: { value: 'Platt' } });
     await openList(input);
@@ -385,7 +385,7 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
 
   it('stands the icon and the colour of the held entry on the chip that names it, never on their own', async () => {
     useMessages('en');
-    const { input, frame } = await openTeam('team:zeta');
+    const { input, frame } = await openTeam('catalogs/team/zeta');
     await waitFor(() => expect(heldOf(input)).toEqual(['Platform']));
     const chip = within(frame).getByRole('button', { name: 'Remove Platform' });
     const swatch = chip.querySelector('.label__swatch') as HTMLElement;
@@ -402,7 +402,7 @@ describe('CatalogPicker with the descriptors of the entries (declared catalogs)'
     expect(empty.frame.querySelector('.combobox__box .label__swatch')).toBeNull();
     expect(empty.frame.querySelector('.combobox__chip')).toBeNull();
     cleanup();
-    const plain = await openTeam('team:mid');
+    const plain = await openTeam('catalogs/team/mid');
     await waitFor(() => expect(heldOf(plain.input)).toEqual(['Mobile Apps']));
     const chip = plain.frame.querySelector('.combobox__chip') as HTMLElement;
     expect(glyphsIn(chip)).toBeNull();
@@ -474,7 +474,10 @@ function person(
     pseudonym,
     name,
     state: 'bound',
-    memberships: memberships.map(([team, role]) => ({ team: `team:${team}`, role: `role:${role}` })),
+    memberships: memberships.map(([team, role]) => ({
+      team: `catalogs/team/${team}`,
+      role: `catalogs/role/${role}`,
+    })),
     tags,
   };
 }
@@ -491,9 +494,9 @@ const NINE = Array.from({ length: 9 }, (_, index) => person(`p-${index}`, `Perso
 /** A team list of three levels with a retired team, as the server sends it with `parent`. */
 const HIERARCHY: CatalogEntry[] = [
   { id: 'platform', name: 'Platform' },
-  { id: 'payments', name: 'Payments', parent: 'team:platform' },
-  { id: 'checkout', name: 'Checkout', parent: 'team:payments' },
-  { id: 'old', name: 'Old Team', parent: 'team:platform', retired: true },
+  { id: 'payments', name: 'Payments', parent: 'catalogs/team/platform' },
+  { id: 'checkout', name: 'Checkout', parent: 'catalogs/team/payments' },
+  { id: 'old', name: 'Old Team', parent: 'catalogs/team/platform', retired: true },
   { id: 'mobile', name: 'Mobile Apps' },
 ];
 
@@ -536,7 +539,8 @@ function renderPicker(directory: Directory): {
       persons: directory.persons.filter(
         (candidate) =>
           personMatches(candidate, query) &&
-          (team === '' || candidate.memberships.some((held) => held.team === `team:${team}`)) &&
+          (team === '' ||
+            candidate.memberships.some((held) => held.team === `catalogs/team/${team}`)) &&
           tags.every((tag) => (candidate.tags ?? []).includes(tag)),
       ),
       truncated: false,
@@ -670,7 +674,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
   it('asks the server with the typed text after the pause, and with the chosen team, when the list is cut off', async () => {
     const persons = NINE.map((entry) => ({
       ...entry,
-      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+      memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
     }));
     const { input, listed } = renderPicker({ persons, truncated: true });
     await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
@@ -692,9 +696,14 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
   it('offers the tags of persons beside the teams, each with its descriptor, and keeps the persons who carry a chosen tag', async () => {
     const { input, listed } = renderPicker({
       persons: [
-        person('p-alex', 'Alex Example', [['payments', 'developer']], ['company:gip']),
-        person('p-mira', 'Mira Haas', [['mobile', 'developer']], ['company:google']),
-        person('p-lea', 'Lea Brandt', [['payments', 'developer']], ['company:gip', 'skill:trainee']),
+        person('p-alex', 'Alex Example', [['payments', 'developer']], ['catalogs/company/gip']),
+        person('p-mira', 'Mira Haas', [['mobile', 'developer']], ['catalogs/company/google']),
+        person(
+          'p-lea',
+          'Lea Brandt',
+          [['payments', 'developer']],
+          ['catalogs/company/gip', 'catalogs/skill/trainee'],
+        ),
       ],
     });
     await openList(input);
@@ -705,7 +714,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
     expect(gip).toHaveTextContent('The own company');
     await fireEvent.click(gip);
     expect(screen.getByRole('button', { name: 'Remove the filter GIP' })).toBeInTheDocument();
-    // Every person of company:gip, by team; the others are left out.
+    // Every person of catalogs/company/gip, by team; the others are left out.
     await waitFor(() =>
       expect(groupsOf(input)).toEqual([['Payments', ['Alex Example', 'Lea Brandt']]]),
     );
@@ -716,8 +725,8 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
   it('asks the server with the chosen tag as tagAll when the list is cut off', async () => {
     const persons = NINE.map((entry, index) => ({
       ...entry,
-      memberships: [{ team: 'team:payments', role: 'role:developer' }],
-      tags: index % 2 === 0 ? ['company:gip'] : [],
+      memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+      tags: index % 2 === 0 ? ['catalogs/company/gip'] : [],
     }));
     const { input, listed } = renderPicker({ persons, truncated: true });
     await waitFor(() => expect(listed).toHaveBeenCalledTimes(1));
@@ -728,7 +737,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
       expect(listed).toHaveBeenCalledWith({
         query: undefined,
         team: undefined,
-        tags: { all: ['company:gip'], any: [], none: [] },
+        tags: { all: ['catalogs/company/gip'], any: [], none: [] },
       }),
     );
     await waitFor(() =>
@@ -927,7 +936,7 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
 
   it('lists the references in a table, each with its title', async () => {
     await open('form-sections', {
-      scope: { references: ['isms-register:risk/R-042', 'service:unknown-service'] },
+      scope: { references: ['isms-register:risk/R-042', 'catalogs/service/unknown-service'] },
     });
     const table = screen.getByTestId('table--scope-references');
     expect(

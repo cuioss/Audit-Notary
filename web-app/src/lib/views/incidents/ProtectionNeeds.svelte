@@ -2,7 +2,7 @@
   import type { CatalogEntry, IncidentProtection } from '../../api/types';
   import { PROTECTION_DIMENSIONS } from '../../api/types';
   import { createFormServices } from '../../forms/services';
-  import { parseCatalogRef } from '../../forms/lookup.svelte';
+  import { parseCatalogReference } from '../../catalogs/reference';
   import { entryName } from '../../catalogs/catalogs';
   import { labelsOf, valueLabel } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
@@ -46,7 +46,7 @@
 
   /** @returns the name of the service a reference names, its id while the catalog is not read */
   function nameOf(ref: string): string {
-    const parts = parseCatalogRef(ref);
+    const parts = parseCatalogReference(ref);
     if (!parts) return ref;
     const found = entries.find((entry) => entry.id === parts.id);
     return found ? entryName(found.name, $currentLocale, parts.id) : parts.id;

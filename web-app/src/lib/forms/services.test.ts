@@ -106,10 +106,10 @@ describe('the reading services of a form', () => {
     const answers = await Promise.all(
       [
         'samm-assessments:assessment/payments-2026-q4',
-        'service:ledger',
+        'catalogs/service/ledger',
         'test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
         'isms-register:risk/R-999',
-        'service:payment-api',
+        'catalogs/service/payment-api',
         'unlisted:thing/1',
       ].map((ref) => kit.services.reference(ref)),
     );
@@ -117,7 +117,7 @@ describe('the reading services of a form', () => {
       1,
     );
     expect(kit.requests.find((request) => request.includes('/references/resolve'))).toContain(
-      'ref=samm-assessments%3Aassessment%2Fpayments-2026-q4&ref=service%3Aledger',
+      'ref=samm-assessments%3Aassessment%2Fpayments-2026-q4&ref=catalogs%2Fservice%2Fledger',
     );
     expect(answers.map((answer) => answer.state)).toEqual([
       'found',
@@ -134,7 +134,7 @@ describe('the reading services of a form', () => {
 
   it('asks for at most 50 references in one request', async () => {
     const kit = useProfile();
-    const refs = Array.from({ length: 120 }, (_, index) => `service:s-${index}`);
+    const refs = Array.from({ length: 120 }, (_, index) => `catalogs/service/s-${index}`);
     await Promise.all(refs.map((ref) => kit.services.reference(ref)));
     expect(kit.requests.filter((request) => request.includes('/references/resolve'))).toHaveLength(
       3,
@@ -143,7 +143,7 @@ describe('the reading services of a form', () => {
 
   it('answers a reference that cannot be resolved as failed', async () => {
     const kit = useProfile('no-rights');
-    expect((await kit.services.reference('service:ledger')).state).toBe('failed');
+    expect((await kit.services.reference('catalogs/service/ledger')).state).toBe('failed');
   });
 
   it('renders the preview and marks a source that is too large or a renderer that cannot run', async () => {
@@ -170,17 +170,17 @@ describe('the reading services of a form', () => {
   it('passes a tag on as tagAll, alone and with q and team, without remembering it', async () => {
     const kit = useProfile();
     await kit.services.persons();
-    const tagged = await kit.services.persons(undefined, undefined, 'company:gip');
-    await kit.services.persons(undefined, undefined, 'company:gip');
-    await kit.services.persons('le', 'payments', 'company:gip');
+    const tagged = await kit.services.persons(undefined, undefined, 'catalogs/company/gip');
+    await kit.services.persons(undefined, undefined, 'catalogs/company/gip');
+    await kit.services.persons('le', 'payments', 'catalogs/company/gip');
     await kit.services.persons(undefined, undefined, '');
     expect(
       kit.requests.filter(
-        (request) => request === 'GET /api/v1/directory/persons?tagAll=company%3Agip',
+        (request) => request === 'GET /api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip',
       ),
     ).toHaveLength(2);
     expect(kit.requests).toContain(
-      'GET /api/v1/directory/persons?q=le&team=payments&tagAll=company%3Agip',
+      'GET /api/v1/directory/persons?q=le&team=payments&tagAll=catalogs%2Fcompany%2Fgip',
     );
     // An empty tag is no filter: the whole list stays remembered and is not asked for again.
     expect(
