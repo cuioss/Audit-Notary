@@ -75,6 +75,26 @@ class EntryPointTest {
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
     }
 
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "without placement|*|``|#/placement: |REQUIRED",
+            "an unknown alias|samm|samm: {repository: nowhere}|#/placement/samm/repository: |REFERENCE_NOT_FOUND",
+            "a missing element|isms|``|#/placement/isms: |ENTRY_MISSING",
+            "an element the configuration does not have|+|nothing: {repository: samm-assessments}|#/placement/nothing: |UNKNOWN_CATEGORY",
+            "overlapping paths|isms|isms: {repository: samm-assessments, path: samm/isms}|#/placement/isms: |PATH_OVERLAP",
+            "a dated entry for catalogs|catalogs|catalogs: {repository: samm-assessments, path: catalogs, from: 2027-01-01}|#/placement/catalogs/from: |NO_ROLLOVER"})
+    @DisplayName("--validate-config answers 1 for a wrong placement map, with the code at its pointer")
+    void validatePlacement(String name, String key, String entry, String place, String code, @TempDir Path directory)
+            throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        ExampleConfiguration.place(directory.resolve("audit-notary.yaml"), key, "``".equals(entry) ? "" : "  " + entry + "\n");
+
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null), name);
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, place);
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
+    }
+
     @Test
     @DisplayName("--validate-config answers 0 for a warning and 1 for an error of a module file")
     void validateModuleFile(@TempDir Path directory) throws Exception {

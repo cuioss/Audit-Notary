@@ -62,10 +62,15 @@ which needs the test server; this part does not, so it runs beside PLAN-01.
 ## Claim Labels
 
 - OBSERVED: no class of `audit-notary/src/main` reads `placement`; an unknown key is refused as `UNKNOWN_PROPERTY`, read at `1ba07ff6`.
+  - verdict: contradicted | checked_at: f0a9b47e | by: mock-becomes-the-server/analyze | rescoped: no | evidence: no main class read placement before the merge, but a top-level key the loader does not read is ignored, not refused: doc/specification/configuration.adoc:1048-1049 (landings/PLAN-04.md L1-2)
 - OBSERVED: `config` declares `RepositoryRules` and `service` implements it with the library, because `config` may not depend on it (`ArchitectureTest`), read at `1ba07ff6`.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: ArchitectureTest.java:42 lets only service depend on the library; config declares RepositoryRules
 - OBSERVED: the table of codes has no code of its own for a placement, read at `1ba07ff6`; `REFERENCE_NOT_FOUND` and `ENTRY_MISSING` exist.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: rest-api.adoc:6926: the three placement codes are new; REFERENCE_NOT_FOUND and ENTRY_MISSING existed
 - HYPOTHESIS: the library can be asked about paths and days without opening a repository; its registry answers a refusal as `MALFORMED` with the position of the entry and the rule (GDR-STORE-30), which has to be turned into a pointer.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: LibraryRepositoryRules.java:140 asks RepositoryRegistry.of without opening a repository and turns the position into a pointer
 - HYPOTHESIS: a rule that compares with the applied configuration or with `repository-deletions.yaml` cannot be built here, because the application applies one mounted file; name each one left out in the landing message.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: configuration.adoc:1050-1052 names the three rules left out
 
 ## Expected Surface
 

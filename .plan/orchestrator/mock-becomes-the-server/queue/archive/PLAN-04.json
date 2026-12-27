@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-04",
+  "slug": "placement-map-read-and-validated",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "04-placement-map-read-and-validated",
+  "pr": "#286",
+  "landing": "landings/PLAN-04.md",
+  "seq": 4
+}
