@@ -389,6 +389,8 @@ class ContentRulesTest {
             "an owner of another catalog|owner: catalogs/team/security|owner: catalogs/service/security|/owner PATTERN",
             "an owner with a further segment|owner: catalogs/team/security|owner: catalogs/team/security/x|/owner PATTERN",
             "an owner whose id no entry can have|owner: catalogs/team/security|owner: catalogs/team/Security|/owner PATTERN",
+            "an owner with the reserved id new|owner: catalogs/team/security|owner: catalogs/team/new|/owner PATTERN",
+            "an owner with the reserved id schema|owner: catalogs/team/security|owner: catalogs/role/schema|/owner PATTERN",
             "an unknown key|requires: {}|needs: {}|/needs UNKNOWN_PROPERTY",
             "a missing description in German|, de: Bewertungen der Lieferanten|``|/display/description/de REQUIRED"})
     @DisplayName("the category.yaml refuses")
