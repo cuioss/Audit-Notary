@@ -17,12 +17,12 @@ import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
 import de.cuioss.notary.audit.mock.runtime.EngineEffects;
 import de.cuioss.notary.audit.mock.runtime.MessageCatalogue;
 import de.cuioss.notary.audit.mock.runtime.MockEngine;
+import de.cuioss.notary.audit.mock.runtime.MockRequest;
 import de.cuioss.notary.audit.mock.runtime.Timing;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import de.cuioss.notary.audit.mock.scenario.ScenarioUser;
-import de.cuioss.notary.audit.web.SessionResource.SessionBody;
-import de.cuioss.notary.audit.web.StatusResource.Status;
+import de.cuioss.notary.audit.web.Cookies;
 import de.cuioss.tools.logging.CuiLogger;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.annotation.PreDestroy;
@@ -105,37 +105,26 @@ public class ScriptedAnswers implements EngineEffects {
     }
 
     /**
-     * The status as the scenario states it: the members of its route {@code GET /api/v1/status} in its current state,
-     * with the version of the application.
+     * The status as the scenario states it: the members of its route {@code GET /api/v1/status} in its current state.
      *
-     * @param status the status the application answers
-     * @return the body
+     * @return the body; empty when the scenario scripts no status
      */
-    public ObjectNode status(Status status) {
+    public ObjectNode status() {
         var reference = engine.reference();
         var scenario = reference.scenario();
-        ObjectNode body = scenario.state(reference.state()).flatMap(state -> scenario.route(state, STATUS_ROUTE))
+        return scenario.state(reference.state()).flatMap(state -> scenario.route(state, STATUS_ROUTE))
                 .map(route -> route.body().<JsonNode>deepCopy()).filter(JsonNode::isObject)
-                .map(ObjectNode.class::cast).orElseGet(() -> {
-            ObjectNode own = mapper.createObjectNode().put("degraded", status.degraded());
-            var repositories = own.putArray("repositories");
-            status.repositories().forEach(repository -> repositories.addObject()
-                    .put("alias", repository.alias()).put("fetch", repository.fetch()));
-            return own;
-        });
-        body.put("version", status.version());
-        return body;
+                .map(ObjectNode.class::cast).orElseGet(mapper::createObjectNode);
     }
 
     /**
-     * The session as the scenario states it: the anti-CSRF token of the session of the application, and the user, the
-     * rights and the two flags of the scenario in its current state. The user is the one of the scenario and not the
-     * one of the login, because a switch of the scenario keeps the sessions.
+     * The session as the scenario states it: the user, the rights and the two flags of the scenario in its current
+     * state. The user is the one of the scenario and not the one of the login, because a switch of the scenario keeps
+     * the sessions.
      *
-     * @param session the session the application answers
      * @return the body
      */
-    public ObjectNode session(SessionBody session) {
+    public ObjectNode session() {
         var reference = engine.reference();
         var scenario = reference.scenario();
         var state = scenario.state(reference.state()).orElseThrow();
@@ -154,10 +143,14 @@ public class ScriptedAnswers implements EngineEffects {
             var actions = rights.addObject().put("repository", right.repository()).putArray("actions");
             right.actions().forEach(actions::add);
         });
-        body.put("csrfToken", session.csrfToken());
         body.put("firstLoginRequired", firstLogin);
         body.put("directoryConfirmationDue", scenario.directoryConfirmationDue(state));
         return body;
+    }
+
+    @Override
+    public boolean admits(MockRequest request) {
+        return request.cookie(Cookies.SESSION).filter(sessions::live).isPresent();
     }
 
     @Override

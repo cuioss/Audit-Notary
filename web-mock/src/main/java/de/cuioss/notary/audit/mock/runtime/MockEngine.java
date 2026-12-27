@@ -324,6 +324,9 @@ public final class MockEngine implements AutoCloseable {
         String key = request.method() + " " + request.path();
         lock.lock();
         try {
+            if (outside != null && !outside.admits(request)) {
+                return unauthenticated();
+            }
             return restricted(request, key).orElseGet(() -> scenarioAnswer(request, key));
         } finally {
             lock.unlock();
@@ -358,7 +361,7 @@ public final class MockEngine implements AutoCloseable {
             // sessions cannot run between the check and the act.
             var session = request.cookie(SESSION_COOKIE).map(sessions::get);
             if (session.isEmpty()) {
-                return json(401, object().put(OUTCOME, "UNAUTHENTICATED").put("login", loginAddress()));
+                return unauthenticated();
             }
             if (request.isStateChanging() && !passesCsrf(request, session.get())) {
                 return json(403, object().put(OUTCOME, "CSRF_REJECTED"));
@@ -375,6 +378,10 @@ public final class MockEngine implements AutoCloseable {
      * the first login while it is required, and everything outside the shell for a session without a right. Called with
      * the lock held.
      */
+    private MockResponse unauthenticated() {
+        return json(401, object().put(OUTCOME, "UNAUTHENTICATED").put("login", loginAddress()));
+    }
+
     private Optional<MockResponse> restricted(MockRequest request, String key) {
         if (request.isStateChanging()) {
             acts.add(new Act(request.method(), request.target(), state.id(), redacted(parseBody(request))));
@@ -1347,6 +1354,7 @@ public final class MockEngine implements AutoCloseable {
     @Override
     public void close() {
         scheduler.shutdownNow();
+        endStreams();
         broadcaster.close();
     }
 }

@@ -90,7 +90,8 @@ Rules for the cycle:
 
 - The end-to-end suite and manual runs use the test server (`test-server/start.sh`, `test-server/README.adoc`): the
   application with a test login, which hands every request it does not answer to the mock's scenario. A request in no
-  row of `test-server/src/main/resources/answers.txt` is answered `404 TEST_SERVER_NO_ROW`.
+  row of `test-server/src/main/resources/answers.txt` is answered `404 TEST_SERVER_NO_ROW`, once the application has
+  let it in: without a session the answer is `401 UNAUTHENTICATED`, whatever the path.
 - The test server reads the message catalogue **at start**: rebuild and restart it after
   a catalogue change, and restart Vite after switching branches (HMR keeps stale modules).
 - Tests must not read the real clock for date-relative logic: the mock's "today" is 2026-11-26T10:00:00Z

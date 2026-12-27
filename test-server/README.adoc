@@ -91,7 +91,8 @@ and those it cannot answer for a scenario
 |===
 
 The application answers the event stream alone, and the message catalogue, the logout, the session and the status
-with additions:
+with additions. The row decides what is added: for the status and the session the test server adds the members the row
+names and no other, and a row changed to `application` leaves the answer as the application writes it.
 
 [cols="2,3"]
 |===
@@ -114,7 +115,8 @@ without that route gets the status of the application
 |None. An event of a scenario is written to the open streams of the application
 |===
 
-A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`. `AnswersTest` fails for
+A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`, once the application has let it
+in: without a session it answers `401`. `AnswersTest` fails for
 
 * a request of a scenario or of `doc/specification/rest-api.adoc` that is in no row,
 * a row the application answers, alone or with additions, that a scenario still scripts; the status is the one

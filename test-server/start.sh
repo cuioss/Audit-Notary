@@ -67,9 +67,10 @@ SERVER_RUNNING=false
 if [ -f "$PID_FILE" ]; then
     EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
     # A PID file can outlive its server, and the system gives the number to another process: only a process whose
-    # command line is the test server counts as running.
+    # command line is this test server on this port counts as running.
     EXISTING_COMMAND="$(ps -p "${EXISTING_PID:-0}" -o command= 2>/dev/null || true)"
-    if [ -n "$EXISTING_PID" ] && [ "${EXISTING_COMMAND#*test-server/target/quarkus-app/quarkus-run.jar}" != "$EXISTING_COMMAND" ]; then
+    if [ -n "$EXISTING_PID" ] && [ "${EXISTING_COMMAND#*-Dquarkus.http.port="$PORT" }" != "$EXISTING_COMMAND" ] \
+        && [ "${EXISTING_COMMAND#*-jar "$RUN_JAR"}" != "$EXISTING_COMMAND" ]; then
         echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
         if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
             SERVER_RUNNING=true
@@ -91,7 +92,9 @@ newest_mtime() {
 }
 
 jar_mtime() {
-    stat -f "%m" "$RUN_JAR" 2>/dev/null || stat -c "%Y" "$RUN_JAR" 2>/dev/null || echo 0
+    local newest
+    newest="$(newest_mtime "$RUN_JAR")"
+    echo "${newest:-0}"
 }
 
 # Packages the test server when its JAR is missing or older than the sources of the modules it is made of, then sets the
@@ -104,7 +107,7 @@ prepare_launch() {
         newest_source="$(newest_mtime "$SCRIPT_DIR/src/main" "$SCRIPT_DIR/pom.xml" \
             "$REPO_ROOT/audit-notary/src/main" "$REPO_ROOT/audit-notary/pom.xml" \
             "$REPO_ROOT/web-mock/src/main" "$REPO_ROOT/web-mock/pom.xml" \
-            "$REPO_ROOT/web-app/src/main/resources" "$REPO_ROOT/pom.xml")"
+            "$REPO_ROOT/web-app/src/main/resources" "$REPO_ROOT/web-app/pom.xml" "$REPO_ROOT/pom.xml")"
         if [ "${newest_source:-0}" -gt "$(jar_mtime)" ]; then
             build_needed=true
         fi
@@ -116,7 +119,7 @@ prepare_launch() {
         # the whole function body too (GNU Bash Reference Manual, The Set Builtin, option -e:
         # https://www.gnu.org/software/bash/manual/html_node/The-Set-Builtin.html).
         (cd "$REPO_ROOT" && ./mvnw -q package -pl test-server -am -DskipTests \
-            -Dskip.npm -Dskip.installnodenpm -Dskip.npm.build=true -Dskip.lint=true -Dskip.typecheck=true \
+            -Dskip.npm -Dskip.installnodenpm -Dskip.npm.build=true -Dskip.npm.test=true -Dskip.lint=true -Dskip.typecheck=true \
             -Dskip.spa.check=true) || {
             echo "Error: the build of test-server failed; the test server was not started." >&2
             exit 1

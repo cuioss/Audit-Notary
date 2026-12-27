@@ -11,7 +11,7 @@ resource JAR that the application serves. Specification: `doc/specification/web-
 `pm-mcp-clients`.
 
 Every use case that has a screen is built (the lenses below), against the test server `test-server`: the application
-with a test login, which serves only the shell requests so far (status, messages, session, events, due and the login),
+with a test login, which serves only the shell requests so far (status, messages, session, events and the logout),
 and the scripted answers of `web-mock` for every other request (see `test-server/README.adoc` for the list of who
 answers and `web-mock/README.adoc` for the profiles). Statuses of use cases and specifications are `DRAFT`; what is decided
 without a source is recorded as *decided provisionally* in the register and in the concepts, with the questions for the

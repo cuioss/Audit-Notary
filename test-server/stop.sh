@@ -45,10 +45,12 @@ if ! kill -0 "$PID" 2>/dev/null; then
 fi
 
 COMMAND="$(ps -p "$PID" -o command= 2>/dev/null || true)"
+# The number of a PID file that outlived its server can belong to another process, also to the test server of another
+# checkout or port: only this test server on this port is stopped.
 case "$COMMAND" in
-    *test-server/target/quarkus-app/quarkus-run.jar*) ;;
+    *-Dquarkus.http.port="$PORT"\ *-jar\ "$SCRIPT_DIR/target/quarkus-app/quarkus-run.jar"*) ;;
     *)
-        echo "Error: PID $PID is not the test server ($COMMAND); not stopping it." >&2
+        echo "Error: PID $PID is not the test server on port $PORT ($COMMAND); not stopping it." >&2
         exit 1
         ;;
 esac

@@ -11,8 +11,13 @@
 package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cuioss.notary.audit.testserver.Answers.Row;
+import de.cuioss.notary.audit.testserver.Answers.Who;
 import de.cuioss.notary.audit.web.MessagesResource;
 import de.cuioss.notary.audit.web.SessionResource.SessionBody;
+import de.cuioss.notary.audit.web.StatusResource;
 import de.cuioss.notary.audit.web.StatusResource.Status;
 import io.quarkus.jackson.JsonMapperBuilderCustomizer;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,9 +25,11 @@ import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 
 import tools.jackson.core.JsonGenerator;
@@ -47,8 +54,11 @@ public class Additions implements JsonMapperBuilderCustomizer {
     static final String SIGNED_OUT = "/signed-out";
 
     private static final String REDIRECT = "redirect";
+    private static final String GET = "GET";
+    private static final String SESSION_REQUEST = "/api/v1/session";
 
     private final ScriptedAnswers scripted;
+    private final Answers answers = Answers.load();
 
     /**
      * @param scripted the scenario
@@ -60,8 +70,10 @@ public class Additions implements JsonMapperBuilderCustomizer {
     @Override
     public void customize(JsonMapper.Builder builder) {
         var module = new SimpleModule("audit-notary-test-server");
-        module.addSerializer(Status.class, new TreeWriter<>(Status.class, scripted::status));
-        module.addSerializer(SessionBody.class, new TreeWriter<>(SessionBody.class, scripted::session));
+        module.addSerializer(Status.class, new TreeWriter<>(Status.class, status -> extended(answers, GET,
+                StatusResource.PATH, own(status), scripted::status)));
+        module.addSerializer(SessionBody.class, new TreeWriter<>(SessionBody.class, session -> extended(answers, GET,
+                SESSION_REQUEST, own(session), scripted::session)));
         builder.addModule(module);
     }
 
@@ -78,6 +90,9 @@ public class Additions implements JsonMapperBuilderCustomizer {
             return;
         }
         var path = request.getUriInfo().getPath();
+        if (additions(answers, request.getMethod(), path).isEmpty()) {
+            return;
+        }
         if (MessagesResource.PATH.equals(path)) {
             var language = request.getUriInfo().getQueryParameters().getFirst("lang");
             Map<Object, Object> messages = new TreeMap<>(body);
@@ -86,6 +101,71 @@ public class Additions implements JsonMapperBuilderCustomizer {
         } else if (LOGOUT_REQUEST.equals(path) && body.containsKey(REDIRECT)) {
             response.setEntity(Map.of(REDIRECT, SIGNED_OUT));
         }
+    }
+
+    /**
+     * The answer of the application with the members its row adds.
+     *
+     * @param answers  the rows
+     * @param method   the method of the request
+     * @param path     the path of the request
+     * @param own      the answer of the application
+     * @param scripted the answer of the scenario, asked for only when the row adds members
+     * @return {@code own}, with every member the row names that the scenario carries; unchanged when the row is not
+     *         {@code application with additions}
+     */
+    static ObjectNode extended(Answers answers, String method, String path, ObjectNode own,
+            Supplier<? extends JsonNode> scripted) {
+        var members = additions(answers, method, path);
+        if (!members.isEmpty()) {
+            var source = scripted.get();
+            members.forEach(member -> copy(own, source, member));
+        }
+        return own;
+    }
+
+    /** The members the row of a request adds; empty when the application answers it unchanged or no row matches. */
+    private static List<String> additions(Answers answers, String method, String path) {
+        return answers.find(method, path).filter(row -> row.who() == Who.APPLICATION_WITH_ADDITIONS)
+                .map(Row::members).orElse(List.of());
+    }
+
+    /** Copies one member, named with a dot for a member of a member, when the scenario carries it. */
+    private static void copy(ObjectNode own, JsonNode scripted, String member) {
+        int dot = member.indexOf('.');
+        if (dot < 0) {
+            var value = scripted.get(member);
+            if (value != null) {
+                own.set(member, value);
+            }
+            return;
+        }
+        var name = member.substring(0, dot);
+        var inner = scripted.get(name);
+        if (inner != null) {
+            var target = own.get(name) instanceof ObjectNode object ? object : own.putObject(name);
+            copy(target, inner, member.substring(dot + 1));
+        }
+    }
+
+    private static ObjectNode own(Status status) {
+        var own = JsonNodeFactory.instance.objectNode().put("version", status.version())
+                .put("degraded", status.degraded());
+        var repositories = own.putArray("repositories");
+        status.repositories().forEach(repository -> repositories.addObject().put("alias", repository.alias())
+                .put("fetch", repository.fetch()));
+        return own;
+    }
+
+    private static ObjectNode own(SessionBody session) {
+        var own = JsonNodeFactory.instance.objectNode();
+        own.putObject("user").put("pseudonym", session.user().pseudonym()).put("name", session.user().name());
+        var rights = own.putArray("rights");
+        session.rights().forEach(right -> {
+            var actions = rights.addObject().put("repository", right.repository()).putArray("actions");
+            right.actions().forEach(actions::add);
+        });
+        return own.put("csrfToken", session.csrfToken()).put("firstLoginRequired", session.firstLoginRequired());
     }
 
     /**

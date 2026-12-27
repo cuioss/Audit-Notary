@@ -347,9 +347,8 @@ class TestServerTest {
         @Test
         @DisplayName("starts with the status of the scenario, carries a scripted event and ends with the streams")
         void stream() throws Exception {
-            try (var client = HttpClient.newHttpClient()) {
-                var lines = open(client, login());
-
+            // The stream is closed before the client: closing the client waits for a stream that is still open.
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
                 assertNotNull(await(lines, line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
                         "the first status event carries the members of the scenario");
                 assertEquals(1, streams.count());
@@ -370,22 +369,23 @@ class TestServerTest {
         @DisplayName("a stream opened after the streams were ended carries the next scripted event")
         void streamAfterTheEnd() throws Exception {
             try (var client = HttpClient.newHttpClient()) {
-                var first = open(client, login());
-                assertNotNull(await(first, line -> line.startsWith("data:")));
-                given().post("/mock/goto/session-ended").then().statusCode(200);
-                readToEnd(first);
+                try (var first = open(client, login())) {
+                    assertNotNull(await(first, line -> line.startsWith("data:")));
+                    given().post("/mock/goto/session-ended").then().statusCode(200);
+                    readToEnd(first);
+                }
                 given().post("/mock/reset").then().statusCode(200);
 
-                var second = open(client, login());
-                assertNotNull(await(second, line -> line.startsWith("data:")));
-                given().contentType("application/json")
-                        .body(Map.of("event", "document-changed", "data", Map.of("id", "R-043")))
-                        .post("/mock/broadcast").then().statusCode(200);
+                // The second stream is still open at the end, so it is closed before the client.
+                try (var second = open(client, login())) {
+                    assertNotNull(await(second, line -> line.startsWith("data:")));
+                    given().contentType("application/json")
+                            .body(Map.of("event", "document-changed", "data", Map.of("id", "R-043")))
+                            .post("/mock/broadcast").then().statusCode(200);
 
-                assertNotNull(await(second, line -> line.startsWith("data:") && line.contains("R-043")));
-                assertEquals(1, streams.count());
-                // The second stream is still open, and closing the client waits for it.
-                client.shutdownNow();
+                    assertNotNull(await(second, line -> line.startsWith("data:") && line.contains("R-043")));
+                    assertEquals(1, streams.count());
+                }
             }
         }
 

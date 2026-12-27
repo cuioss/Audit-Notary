@@ -20,6 +20,15 @@ import de.cuioss.notary.audit.mock.scenario.ScenarioUser;
 public interface EngineEffects {
 
     /**
+     * Whether the session of a request the scenario is about to answer still stands. The engine asks with its lock
+     * held, so a transition or a control request that ends the sessions cannot run between the question and the act.
+     *
+     * @param request the request
+     * @return {@code false} when its session has ended since the request was let in
+     */
+    boolean admits(MockRequest request);
+
+    /**
      * Opens a session for the user of the scenario, at the end of a login.
      *
      * @param user the user of the active scenario

@@ -60,6 +60,14 @@ public class LiveSessions {
         return Cookies.sessionCookie(session.id());
     }
 
+    /**
+     * @param id the identifier of a session
+     * @return whether the session store of the application still holds the session
+     */
+    public synchronized boolean live(String id) {
+        return store.use(id).isPresent();
+    }
+
     /** Ends every session the test login opened. */
     public synchronized void endAll() {
         open.keySet().forEach(store::close);

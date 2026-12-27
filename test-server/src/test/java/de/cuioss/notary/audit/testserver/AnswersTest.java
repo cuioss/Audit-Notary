@@ -15,10 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.testserver.Answers.Row;
 import de.cuioss.notary.audit.testserver.Answers.Who;
 import de.cuioss.notary.audit.web.StatusResource;
-import jakarta.ws.rs.DELETE;
-import jakarta.ws.rs.GET;
-import jakarta.ws.rs.POST;
-import jakarta.ws.rs.PUT;
+import jakarta.ws.rs.HttpMethod;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +31,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -51,12 +47,10 @@ class AnswersTest {
 
     private static final Path SCENARIOS = Path.of("../web-mock/src/main/resources/scenarios");
     private static final Path REST_API = Path.of("../doc/specification/rest-api.adoc");
-    private static final Pattern SPECIFIED = Pattern.compile("^\\|`((?:GET|POST|PUT|DELETE|PATCH) /[^`?]*)");
+    private static final Pattern SPECIFIED = Pattern.compile("^\\|`([A-Z]+ /[^`?]*)");
     private static final String EVENTS = "GET /api/v1/events";
     private static final String STATUS = "GET /api/v1/status";
     private static final String ROUTES = "routes";
-    private static final Map<Class<? extends Annotation>, String> METHODS = Map.of(GET.class, "GET", POST.class,
-            "POST", PUT.class, "PUT", DELETE.class, "DELETE");
 
     /** The rows the application answers whose additions the scenario scripts under the key of the request. */
     private static final Set<String> ADDITIONS_FROM_THE_ROUTE = Set.of(STATUS);
@@ -105,12 +99,14 @@ class AnswersTest {
                 continue;
             }
             for (Method method : type.getDeclaredMethods()) {
-                METHODS.forEach((annotation, name) -> {
-                    if (method.isAnnotationPresent(annotation)) {
-                        jakarta.ws.rs.Path sub = method.getAnnotation(jakarta.ws.rs.Path.class);
-                        requests.add(name + " " + root.value() + (sub == null ? "" : sub.value()));
+                jakarta.ws.rs.Path sub = method.getAnnotation(jakarta.ws.rs.Path.class);
+                // Every annotation that names an HTTP method carries @HttpMethod, so no list of them is kept here.
+                for (Annotation annotation : method.getAnnotations()) {
+                    HttpMethod verb = annotation.annotationType().getAnnotation(HttpMethod.class);
+                    if (verb != null) {
+                        requests.add(verb.value() + " " + root.value() + (sub == null ? "" : sub.value()));
                     }
-                });
+                }
             }
         }
         return requests;
