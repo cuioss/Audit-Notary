@@ -90,6 +90,8 @@ export default async function globalSetup(config) {
   await warmUpApp(config);
   writeReadyMarker();
   return () => {
-    execFileSync(path.join(TEST_SERVER, 'stop.sh'), ['-p', String(MOCK_PORT)], { stdio: 'inherit' });
+    execFileSync(path.join(TEST_SERVER, 'stop.sh'), ['-p', String(MOCK_PORT)], {
+      stdio: 'inherit',
+    });
   };
 }
