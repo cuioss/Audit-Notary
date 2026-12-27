@@ -255,9 +255,10 @@ one:
 . The search of the top bar finds documents of every category by title and id, from the index, whatever the state of
   the Git server.
 
-For the owner (lifecycle): whether a refused draft is right (10); whether the release request should carry the reviewed revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry
-shows the date of a request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in
-a release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
+For the owner (lifecycle): whether a refused draft is right (10); whether the release request should carry the reviewed
+revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry shows the date of a
+request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in a
+release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
 `DOCUMENT_RELEASED` (27).
 
 Decided provisionally for the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the

@@ -343,9 +343,8 @@ AUN-WEB-10)
 - Texts of a document type's model (SAMM answers, quality criteria) are data served with the model, not catalogue
   keys.
 - The name of a module or a document category is the one of its display descriptor: `$elementName(id)` of
-  `stores/rail.ts` in the app, never a catalogue key and never a word in a sentence of the catalogue. What the rail, the
-  bottom bar, the command palette and the go-to keys offer is `railNav` of the same file; a place that lists the entries
-  reads it and holds no list of its own.
+  `stores/rail.ts` in the app, never a catalogue key of its own. What the rail, the bottom bar, the command palette and the
+  go-to keys offer is `railNav` of the same file; a place that lists the entries reads it and holds no list of its own.
 - A text in another language than the interface carries its `lang`. The report preview of an incident is written in the
   report's language, whatever the interface: the preview names that language, every section carries it as its `lang`, and
   the interface's note that sections are not formatted stands once above the sections, outside their `lang` (`quiet` and
