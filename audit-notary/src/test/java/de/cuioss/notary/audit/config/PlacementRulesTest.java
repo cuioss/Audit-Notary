@@ -68,7 +68,7 @@ class PlacementRulesTest {
         var repositories = aliases.stream().map(alias -> "  - {alias: " + alias + ", remote: \"file:/srv/" + alias
                 + ".git\", confidentiality: restricted, retention: unlimited}\n").collect(Collectors.joining());
         Files.writeString(file, text.substring(0, text.indexOf("repositories:")) + "repositories:\n" + repositories
-                + placement + "rights: {}\n" + text.substring(text.indexOf("oidc:")));
+                + "rights: {}\n" + placement + text.substring(text.indexOf("oidc:")));
     }
 
     /** The example of {@code configuration.adoc}, Placement. */
