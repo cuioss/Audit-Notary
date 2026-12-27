@@ -132,10 +132,10 @@ public class LibraryRepositoryRules implements RepositoryRules {
      * repository: a placement is compared by the alias of its repository, never by its remote (AUN-CONF-1, Placement).
      */
     @Override
-    public List<Finding> placements(List<Placement> placements) {
+    public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {
         var findings = new ArrayList<Finding>();
         var open = new ArrayList<>(placements);
-        var incomplete = new HashSet<String>();
+        var incomplete = new HashSet<>(withoutStart);
         while (!open.isEmpty()) {
             var registry = RepositoryRegistry.of(storeRepositories(open), RemotePolicy.localOnly());
             if (registry.isOk()) {
@@ -153,7 +153,8 @@ public class LibraryRepositoryRules implements RepositoryRules {
      *                 refusal names none of them, so that the library is not asked again
      * @param detail   the detail of the refusal
      * @param findings   receives the violation
-     * @param incomplete the subjects that lost an entry to a refusal, which this call may add to
+     * @param incomplete the subjects whose entry without a day is not in the list, unread or taken out for a refusal
+     *                   of its own, which this call may add to
      */
     static void refuse(List<Placement> open, String detail, List<Finding> findings, Set<String> incomplete) {
         var refused = REFUSED_ENTRY.matcher(detail);
@@ -167,12 +168,14 @@ public class LibraryRepositoryRules implements RepositoryRules {
         var problem = refused.group(2);
         if (!NO_START.equals(problem)) {
             findings.add(finding(entry, problem));
-            incomplete.add(entry.subject());
+            if (entry.from() == null) {
+                incomplete.add(entry.subject());
+            }
             open.remove(index);
             return;
         }
         if (!incomplete.contains(entry.subject())) {
-            // The entry it starts with was not taken out here for a refusal of its own, so it has none.
+            // The entry it starts with is neither unread nor taken out for a refusal of its own, so it has none.
             findings.add(finding(entry, problem));
         }
         // Without its start every entry of the subject is refused in turn, so they leave together.

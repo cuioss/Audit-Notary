@@ -16,6 +16,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -59,10 +60,11 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         var placement = root.child("placement");
         var entries = new LinkedHashMap<String, List<PlacementMap.Place>>();
         var asked = new ArrayList<RepositoryRules.Placement>();
+        var withoutStart = new HashSet<String>();
         for (String key : placement.keys()) {
             var node = placement.child(key);
             if (isSubject(node, key)) {
-                entries.put(key, places(node, key, asked).stream().sorted(BY_DAY).toList());
+                entries.put(key, places(node, key, asked, withoutStart).stream().sorted(BY_DAY).toList());
             }
         }
         if (placement.isMapping()) {
@@ -72,7 +74,7 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         }
         // The person entries come first, so that the entry whose path holds their files is the one refused.
         asked.sort(Comparator.comparing(entry -> !PlacementMap.PERSONS.equals(entry.subject())));
-        rules.placements(asked).forEach(finding -> root.sink()
+        rules.placements(asked, withoutStart).forEach(finding -> root.sink()
                 .accept(new Violation(root.file(), finding.pointer(), finding.code(), finding.rule())));
         return new PlacementMap(entries, rules);
     }
@@ -106,7 +108,8 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         return true;
     }
 
-    private List<PlacementMap.Place> places(YamlNode node, String key, List<RepositoryRules.Placement> asked) {
+    private List<PlacementMap.Place> places(YamlNode node, String key, List<RepositoryRules.Placement> asked,
+            Set<String> withoutStart) {
         var rollsOver = !PlacementMap.CATALOGS.equals(key);
         List<YamlNode> rows = List.of(node);
         if (node.isList()) {
@@ -118,17 +121,16 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
             }
         }
         var places = new ArrayList<PlacementMap.Place>();
-        var read = new ArrayList<RepositoryRules.Placement>();
         for (YamlNode row : rows) {
-            entry(row, key, rollsOver || node.isList()).ifPresent(entry -> {
-                read.add(entry);
-                places.add(new PlacementMap.Place(entry.repository(), PlacementMap.PERSONS.equals(key) ? "" : entry.path(),
-                        entry.from()));
-            });
-        }
-        // The days of a key are a rule on all its entries: with one left out, the library would name what is not wrong.
-        if (read.size() == rows.size()) {
-            asked.addAll(read);
+            var entry = entry(row, key, rollsOver || node.isList());
+            if (entry.isPresent()) {
+                asked.add(entry.get());
+                places.add(new PlacementMap.Place(entry.get().repository(),
+                        PlacementMap.PERSONS.equals(key) ? "" : entry.get().path(), entry.get().from()));
+            } else if (!row.child(FROM).isPresent()) {
+                // The entry may be the one the key starts with, so the library is not to miss that one.
+                withoutStart.add(key);
+            }
         }
         return places;
     }

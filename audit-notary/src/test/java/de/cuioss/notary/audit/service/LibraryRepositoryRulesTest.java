@@ -39,6 +39,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.OptionalInt;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -249,7 +250,7 @@ class LibraryRepositoryRulesTest {
         }
 
         @Override
-        public List<Finding> placements(List<Placement> placements) {
+        public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {
             return List.of();
         }
 
@@ -322,7 +323,7 @@ class LibraryRepositoryRulesTest {
     }
 
     private static List<String> findings(RepositoryRules.Placement... placements) {
-        return new LibraryRepositoryRules().placements(List.of(placements)).stream()
+        return new LibraryRepositoryRules().placements(List.of(placements), Set.of()).stream()
                 .map(finding -> finding.pointer() + " " + finding.code()).toList();
     }
 
@@ -373,6 +374,24 @@ class LibraryRepositoryRulesTest {
                 placement("/b", "a", "content", "b", "2027-01-01")));
         assertEquals(List.of("/b PATH_OVERLAP"), findings(placement("/a", "a", "content", "a", null),
                 placement("/b", "b", "content", "a", null), placement("/c", "b", "content", "c", "2027-01-01")));
+    }
+
+    @Test
+    @DisplayName("placements: a dated entry that is refused leaves the missing start a finding of its own")
+    void placementsDatedRefused() {
+        assertEquals(List.of("/a/path PATTERN", "/b ROLLOVER_DAY"),
+                findings(placement("/a", "a", "content", "A", "2027-01-01"),
+                        placement("/b", "a", "content", "b", "2027-02-01")));
+    }
+
+    @Test
+    @DisplayName("placements: a subject whose entry to start with could not be read is not said to have none")
+    void placementsStartUnread() {
+        var findings = new LibraryRepositoryRules().placements(List.of(placement("/a", "a", "content", "A", "2027-01-01"),
+                placement("/b", "b", "content", "b", "2027-01-01")), Set.of("a"));
+
+        assertEquals(List.of("/a/path PATTERN", "/b ROLLOVER_DAY"),
+                findings.stream().map(finding -> finding.pointer() + " " + finding.code()).toList());
     }
 
     @Test
@@ -448,7 +467,8 @@ class LibraryRepositoryRulesTest {
     @Test
     @DisplayName("the rules that find nothing find nothing in a placement and name no entry in force")
     void none() {
-        assertEquals(List.of(), RepositoryRules.NONE.placements(List.of(placement("/a", "a", "content", "A", null))));
+        assertEquals(List.of(), RepositoryRules.NONE.placements(List.of(placement("/a", "a", "content", "A", null)),
+                Set.of()));
         assertEquals(OptionalInt.empty(), RepositoryRules.NONE.inForce(new ArrayList<>(), Instant.EPOCH));
     }
 }

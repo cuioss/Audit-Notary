@@ -509,7 +509,8 @@ catalogs' entry.
   filter. A path that forgets the filter shows another element's documents.
 * One repository for everything gives up the rotation: an erased entry stays in the history.
 * The map, the rights, the links and addresses, the move and the rollover are new code in the application, the mock
-  and the web app, not built yet (<<_implementation_order>>).
+  and the web app. Of these, the application reads and validates the map; the rest is not built yet
+  (<<_implementation_order>>).
 * A configuration administrator's mistake outside the path stops every element in the repository, not only the
   configuration, and the administrator's own key cannot end the stop.
 

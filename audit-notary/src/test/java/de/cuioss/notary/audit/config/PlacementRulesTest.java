@@ -97,7 +97,7 @@ class PlacementRulesTest {
     @Test
     @DisplayName("the default paths with one repository per element are accepted")
     void oneRepositoryPerElement() throws Exception {
-        var keys = List.of("configuration", "catalogs", "persons", "samm", "threat-models", "incident-reports", "isms");
+        var keys = List.copyOf(map().entries().keySet());
         write(keys.stream().map(key -> "of-" + key).toList(), "placement:\n" + keys.stream()
                 .map(key -> "  " + key + ": {repository: of-" + key + "}\n").collect(Collectors.joining()));
 
@@ -264,6 +264,8 @@ class PlacementRulesTest {
             "an unknown alias and a path of another form|samm|samm: {repository: nowhere, path: Samm}|/placement/samm/repository REFERENCE_NOT_FOUND;/placement/samm/path PATTERN",
             "an unknown alias in the first of two entries without a day|samm|samm:~    - {repository: nowhere}~    - {repository: samm-assessments, path: other}|/placement/samm/0/repository REFERENCE_NOT_FOUND;/placement/samm/1 ROLLOVER_DAY",
             "a first entry that is no mapping, before a dated one|samm|samm:~    - nowhere~    - {repository: samm-assessments, from: 2027-01-01}|/placement/samm/0 TYPE",
+            "a path of another form beside an entry with a day that is none|samm|samm:~    - {repository: samm-assessments, path: Samm}~    - {repository: samm-assessments, path: other, from: 2027-02-30}|/placement/samm/1/from PATTERN;/placement/samm/0/path PATTERN",
+            "an overlap beside an entry of the key that is no mapping|isms|isms:~    - nowhere~    - {repository: samm-assessments, path: samm, from: 2027-01-01}|/placement/isms/0 TYPE;/placement/isms/1 PATH_OVERLAP",
             "a first entry of another form, before a dated one|samm|samm:~    - {repository: samm-assessments, path: Samm}~    - {repository: samm-assessments, from: 2027-01-01}|/placement/samm/0/path PATTERN",
             "two entries without a day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other}|/placement/samm/1 ROLLOVER_DAY",
             "two entries from one day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: a, from: 2027-01-01}~    - {repository: samm-assessments, path: b, from: 2027-01-01}|/placement/samm/2 ROLLOVER_DAY",

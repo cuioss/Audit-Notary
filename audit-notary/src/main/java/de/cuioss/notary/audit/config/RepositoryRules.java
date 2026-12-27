@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 
 /**
  * The rules of the Git library on the list {@code repositories} and on the entries of {@code placement}, as the
@@ -45,7 +46,7 @@ public interface RepositoryRules {
         }
 
         @Override
-        public List<Finding> placements(List<Placement> placements) {
+        public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {
             return List.of();
         }
 
@@ -83,10 +84,12 @@ public interface RepositoryRules {
      * Checks the entries of {@code placement}: the form of each path, the paths of one repository against each other,
      * and the days of the entries of one element.
      *
-     * @param placements the entries in the order in which a later one is refused for an earlier one
+     * @param placements   the entries in the order in which a later one is refused for an earlier one
+     * @param withoutStart the subjects with an entry that could not be read and may be the one without a day; that
+     *                     such a subject has no entry to start with is not reported
      * @return what the library refuses, with the place of the entry; no text names a value
      */
-    List<Finding> placements(List<Placement> placements);
+    List<Finding> placements(List<Placement> placements, Set<String> withoutStart);
 
     /**
      * Says which entry of one element takes the new documents at an instant.
