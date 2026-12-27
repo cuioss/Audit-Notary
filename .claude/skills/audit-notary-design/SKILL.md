@@ -407,11 +407,12 @@ below, which is what this app adds, before you hand a change over.
 
 ## 6. The screenshot-critique loop
 
-Run the app against the scenario mock and look at every screen you touched.
+Run the app against the test server (the application with a test login and the scripted answers of the scenario mock,
+`test-server/README.adoc`) and look at every screen you touched.
 
 ```bash
-# Terminal 1: the mock (in the background), then the dev server (in the foreground).
-web-mock/start.sh -s workshop                 # port 7420; profiles: workshop, read-only, degraded, empty,
+# Terminal 1: the test server (in the background), then the dev server (in the foreground).
+test-server/start.sh -s workshop              # port 7420; profiles: workshop, read-only, degraded, empty,
                                               # first-login, no-rights, release (states review, password,
                                               # wrong-password, changed, too-many-logins, released); workshop also
                                               # has saved-by-other, conflict, session-replaced, session-ended;

@@ -4,9 +4,11 @@
 :toc-title: Table of Contents
 :source-highlighter: highlight.js
 
-A mock server of the `/api/v1` requests of the Audit Notary web app, driven by scenario files. The web unit tests, the
-end-to-end suite (`web-e2e`) and manual work on views run against it instead of the application, the identity provider
-and a Git server. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
+The scripted answers to the `/api/v1` requests of the Audit Notary web app, driven by scenario files. The web unit
+tests read the scenario files. The end-to-end suite (`web-e2e`) and manual work on views run against the test server
+(`test-server/README.adoc`), which is the application with a test login and hands every request the application does
+not answer to these scripted answers. The module also runs alone as a mock server, with a session of its own, as this
+page describes. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
 `doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc`. Development and tests only; never deployed.
 
 Plain Java 25: the JDK HTTP server on `127.0.0.1`, one virtual thread per request, Jackson. The message catalogue

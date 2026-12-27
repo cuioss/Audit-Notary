@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs Playwright specs of web-e2e with ONE worker on fresh ports, with a temporary config under .plan/temp/ that uses
-# a cached headless chromium when one exists. The e2e global setup starts its own mock: stop your own mock first (a
-# running mock on the chosen port makes the setup skip its own and the run fails with connection errors).
+# a cached headless chromium when one exists. The e2e global setup starts its own test server: stop your own first (a
+# running one on the chosen port makes the setup skip its own and the run fails with connection errors).
 # usage: e2e.sh [playwright arguments, e.g. tests/configuration.spec.js -g "text"]
 # env:   LOG=<file> (default .plan/temp/e2e-<pid>.log)
 set -euo pipefail

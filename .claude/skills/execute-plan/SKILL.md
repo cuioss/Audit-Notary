@@ -83,11 +83,15 @@ Rules for the cycle:
 ```bash
 (cd web-app && npm run lint && npm run check && npm run format:check && npx vitest run --coverage)   # 80 % thresholds
 ./mvnw -pl web-app,web-mock test -Dskip.npm -Dskip.installnodenpm        # never -pl web-mock alone
+./mvnw -pl test-server -am test -Dskip.npm -Dskip.installnodenpm         # after a new request: its row in answers.txt
 ./mvnw clean verify                                                        # before reporting done
 .claude/skills/execute-plan/scripts/e2e.sh tests/<spec>.js                 # one worker, fresh ports
 ```
 
-- The mock reads the message catalogue from `web-app/target/classes` **at start**: rebuild and restart the mock after
+- The end-to-end suite and manual runs use the test server (`test-server/start.sh`, `test-server/README.adoc`): the
+  application with a test login, which hands every request it does not answer to the mock's scenario. A request in no
+  row of `test-server/src/main/resources/answers.txt` is answered `404 TEST_SERVER_NO_ROW`.
+- The test server reads the message catalogue **at start**: rebuild and restart it after
   a catalogue change, and restart Vite after switching branches (HMR keeps stale modules).
 - Tests must not read the real clock for date-relative logic: the mock's "today" is 2026-11-26T10:00:00Z
   (Europe/Berlin), pinned by `pinClock`.
@@ -152,8 +156,8 @@ gh pr create --repo cuioss/Audit-Notary --head feature/<name> --base main \
 
 - **Ports:** `scripts/e2e.sh` picks free ports itself. Never use `5173` or ports another process holds; a stale Vite
   on 5173 and IDE Playwright test servers are not yours — leave them and tell the operator.
-- **Processes:** each agent stops only the processes it started, by PID (`web-mock/stop.sh` for the mock). Check with
-  `ps -eo pid,ppid,etime,command | grep -E "web-mock|vite|playwright"` before stopping anything and never match by
+- **Processes:** each agent stops only the processes it started, by PID (`test-server/stop.sh` for the test server). Check with
+  `ps -eo pid,ppid,etime,command | grep -E "test-server|web-mock|vite|playwright"` before stopping anything and never match by
   name with `pkill`.
 - **Stale agents:** a finished agent that "waits on shells" stays in the agent list. After a PR is merged run
   `ListAgents`, then `TaskStop` every completed/stale subagent of this plan (not the running ones, not peer sessions).

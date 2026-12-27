@@ -33,7 +33,7 @@ xref:../concepts/application-architecture.adoc#_testing[Application Architecture
 profile `e2e-sweeps` (the sweep target: the accessibility sweep and the readability of both themes over every view,
 project `sweeps`, meant for CI and run locally on demand); both run sharded and both run in CI after a merge on `main`,
 without gating, see below
-|Playwright, axe-core against the Vite dev server of `web-app` and the mock server `web-mock` (<<AUN-TEST-1>>)
+|Playwright, axe-core against the Vite dev server of `web-app` and the test server `test-server` (<<AUN-TEST-1>>)
 
 |End-to-end helper unit
 |`npm run test:unit` in `web-e2e` (`+node --test "unit/**/*.test.js"+`), run as a part of `npm run lint` of
@@ -61,8 +61,8 @@ properties in both targets:
 * `-Daudit-notary.e2e.maxFailures=<n>`: the failure limit of each shard, by default `10`; `0` lifts it. When one shard
   stops at its limit, the other shards are interrupted.
 
-Each shard has its own ports, its own mock server and its own Vite dev server, and runs its tests one after another with
-one worker. The suite runs against `web-mock`, as
+Each shard has its own ports, its own test server and its own Vite dev server, and runs its tests one after another with
+one worker. The suite runs against `test-server`, as
 xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] decides; the commands and the details are
 in `web-e2e/README.adoc`. The budgets of the waits and of the run of a plan that changes specs are there too
 (_Budgets_).
@@ -108,21 +108,47 @@ beside the positive control. A regex over `.svelte` files misses a tag with a `>
 names and multi-declarator `let`.
 
 [#AUN-TEST-1]
-== AUN-TEST-1: Mock Server for the Web App
+== AUN-TEST-1: Test Server and Scripted Answers for the Web App
 
-* The web unit tests and the end-to-end suite must run without the application, the identity provider and a Git
-  server, against a mock server that answers the requests of the web app (xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]).
-* The mock server must emulate the session cookie, the anti-CSRF header and the `Origin` check of
-  xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8], so the end-to-end suite exercises them.
+* The end-to-end suite must run without an identity provider and a Git server, against a test server: the application
+  with a test login, a fixed clock and fixed data.
+
+* The session cookie, the anti-CSRF header and the `Origin` check of xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8] must be
+  those of the application, so the end-to-end suite exercises them.
+
+* A request of the web app (xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]) that the application does not answer must be
+  answered from a scenario. One list must say for every request who answers it, and a test must fail for a request
+  that is in no row, for a row of the application that a scenario still scripts, and for a row that names the
+  application for a request it does not answer.
+
+* Nothing for tests may be part of the module `audit-notary`: no class of the test server on its class path, and no
+  control route.
+
+* The web unit tests must run without any server, from the same scenarios.
 * Test scenarios must be data: each profile a scenario file, selectable at start and switchable at run time.
 
 [cols="1,3"]
 |===
 |Item |Value
 
-|Module
-|`web-mock`, plain Java (JDK HTTP server, Jackson), not deployed; reasoning in
-xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003]
+|Test server
+|`test-server`, Quarkus in JVM mode, not deployed, listens on `127.0.0.1`; depends on `audit-notary` and `web-mock`;
+reasoning in xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003]
+
+|Answers
+|`test-server/src/main/resources/answers.txt`: one row per request with `application`, `application with additions`
+(the members named), `scripted` or `test login`. The application answers the message catalogue, the event stream and
+the logout, and the session and the status with additions; `AnswersTest` keeps the list
+
+|Test login
+|`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and returns to the checked
+address; the form login, the wrong password, the login that cannot start and the step-up answer as the scenario says
+
+|Clock
+|The application takes its time from one injected `Clock`; the test server fixes it at `2026-11-26T10:00:00Z`
+
+|Scripted answers
+|`web-mock`, plain Java (Jackson), not deployed; it also runs alone, with a session of its own (JDK HTTP server)
 
 |Scenarios
 |`web-mock/src/main/resources/scenarios/<profile>.json`: a state machine with `user`, `routes` and `states`

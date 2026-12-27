@@ -68,12 +68,17 @@ Root: `de.cuioss.notary.audit:audit-notary-parent` (working coordinates). Parent
 
 |`web-mock`
 |jar (not deployed)
-|Mock server of the `/api/v1` requests of the web app with test profiles
+|The scripted answers to the `/api/v1` requests of the web app, with test profiles
 (xref:testing.adoc#AUN-TEST-1[AUN-TEST-1]); development and tests only
 
 |`audit-notary`
 |jar (Quarkus)
 |The application; profile `native`
+
+|`test-server`
+|jar (Quarkus, not deployed)
+|The application with a test login, a fixed clock and the scripted answers of `web-mock`, for the end-to-end suite and
+manual work (xref:testing.adoc#AUN-TEST-1[AUN-TEST-1]); development and tests only, no native build
 
 |`web-e2e`
 |pom
@@ -89,10 +94,10 @@ xref:testing.adoc#AUN-NFR-1[AUN-NFR-1] and xref:testing.adoc#AUN-NFR-2[AUN-NFR-2
 |Compose sample; profile `compose-sample`
 |===
 
-Reactor order: `categories`, `web-app`, `web-mock`, `audit-notary`, `web-e2e`, `integration-tests`, `deployment`. The
-modules are added as they are built: the bootstrap has `web-app`, `web-mock`, `audit-notary`, `web-e2e` and
+Reactor order: `categories`, `web-app`, `web-mock`, `audit-notary`, `test-server`, `web-e2e`, `integration-tests`,
+`deployment`. The modules are added as they are built: the bootstrap has `web-app`, `web-mock`, `audit-notary`, `test-server`, `web-e2e` and
 `integration-tests`; `categories` and `deployment` follow. The web app is built for every use case that has a screen and runs
-against the mock (`web-app/README.adoc`, `web-mock/README.adoc`); the application itself serves the shell requests only (status,
+against the test server (`web-app/README.adoc`, `test-server/README.adoc`), whose scripted answers are those of `web-mock`; the application itself serves the shell requests only (status,
 messages, session, events, due and the login), as the notice of what the application serves today in the
 xref:rest-api.adoc[REST API Register] says.
 

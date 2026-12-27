@@ -84,8 +84,8 @@ validation of bearer tokens serves the MCP endpoint, which is not built yet.
 |<<_libraries>>
 
 |Test lanes
-|Unit tests with JUnit 5 and ArchUnit, Vitest for the web components, a scenario mock server and Playwright with axe-core
-for the web app, and the native container in a compose stack with Keycloak for integration (Gitea joins when the Git
+|Unit tests with JUnit 5 and ArchUnit, Vitest for the web components, the application with a test login and scripted answers and
+Playwright with axe-core for the web app, and the native container in a compose stack with Keycloak for integration (Gitea joins when the Git
 round trip is built). The integration lane runs in the merge queue and on `main`, not on pull requests.
 |<<_testing>>
 
@@ -241,7 +241,9 @@ release and a push against a local Git server.
 
 Unit tests with the libraries listed above, ArchUnit for the layering, the adversarial generators of
 `cui-http-testing` against the REST API and the MCP endpoint, Vitest for the web components, Playwright with axe-core
-for the flows, and the native container in a compose stack with Keycloak (and Gitea once the Git round trip is built)
+for the flows against the test server (the application with a test login, a fixed clock and scripted answers for what
+it does not answer yet,
+xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003]), and the native container in a compose stack with Keycloak (and Gitea once the Git round trip is built)
 for integration. The lanes are
 specified in xref:../specification/testing.adoc[Testing].
 
