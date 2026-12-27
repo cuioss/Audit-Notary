@@ -2903,8 +2903,11 @@ test.describe('the bottom bar at 320 px', () => {
           top: bar.top,
           bottom: bar.bottom,
           height: bar.height,
-          tallestLabel: Math.max(
-            ...items.map((item) => item.querySelector(':scope > span:last-child').offsetHeight),
+          mostLines: Math.max(
+            ...items.map((item) => {
+              const label = item.querySelector(':scope > span:last-child');
+              return Math.round(label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight));
+            }),
           ),
           items: items.map((item) => {
             const box = item.getBoundingClientRect();
@@ -2914,8 +2917,8 @@ test.describe('the bottom bar at 320 px', () => {
         };
       });
     const drawn = await geometry();
-    // The case the bar grows for: a label of two lines of 20 px.
-    expect(drawn.tallestLabel).toBeGreaterThanOrEqual(39);
+    // The case the bar grows for: a label of two lines.
+    expect(drawn.mostLines).toBeGreaterThanOrEqual(2);
     expect(drawn.height).toBeGreaterThan(56);
     for (const item of drawn.items) {
       expect(item.top).toBeGreaterThanOrEqual(drawn.top - 0.5);
