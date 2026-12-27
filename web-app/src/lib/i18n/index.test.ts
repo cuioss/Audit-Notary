@@ -28,8 +28,8 @@ afterEach(() => {
 describe('translation', () => {
   it('translates with parameters', () => {
     expect(get(t)('due.due-on', { date: 'today' })).toBe('Due today');
-    expect(translate('lens.samm')).toBe('SAMM');
-    expect(hasMessage('lens.samm')).toBe(true);
+    expect(translate('lens.due')).toBe('Due');
+    expect(hasMessage('lens.due')).toBe(true);
   });
 
   it('shows a readable form of a missing key and warns once', () => {

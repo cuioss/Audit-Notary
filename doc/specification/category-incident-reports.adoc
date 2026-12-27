@@ -296,7 +296,8 @@ turns on (xref:configuration.adoc#_module_files[Configuration, Module Files];
 xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
 Lets an Installation Set]). Its rail entry and its addresses take the module's id as their segment,
 `/incident-reports` (xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3]). The validation of the
-file is built; the rail entry, the addresses and the effect of the state are not built yet.
+file is built, and the web app draws the rail entry and answers the addresses by the state it is served; the server does not
+serve the state yet, and the address segment of the web app is still `/incidents`.
 
 [cols="2,2,3,1"]
 |===

@@ -234,10 +234,10 @@ Decided provisionally for the document lifecycle (UC-DOC-1, -2, -3, -4, -6, -7, 
 xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions] (points 1 to 28); the owner may change each
 one:
 
-. A generic lens, *Documents*, shows the categories that have no lens of their own (document categories and the test
-  category `test-note`); it is the ninth entry of the rail and appears only when such a category is switched on. Its
-  addresses are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the
-  definition and the editor of a category take `…/edit`.
+. A generic documents view, *Documents*, shows the categories that have no lens of their own (document categories and
+  the test category `test-note`); each of them that is switched on has an entry of its own in the rail. The addresses
+  are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the definition and
+  the editor of a category take `…/edit`.
 
 . An address may admit a few query parameters as part of its canonical form: `?at=<revision>` on a document reads it as
   it was at a release or a commit, read-only.
@@ -255,10 +255,10 @@ one:
 . The search of the top bar finds documents of every category by title and id, from the index, whatever the state of
   the Git server.
 
-For the owner (lifecycle): whether the rail may carry a ninth lens (1); whether a refused draft is right (10); whether the release
-request should carry the reviewed revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry
-shows the date of a request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in
-a release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
+For the owner (lifecycle): whether a refused draft is right (10); whether the release request should carry the reviewed
+revision (14); whether a switched-off category keeps readable addresses (21); whether the Due entry shows the date of a
+request and whether a released document's release view shows nothing (25); whether the one-line reading of a value in a
+release diff may print a pseudonym or an option code (25); whether a release of a document released meanwhile answers
 `DOCUMENT_RELEASED` (27).
 
 Decided provisionally for the directory and the catalogs (UC-ACC-4, UC-ACC-5, UC-CAT-1 to UC-CAT-5), recorded with the
@@ -360,7 +360,7 @@ create (32).
 Decided provisionally for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions] (points 1 to 50); the owner may change each one:
 
-. The lens *Incidents* has the years as its first column, the incidents of the year with their stage statuses and deadlines
+. The module *Incident reports* has the years as its first column, the incidents of the year with their stage statuses and deadlines
   as its second, and the incident sheet beside them: the header with the state, the deadlines and the status of every stage,
   one tab per stage (`?stage=` selects it), a stage that does not apply greyed with its condition, a completed stage marked
   when a stage before it was reopened, and the controls *Complete* and *Reopen* with the missing fields and the open
@@ -406,12 +406,13 @@ Decided provisionally for the categories and the operations (UC-KND-2 to UC-KND-
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102
 to 126); the owner may change each one:
 
-. The lens *Documents* is also the lens of the category administrators: a category administrator sees the definitions of every
-  category, of a module or a document category, switched on and off, in its first column, opens a definition at
-  `/categories/<category>/edit` (read-only for a module's, which can only be copied) and starts a new category from a dialog. The editor keeps its draft
-  on the server, checks it while typing with the problems at their lines, builds the form from the typed schema, renders the
-  output of the template on the server, and activates through a page of its own, `/categories/<category>/activate`, with the diff,
-  the compatibility report and the step-up.
+. The generic documents view is also the place of the category administrators, who reach it from the settings: a
+  category administrator sees the definitions of every category, of a module or a document category, switched on and
+  off, in its first column, opens a definition at `/categories/<category>/edit` (read-only for a module's, which can
+  only be copied) and starts a new category from a dialog. The editor keeps its draft on the server, checks it while
+  typing with the problems at their lines, builds the form from the typed schema, renders the output of the template on
+  the server, and activates through a page of its own, `/categories/<category>/activate`, with the diff, the
+  compatibility report and the step-up.
 
 . The configuration editor is a page of the lens *Settings*, `/settings/configuration`: the form over the configuration schema,
   the applied commit and the head (with a rejected head and a head written by a newer version named), the history with its
@@ -434,7 +435,7 @@ Decided provisionally for the category UI (the definitions, the editor and the r
 recorded with the bodies in xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 127
 to 146); the owner may change each one:
 
-. The definitions are a section of the first column of the lens *Documents*, and the lens does not open its one category on its own
+. The definitions are a section of the first column of the view *Documents*, and the view does not open its one category on its own
   for an administrator. A file is named by what it is for (*Fields of Note*, *Output of Note*, *Texts in German*), never by its format
   or its path, and is a text area set as code, the one use of the monospace face beyond what is compared or copied. A problem of the
   check stands under its file with its place and the act *Show in the file*.

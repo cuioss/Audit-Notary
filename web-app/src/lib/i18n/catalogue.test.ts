@@ -39,7 +39,7 @@ function javaSources(dir: string): string[] {
  * by no literal is an orphan.
  */
 const DYNAMIC_PREFIXES: { prefix: string; site: string }[] = [
-  { prefix: 'lens.', site: 'lib/shell/nav.ts' },
+  { prefix: 'lens.', site: 'lib/stores/rail.ts' },
   { prefix: 'due.kind.', site: 'lib/views/DueView.svelte' },
   { prefix: 'due.group.', site: 'lib/views/DueView.svelte' },
   { prefix: 'workflow.', site: 'lib/views/documents/DocumentListColumn.svelte' },
@@ -205,7 +205,7 @@ describe('the message catalogue', () => {
 
   it('holds the texts of every lens and kind the app builds keys for', () => {
     const built = [
-      ...LENSES.map((lens) => `lens.${lens}`),
+      ...LENSES.flatMap((lens) => [`lens.${lens}`, `lens.${lens}.description`]),
       ...DUE_KINDS.map((kind) => `due.kind.${kind}`),
       'error.validation.REQUIRED',
       'error.validation.REFERENCE_NOT_FOUND',

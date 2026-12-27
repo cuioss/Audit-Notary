@@ -4,7 +4,7 @@
  * the view that proves the page is drawn. The sweep checks the table against the file, so a new route fails the suite until
  * it has a row here.
  *
- * A row is `[name, route, scenario, address, view, ready, reveal]`:
+ * A row is `[name, route, scenario, address, view, ready, reveal, before]`:
  *
  * - `name` names the state in the title of a test; the first row of a route carries the route id as its name.
  * - `route` is the route id of `canonical-addresses.json` the address belongs to.
@@ -17,6 +17,8 @@
  *   away (the sections of the configuration form) or a state no address shows (a list narrowed by a tag, a picker with its
  *   list open). A row that folds is listed twice, as it stands and with everything revealed, so that the passes look at the
  *   folded page and at the page with every part shown.
+ * - `before` is optional: a step `(page) => Promise` that every pass runs once before the page is opened, for a state that
+ *   needs an answer the profile does not give (a read that fails).
  *
  * The keyboard pass looks at the focus before the step (a visit leaves it nowhere) and again after it. A step moves no
  * focus (`openAllSections` opens the sections with an event that moves none), or it says which control of the page it
@@ -29,6 +31,7 @@ import { openCatalogPicker } from './catalogs.js';
 import { openAllSections } from './configuration.js';
 import { chooseTag, tagField } from './directory.js';
 import { field } from './documents.js';
+import { withoutRail } from './rail.js';
 
 /** The steps that use a control of the page and leave the focus in it, each with the control it names. */
 const CONTROL_STEPS = new WeakMap();
@@ -107,6 +110,8 @@ export const SHELL_VIEWS = [
   ['due', 'due', 'workshop', '/', 'due-view'],
   ['due without a release request', 'due', 'empty', '/', 'due-view'],
   ['due while the stream is degraded', 'due', 'degraded', '/', 'due-view'],
+  // A document category with a long name in the rail; the phone's "More" is opened in rail.spec.js.
+  ['due rail long name', 'due', 'workshop#rail-long-name', '/', 'due-view'],
   ['welcome', 'welcome', 'first-login', '/welcome', 'welcome-view'],
   ['no rights', 'due', 'no-rights', '/', 'no-rights-view'],
   ['not found', 'reports.report', 'workshop', '/reports/trends', 'not-found-view'],
@@ -134,6 +139,9 @@ export const SHELL_VIEWS = [
     'release',
     '/threat-models',
     'threat-models-view',
+    undefined,
+    undefined,
+    withoutRail,
   ],
   [
     'threat-models.service',

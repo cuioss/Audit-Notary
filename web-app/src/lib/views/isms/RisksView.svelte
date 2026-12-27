@@ -39,6 +39,7 @@
     tryNewRiskAddress,
   } from '../../isms/risks';
   import { currentLocale, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { linkTarget } from '../../reports/reports';
   import { session } from '../../stores/app';
@@ -299,7 +300,7 @@
       {
         key: 'isms',
         kind: 'isms',
-        kindLabel: $t('lens.isms'),
+        kindLabel: $elementName('isms'),
         title: $t('isms.start.title'),
         href: ISMS_ADDRESS,
       },

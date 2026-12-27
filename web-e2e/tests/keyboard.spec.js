@@ -46,7 +46,7 @@ test('the keyboard alone opens the help and the search, goes to a lens, creates 
   await page.keyboard.press('Escape');
   await expect(search).toBeHidden();
 
-  // G then 6: the sixth entry of the rail, the lens Documents, which opens its only category.
+  // G then 6: the sixth entry of the rail, the document category Test notes.
   await page.keyboard.press('g');
   await page.keyboard.press('6');
   await expect(page).toHaveURL(LENS);

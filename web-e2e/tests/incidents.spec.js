@@ -50,6 +50,7 @@ import {
   yearPath,
 } from './helpers/incidents.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
+import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
 import { patchRead } from './helpers/samm.js';
 
@@ -391,35 +392,26 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await expect(page.getByTestId('year-2025')).toBeVisible();
   });
 
-  test('a person without a right on the incident repositories sees no year, and a year is not found', async ({
-    page,
-    request,
-  }) => {
-    await useScenario(request, 'release');
-    await loginToIncidents(page);
-    await expect(page.getByTestId('years-none')).toContainText(
-      'No incident reports are open to you',
-    );
-    await expect(page.getByTestId('year-list')).toHaveCount(0);
-    // A year, or an incident, that the person may not read is not found: the lens does not say that it exists.
-    await page.goto(yearAddress(2026));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto(incidentAddress(CARD_DATA));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await expectNoSeriousViolations(page, 'incidents: no right');
-  });
-
-  test('the empty installation has no repository for incident reports and says where to ask', async ({
-    page,
-    request,
-  }) => {
-    await useScenario(request, 'empty');
-    await loginToIncidents(page);
-    await expect(page.getByTestId('years-none')).toContainText(
-      'No repository for incident reports is open to you yet.',
-    );
-    await expectNoSeriousViolations(page, 'incidents: empty');
-  });
+  for (const [profile, whose] of [
+    ['release', 'a person without a right on the incident repositories'],
+    ['empty', 'an installation without a repository for incident reports'],
+  ]) {
+    test(`${whose} has no entry of the incident reports, and their addresses are not found`, async ({
+      page,
+      request,
+    }) => {
+      await useScenario(request, profile);
+      await login(page, '/');
+      await expect(page.getByTestId('nav-catalogs')).toBeVisible();
+      await expect(page.getByTestId('nav-incident-reports')).toHaveCount(0);
+      // The answer of an unknown address: it does not say that there is a module, a year or an incident.
+      for (const address of ['/incidents', yearAddress(2026), incidentAddress(CARD_DATA)]) {
+        await page.goto(address);
+        await expect(page.getByTestId('not-found-view')).toBeVisible();
+        await expect(page.getByTestId('incidents-view')).toHaveCount(0);
+      }
+    });
+  }
 
   test('a year that the server refuses to the person is told as a notice and not as an empty year', async ({
     page,
@@ -2017,7 +2009,7 @@ test.describe('the deadlines in the Due list (UC-IR-2, UC-DOC-9)', () => {
       incidentAddress(CARD_DATA, { stage: 'notifications' }),
     ]);
     // The missed deadline is overdue, in a box; the open ones are dates. The kind is told with the lens.
-    await expect(deadlines.first()).toContainText('Deadline in Incidents');
+    await expect(deadlines.first()).toContainText('Deadline in Incident reports');
     await expect(deadlines.first().getByTestId('due-overdue')).toHaveText('4 days overdue');
     await expect(deadlines.nth(1)).toContainText('Due tomorrow');
     await expect(deadlines.nth(1).getByTestId('due-overdue')).toHaveCount(0);
@@ -2358,6 +2350,6 @@ test.describe('the lens is written in German', () => {
       'Phishing mail with a forged payment link: Meldung an die Aufsichtsbehörde',
       'Card data exposed in the checkout log: NIS2-Abschlussbericht',
     ]);
-    await expect(deadlines.first()).toContainText('Frist, Vorfälle');
+    await expect(deadlines.first()).toContainText('Frist, Vorfallberichte');
   });
 });

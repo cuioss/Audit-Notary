@@ -237,7 +237,11 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'no-rights');
     await login(page, '/samm');
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
-    await expect(page.getByTestId('bottom-nav-samm')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav-catalogs')).toBeVisible();
+    await expect(page.getByTestId('bottom-nav-samm')).toHaveCount(0);
+    // The four fixed lenses fill the bar: there is no "More" that would open an empty dialog.
+    await expect(page.locator('a[data-testid^="bottom-nav-"]')).toHaveCount(4);
+    await expect(page.getByTestId('bottom-more')).toHaveCount(0);
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'no rights (phone)');
   });
@@ -2890,7 +2894,8 @@ test.describe('the bottom bar at 320 px', () => {
   }) => {
     await useScenario(request, 'workshop');
     await login(page, '/');
-    await expect(page.locator('.bottom-bar')).toBeVisible();
+    // The entries of the configuration are drawn: until the rail is read, the bar holds the short names of the fixed lenses.
+    await expect(page.getByTestId('bottom-nav-threat-models')).toBeVisible();
     const geometry = () =>
       page.evaluate(() => {
         const bar = document.querySelector('.bottom-bar').getBoundingClientRect();
@@ -2899,8 +2904,13 @@ test.describe('the bottom bar at 320 px', () => {
           top: bar.top,
           bottom: bar.bottom,
           height: bar.height,
-          tallestLabel: Math.max(
-            ...items.map((item) => item.querySelector(':scope > span:last-child').offsetHeight),
+          mostLines: Math.max(
+            ...items.map((item) => {
+              const label = item.querySelector(':scope > span:last-child');
+              return Math.round(
+                label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight),
+              );
+            }),
           ),
           items: items.map((item) => {
             const box = item.getBoundingClientRect();
@@ -2910,8 +2920,8 @@ test.describe('the bottom bar at 320 px', () => {
         };
       });
     const drawn = await geometry();
-    // The case the bar grows for: a label of two lines of 20 px.
-    expect(drawn.tallestLabel).toBeGreaterThanOrEqual(39);
+    // The case the bar grows for: a label of two lines.
+    expect(drawn.mostLines).toBeGreaterThanOrEqual(2);
     expect(drawn.height).toBeGreaterThan(56);
     for (const item of drawn.items) {
       expect(item.top).toBeGreaterThanOrEqual(drawn.top - 0.5);

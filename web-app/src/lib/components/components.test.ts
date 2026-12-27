@@ -335,7 +335,11 @@ describe('an act of a binding (shortcut)', () => {
 
   it('runs no more once it is gone', () => {
     const onclick = vi.fn();
-    const { unmount } = render(Button, { shortcut: 'save', onclick, children: textSnippet('Save') });
+    const { unmount } = render(Button, {
+      shortcut: 'save',
+      onclick,
+      children: textSnippet('Save'),
+    });
     unmount();
     const event = pressKey('s', { ctrlKey: true });
     expect(onclick).not.toHaveBeenCalled();
@@ -383,7 +387,9 @@ describe('an act of a binding (shortcut)', () => {
     render(Button, { shortcut: 'create', onclick, children: textSnippet('New') });
     const field = document.createElement('input');
     document.body.append(field);
-    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }));
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'n', bubbles: true, cancelable: true }),
+    );
     expect(onclick).not.toHaveBeenCalled();
     field.remove();
   });
@@ -457,7 +463,10 @@ describe('Avatar with the initials of the directory', () => {
 
   it('keeps the given initials when it stands for the name', () => {
     render(Avatar, { name: 'Noor Haddad', initials: 'NoH', labelled: true });
-    expect(screen.getByRole('img', { name: 'Noor Haddad' })).toHaveAttribute('data-initials', 'NoH');
+    expect(screen.getByRole('img', { name: 'Noor Haddad' })).toHaveAttribute(
+      'data-initials',
+      'NoH',
+    );
   });
 
   it('falls back to the letters of the name for empty initials', () => {
@@ -678,7 +687,8 @@ describe('Tooltip', () => {
           const matches = link.matches.bind(link);
           Object.defineProperty(link, 'matches', {
             configurable: true,
-            value: (selector: string) => (selector === ':focus-visible' ? false : matches(selector)),
+            value: (selector: string) =>
+              selector === ':focus-visible' ? false : matches(selector),
           });
         }
         if (focusFirst) link.focus();
@@ -838,6 +848,45 @@ describe('Tooltip', () => {
     }
   });
 
+  it('is measured again on the side it falls back to, whose bridge gives it another size', async () => {
+    const anchor = document.createElement('span');
+    document.body.append(anchor);
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      top: 20,
+      left: 362,
+      width: 24,
+      height: 24,
+    } as DOMRect);
+    vi.stubGlobal('innerWidth', 390);
+    vi.stubGlobal('innerHeight', 100);
+    try {
+      const props = { text: TEXT, anchor, open: false, side: 'beside' as const };
+      const { rerender } = render(Tooltip, { props });
+      const tip = screen.getByRole('tooltip', { hidden: true });
+      vi.spyOn(tip, 'getBoundingClientRect').mockImplementation(
+        () =>
+          ({
+            width: 200,
+            height: tip.classList.contains('tooltip--beside') ? 72 : 76,
+          }) as DOMRect,
+      );
+      await rerender({ open: true });
+      // The window's 100 px less the edge room of 8 px and the 76 px it has below its trigger.
+      await vi.waitFor(() => expect(tip.style.getPropertyValue('--tooltip-top')).toBe('16px'));
+      expect(tip).toHaveClass('tooltip--below');
+      expect(tip).not.toHaveClass('tooltip--measuring');
+    } finally {
+      vi.unstubAllGlobals();
+      anchor.remove();
+    }
+  });
+
+  it('shows nothing while it has no text', async () => {
+    const { button, tip } = renderTip({ text: '' });
+    await fireEvent.pointerEnter(button.parentElement as HTMLElement);
+    expect(tip).toHaveAttribute('hidden');
+  });
+
   describe('placement in a phone window of 390 by 844 pixels', () => {
     const PHONE = { width: 390, height: 844 };
     const TIP = { width: 240, height: 64 };
@@ -871,6 +920,19 @@ describe('Tooltip', () => {
       );
       expect(above.side).toBe('above');
       expect(inside(above)).toBe(true);
+    });
+
+    it('stands beside its trigger where it is asked to and the width allows it, else above or below', () => {
+      const WIDE = { width: 1024, height: 768 };
+      const entry = { top: 200, left: 12, width: 208, height: 38 };
+      const beside = placeTooltip(entry, TIP, WIDE, 'beside');
+      expect(beside).toEqual({ side: 'beside', left: 220, top: 200 + 19 - 32 });
+      const last = placeTooltip({ ...entry, top: 720 }, TIP, WIDE, 'beside');
+      expect(last.side).toBe('beside');
+      expect(last.top).toBe(WIDE.height - TOOLTIP_EDGE - TIP.height);
+      const narrow = placeTooltip(entry, TIP, PHONE, 'beside');
+      expect(narrow.side).toBe('above');
+      expect(inside(narrow)).toBe(true);
     });
 
     it('takes the side with more room and stays inside when neither side fits', () => {
@@ -916,7 +978,11 @@ describe('Tooltip', () => {
   it('has no motion of its own and keeps its border under forced colours', () => {
     expect(styleOf('components/Tooltip.svelte')).not.toMatch(/transition|animation/);
     expect(
-      declarationsOf('components/Tooltip.svelte', '.tooltip__box', '@media (forced-colors: active)'),
+      declarationsOf(
+        'components/Tooltip.svelte',
+        '.tooltip__box',
+        '@media (forced-colors: active)',
+      ),
     ).toEqual({ 'border-color': 'CanvasText' });
   });
 });
@@ -1879,7 +1945,10 @@ describe('Dialog', () => {
     });
 
     /** The ways a person asks to close a dialog, other than the save act. */
-    const closeRequests: [string, (editor: Awaited<ReturnType<typeof openEditor>>) => Promise<unknown>][] = [
+    const closeRequests: [
+      string,
+      (editor: Awaited<ReturnType<typeof openEditor>>) => Promise<unknown>,
+    ][] = [
       ['Escape', ({ field }) => fireEvent.keyDown(field, { key: 'Escape' })],
       [
         'the close button',
@@ -2295,7 +2364,12 @@ describe('TagChips (AUN-WEB-12)', () => {
   });
 
   it('shows the words for no tag where given, and nothing without them', () => {
-    const view = render(TagChips, { catalogs: TAG_CATALOGS, tags: [], label: 'Tags', none: 'None' });
+    const view = render(TagChips, {
+      catalogs: TAG_CATALOGS,
+      tags: [],
+      label: 'Tags',
+      none: 'None',
+    });
     expect(screen.queryByRole('list', { name: 'Tags' })).toBeNull();
     expect(screen.getByText('None')).toBeInTheDocument();
     view.unmount();
@@ -2337,7 +2411,11 @@ describe('TagFilter (AUN-WEB-12)', () => {
     const listbox = await screen.findByRole('listbox', { name: 'Tagged with any of' });
     expect(within(listbox).getByRole('group', { name: 'Companies' })).toHaveTextContent('GIP');
     const topics = within(listbox).getByRole('group', { name: 'Topics' });
-    expect(within(topics).getAllByRole('option').map((option) => option.textContent)).toEqual([
+    expect(
+      within(topics)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual([
       expect.stringContaining('Retention'),
       expect.stringContaining('Key management'),
       expect.stringContaining('Paper archive'),
@@ -2369,7 +2447,11 @@ describe('TagFilter (AUN-WEB-12)', () => {
   });
 
   it('shows a held tag by its name, a retired one marked, and an unlisted one by its id', () => {
-    renderFilter({ all: ['company:gip', 'company:vanished'], any: ['topic:paper-archive'], none: [] });
+    renderFilter({
+      all: ['company:gip', 'company:vanished'],
+      any: ['topic:paper-archive'],
+      none: [],
+    });
     expect(screen.getByRole('button', { name: 'Remove GIP' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove vanished' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Remove Paper archive' })).toBeInTheDocument();

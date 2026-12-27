@@ -846,6 +846,98 @@ sheets of five other lenses. A place whose read failed is now empty (`stillReadi
 
 Not captured: Firefox and WebKit (not run); a state under forced colours; the four other lenses, which draw the same notice.
 
+== The Rail from the Configuration, Captured
+
+The rail, the bottom bar, the command palette and the go-to keys read one list of the configuration. Its places and the
+pages around them were captured and read as _How It Was Read_ says.
+
+[cols="1,3"]
+|===
+|Item |Value
+
+|Date of the run
+|2026-12-27
+
+|State
+|The branch of the change, `feature/05-rail-from-the-configuration-web`, before its merge; the merge squashes its commits
+
+|Population
+|The *Due* list with the default rail, with a document category of a long name (on the phone with *More* open), with a
+module of a long name in the second place, with the rail collapsed and the tooltip of an entry open, with the list
+unread, and with the command palette open; `/categories/test-note` with the category placed among the modules;
+`/threat-models` with the module switched off; `/settings` of a category administrator; `/samm` of a person without a
+right
+
+|Widths
+|1440, 1024 and 390 px
+
+|Themes
+|Light and dark
+
+|Languages
+|English and German
+
+|Engine
+|Chromium only
+
+|Captures
+|120 of 120 taken (10 populations × 3 widths × 2 themes × 2 languages); none showed sideways overflow after the fixes
+below
+|===
+
+[cols="1,1,3"]
+|===
+|Point |Answer |What was found
+
+|The names in the bottom bar
+|Seen, defect, fixed
+|In German, *Bedrohungsmodelle* and *Vorfallberichte* touched, and a long name in one of the first four places pushed
+the page 7 px sideways. Each name now stays in its fifth of the bar, centred, and a word longer than that is hyphenated
+(`BottomBar.svelte`); `rail.spec.js` measures it in both languages.
+
+|A long name in the rail
+|Seen, defect, fixed
+|The name wraps, but a German word broke inside a syllable without a hyphen; it is now hyphenated (`NavRail.svelte`).
+
+|The tooltip of an entry
+|Seen, defect, fixed
+|With the description the tooltip has several lines. It stood above its entry, so it covered the entries before it and
+took their clicks, and its first lines went under the top bar while the rail was collapsed. It now stands beside the
+entry, and the rail above the top bar; `rail.spec.js` checks that every other entry stays free and that nothing covers the
+tooltip.
+
+|The button *More* with four entries
+|Seen, defect, fixed
+|Without a right, and with the list unread, the four fixed lenses fill the bar, and *More* opened an empty dialog. It is
+now drawn only while an entry stands behind it.
+
+|The notice of the unread list
+|Seen, defect, fixed
+|The notice stood 24 px further in than the other notices of the shell. It now stands at their edge
+(`--failed-reads-padding`).
+
+|The names while the list is not read
+|Seen, defect, fixed
+|The *Due* list said *Isms* and *Samm*, and *Incident reports* in German too. The name now comes from the catalogue
+while no list is held (`elementName` of `stores/rail.ts`).
+
+|The items of a document category in the *Due* list
+|Seen, defect, fixed
+|An item of the test notes said *Review in Documents*, the name of an entry the rail does not have. It now names the
+category.
+
+|The entry of a category among the modules
+|Seen, fine
+|The entry is marked as the current one, and the group *Documents*, which then has no entry, is not drawn.
+
+|The address of a module that is switched off
+|Seen, fine
+|The page is the one of an unknown address; nothing on it names the module.
+|===
+
+Not captured: Firefox and WebKit (not run); a state under forced colours; the rail with more entries than its height
+holds, which scrolls between the mark and *Settings*.
+
 == Findings Handed On
 
 Four findings went to the orchestrator of the quality-improvements epic, each for a plan of its own or for the owner's

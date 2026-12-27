@@ -473,8 +473,9 @@ test.describe('the search of the documents in the palette', () => {
     // The reload sets the language before the shell is drawn; the shortcut of the palette is heard only once it is.
     await expect(page.getByTestId('view-title')).toBeVisible();
     await search(page, 'rotation');
-    await expect(page.getByRole('heading', { name: 'Dokumente', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Ansichten', exact: true })).toBeVisible();
+    const palette = page.getByRole('dialog');
+    await expect(palette.getByRole('heading', { name: 'Dokumente', exact: true })).toBeVisible();
+    await expect(palette.getByRole('heading', { name: 'Ansichten', exact: true })).toBeVisible();
     await expect(page.getByTestId('search-status')).toContainText('Ein Dokument passt.');
     await expect(page.getByTestId(`search-document-${NOTES.N1}`)).toContainText('Freigegeben');
     await page.getByTestId('search-input').fill('zzzz');

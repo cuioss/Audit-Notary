@@ -9,14 +9,14 @@
    * the server would refuse, and no mascot stands here: a refusal is no calm surface.
    */
   interface Props {
-    /** The catalogue key of the view's title. */
-    titleKey: string;
+    /** The title of the view. */
+    title: string;
   }
 
-  let { titleKey }: Props = $props();
+  let { title }: Props = $props();
 </script>
 
-<DashboardPage title={$t(titleKey)} testId="no-rights-view">
+<DashboardPage {title} testId="no-rights-view">
   <EmptyState
     icon="state.lock"
     title={$t('access.no-rights.empty.title')}

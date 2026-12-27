@@ -207,7 +207,7 @@ xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] (changing); libr
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]
 (kinds as configuration, in a directory chosen by the application).
 Design:: xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006].
-Built: a category that is on is a lens of the web app or, for a document category, an entry of the lens *Documents*
+Built: a category that is on has its entry in the rail; the one of a document category opens the generic documents view
 (`/categories/<category>`). Mock: `workshop` (`category-two`, `category-switched-off`), `category-admin`.
 
 [#UC-KND-2]
@@ -233,8 +233,8 @@ Variations::
 Outcome:: the administrator knows the category's definition, or holds an unactivated copy of it.
 Changes:: <<change-auth-2>>, <<change-web-3>>.
 Requirements:: none yet.
-Design:: Built: the section *Definitions* of the lens *Documents* (`DefinitionsSection`), the read-only editor of a
-module's category definition and the dialog *New category* with a copy (`NewCategoryDialog`). Mock: `category-admin` (`ready`,
+Design:: Built: the section *Definitions* of the lens *Documents* (`DefinitionsSection`), which the settings link to, the
+read-only editor of a module's category definition and the dialog *New category* with a copy (`NewCategoryDialog`). Mock: `category-admin` (`ready`,
 `category-copied`, `category-id-taken`, `category-create-invalid`).
 
 [#UC-KND-3]
@@ -475,8 +475,8 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   its own in the rail, with its display descriptor (<<display-block>>), in the rail group and at the place `rail` of
   `audit-notary.yaml` gives it, by default at the end of the group *Documents*; every such entry opens the generic
   documents view. Its addresses take the form `/<category>/<type>/<id>`, its id being the first segment
-  (xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3]). The entries and the addresses of that form are not built
-  yet. Built: the one lens *Documents* at `/categories/<category>` (the documents), `/categories/<category>/new` and
+  (xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3]). The entries are built, the addresses of that form
+  are not: built are `/categories/<category>` (the documents), `/categories/<category>/new` and
   `/categories/<category>/<document>`; the definition and the editor take `/categories/<category>/edit`
   (xref:../specification/rest-api.adoc#_decided_lifecycle[REST API Register, Open Questions]); the review of an activation takes
   `/categories/<category>/activate` and the configuration `/settings/configuration` (decided provisionally for the category editor,
@@ -524,7 +524,8 @@ owned by the application, with `requires` per document type; the library's `kind
 `administer-categories`, not bound to a document repository, permitting changes under `categories/` of the
 configuration area only, besides the three fixed entries of `audit-notary.yaml` that an activation writes (UC-KND-4,
 Variations; xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
-[[change-web-3]]AUN-WEB-3, three kinds of rail entry:: Gap: the lenses are fixed. Fix: the rail holds the fixed lenses
+[[change-web-3]]AUN-WEB-3, three kinds of rail entry:: Gap: the addresses do not have the one form yet, and the server does not answer the
+request of the rail. Fix: the rail holds the fixed lenses
 (Due, Catalogs, Reports, Settings), the switched-on modules, each with its own view, and the switched-on document
 categories, each with an entry of its own that opens the generic documents view, in the rail groups and the order of
 `rail`; a module or a document category that is switched off, or that the user may not read, has no entry. Every

@@ -11,12 +11,14 @@ import {
   formatAddress,
   isOutsideShell,
   lensAddress,
+  isLens,
   lensOf,
   parseAddress,
   parseHref,
   routeTitleKey,
   routesUnder,
 } from './routes';
+import { moduleOfRoute } from './modules/registry';
 
 describe('parseAddress', () => {
   it.each([
@@ -95,7 +97,13 @@ describe('lenses', () => {
   });
 
   it('map routes to their lens', () => {
-    expect(lensOf('samm.practice')).toBe('samm');
+    expect(LENSES).toEqual(['due', 'catalogs', 'reports', 'settings']);
+    expect(lensOf('catalogs.entry')).toBe('catalogs');
+    expect(isLens('reports')).toBe(true);
+    // The modules and the document categories are entries of the configuration, no lenses of the code.
+    for (const route of ['samm.practice', 'incidents', 'isms.risk', 'categories.new']) {
+      expect(lensOf(route), route).toBeNull();
+    }
     expect(lensOf('welcome')).toBeNull();
     expect(routeTitleKey('welcome')).toBe('lens.welcome');
     expect(routeTitleKey('samm.release')).toBe('lens.release');
@@ -246,9 +254,8 @@ describe('the SAMM completion', () => {
   });
 
   it('keeps both new pages in the lens SAMM and reads them before the scope and the assessment', () => {
-    expect(lensOf('samm.new')).toBe('samm');
-    expect(lensOf('samm.assessment.new')).toBe('samm');
-    expect(routeTitleKey('samm.new')).toBe('lens.samm');
+    expect(moduleOfRoute('samm.new')?.id).toBe('samm');
+    expect(moduleOfRoute('samm.assessment.new')?.id).toBe('samm');
     expect(ROUTES.indexOf('samm.new')).toBeLessThan(ROUTES.indexOf('samm.scope'));
     expect(ROUTES.indexOf('samm.assessment.new')).toBeLessThan(ROUTES.indexOf('samm.assessment'));
   });
@@ -336,8 +343,7 @@ describe('the threat models', () => {
     expect(parseAddress('/threat-models/payment-api/new-2/release')?.route).toBe(
       'threat-models.release',
     );
-    expect(lensOf('threat-models.new')).toBe('threat-models');
-    expect(routeTitleKey('threat-models.new')).toBe('lens.threat-models');
+    expect(moduleOfRoute('threat-models.new')?.id).toBe('threat-models');
     expect(routesUnder('threat-models')).toEqual(
       expect.arrayContaining([
         'threat-models',
@@ -475,8 +481,7 @@ describe('the incidents', () => {
     });
     expect(parseAddress('/incidents/2026/new-2/release')?.route).toBe('incidents.release');
     expect(parseAddress('/incidents/2026/NEW')?.route).toBe('incidents.incident');
-    expect(lensOf('incidents.new')).toBe('incidents');
-    expect(routeTitleKey('incidents.new')).toBe('lens.incidents');
+    expect(moduleOfRoute('incidents.new')?.id).toBe('incident-reports');
     expect(routesUnder('incidents')).toEqual(
       expect.arrayContaining([
         'incidents',
@@ -628,10 +633,8 @@ describe('the ISMS lens', () => {
     expect(parseAddress('/isms/documents/new/compare')).toBeNull();
     expect(parseAddress('/isms/documents/new-2')?.params).toEqual({ ismsdocument: 'new-2' });
     expect(parseAddress('/isms/documents/NEW')?.route).toBe('isms.document');
-    expect(lensOf('isms.risks.new')).toBe('isms');
-    expect(lensOf('isms.document.compare')).toBe('isms');
-    expect(routeTitleKey('isms.documents.new')).toBe('lens.isms');
-    expect(routeTitleKey('isms.document.compare')).toBe('lens.isms');
+    expect(moduleOfRoute('isms.risks.new')?.id).toBe('isms');
+    expect(moduleOfRoute('isms.document.compare')?.id).toBe('isms');
     expect(routeTitleKey('isms.document.release')).toBe('lens.release');
     expect(routesUnder('isms')).toEqual(
       expect.arrayContaining([
@@ -914,12 +917,12 @@ describe('the Reports lens', () => {
 const N1 = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
 
 describe('the generic documents lens', () => {
-  it('puts the lens after ISMS and gives it its title', () => {
-    expect(LENSES.indexOf('categories')).toBe(LENSES.indexOf('isms') + 1);
-    expect(lensAddress('categories')).toBe('/categories');
+  it('is no fixed lens, and has its title', () => {
+    expect(parseAddress('/categories')?.route).toBe('categories');
+    expect(routeTitleKey('categories')).toBe('lens.categories');
     expect(routeTitleKey('categories.document')).toBe('lens.categories');
     expect(routeTitleKey('categories.release')).toBe('lens.release');
-    expect(lensOf('categories.new')).toBe('categories');
+    expect(lensOf('categories.new')).toBeNull();
   });
 
   it.each([
@@ -998,8 +1001,6 @@ describe('the category administration and the configuration editor', () => {
   });
 
   it('keeps the new addresses in their lens and gives them a title', () => {
-    expect(lensOf('categories.edit')).toBe('categories');
-    expect(lensOf('categories.activate')).toBe('categories');
     expect(lensOf('settings.configuration')).toBe('settings');
     expect(routeTitleKey('categories.edit')).toBe('lens.categories');
     expect(routeTitleKey('categories.activate')).toBe('lens.categories');

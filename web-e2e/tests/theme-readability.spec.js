@@ -3,6 +3,7 @@ import { expectNoSeriousViolations, useTheme } from './helpers/a11y.js';
 import { expectScenario, expectScenarioReached, gotoState, useScenario } from './helpers/mock.js';
 import { login, loginLocal } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
+import { withoutRail } from './helpers/rail.js';
 import { NOTES, field, noteAddress } from './helpers/documents.js';
 import {
   CANDIDATES,
@@ -143,7 +144,8 @@ import {
 } from './helpers/configuration.js';
 
 /**
- * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical.
+ * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set
+ * up before the login.
  */
 const VIEWS = [
   ['workshop', '/', 'due-view'],
@@ -155,7 +157,8 @@ const VIEWS = [
   ['read-only', '/samm/payments/2026-q4/sm', 'practice-sheet'],
   ['release', '/samm/payments/2026-q4/release', 'release-view'],
   ['workshop', '/threat-models', 'threat-evaluation-table'],
-  ['release', '/threat-models', 'threat-forbidden'],
+  ['release', '/threat-models', 'threat-forbidden', withoutRail],
+  ['release', '/threat-models', 'not-found-view'],
   ['workshop', '/threat-models/payment-api', 'model-list'],
   ['workshop', '/threat-models/report-scheduler/new', 'new-threat-model-sheet'],
   ['workshop', '/threat-models/payment-api/checkout-flow', 'threat-model-sheet'],
@@ -1807,6 +1810,8 @@ const INCIDENT_STATES = [
     'incidents-view',
     'years-none',
     async () => {},
+    'release',
+    withoutRail,
   ],
   [
     'the years of the empty installation',
@@ -1815,6 +1820,8 @@ const INCIDENT_STATES = [
     'incidents-view',
     'years-none',
     async () => {},
+    'empty',
+    withoutRail,
   ],
   [
     'the incidents of a year',
@@ -2447,13 +2454,15 @@ const INCIDENT_STATES = [
 ];
 
 for (const theme of ['light', 'dark']) {
-  for (const [name, scenario, address, view, shown, prepare, after = scenario] of INCIDENT_STATES) {
+  for (const state of INCIDENT_STATES) {
+    const [name, scenario, address, view, shown, prepare, after = scenario, before] = state;
     test(`incidents: ${name} of ${scenario} at ${address} in the ${theme} theme`, async ({
       page,
       request,
     }) => {
       await useScenario(request, scenario);
       await pinClock(page);
+      await before?.(page);
       await login(page, address);
       await useTheme(page, theme);
       await expect(page.getByTestId(view).first()).toBeVisible();
@@ -4170,12 +4179,13 @@ const OUTSIDE_VIEWS = [
 ];
 
 for (const theme of ['light', 'dark']) {
-  for (const [scenario, address, view] of VIEWS) {
+  for (const [scenario, address, view, before = async () => {}] of VIEWS) {
     test(`${view} of ${scenario} at ${address} in the ${theme} theme`, async ({
       page,
       request,
     }) => {
       await useScenario(request, scenario);
+      await before(page);
       await (scenario === 'local' ? loginLocal : login)(
         page,
         address === '/no/such/view/at/all' ? '/' : address,

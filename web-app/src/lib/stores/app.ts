@@ -7,6 +7,7 @@ import { isApiError } from '../api/errors';
 import type { Session, Status } from '../api/types';
 import { initI18n } from '../i18n';
 import { clearModels } from '../samm/store';
+import { refreshRail } from './rail';
 
 /** The session; `null` until it is read. */
 export const session = writable<Session | null>(null);
@@ -86,7 +87,7 @@ export async function boot(
     return { firstLoginRequired: false, stop: () => {} };
   }
   const stopState = keepStreamAlive(client);
-  const stopReconnect = forgetModelsOnReconnect(client);
+  const stopReconnect = catchUpOnReconnect(client);
   const stopWatch = watchSession(client, reload);
   const stopEvents = client.subscribeEvents((event, data) => {
     if (event === 'status' && data && typeof data === 'object') {
@@ -94,7 +95,7 @@ export async function boot(
     }
     if (event === 'configuration-applied') {
       // A configuration took effect (UC-OPS-6, UC-KND-4): the rights, the categories and the repositories may have changed,
-      // so the session and the status are read again; a changed session makes the shell read the categories again. The
+      // so the session and the status are read again; the shell reads the rail again with the session (`AppShell.svelte`). The
       // content language may have changed as well, so the SAMM models are forgotten and read again in it.
       clearModels();
       readAgain(client);
@@ -117,35 +118,50 @@ export async function boot(
 }
 
 /**
- * Forgets the SAMM models when the event stream is connected again after a break. The event `configuration-applied` is
- * lost while the stream is down: the reconnection sends no resume identifier, so the app cannot know whether the
- * content language changed meanwhile, and the models it holds may be in the wrong one. The first connection of a start
- * is no reconnection, and the state changes that are no return to `connected` (`reconnecting`, `offline`) forget nothing.
+ * Forgets the SAMM models and reads the rail again when the event stream is connected again after a break. The event
+ * `configuration-applied` is lost while the stream is down: the reconnection sends no resume identifier, so the app cannot
+ * know whether the content language or the order of the rail changed meanwhile, and what it holds may be of before. The first connection of a start
+ * is no reconnection, and the state changes that are no return to `connected` (`reconnecting`, `offline`) do nothing.
  *
  * @param client the client
  * @returns the function that stops following
  */
-export function forgetModelsOnReconnect(client: ApiClient): () => void {
+export function catchUpOnReconnect(client: ApiClient): () => void {
   let connected = false;
   let connectedBefore = false;
   return client.subscribeStreamState((state) => {
     const now = state === 'connected';
-    if (now && !connected && connectedBefore) clearModels();
+    if (now && !connected && connectedBefore) {
+      clearModels();
+      readRailAgain(client);
+    }
     if (now) connectedBefore = true;
     connected = now;
   });
 }
 
 /**
+ * Reads the rail again for the session the app holds; without one, and during the first login, the server refuses the
+ * request (AUN-WEB-9), so none is made.
+ *
+ * @param client the client
+ */
+function readRailAgain(client: ApiClient): void {
+  const current = peek(session);
+  if (current && !current.firstLoginRequired) void refreshRail(client);
+}
+
+/**
  * Reads the session and the status again after a configuration took effect (rest-api.adoc, The Rights and Where the Requests
- * Live). A read that fails leaves what the app has: the next event or the next start reads again.
+ * Live). A read that fails leaves what the app has: the next event or the next start reads again. The rail follows the
+ * session; when the session cannot be read, its new order is asked for all the same.
  *
  * @param client the client
  */
 function readAgain(client: ApiClient): void {
   client.getSession().then(
     (current) => session.set(current),
-    () => {},
+    () => readRailAgain(client),
   );
   client.getStatus().then(
     (current) => status.set(current),

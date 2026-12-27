@@ -8,6 +8,7 @@
   import { labelsOf, valueLabel } from '../../choices/choices';
   import { servedLabels } from '../../choices/served.svelte';
   import { currentLocale, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { formatScore } from '../../samm/scores';
   import { stateTone } from './workflow';
   import { stillReading } from '../../reads/failures.svelte';
@@ -35,7 +36,12 @@
   let subjectLabels = $derived(labelsOf(sammLabels.current, 'scope.subject'));
 </script>
 
-<ColumnHead kind="samm" kindLabel={$t('lens.samm')} title={$t('samm.scopes.title')} href="/samm" />
+<ColumnHead
+  kind="samm"
+  kindLabel={$elementName('samm')}
+  title={$t('samm.scopes.title')}
+  href="/samm"
+/>
 {#if scopes === null}
   {#if waiting()}
     <p class="column__loading">{$t('common.loading')}</p>

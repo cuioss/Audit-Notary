@@ -164,7 +164,10 @@ test.describe('a session without a right (UC-ACC-7)', () => {
     // The shell stays: navigation and the way out.
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
     await expect(page.getByTestId('sign-out')).toBeVisible();
-    await page.getByTestId('nav-threat-models').click();
+    // The rail holds the fixed lenses only: every module and document category stands in a repository.
+    await expect(page.getByTestId('nav-threat-models')).toHaveCount(0);
+    await page.getByTestId('nav-catalogs').click();
+    await expect(page).toHaveURL('/catalogs');
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
     await expect(noticeTitled(page, NO_RIGHTS_NOTICE)).toHaveCount(1);
   });

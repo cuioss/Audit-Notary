@@ -27,6 +27,7 @@
     yearAddress,
   } from '../../incidents/model';
   import { t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -324,7 +325,7 @@
       {
         key: 'years',
         kind: 'incident',
-        kindLabel: $t('lens.incidents'),
+        kindLabel: $elementName('incident-reports'),
         title: $t('incidents.years.title'),
         href: INCIDENTS_ADDRESS,
       },

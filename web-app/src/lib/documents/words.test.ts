@@ -1,23 +1,16 @@
-import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
-import type { Category, CategoryList, HistoryLine, Revision, Session } from '../api/types';
+import type { Category, HistoryLine, Revision, Session } from '../api/types';
 import { formatString, messagesStore } from '../i18n';
-import { session } from '../stores/app';
-import { mockMessages, scenarioFetch } from '../test/scenarioFetch';
+import { mockMessages } from '../test/scenarioFetch';
 import {
   actionsOn,
-  categoryList,
   categoryName,
   fieldLabel,
   findDocument,
-  hasDocumentsLens,
   isShown,
   kindName,
-  clearCategories,
-  loadCategories,
-  refreshCategories,
   repositoriesOf,
   transitionName,
 } from './categories';
@@ -40,7 +33,6 @@ const NOTE: Category = {
 };
 
 afterEach(() => {
-  categoryList.set(null);
   vi.unstubAllGlobals();
   messagesStore.set(MESSAGES);
 });
@@ -51,74 +43,6 @@ describe('the categories', () => {
     expect(isShown({ ...NOTE, enabled: true })).toBe(true);
     expect(isShown({ ...NOTE, enabled: false })).toBe(false);
     expect(isShown({ ...NOTE, generic: false })).toBe(false);
-  });
-
-  it('offers the lens while a generic category is listed', () => {
-    expect(get(hasDocumentsLens)).toBe(false);
-    categoryList.set({ categories: [{ ...NOTE, generic: false }] });
-    expect(get(hasDocumentsLens)).toBe(false);
-    categoryList.set({ categories: [{ ...NOTE, enabled: false }] });
-    expect(get(hasDocumentsLens)).toBe(false);
-    categoryList.set({ categories: [NOTE] });
-    expect(get(hasDocumentsLens)).toBe(true);
-  });
-
-  it('offers the lens to a user with a right on categories, who finds the definitions in it', () => {
-    categoryList.set({ categories: [] });
-    expect(get(hasDocumentsLens)).toBe(false);
-    session.set({
-      user: { pseudonym: 'p-4c1a9e', name: 'Alex Example' },
-      rights: [{ repository: 'configuration', actions: ['administer-categories'] }],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
-    expect(get(hasDocumentsLens)).toBe(true);
-    session.set({
-      user: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
-      rights: [{ repository: 'configuration', actions: ['administer-configuration'] }],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
-    expect(get(hasDocumentsLens)).toBe(true);
-    session.set({
-      user: { pseudonym: 'p', name: 'Reader' },
-      rights: [{ repository: 'test-notes', actions: ['read'] }],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
-    expect(get(hasDocumentsLens)).toBe(false);
-    session.set(null);
-  });
-
-  it('reads the categories and keeps them for the rail', async () => {
-    vi.stubGlobal('fetch', scenarioFetch('workshop').fetch);
-    const list = await loadCategories(new ApiClient(() => {}));
-    expect(list.categories.map((category) => category.id)).toEqual(['test-note']);
-    expect(get(categoryList)).toEqual(list);
-  });
-
-  it('drops a read that completes after the categories were cleared', async () => {
-    let answer: (list: CategoryList) => void = () => {};
-    const slow = {
-      listCategories: () => new Promise<CategoryList>((resolve) => (answer = resolve)),
-    } as unknown as ApiClient;
-    const reading = loadCategories(slow);
-    clearCategories();
-    answer({ categories: [NOTE] });
-    await reading;
-    expect(get(categoryList)).toBeNull();
-  });
-
-  it('keeps quiet when the categories cannot be read: a refusal ends the lens, a failure to reach the server does not', async () => {
-    categoryList.set({ categories: [NOTE] });
-    vi.stubGlobal('fetch', async () => {
-      throw new TypeError('offline');
-    });
-    await refreshCategories(new ApiClient(() => {}));
-    expect(get(categoryList)).toEqual({ categories: [NOTE] });
-    vi.stubGlobal('fetch', async () => Response.json({ outcome: 'FORBIDDEN' }, { status: 403 }));
-    await refreshCategories(new ApiClient(() => {}));
-    expect(get(categoryList)).toBeNull();
   });
 
   it('lists the repositories of the document types, each once', () => {

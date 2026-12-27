@@ -11,41 +11,37 @@
   } from '../components/shortcuts';
   import Wordmark from '../brand/Wordmark.svelte';
   import { t } from '../i18n';
-  import type { Lens } from '../routes';
-  import { allItems, RAIL_FOOT, railGroups, type NavItem } from './nav';
+  import { railNav, type NavItem } from '../stores/rail';
 
   /**
-   * The navigation rail: the mark with the name, the lenses in two groups, Settings at the foot.
-   * Collapsible to icons, where the kit `Tooltip` shows each entry's name under the pointer and the focus; hidden on the
-   * phone, where the bottom bar takes over.
+   * The navigation rail: the mark with the name, the entries of the configuration in their groups, Settings at the foot
+   * (`stores/rail.ts`). An entry is drawn with the name and the icon of its display descriptor; its tooltip, under the
+   * pointer and the focus and beside the rail, so that it covers no other entry, shows the description, above it the name while the rail is collapsed to icons, and below it the
+   * keys. Hidden on the phone, where the bottom bar takes over.
    *
    * The rail holds the registry's go-to-lens sequence (`shortcuts.ts`): G, then the digit of an entry's place in the rail,
-   * 1 to 9, counted over the rail's configured items (`allItems`), so the keys follow the rail and are the same in English
-   * and German; an entry past the ninth has none. Each entry with a sequence names it in a tooltip, while the general
-   * switch has the single-key shortcuts on. The sequence holds while the rail is hidden on the phone as well.
+   * 1 to 9, so the keys follow the configured order and are the same in English and German; an entry past the ninth has
+   * none. The keys are named while the general switch has the single-key shortcuts on. The sequence holds while the rail is
+   * hidden on the phone as well.
    */
   interface Props {
-    /** The lens of the current view, or `null`. */
-    activeLens: Lens | null;
+    /** The id of the entry the current address belongs to, or `null`. */
+    activeEntry: string | null;
     /** Whether the rail shows icons only. */
     collapsed: boolean;
     /** Turns the rail between full and icon width. */
     onToggle: () => void;
-    /** Whether the generic documents lens exists, which adds its entry between ISMS and Catalogs. */
-    documents?: boolean;
     /** Opens an address inside the app, for the go-to-lens sequence. */
     onnavigate?: (href: string) => void;
   }
 
-  let { activeLens, collapsed, onToggle, documents = false, onnavigate }: Props = $props();
+  let { activeEntry, collapsed, onToggle, onnavigate }: Props = $props();
 
-  /** The rail's entries in their order, which the digit of the go-to-lens sequence counts. */
-  let items = $derived(allItems(documents));
   const goToLens = binding('go-to-lens');
 
   /** @returns the digit of the entry's go-to-lens sequence, its place in the rail, or `null` past the ninth */
   function digitOf(item: NavItem): number | null {
-    const place = items.findIndex((other) => other.lens === item.lens) + 1;
+    const place = $railNav.items.findIndex((other) => other.id === item.id) + 1;
     const [first, last] = goToLens.keys[1].digits ?? [1, 9];
     return place >= first && place <= last ? place : null;
   }
@@ -57,10 +53,16 @@
     return `${strokeText(goToLens.keys[0], $t)} ${$t(SEQUENCE_JOIN_KEY)} ${digit}`;
   }
 
+  /** @returns the lines of the entry's tooltip: the name the collapsed rail does not draw, the description and the keys */
+  function tipOf(item: NavItem): string[] {
+    const lines = [collapsed ? item.name : null, item.description, keysOf(item)];
+    return lines.filter((line) => line !== null);
+  }
+
   $effect(() =>
     shortcutScope('global', {
       'go-to-lens': (_event, digit) => {
-        const item = items[(digit ?? 0) - 1];
+        const item = $railNav.items[(digit ?? 0) - 1];
         if (item) onnavigate?.(item.href);
       },
     }),
@@ -69,45 +71,36 @@
 
 {#snippet link(item: NavItem, describedby: string | undefined)}
   <a
-    class={['rail__item', item.lens === activeLens && 'rail__item--active']}
+    class={['rail__item', item.id === activeEntry && 'rail__item--active']}
     href={item.href}
-    aria-current={item.lens === activeLens ? 'page' : undefined}
+    aria-current={item.id === activeEntry ? 'page' : undefined}
     aria-describedby={describedby}
     data-testid={item.testId}
   >
     <Icon name={item.icon} size={20} />
     <!-- Collapsed, the label is still the link's name for assistive technology; only the drawing drops it. -->
-    <span class={['rail__label', collapsed && 'sr-only']}>{$t(item.labelKey)}</span>
+    <span class={['rail__label', collapsed && 'sr-only']}>{item.name}</span>
   </a>
 {/snippet}
 
 {#snippet entry(item: NavItem)}
-  {@const keys = keysOf(item)}
+  {@const lines = tipOf(item)}
+  {@const repeatsName = collapsed && lines.length === 1}
   <li>
-    {#if collapsed && keys}
-      <!-- The name the drawing dropped and the keys of the entry; with the keys it is more than the name, a description. -->
-      <Tooltip text={`${$t(item.labelKey)}\n${keys}`} testId="rail-tip-{item.testId}">
-        {#snippet children(id)}
-          {@render link(item, id)}
-        {/snippet}
-      </Tooltip>
-    {:else if collapsed}
-      <!-- The tooltip shows the eye the name the drawing dropped; it repeats the link's name, so it is no description. -->
-      <Tooltip text={$t(item.labelKey)} repeatsName testId="rail-tip-{item.testId}">
-        {#snippet children()}
-          {@render link(item, undefined)}
-        {/snippet}
-      </Tooltip>
-    {:else if keys}
-      <!-- The keys of the entry describe the link its words name. -->
-      <Tooltip text={keys} fill testId="rail-keys-{item.testId}">
-        {#snippet children(id)}
-          {@render link(item, id)}
-        {/snippet}
-      </Tooltip>
-    {:else}
-      {@render link(item, undefined)}
-    {/if}
+    <!-- An entry with nothing to explain keeps the tooltip, which then never shows: the link stays the same element, with
+         the focus, when a later answer of the rail brings a description. A collapsed entry without description and keys:
+         its tooltip repeats the link's name, so it is no description. -->
+    <Tooltip
+      text={lines.join('\n')}
+      {repeatsName}
+      fill={!collapsed}
+      side="beside"
+      testId="rail-tip-{item.testId}"
+    >
+      {#snippet children(id)}
+        {@render link(item, repeatsName || lines.length === 0 ? undefined : id)}
+      {/snippet}
+    </Tooltip>
   </li>
 {/snippet}
 
@@ -118,13 +111,13 @@
     </a>
   </div>
   <div class="rail__groups">
-    {#each railGroups(documents) as group (group.titleKey)}
+    {#each $railNav.groups as group (group.id)}
       <section class="rail__group">
-        {#if !collapsed}
-          <h2 class="rail__group-title">{$t(group.titleKey)}</h2>
+        {#if !collapsed && group.name}
+          <h2 class="rail__group-title">{group.name}</h2>
         {/if}
         <ul class="rail__list">
-          {#each group.items as item (item.lens)}
+          {#each group.items as item (item.id)}
             {@render entry(item)}
           {/each}
         </ul>
@@ -132,9 +125,11 @@
     {/each}
   </div>
   <div class="rail__foot">
-    <ul class="rail__list">
-      {@render entry(RAIL_FOOT)}
-    </ul>
+    {#if $railNav.foot}
+      <ul class="rail__list">
+        {@render entry($railNav.foot)}
+      </ul>
+    {/if}
     <!-- One fixed name and its pressed state: a name that changed with the state would say the state twice. -->
     <IconButton
       icon="act.back"
@@ -154,6 +149,8 @@
   .rail {
     position: sticky;
     inset-block-start: 0;
+    /* A sticky element is a stacking context: the tooltips of the entries lie over the page and the top bar only with it. */
+    z-index: var(--layer-menu);
     display: flex;
     flex-direction: column;
     flex: 0 0 auto;
@@ -230,6 +227,13 @@
     color: var(--color-rail-text);
     text-decoration: none;
     transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  /* A name of the configuration wraps inside the rail, and a word longer than the rail breaks. */
+  .rail__label:not(:global(.sr-only)) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .rail__item:hover {

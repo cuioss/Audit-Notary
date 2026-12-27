@@ -10,7 +10,7 @@
   import Button from '../components/Button.svelte';
   import { apiClient } from '../api/client';
   import { errorMessageKey } from '../api/errors';
-  import type { DueItem, RepositoryDeleted } from '../api/types';
+  import type { DueItem, RailAnswer, RepositoryDeleted } from '../api/types';
   import {
     isExpired,
     retentionWords,
@@ -19,9 +19,12 @@
   } from '../configuration/expired';
   import { dayParts, daysFrom, formatDate, formatRelativeDay } from '../format';
   import { currentLocale, t } from '../i18n';
+  import { moduleOfRoute } from '../modules/registry';
+  import { lensName } from '../shell/place';
   import { parseHref } from '../routes';
   import { session } from '../stores/app';
   import { now } from '../stores/clock';
+  import { railRead } from '../stores/rail';
   import DashboardPage from '../templates/DashboardPage.svelte';
   import ConfigurationStartNotice from './configuration/ConfigurationStartNotice.svelte';
   import ExpiredRepositoryDialog from './configuration/ExpiredRepositoryDialog.svelte';
@@ -37,21 +40,32 @@
    * approvers' `review` item alike, so the comment is read before the document is opened. The list is read again when
    * the event stream names a request or a document that moved along its workflow.
    */
-  let items = $state<Entry[] | null>(null);
+  let answered = $state<DueItem[] | null>(null);
   let failure = $state<string | null>(null);
   /** Whether the notice of the configuration asks for attention: the calm figure of an empty daybook is left out then. */
   let configurationAttention = $state(false);
 
   /**
    * An entry the list shows: an item with an address the app has a view for, or the end of a retention, which has no page
-   * and opens the confirmation of a deletion (rest-api.adoc, Expired Repositories).
+   * and opens the confirmation of a deletion (rest-api.adoc, Expired Repositories). The deadlines of a module or a
+   * document category that is switched off are not shown (UC-KND-5, Variations): its page would answer as an unknown one.
    */
   type Listed = DueItem & { address: string; lens: Exclude<DueItem['lens'], 'settings'> };
   type Entry = Listed | ExpiredItem;
 
-  function isListed(item: DueItem): item is Entry {
+  /** The entries of the list, those of the elements the rail offers; a rail that is not known hides none. */
+  let items = $derived(answered?.filter((item) => isListed(item, $railRead.list)) ?? null);
+
+  function isListed(item: DueItem, rail: RailAnswer | null): item is Entry {
     if (isExpired(item)) return true;
-    return item.address !== null && item.lens !== 'settings' && parseHref(item.address) !== null;
+    if (item.address === null || item.lens === 'settings') return false;
+    const address = parseHref(item.address);
+    if (address === null) return false;
+    const element = moduleOfRoute(address.route)?.id ?? address.params.category;
+    return (
+      rail === null ||
+      rail.groups.some((group) => group.entries.some((entry) => entry.element === element))
+    );
   }
 
   /** @returns a key that is unique in a day: an expired repository has no address */
@@ -88,8 +102,7 @@
     try {
       const list = await apiClient.getDue();
       if (read !== latest) return;
-      // An address the app has no view for is not offered.
-      items = list.items.filter(isListed);
+      answered = list.items;
       reopen();
     } catch (error) {
       if (read === latest) failure = errorMessageKey(error);
@@ -119,8 +132,8 @@
   function wasDeleted(result: RepositoryDeleted): void {
     deleted = result;
     // The row goes at once: a read that fails after the deletion must not leave its act behind.
-    items =
-      items?.filter((entry) => !(isExpired(entry) && entry.repository === result.alias)) ?? null;
+    answered =
+      answered?.filter((entry) => !(isExpired(entry) && entry.repository === result.alias)) ?? null;
     void refresh();
   }
 
@@ -163,7 +176,7 @@
     try {
       const list = await apiClient.getDue();
       if (read !== latest) return;
-      items = list.items.filter(isListed);
+      answered = list.items;
       failure = null;
       // The first read that applies a list asks the question again, whichever it is: the one of the start or one of an event.
       reopen();
@@ -266,7 +279,7 @@
                         <span class="entry__mark">
                           <KindMark
                             kind={isExpired(item) ? 'settings' : KINDS[item.lens]}
-                            label={$t(`lens.${item.lens}`)}
+                            label={$lensName(item.lens, item.address)}
                             iconOnly
                           />
                         </span>
@@ -288,7 +301,7 @@
                           <span class="entry__meta">
                             {$t('due.kind-in', {
                               kind: $t(`due.kind.${item.kind}`),
-                              lens: $t(`lens.${item.lens}`),
+                              lens: $lensName(item.lens, item.address),
                             })}
                           </span>
                           {#if isExpired(item)}

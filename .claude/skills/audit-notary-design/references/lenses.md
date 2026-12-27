@@ -102,7 +102,8 @@ disabled one says why (`Button disabledReason`).
 
 `web-app/src/lib/views/categories/` holds the definitions of the categories (UC-KND-2 to UC-KND-4) and what they know is in
 `web-app/src/lib/categories/` (addresses and rights, the words of a file, the check's problems, the diff of the files, the editor
-as `editor.svelte.ts`). `DefinitionsSection` is the section *Definitions* of the first column of the lens Documents and
+as `editor.svelte.ts`). `DefinitionsSection` is the section *Definitions* of the first column of the lens Documents (`/categories`, which the settings link to: the
+rail has an entry for each switched-on document category the person may read, and none for the lens) and
 `NewCategoryDialog` the one dialog that starts a category (blank or a copy); `CategoryEditorView` is `/categories/{category}/edit`
 (a `Sheet`: the document types as a `GridTable`, the files as `FileList` links over a `FileEditor`, which is a `TextArea` set as `code`
 with its `ProblemList`, then the form of the typed fields, folded in a `Disclosure`, which is `SchemaForm` with the property `messages` so that it reads the

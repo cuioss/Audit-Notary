@@ -309,7 +309,7 @@ describe('a session without a right (profile no-rights)', () => {
   it('writes the empty state in German', () => {
     currentLocale.set('de');
     messagesStore.set(loadMessages('de'));
-    render(NoRightsView, { titleKey: 'lens.samm' });
+    render(NoRightsView, { title: 'SAMM' });
     expect(screen.getByText('Ohne Zugriff gibt es hier nichts zu zeigen')).toBeInTheDocument();
   });
 });

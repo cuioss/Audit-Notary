@@ -3,8 +3,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { railOf } from '../../test/rail-fixture';
 import { ApiClient, apiClient } from '../api/client';
 import { ROUTES, formatAddress } from '../routes';
+import { clearRail, railRead } from '../stores/rail';
 import AppRouter from './AppRouter.svelte';
 
 /**
@@ -123,6 +125,21 @@ describe('no route renders the placeholder', () => {
     const view = await screen.findByTestId('not-found-view');
     expect(view).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Go to Due' })).toHaveAttribute('href', '/');
+  });
+
+  it('waits with the view of a module while it is not known whether the module has an entry', async () => {
+    holdEveryRequest();
+    clearRail();
+    render(AppRouter, { pathname: '/threat-models', search: '', onnavigate: () => {} });
+    expect(await screen.findByTestId('module-pending')).toBeInTheDocument();
+    expect(screen.queryByTestId('threat-models-view')).toBeNull();
+    expect(apiClient.getThreatEvaluation).not.toHaveBeenCalled();
+    railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('module-pending')).toBeNull();
+    expect(apiClient.getThreatEvaluation).not.toHaveBeenCalled();
+    railRead.set({ state: 'ready', list: await railOf() });
+    expect(await screen.findByTestId('threat-models-view')).toBeInTheDocument();
   });
 
   it('has no placeholder component and no placeholder text in the catalogue any more', () => {

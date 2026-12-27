@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { categoryList } from '../../documents/categories';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import DocumentsView from '../documents/DocumentsView.svelte';
 import DefinitionsSection from './DefinitionsSection.svelte';
@@ -16,7 +15,6 @@ beforeEach(() => {
 
 afterEach(() => {
   resetKit();
-  categoryList.set(null);
 });
 
 /** Opens the lens with a profile. */

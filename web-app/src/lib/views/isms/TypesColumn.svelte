@@ -7,6 +7,7 @@
   import type { DocumentSummary, RegisterRisk } from '../../api/types';
   import { kindName } from '../../documents/categories';
   import { t, messagesStore } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import {
     DOCUMENT_KINDS,
     ISMS_ADDRESS,
@@ -80,7 +81,7 @@
 
 <ColumnHead
   kind="isms"
-  kindLabel={$t('lens.isms')}
+  kindLabel={$elementName('isms')}
   title={$t('isms.start.title')}
   href={ISMS_ADDRESS}
 />

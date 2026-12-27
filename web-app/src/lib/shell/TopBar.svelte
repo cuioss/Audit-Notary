@@ -9,6 +9,7 @@
   import { session } from '../stores/app';
   import { breadcrumb } from '../stores/breadcrumb';
   import { publishBarHeight } from './barHeight';
+  import type { Place } from './place';
 
   /**
    * The top bar: where the user is — the lens and the path below it, the page's one breadcrumb — the search and the
@@ -19,19 +20,17 @@
    * and speak where they matter.
    */
   interface Props {
-    /** The catalogue key of the current view's title. */
-    titleKey: string;
-    /** The address of the lens, the first step of the path. */
-    lensHref?: string | null;
-    /** The catalogue key of the lens's name, the first step of the path below the lens. */
-    lensKey?: string | null;
+    /** The title of the current view. */
+    title: string;
+    /** The first step of the path, a lens or a module; `null` where the title stands for itself. */
+    root?: Place['root'];
     /** Whether the own entry is the page shown: the account link is then the current page. */
     profileOpen?: boolean;
     /** Opens the search (the command palette). */
     onSearch: () => void;
   }
 
-  let { titleKey, lensHref = null, lensKey = null, profileOpen = false, onSearch }: Props = $props();
+  let { title, root = null, profileOpen = false, onSearch }: Props = $props();
 
   let signingOut = $state(false);
 
@@ -49,13 +48,13 @@
   <nav class="top-bar__where" aria-label={$t('shell.breadcrumb')}>
     <ol class="crumbs">
       <li class="crumbs__step crumbs__step--lens">
-        {#if lensHref && $breadcrumb.length > 0}
-          <Link href={lensHref} quiet hoverUnderline truncate
-            ><span data-testid="view-title">{$t(lensKey ?? titleKey)}</span></Link
+        {#if root && $breadcrumb.length > 0}
+          <Link href={root.href} quiet hoverUnderline truncate
+            ><span data-testid="view-title">{root.name}</span></Link
           >
         {:else}
           <span class="top-bar__title" data-testid="view-title" aria-current="page"
-            >{$t(titleKey)}</span
+            >{title}</span
           >
         {/if}
       </li>

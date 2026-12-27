@@ -22,7 +22,7 @@ export const TEST_NOTE = 'test-note';
 export const DEFINITIONS = [
   {
     id: 'samm',
-    name: 'OWASP SAMM',
+    name: 'SAMM',
     origin: 'Delivered',
     state: 'On',
     types: '2 document types',

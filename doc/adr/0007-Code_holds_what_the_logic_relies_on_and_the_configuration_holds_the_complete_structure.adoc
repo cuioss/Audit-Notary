@@ -278,17 +278,10 @@ the configuration.
 |===
 |Place |Structure it holds
 
-|`web-app/src/lib/routes.ts`, `LENSES`
-|The rail entries of the modules (SAMM, Threat models, Incident reports, ISMS) and of the generic documents view, fixed
-in one list beside the fixed lenses
-
-|`web-app/src/lib/shell/nav.ts`, `RAIL_GROUPS` and `railGroups`
-|The rail groups, which content element stands in which, their order, and the place of the generic documents view
-
 |`web-app/src/main/resources/META-INF/audit-notary/messages/messages_en.properties` and `messages_de.properties`
-|The modules' texts and display descriptors in the release: the labels of the modules' rail entries (`lens.*`), the
-titles of the rail groups (`shell.group.*`), the names of the dimensions of a protection need
-(`catalogs.dimension.*`) and the form texts of the entries of the catalogs (`category.catalog.*`)
+|Texts of the modules in the release: the names of the dimensions of a protection need
+(`catalogs.dimension.*`), the names of the modules as shown while the rail is not read (`category.<module>.name`) and the
+form texts of the entries of the catalogs (`category.catalog.*`)
 
 |`web-app/src/lib/categories/model.ts`, `isChangeable`
 |The rule that a module's category definition comes with the release and is read and copied, never changed

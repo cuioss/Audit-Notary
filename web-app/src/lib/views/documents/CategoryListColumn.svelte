@@ -3,9 +3,10 @@
   import EmptyState from '../../components/EmptyState.svelte';
   import RowLink from '../../components/RowLink.svelte';
   import type { Category } from '../../api/types';
-  import { categoryName, kindName } from '../../documents/categories';
+  import { kindName } from '../../documents/categories';
   import { formatList } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import DefinitionsSection from '../categories/DefinitionsSection.svelte';
   import { stillReading } from '../../reads/failures.svelte';
 
@@ -56,7 +57,7 @@
           selected={category.id === selected}
           testId="category-{category.id}"
         >
-          <span class="row__title">{categoryName($messagesStore, category.id)}</span>
+          <span class="row__title">{$elementName(category.id)}</span>
           <span class="row__meta">
             {$t('documents.categories.types', {
               types: formatList(

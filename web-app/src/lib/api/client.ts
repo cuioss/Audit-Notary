@@ -8,13 +8,13 @@
 import { loginStartAddress } from '../access/access';
 import { ApiError, isApiError, isOutcome, type FieldError } from './errors';
 import type {
+  Activated,
   CatalogCreated,
   CatalogEntryRead,
   CatalogList,
   CatalogRetired,
   CatalogSaved,
   CatalogSchema,
-  Activated,
   CategoryList,
   CategorySchema,
   CategoryStates,
@@ -23,27 +23,32 @@ import type {
   ConfigurationHistory,
   ConfigurationRead,
   ConfigurationSaved,
+  Created,
+  CreateRequest,
+  DeclaredCatalogList,
   Definition,
   DefinitionCreated,
   DefinitionDiff,
   DefinitionDraftKept,
   DefinitionList,
   DefinitionPreview,
-  CreateRequest,
-  Created,
-  DeclaredCatalogList,
-  DocumentList,
-  DocumentRead,
   DirectoryConfirmed,
   DirectoryEntry,
   DirectoryPrefill,
   DirectorySaved,
   DocumentDiff,
-  Erased,
+  DocumentList,
+  DocumentRead,
   DraftSaved,
   DueList,
+  Erased,
   ImportDocument,
   ImportResult,
+  IncidentRead,
+  IncidentReport,
+  IncidentYearList,
+  IncidentYears,
+  JsonObject,
   LabelsAnswer,
   LoginProvider,
   LogoutAnswer,
@@ -52,21 +57,23 @@ import type {
   PersonDraft,
   PersonList,
   PersonsCreated,
+  RailAnswer,
+  RecipeDraftRequest,
   ReferenceAnswer,
   ReferenceList,
   Released,
-  RepositoryDeleted,
-  ReportsSummary,
   RenderedAsciiDoc,
+  ReportsSummary,
+  RepositoryDeleted,
   RevisionList,
   RiskDraft,
   RiskList,
   RiskRegister,
   SammAssessment,
-  SammGaps,
   SammAssessmentCreated,
   SammAssessmentDraft,
   SammComparison,
+  SammGaps,
   SammModel,
   SammModelList,
   SammScope,
@@ -75,18 +82,13 @@ import type {
   SammScopeList,
   SammTrend,
   SammTrendReport,
-  SaveRequest,
   Saved,
+  SaveRequest,
   SearchResults,
   Session,
-  Status,
-  RecipeDraftRequest,
-  IncidentRead,
-  IncidentReport,
-  IncidentYearList,
-  IncidentYears,
   StageActed,
   StageRequest,
+  Status,
   TagFilterState,
   ThreatEvaluation,
   ThreatModelCreate,
@@ -97,7 +99,6 @@ import type {
   ThreatRecipeDraftRead,
   ThreatRecipeList,
   Transitioned,
-  JsonObject,
 } from './types';
 import { TAG_FILTER_FIELDS, TAG_FILTER_PARAMETERS } from './types';
 
@@ -247,6 +248,16 @@ export class ApiClient {
     return session;
   }
 
+  /**
+   * The entries of the rail, the bottom bar, the command palette and the go-to keys, in the order of the configuration.
+   * PROVISIONAL.
+   *
+   * @returns the groups with their entries
+   */
+  getRail(): Promise<RailAnswer> {
+    return this.request<RailAnswer>('GET', '/api/v1/rail');
+  }
+
   /** @returns the entries of the Due lens */
   getDue(): Promise<DueList> {
     return this.request<DueList>('GET', '/api/v1/due');
@@ -347,9 +358,8 @@ export class ApiClient {
   }
 
   /**
-   * The categories the user may see, with their document types and the repository of each: the smallest request that
-   * tells the rail whether the generic documents lens exists, and the web app which repository holds the documents
-   * of an address. PROVISIONAL.
+   * The categories the user may see, with their document types and the repository of each, which tells the web app which
+   * repository holds the documents of an address. PROVISIONAL.
    *
    * @returns the categories; none on an installation without a generic category
    */

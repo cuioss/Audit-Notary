@@ -37,13 +37,7 @@
   import { apiClient } from '../../api/client';
   import { errorMessageKey, isApiError } from '../../api/errors';
   import type { CategorySchema, DocumentDiff, DocumentRead } from '../../api/types';
-  import {
-    actionsOn,
-    categoryName,
-    fieldLabel,
-    findDocument,
-    loadCategories,
-  } from '../../documents/categories';
+  import { actionsOn, fieldLabel, findDocument } from '../../documents/categories';
   import { groupDiff } from '../../documents/diff';
   import { versionOfTag } from '../../documents/history';
   import { fieldLabels } from '../../choices/choices';
@@ -55,6 +49,7 @@
   import { formatAddress } from '../../routes';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
+  import { elementName } from '../../stores/rail';
   import NotFoundView from '../NotFoundView.svelte';
   import DiffValue from './DiffValue.svelte';
   import ReleaseFlow, {
@@ -154,7 +149,7 @@
       return;
     }
     try {
-      const list = await loadCategories();
+      const list = await apiClient.listCategories();
       const found = list.categories.find((entry) => entry.id === params.category);
       // A category that is not generic is no address of this lens.
       if (!found || !found.generic) {
@@ -212,7 +207,7 @@
         ? [
             ...(lens?.crumbs ?? [
               {
-                label: categoryName($messagesStore, category.id),
+                label: $elementName(category.id),
                 href: `/categories/${category.id}`,
               },
             ]),

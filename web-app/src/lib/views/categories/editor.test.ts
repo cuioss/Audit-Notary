@@ -487,7 +487,7 @@ describe('a delivered category', () => {
     expect(await screen.findByTestId('definition-form-preview')).toBeInTheDocument();
     expect(screen.getByTestId('definition-kind-assessment')).toHaveTextContent('Scope');
     await fireEvent.click(screen.getByTestId('definition-copy'));
-    expect(screen.getByRole('heading', { name: 'Copy OWASP SAMM' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Copy SAMM' })).toBeInTheDocument();
     expect(screen.queryByTestId('new-category-copy')).not.toBeInTheDocument();
     await fireEvent.input(screen.getByLabelText('Id of the new category'), {
       target: { value: 'access-review' },

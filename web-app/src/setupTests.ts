@@ -2,7 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { beforeEach, vi } from 'vitest';
 import { reloadCharacterKeys, reloadKeyHints } from './lib/components/shortcuts';
 import { currentLocale, messagesStore } from './lib/i18n';
+import { railFailures, railRead } from './lib/stores/rail';
 import { loadMessages } from './test/catalogue-fixture';
+import { railOf } from './test/rail-fixture';
 
 /** A Storage the tests control; jsdom's is shared across files. */
 class MemoryStorage implements Storage {
@@ -75,6 +77,8 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
 }
 
 const english = loadMessages('en');
+/** The entries of the rail of the profile `workshop`: every module and one document category. */
+const rail = await railOf();
 
 beforeEach(() => {
   storage.clear();
@@ -83,5 +87,7 @@ beforeEach(() => {
   reloadKeyHints();
   currentLocale.set('en');
   messagesStore.set(english);
+  railRead.set({ state: 'ready', list: rail });
+  railFailures.succeed('rail');
   vi.restoreAllMocks();
 });

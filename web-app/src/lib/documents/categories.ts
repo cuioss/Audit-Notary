@@ -3,17 +3,11 @@
  * shows, which repository holds the documents of a document type, which rights the session has there, and the words of a
  * category, a document type and a field that the catalogue holds as data.
  */
-import { derived, writable } from 'svelte/store';
-import { canAdminister } from '../categories/model';
-import { session } from '../stores/app';
-import { apiClient, type ApiClient } from '../api/client';
+import type { ApiClient } from '../api/client';
 import { isApiError } from '../api/errors';
-import type { Action, Category, CategoryList, DocumentRead, Session } from '../api/types';
+import type { Action, Category, DocumentRead, Session } from '../api/types';
 import { labelOf } from '../forms/texts';
 import { humanizeKey } from '../i18n';
-
-/** The categories as the shell last read them; `null` until the first read, and after a read that failed. */
-export const categoryList = writable<CategoryList | null>(null);
 
 /**
  * @param category a category
@@ -21,58 +15,6 @@ export const categoryList = writable<CategoryList | null>(null);
  */
 export function isShown(category: Category): boolean {
   return category.generic && category.enabled !== false;
-}
-
-/**
- * Whether the rail offers the lens: while `GET /api/v1/categories` lists a generic category that is switched on, or the user
- * holds a right on categories, whose definitions the lens shows (rest-api.adoc, decided provisionally, point 103).
- */
-export const hasDocumentsLens = derived(
-  [categoryList, session],
-  ([list, current]) => (list?.categories ?? []).some(isShown) || canAdminister(current),
-);
-
-/**
- * Reads the categories and keeps them for the shell.
- *
- * @param client the client
- * @returns the categories
- */
-export async function loadCategories(client: ApiClient = apiClient): Promise<CategoryList> {
-  const read = ++latestRead;
-  const list = await client.listCategories();
-  // A read that was overtaken by a newer one or by `clearCategories` (the session lost its rights meanwhile) is not kept.
-  if (read === latestRead) categoryList.set(list);
-  return list;
-}
-
-/** The number of the latest read of the categories (or of the last clearing); the answer of an older read is dropped. */
-let latestRead = 0;
-
-/** Forgets the categories, and with them every read that is still under way (the session has no rights for them now). */
-export function clearCategories(): void {
-  latestRead += 1;
-  categoryList.set(null);
-}
-
-/**
- * Reads the categories for the rail and keeps quiet when that is not possible: a session without a right or a first
- * login has no documents lens (a refusal clears the list), while a server that cannot be reached for a moment leaves
- * the list as it was, so the lens does not vanish from the rail under the person's hands.
- *
- * @param client the client
- */
-export async function refreshCategories(client: ApiClient = apiClient): Promise<void> {
-  try {
-    await loadCategories(client);
-  } catch (error) {
-    if (
-      isApiError(error) &&
-      (error.outcome === 'FORBIDDEN' || error.outcome === 'UNAUTHENTICATED')
-    ) {
-      clearCategories();
-    }
-  }
 }
 
 /**

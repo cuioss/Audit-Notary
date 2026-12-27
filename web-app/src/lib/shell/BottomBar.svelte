@@ -2,63 +2,67 @@
   import Dialog from '../components/Dialog.svelte';
   import Icon from '../components/Icon.svelte';
   import { t } from '../i18n';
-  import type { Lens } from '../routes';
+  import { railNav } from '../stores/rail';
   import { publishBarHeight } from './barHeight';
-  import { bottomItems, moreItems } from './nav';
+  import { BOTTOM_COUNT } from './nav';
 
   /**
-   * The phone's navigation below 768 px: four lenses and "More" with the rest.
+   * The phone's navigation below 768 px: the first four entries of the rail (`stores/rail.ts`) and "More" with the
+   * rest, while there is one.
    */
   interface Props {
-    /** The lens of the current view, or `null`. */
-    activeLens: Lens | null;
-    /** Whether the generic documents lens exists; it stands behind "More". */
-    documents?: boolean;
+    /** The id of the entry the current address belongs to, or `null`. */
+    activeEntry: string | null;
   }
 
-  let { activeLens, documents = false }: Props = $props();
+  let { activeEntry }: Props = $props();
 
   let moreOpen = $state(false);
-  let bottom = $derived(bottomItems(documents));
-  let more = $derived(moreItems(documents));
-  let moreActive = $derived(more.some((item) => item.lens === activeLens));
+  let bottom = $derived($railNav.items.slice(0, BOTTOM_COUNT));
+  let more = $derived($railNav.items.slice(BOTTOM_COUNT));
+  let moreActive = $derived(more.some((item) => item.id === activeEntry));
+
+  // The entries behind "More" go (a new list, the end of the session): its dialog goes with them and stays closed.
+  $effect(() => {
+    if (more.length === 0) moreOpen = false;
+  });
 </script>
 
 <nav class="bottom-bar" aria-label={$t('shell.bottom.label')} {@attach publishBarHeight('bottom')}>
-  {#each bottom as item (item.lens)}
+  {#each bottom as item (item.id)}
     <a
-      class={['bottom-bar__item', item.lens === activeLens && 'bottom-bar__item--active']}
+      class={['bottom-bar__item', item.id === activeEntry && 'bottom-bar__item--active']}
       href={item.href}
-      aria-current={item.lens === activeLens ? 'page' : undefined}
+      aria-current={item.id === activeEntry ? 'page' : undefined}
       data-testid="bottom-{item.testId}"
     >
       <Icon name={item.icon} size={20} />
-      <span>{$t(item.labelKey)}</span>
+      <span>{item.name}</span>
     </a>
   {/each}
-  <button
-    class={['bottom-bar__item', moreActive && 'bottom-bar__item--active']}
-    type="button"
-    onclick={() => (moreOpen = true)}
-    data-testid="bottom-more"
-  >
-    <Icon name="act.more" size={20} />
-    <span>{$t('shell.more')}</span>
-  </button>
+  {#if more.length > 0}<button
+      class={['bottom-bar__item', moreActive && 'bottom-bar__item--active']}
+      type="button"
+      onclick={() => (moreOpen = true)}
+      data-testid="bottom-more"
+    >
+      <Icon name="act.more" size={20} />
+      <span>{$t('shell.more')}</span>
+    </button>{/if}
 </nav>
 
 <Dialog bind:open={moreOpen} title={$t('shell.more')} closeLabel={$t('common.close')}>
   <ul class="more">
-    {#each more as item (item.lens)}
+    {#each more as item (item.id)}
       <li>
         <a
           class="more__item"
           href={item.href}
-          aria-current={item.lens === activeLens ? 'page' : undefined}
+          aria-current={item.id === activeEntry ? 'page' : undefined}
           onclick={() => (moreOpen = false)}
         >
           <Icon name={item.icon} size={20} />
-          <span>{$t(item.labelKey)}</span>
+          <span>{item.name}</span>
         </a>
       </li>
     {/each}
@@ -76,7 +80,8 @@
       inset-block-end: 0;
       z-index: var(--layer-bar);
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       /*
        * At least the height of the top bar; it grows where a label wraps to a second line (a narrow phone, a long word).
        * The scroll padding keeps a focused element clear of the height it really has, `--bottom-bar-height` (barHeight.ts).
@@ -97,6 +102,16 @@
     font-size: var(--text-xs);
     color: var(--color-rail-text);
     text-decoration: none;
+  }
+
+  /* A name of the configuration wraps inside its place in the bar, and a word longer than that breaks. */
+  .bottom-bar__item > span:last-child {
+    max-inline-size: 100%;
+    padding-inline: 1px;
+    text-align: center;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    hyphens: auto;
   }
 
   .bottom-bar__item:focus-visible {

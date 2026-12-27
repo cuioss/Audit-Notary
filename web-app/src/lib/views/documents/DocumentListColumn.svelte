@@ -25,11 +25,12 @@
   import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
   import { descriptorOptions, stateWord, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
-  import { actionsOn, categoryName, kindName } from '../../documents/categories';
+  import { actionsOn, kindName } from '../../documents/categories';
   import { formatDate } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { filterAnnouncer } from '../../shell/filterAnnouncer';
   import { session } from '../../stores/app';
+  import { elementName } from '../../stores/rail';
   import { stateTone } from '../samm/workflow';
   import { stillReading } from '../../reads/failures.svelte';
 
@@ -109,7 +110,7 @@
   let title = $state('');
 
   let switchedOff = $derived(category.enabled === false);
-  let name = $derived(categoryName($messagesStore, category.id));
+  let name = $derived($elementName(category.id));
   let editable = $derived(
     category.kinds.filter((kind) => actionsOn($session, kind.repository).includes('edit')),
   );

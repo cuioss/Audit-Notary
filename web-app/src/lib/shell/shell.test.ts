@@ -2,13 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
+import { get } from 'svelte/store';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/client';
 import { setCharacterKeys } from '../components/shortcuts';
-import type { Action } from '../api/types';
 import { currentLocale, messagesStore } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { railOf } from '../../test/rail-fixture';
 import { session, streamState } from '../stores/app';
+import { clearRail, railNav, railRead } from '../stores/rail';
 import { breadcrumb } from '../stores/breadcrumb';
 import { textSnippet } from '../test/snippets';
 import { declarationsOf, rulesOf, styleOf } from '../test/styles';
@@ -31,61 +33,21 @@ import CommandPalette from './CommandPalette.svelte';
 import LiveRegions from './LiveRegions.svelte';
 import NavRail from './NavRail.svelte';
 import TopBar from './TopBar.svelte';
-import { categoryList } from '../documents/categories';
-import {
-  ALL_ITEMS,
-  BOTTOM_ITEMS,
-  MORE_ITEMS,
-  RAIL_COLLAPSED_KEY,
-  allItems,
-  bottomItems,
-  moreItems,
-  railGroups,
-  readRailCollapsed,
-  writeRailCollapsed,
-} from './nav';
+import { BOTTOM_COUNT, RAIL_COLLAPSED_KEY, readRailCollapsed, writeRailCollapsed } from './nav';
+import type { Place } from './place';
+
+const DUE: Place = { answer: 'view', entry: 'due', title: 'Due', root: { name: 'Due', href: '/' } };
+
+/** Hands the four places another list of the mock. */
+async function useRail(file: string, rights?: { repository: string; actions: string[] }[]) {
+  railRead.set({ state: 'ready', list: await railOf(file, rights) });
+  await tick();
+}
+
+/** @returns the address of the entry at a place of the list, counted from 1 */
+const hrefAt = (place: number) => get(railNav).items[place - 1].href;
 
 describe('nav', () => {
-  it('offers the eight lenses of AUN-WEB-3, four of them on the phone bar', () => {
-    expect(ALL_ITEMS.map((item) => item.lens)).toEqual([
-      'due',
-      'samm',
-      'threat-models',
-      'incidents',
-      'isms',
-      'catalogs',
-      'reports',
-      'settings',
-    ]);
-    expect(BOTTOM_ITEMS).toHaveLength(4);
-    expect([...BOTTOM_ITEMS, ...MORE_ITEMS]).toEqual(ALL_ITEMS);
-  });
-
-  it('adds the documents lens as the ninth entry, between ISMS and Catalogs, where a generic category exists', () => {
-    expect(allItems(true).map((item) => item.lens)).toEqual([
-      'due',
-      'samm',
-      'threat-models',
-      'incidents',
-      'isms',
-      'categories',
-      'catalogs',
-      'reports',
-      'settings',
-    ]);
-    expect(railGroups(true)[0].items.at(-1)?.lens).toBe('categories');
-    expect(railGroups(false)).toEqual(railGroups(false));
-    expect(allItems(false)).toEqual(ALL_ITEMS);
-    expect(bottomItems(true)).toEqual(BOTTOM_ITEMS);
-    expect(moreItems(true).map((item) => item.lens)).toEqual([
-      'isms',
-      'categories',
-      'catalogs',
-      'reports',
-      'settings',
-    ]);
-  });
-
   it('remembers the collapsed rail', () => {
     expect(readRailCollapsed()).toBe(false);
     writeRailCollapsed(true);
@@ -104,9 +66,9 @@ function pressSequence(digit: string): void {
 }
 
 describe('NavRail', () => {
-  it('marks the active lens and labels every lens from the catalogue', async () => {
+  it('marks the active entry and names every entry by its display descriptor', async () => {
     const onToggle = vi.fn();
-    render(NavRail, { activeLens: 'samm', collapsed: false, onToggle });
+    render(NavRail, { activeEntry: 'samm', collapsed: false, onToggle });
     expect(screen.getByRole('navigation', { name: 'Main navigation' })).toBeInTheDocument();
     expect(screen.getByTestId('nav-samm')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('nav-due')).not.toHaveAttribute('aria-current');
@@ -115,20 +77,17 @@ describe('NavRail', () => {
     expect(onToggle).toHaveBeenCalled();
   });
 
-  it('names the home link and each lens when collapsed, and shows the name in the kit tooltip, not a native title', async () => {
-    // Without the single-key shortcuts the tooltip shows only the name; with them it names the keys too (below).
-    setCharacterKeys(false);
-    render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
+  it('names the home link and each entry when collapsed, with the name in the kit tooltip, not a native title', async () => {
+    render(NavRail, { activeEntry: null, collapsed: true, onToggle: () => {} });
     expect(screen.getByRole('link', { name: 'Open the start page' })).toBeInTheDocument();
     const link = screen.getByTestId('nav-isms');
     expect(link).not.toHaveAttribute('title');
     const tip = screen.getByTestId('rail-tip-nav-isms');
     expect(tip).toHaveRole('tooltip');
-    expect(tip).toHaveTextContent('ISMS');
-    // The tooltip repeats the link's name: it is no description, so it is not referenced and hidden from assistive technology.
-    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(tip.textContent).toBe('ISMS\nPolicies, audits, reviews and the risk register\nG then 5');
+    expect(link).toHaveAttribute('aria-describedby', tip.id);
     expect(link).toHaveAccessibleName('ISMS');
-    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(tip).not.toHaveAttribute('aria-hidden');
     expect(tip).not.toBeVisible();
     link.focus();
     await tick();
@@ -138,76 +97,112 @@ describe('NavRail', () => {
     expect(link).toHaveFocus();
   });
 
-  it('names the lens and its go-to-lens keys in the tooltip of a collapsed entry, as its description', () => {
-    render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
+  it('hides a tooltip that only repeats the name from assistive technology', async () => {
+    setCharacterKeys(false);
+    const list = await railOf();
+    for (const group of list.groups)
+      for (const entry of group.entries) delete entry.display.description;
+    railRead.set({ state: 'ready', list });
+    render(NavRail, { activeEntry: null, collapsed: true, onToggle: () => {} });
+    const tip = screen.getByTestId('rail-tip-nav-isms');
+    expect(tip.textContent).toBe('ISMS');
+    expect(tip).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('shows no tooltip for an expanded entry without a description while the single-key shortcuts are off', async () => {
+    setCharacterKeys(false);
+    const list = await railOf();
+    for (const group of list.groups)
+      for (const entry of group.entries) delete entry.display.description;
+    railRead.set({ state: 'ready', list });
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
+    const link = screen.getByTestId('nav-isms');
+    await fireEvent.pointerEnter(link.parentElement as HTMLElement);
+    expect(screen.getByTestId('rail-tip-nav-isms')).toHaveAttribute('hidden');
+    expect(link).not.toHaveAttribute('aria-describedby');
+    expect(link).not.toHaveAttribute('title');
+  });
+
+  it('describes an expanded entry by its description and its go-to-lens keys, not by its name again', () => {
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
     const link = screen.getByTestId('nav-isms');
     const tip = screen.getByTestId('rail-tip-nav-isms');
-    expect(tip.textContent).toBe('ISMS\nG then 5');
-    expect(link).toHaveAttribute('aria-describedby', tip.id);
-    expect(tip).not.toHaveAttribute('aria-hidden');
-  });
-
-  it('draws no tooltip for an entry whose name the rail shows while the single-key shortcuts are off', () => {
-    setCharacterKeys(false);
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
-    expect(screen.queryByTestId('rail-tip-nav-isms')).toBeNull();
-    expect(screen.getByTestId('nav-isms')).not.toHaveAttribute('title');
-  });
-
-  it('names the go-to-lens keys of an expanded entry in a tooltip that describes the link', () => {
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
-    const link = screen.getByTestId('nav-isms');
-    const tip = screen.getByTestId('rail-keys-nav-isms');
-    expect(tip.textContent).toBe('G then 5');
+    expect(tip.textContent).toBe('Policies, audits, reviews and the risk register\nG then 5');
     expect(link).toHaveAttribute('aria-describedby', tip.id);
     expect(link).toHaveAccessibleName('ISMS');
   });
 
-  it('goes to the lens at the place of the digit pressed after G, counted over the rail', () => {
+  it('draws the groups of the configuration under their names, and Settings at the foot', () => {
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((head) => head.textContent)).toEqual([
+      'Work',
+      'Documents',
+      'Registers',
+    ]);
+    expect(screen.getByTestId('nav-test-note')).toHaveAttribute('href', '/categories/test-note');
+    expect(screen.queryByTestId('nav-categories')).toBeNull();
+    expect(screen.getByTestId('nav-settings').closest('section')).toBeNull();
+  });
+
+  it('has the fixed lenses, and no heading over Due alone, before the list was read', () => {
+    clearRail();
+    render(NavRail, { activeEntry: 'due', collapsed: false, onToggle: () => {} });
+    for (const lens of ['due', 'catalogs', 'reports', 'settings']) {
+      expect(screen.getByTestId(`nav-${lens}`)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('nav-samm')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
+  });
+
+  it('draws an entry whose icon the set does not hold without an icon, by its name', async () => {
+    await useRail('rail-icon-unknown.json');
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
+    const without = screen
+      .getAllByRole('link')
+      .filter((link) => link.dataset.testid?.startsWith('nav-') && !link.querySelector('.ui-icon'));
+    expect(without).toHaveLength(1);
+    expect(without[0]).toHaveAccessibleName();
+  });
+
+  it('goes to the entry at the place of the digit pressed after G, counted over the rail', () => {
     const onnavigate = vi.fn();
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {}, onnavigate });
     pressSequence('5');
-    expect(onnavigate).toHaveBeenCalledTimes(1);
-    expect(onnavigate).toHaveBeenCalledWith(allItems(false)[4].href);
-    expect(allItems(false)[4].lens).toBe('isms');
+    expect(onnavigate.mock.calls).toEqual([['/isms']]);
     pressSequence('1');
-    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[0].href);
-  });
-
-  it('counts the documents lens only while it exists: G then 6 is the documents lens with it, Catalogs without it', async () => {
-    const onnavigate = vi.fn();
-    const { rerender } = render(NavRail, {
-      activeLens: null,
-      collapsed: false,
-      onToggle: () => {},
-      documents: true,
-      onnavigate,
-    });
-    expect(screen.getByTestId('rail-keys-nav-categories').textContent).toBe('G then 6');
-    expect(screen.getByTestId('rail-keys-nav-catalogs').textContent).toBe('G then 7');
-    pressSequence('6');
-    expect(onnavigate).toHaveBeenLastCalledWith(allItems(true)[5].href);
-    expect(allItems(true)[5].lens).toBe('categories');
-    await rerender({ documents: false });
-    expect(screen.getByTestId('rail-keys-nav-catalogs').textContent).toBe('G then 6');
-    pressSequence('6');
-    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[5].href);
-    expect(allItems(false)[5].lens).toBe('catalogs');
-  });
-
-  it('gives the ninth place the last entry of a rail of nine, and goes nowhere for a digit past the last entry', () => {
-    const onnavigate = vi.fn();
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
-    // Without the documents lens the rail holds eight entries, Settings the eighth.
-    expect(screen.getByTestId('rail-keys-nav-settings').textContent).toBe('G then 8');
+    expect(onnavigate).toHaveBeenLastCalledWith('/');
     pressSequence('9');
-    expect(onnavigate).not.toHaveBeenCalled();
+    expect(onnavigate).toHaveBeenLastCalledWith('/settings');
+  });
+
+  it('counts the entries that are there: without a module the ones after it move up, and no digit opens it', async () => {
+    const onnavigate = vi.fn();
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {}, onnavigate });
+    expect(screen.getByTestId('rail-tip-nav-catalogs').textContent).toContain('G then 7');
+    await useRail('rail-module-off.json');
+    expect(screen.queryByTestId('nav-threat-models')).toBeNull();
+    expect(screen.getByTestId('rail-tip-nav-catalogs').textContent).toContain('G then 6');
+    for (let digit = 1; digit <= 9; digit += 1) pressSequence(String(digit));
+    expect(onnavigate.mock.calls.map(([href]) => href)).toEqual(
+      get(railNav).items.map((item) => item.href),
+    );
+    expect(onnavigate).not.toHaveBeenCalledWith('/threat-models');
+  });
+
+  it('gives an entry past the ninth no keys', async () => {
+    await useRail('rail-category-two.json');
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
+    const items = get(railNav).items;
+    expect(items).toHaveLength(10);
+    expect(screen.getByTestId(`rail-tip-${items[8].testId}`).textContent).toContain('G then 9');
+    expect(screen.getByTestId('rail-tip-nav-settings').textContent).not.toContain('G then');
   });
 
   it('goes nowhere by the sequence while the single-key shortcuts are off', () => {
     setCharacterKeys(false);
     const onnavigate = vi.fn();
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {}, onnavigate });
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {}, onnavigate });
     pressSequence('5');
     expect(onnavigate).not.toHaveBeenCalled();
   });
@@ -215,13 +210,14 @@ describe('NavRail', () => {
   it('keeps the same keys in German, where only the joining word changes', async () => {
     currentLocale.set('de');
     messagesStore.set(loadMessages('de'));
-    render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
+    render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
     await tick();
-    expect(screen.getByTestId('rail-keys-nav-isms').textContent).toBe('G dann 5');
+    expect(screen.getByTestId('rail-tip-nav-isms').textContent).toMatch(/\nG dann 5$/);
+    expect(screen.getByTestId('nav-incident-reports')).toHaveTextContent('Vorfallberichte');
   });
 
   it('keeps the label of a collapsed lens for assistive technology, drawn for nobody (UA-109)', () => {
-    render(NavRail, { activeLens: null, collapsed: true, onToggle: () => {} });
+    render(NavRail, { activeEntry: null, collapsed: true, onToggle: () => {} });
     const label = screen.getByTestId('nav-isms').querySelector('.rail__label');
     expect(label).toHaveClass('sr-only');
     expect(screen.getByRole('link', { name: 'ISMS' })).toBe(screen.getByTestId('nav-isms'));
@@ -234,37 +230,20 @@ describe('NavRail', () => {
 
   it('names its toggle once, the same in both states, and says the state by aria-pressed (UA-107)', async () => {
     const { rerender } = render(NavRail, {
-      activeLens: null,
+      activeEntry: null,
       collapsed: false,
       onToggle: () => {},
     });
     const toggle = screen.getByTestId('rail-toggle');
     expect(toggle).toHaveAccessibleName('Show icons only');
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    await rerender({ activeLens: null, collapsed: true, onToggle: () => {} });
+    await rerender({ activeEntry: null, collapsed: true, onToggle: () => {} });
     expect(screen.getByTestId('rail-toggle')).toHaveAccessibleName('Show icons only');
     expect(screen.getByTestId('rail-toggle')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('draws the controls of the browser on it dark in both themes (UA-108)', () => {
     expect(declarationsOf('shell/NavRail.svelte', '.rail')?.['color-scheme']).toBe('dark');
-  });
-});
-
-describe('NavRail with the documents lens', () => {
-  it('shows Documents only when it is offered, and marks it as the current lens', () => {
-    const { unmount } = render(NavRail, { activeLens: null, collapsed: false, onToggle: () => {} });
-    expect(screen.queryByTestId('nav-categories')).toBeNull();
-    unmount();
-    render(NavRail, {
-      activeLens: 'categories',
-      collapsed: false,
-      onToggle: () => {},
-      documents: true,
-    });
-    expect(screen.getByTestId('nav-categories')).toHaveTextContent('Documents');
-    expect(screen.getByTestId('nav-categories')).toHaveAttribute('href', '/categories');
-    expect(screen.getByTestId('nav-categories')).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -286,7 +265,7 @@ describe('TopBar', () => {
     const logout = vi.spyOn(apiClient, 'logout').mockResolvedValue();
     signedIn();
     const onSearch = vi.fn();
-    render(TopBar, { titleKey: 'lens.samm', onSearch });
+    render(TopBar, { title: 'SAMM', onSearch });
     expect(screen.getByTestId('view-title')).toHaveTextContent('SAMM');
     await fireEvent.click(screen.getByTestId('search-open'));
     expect(onSearch).toHaveBeenCalled();
@@ -296,7 +275,7 @@ describe('TopBar', () => {
 
   it('links the avatar and the name to the own entry, named so that the name contains the visible name', () => {
     signedIn();
-    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', onSearch: () => {} });
     const link = screen.getByRole('link', { name: 'Your entry, signed in as Alex Example' });
     expect(link).toBe(screen.getByTestId('user-profile'));
     expect(link).toHaveAttribute('href', '/settings/profile');
@@ -307,7 +286,7 @@ describe('TopBar', () => {
 
   it('keeps the visible text of the link inside its name: the avatar adds no text of its own (WCAG 2.1 SC 2.5.3)', () => {
     signedIn();
-    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', onSearch: () => {} });
     const link = screen.getByTestId('user-profile');
     const visible = (link.textContent ?? '').replace(/\s+/g, ' ').trim();
     expect(visible).toBe('Alex Example');
@@ -318,29 +297,27 @@ describe('TopBar', () => {
 
   it('marks the link as the current page while the own entry is open', () => {
     signedIn();
-    render(TopBar, { titleKey: 'lens.settings', profileOpen: true, onSearch: () => {} });
+    render(TopBar, { title: 'Settings', profileOpen: true, onSearch: () => {} });
     expect(screen.getByTestId('user-profile')).toHaveAttribute('aria-current', 'page');
   });
 
   it('keeps sign-out a separate act beside the link', () => {
     signedIn();
-    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
-    expect(screen.getByTestId('user-profile')).not.toContainElement(
-      screen.getByTestId('sign-out'),
-    );
+    render(TopBar, { title: 'SAMM', onSearch: () => {} });
+    expect(screen.getByTestId('user-profile')).not.toContainElement(screen.getByTestId('sign-out'));
   });
 
   it('gives the link a target of its own, hides the name below 1024 px and keeps the avatar link on the phone', () => {
     signedIn();
-    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', onSearch: () => {} });
     expect(screen.getByTestId('user-profile')).toHaveClass(
       'link--quiet',
       'link--target',
       'link--target-square',
     );
-    expect(declarationsOf('shell/TopBar.svelte', '.top-bar__user')?.['--link-quiet-hover-color']).toBe(
-      'var(--color-text-primary)',
-    );
+    expect(
+      declarationsOf('shell/TopBar.svelte', '.top-bar__user')?.['--link-quiet-hover-color'],
+    ).toBe('var(--color-text-primary)');
     expect(
       declarationsOf('shell/TopBar.svelte', '.top-bar__user-name', '@media (max-width: 1023px)')
         ?.display,
@@ -354,7 +331,7 @@ describe('TopBar', () => {
   });
 
   it('shows no account without a session', () => {
-    render(TopBar, { titleKey: 'lens.samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', onSearch: () => {} });
     expect(screen.queryByTestId('user-profile')).toBeNull();
     expect(screen.queryByTestId('sign-out')).toBeNull();
   });
@@ -367,9 +344,8 @@ describe('TopBar breadcrumb', () => {
       { label: '2026 Q4', href: '/samm/payments/2026-q4' },
     ]);
     render(TopBar, {
-      titleKey: 'lens.samm',
-      lensHref: '/samm',
-      lensKey: 'lens.samm',
+      title: 'SAMM',
+      root: { name: 'SAMM', href: '/samm' },
       onSearch: () => {},
     });
     expect(screen.getByRole('link', { name: 'SAMM' })).toHaveAttribute('href', '/samm');
@@ -381,17 +357,18 @@ describe('TopBar breadcrumb', () => {
     breadcrumb.set([]);
   });
 
-  it('falls back to the title as lens name and shows no link without a path', () => {
+  it('names the first step by the lens, not by the title, and shows no link without a path', () => {
     breadcrumb.set([{ label: 'Payments', href: '/samm/payments' }]);
     const { unmount } = render(TopBar, {
-      titleKey: 'lens.due',
-      lensHref: '/due',
+      title: 'Release',
+      root: { name: 'Due', href: '/' },
       onSearch: () => {},
     });
-    expect(screen.getByRole('link', { name: 'Due' })).toHaveAttribute('href', '/due');
+    expect(screen.getByRole('link', { name: 'Due' })).toHaveAttribute('href', '/');
+    expect(screen.queryByText('Release')).toBeNull();
     unmount();
     breadcrumb.set([]);
-    render(TopBar, { titleKey: 'lens.due', lensHref: '/due', onSearch: () => {} });
+    render(TopBar, { title: 'Due', root: { name: 'Due', href: '/' }, onSearch: () => {} });
     expect(screen.getByTestId('view-title')).toHaveAttribute('aria-current', 'page');
   });
 
@@ -401,7 +378,7 @@ describe('TopBar breadcrumb', () => {
       { label: '2026 Q4', href: '/samm/payments/2026-q4' },
       { label: 'Governance', href: '/samm/payments/2026-q4/governance' },
     ]);
-    render(TopBar, { titleKey: 'lens.samm', lensHref: '/samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', root: { name: 'SAMM', href: '/samm' }, onSearch: () => {} });
     const step = screen.getByRole('link', { name: '2026 Q4' }).closest('li');
     breadcrumb.set([
       { label: '2026 Q4', href: '/samm/payments/2026-q4' },
@@ -418,7 +395,7 @@ describe('TopBar breadcrumb', () => {
       { label: 'Payments', href: '/samm/payments' },
       { label: '2026 Q4', href: '/samm/payments/2026-q4' },
     ]);
-    render(TopBar, { titleKey: 'lens.samm', lensHref: '/samm', onSearch: () => {} });
+    render(TopBar, { title: 'SAMM', root: { name: 'SAMM', href: '/samm' }, onSearch: () => {} });
     for (const name of ['SAMM', 'Payments']) {
       expect(screen.getByRole('link', { name })).toHaveClass(
         'link--quiet',
@@ -433,22 +410,105 @@ describe('TopBar breadcrumb', () => {
   });
 });
 
-describe('BottomBar', () => {
-  it('opens "More" with the remaining lenses', async () => {
-    render(BottomBar, { activeLens: 'reports' });
-    expect(screen.getByTestId('bottom-more')).toHaveClass('bottom-bar__item--active');
-    await fireEvent.click(screen.getByTestId('bottom-more'));
-    expect(screen.getByRole('link', { name: /Reports/ })).toHaveAttribute('aria-current', 'page');
+describe('the first answer of the rail', () => {
+  it('leaves the focus on an entry that stays', async () => {
+    clearRail();
+    render(NavRail, { activeEntry: 'due', collapsed: false, onToggle: () => {} });
+    for (const id of ['nav-due', 'nav-catalogs']) {
+      clearRail();
+      await tick();
+      const entry = screen.getByTestId(id);
+      entry.focus();
+      await useRail('rail.json');
+      await tick();
+      expect(screen.getByTestId('nav-samm')).toBeInTheDocument();
+      expect(document.activeElement).toBe(entry);
+      expect(screen.getByTestId(id)).toBe(entry);
+    }
   });
 });
 
-describe('BottomBar with the documents lens', () => {
-  it('holds Documents behind "More"', async () => {
-    render(BottomBar, { activeLens: 'categories', documents: true });
-    expect(screen.queryByTestId('bottom-nav-categories')).toBeNull();
+describe('a later answer of the rail', () => {
+  it('leaves the focus on an entry that gains a description', async () => {
+    setCharacterKeys(false);
+    try {
+      const list = await railOf();
+      const plain = structuredClone(list);
+      for (const entry of plain.groups.flatMap((group) => group.entries)) {
+        delete entry.display.description;
+      }
+      railRead.set({ state: 'ready', list: plain });
+      render(NavRail, { activeEntry: 'due', collapsed: false, onToggle: () => {} });
+      const entry = screen.getByTestId('nav-samm');
+      expect(entry).not.toHaveAttribute('aria-describedby');
+      entry.focus();
+      railRead.set({ state: 'ready', list });
+      await tick();
+      expect(document.activeElement).toBe(entry);
+      expect(screen.getByTestId('nav-samm')).toBe(entry);
+      expect(entry).toHaveAccessibleDescription('OWASP SAMM assessments of teams and services');
+    } finally {
+      setCharacterKeys(true);
+    }
+  });
+});
+
+describe('a long name in the command palette', () => {
+  it('wraps inside its row, and breaks where it is one word', () => {
+    const name = declarationsOf('shell/CommandPalette.svelte', '.palette__name');
+    expect(name).toMatchObject({ 'min-inline-size': '0', 'overflow-wrap': 'anywhere' });
+  });
+});
+
+describe('BottomBar', () => {
+  /** @returns the names of the bar's own entries, without "More" */
+  const barNames = () =>
+    get(railNav)
+      .items.filter((item) => screen.queryByTestId(`bottom-${item.testId}`) !== null)
+      .map((item) => item.name);
+
+  it('holds the first four entries of the rail and opens "More" with the others', async () => {
+    render(BottomBar, { activeEntry: 'reports' });
+    expect(barNames()).toEqual(['Due', 'SAMM', 'Threat models', 'Incident reports']);
+    expect(barNames()).toHaveLength(BOTTOM_COUNT);
     expect(screen.getByTestId('bottom-more')).toHaveClass('bottom-bar__item--active');
     await fireEvent.click(screen.getByTestId('bottom-more'));
-    expect(screen.getByRole('link', { name: /Documents/ })).toHaveAttribute('href', '/categories');
+    expect(screen.getByRole('link', { name: /Reports/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Test notes/ })).toHaveAttribute(
+      'href',
+      '/categories/test-note',
+    );
+  });
+
+  it('follows the list: without a module the next entry moves into the bar', async () => {
+    render(BottomBar, { activeEntry: 'due' });
+    await useRail('rail-module-off.json');
+    expect(barNames()).toEqual(['Due', 'SAMM', 'Incident reports', 'ISMS']);
+    await useRail('rail-reordered.json');
+    expect(barNames()).toEqual(
+      get(railNav)
+        .items.slice(0, BOTTOM_COUNT)
+        .map((item) => item.name),
+    );
+  });
+
+  it('has the fixed lenses in the bar before the list was read', () => {
+    clearRail();
+    render(BottomBar, { activeEntry: 'due' });
+    expect(barNames()).toEqual(['Due', 'Catalogs', 'Reports', 'Settings']);
+  });
+
+  it('offers "More" only while there is an entry behind it', async () => {
+    clearRail();
+    render(BottomBar, { activeEntry: 'due' });
+    expect(screen.queryByTestId('bottom-more')).toBeNull();
+    await useRail('rail.json');
+    await fireEvent.click(screen.getByTestId('bottom-more'));
+    expect(screen.getByRole('link', { name: /Reports/ })).toBeInTheDocument();
+    clearRail();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await useRail('rail.json');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
@@ -458,7 +518,7 @@ describe('CommandPalette', () => {
     render(CommandPalette, { open: true, onnavigate });
     const input = screen.getByTestId('search-input');
     await fireEvent.input(input, { target: { value: 'inci' } });
-    expect(screen.getByTestId('search-result-incidents')).toBeInTheDocument();
+    expect(screen.getByTestId('search-result-incident-reports')).toBeInTheDocument();
     expect(screen.queryByTestId('search-result-samm')).toBeNull();
     await fireEvent.keyDown(input, { key: 'Enter' });
     expect(onnavigate).toHaveBeenCalledWith('/incidents');
@@ -475,16 +535,17 @@ describe('CommandPalette', () => {
     expect(onnavigate).not.toHaveBeenCalled();
   });
 
-  it('offers Documents while the lens exists', async () => {
-    categoryList.set({
-      categories: [{ id: 'test-note', generic: true, kinds: [{ id: 'note', repository: 'x' }] }],
-    });
+  it('offers a document category by its name, and nothing of an element without an entry', async () => {
     const onnavigate = vi.fn();
     render(CommandPalette, { open: true, onnavigate });
-    await fireEvent.input(screen.getByTestId('search-input'), { target: { value: 'docu' } });
-    await fireEvent.keyDown(screen.getByTestId('search-input'), { key: 'Enter' });
-    expect(onnavigate).toHaveBeenCalledWith('/categories');
-    categoryList.set(null);
+    const input = screen.getByTestId('search-input');
+    await fireEvent.input(input, { target: { value: 'test no' } });
+    await fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onnavigate).toHaveBeenCalledWith('/categories/test-note');
+    await useRail('rail-module-off.json');
+    await fireEvent.input(input, { target: { value: 'threat' } });
+    expect(screen.queryByTestId('search-result-threat-models')).toBeNull();
+    expect(screen.getByText('No view matches.')).toBeInTheDocument();
   });
 
   it('opens a clicked result', async () => {
@@ -792,96 +853,61 @@ describe('the announcer', () => {
 });
 
 describe('AppShell', () => {
-  it('reads the categories and offers the documents lens in the rail only while one is generic', async () => {
-    const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
-      categories: [{ id: 'test-note', generic: true, kinds: [{ id: 'note', repository: 'x' }] }],
-    });
-    const signedIn = (rights: { repository: string; actions: Action[] }[], first = false) => ({
-      user: { pseudonym: 'p', name: 'Alex Example' },
-      rights,
-      csrfToken: 't',
-      firstLoginRequired: first,
-    });
-    session.set(signedIn([{ repository: 'x', actions: ['read'] }]));
-    render(AppShell, {
-      activeLens: 'categories',
-      titleKey: 'lens.categories',
-      onnavigate: () => {},
-      content: textSnippet('content'),
-    });
-    expect(await screen.findByTestId('nav-categories')).toBeInTheDocument();
-    expect(list).toHaveBeenCalledTimes(1);
-    list.mockResolvedValue({ categories: [] });
-    session.set(signedIn([{ repository: 'x', actions: ['read', 'edit'] }]));
-    await vi.waitFor(() => expect(screen.queryByTestId('nav-categories')).toBeNull());
-    expect(list).toHaveBeenCalledTimes(2);
-    session.set(null);
-    categoryList.set(null);
+  const signedIn = (firstLoginRequired = false) => ({
+    user: { pseudonym: 'p', name: 'Alex Example' },
+    rights: [],
+    csrfToken: 't',
+    firstLoginRequired,
   });
 
-  it('goes to the documents lens by G then 6 while a generic category exists, and to Catalogs once none does', async () => {
-    const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({
-      categories: [{ id: 'test-note', generic: true, kinds: [{ id: 'note', repository: 'x' }] }],
-    });
-    const signedIn = (actions: Action[]) => ({
-      user: { pseudonym: 'p', name: 'Alex Example' },
-      rights: [{ repository: 'x', actions }],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
-    session.set(signedIn(['read']));
+  afterEach(() => session.set(null));
+
+  function shell(onnavigate: (href: string) => void = () => {}) {
+    return render(AppShell, { place: DUE, onnavigate, content: textSnippet('content') });
+  }
+
+  it('reads the rail with every session, and the four places follow the new order', async () => {
+    const read = vi.spyOn(apiClient, 'getRail').mockResolvedValue(await railOf());
+    session.set(signedIn());
     const onnavigate = vi.fn();
-    render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
-      onnavigate,
-      content: textSnippet('content'),
-    });
-    await screen.findByTestId('nav-categories');
-    pressSequence('6');
-    expect(onnavigate).toHaveBeenLastCalledWith(allItems(true)[5].href);
-    list.mockResolvedValue({ categories: [] });
-    session.set(signedIn(['read', 'edit']));
-    await vi.waitFor(() => expect(screen.queryByTestId('nav-categories')).toBeNull());
-    pressSequence('6');
-    expect(onnavigate).toHaveBeenLastCalledWith(allItems(false)[5].href);
-    session.set(null);
-    categoryList.set(null);
+    shell(onnavigate);
+    await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    const before = hrefAt(2);
+    read.mockResolvedValue(await railOf('rail-reordered.json'));
+    // What the event `configuration-applied` does: the session is read again (`stores/app.ts`).
+    session.set(signedIn());
+    await vi.waitFor(() => expect(hrefAt(2)).not.toBe(before));
+    await tick();
+    const { items } = get(railNav);
+    const drawn = screen
+      .getAllByRole('link')
+      .map((link) => link.dataset.testid)
+      .filter((id) => id?.startsWith('nav-'));
+    expect(drawn).toEqual(items.map((item) => item.testId));
+    for (const item of items.slice(0, BOTTOM_COUNT)) {
+      expect(screen.getByTestId(`bottom-${item.testId}`)).toBeInTheDocument();
+    }
+    pressSequence('2');
+    expect(onnavigate).toHaveBeenLastCalledWith(items[1].href);
+    await fireEvent.click(screen.getByTestId('search-open'));
+    expect(screen.getByTestId('search-result-keys-' + items[1].id)).toHaveTextContent('G then 2');
   });
 
-  it('asks for no category where the server would refuse it: a session without a right, a first login', async () => {
-    const list = vi.spyOn(apiClient, 'listCategories').mockResolvedValue({ categories: [] });
-    categoryList.set({
-      categories: [{ id: 'test-note', generic: true, kinds: [{ id: 'note', repository: 'x' }] }],
-    });
-    session.set({
-      user: { pseudonym: 'p', name: 'Alex Example' },
-      rights: [],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
-    render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
-      onnavigate: () => {},
-      content: textSnippet('content'),
-    });
-    await vi.waitFor(() => expect(screen.queryByTestId('nav-categories')).toBeNull());
-    session.set({
-      user: { pseudonym: 'p', name: 'Alex Example' },
-      rights: [{ repository: 'x', actions: ['read'] }],
-      csrfToken: 't',
-      firstLoginRequired: true,
-    });
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(list).not.toHaveBeenCalled();
-    session.set(null);
+  it('reads no rail before the first login is done, and forgets the one of the session before', async () => {
+    const read = vi.spyOn(apiClient, 'getRail').mockResolvedValue(await railOf());
+    session.set(signedIn(true));
+    shell();
+    await tick();
+    expect(read).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('nav-samm')).toBeNull();
+    expect(screen.getByTestId('nav-due')).toBeInTheDocument();
+    session.set(signedIn());
+    expect(await screen.findByTestId('nav-samm')).toBeInTheDocument();
   });
 
   it('frames the view with notices, a skip link and a toggleable rail', async () => {
     render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
+      place: DUE,
       onnavigate: () => {},
       notices: textSnippet('notice'),
       content: textSnippet('content'),
@@ -897,8 +923,7 @@ describe('AppShell', () => {
 
   it('leaves the live regions of the announcer to the root of the app', () => {
     render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
+      place: DUE,
       onnavigate: () => {},
       content: textSnippet('content'),
     });
@@ -925,8 +950,7 @@ describe('AppShell', () => {
 
   it('keeps the browser from saving the page on Meta+S and Ctrl+S outside a dialog, and leaves Alt+S alone', async () => {
     render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
+      place: DUE,
       onnavigate: () => {},
       content: textSnippet('content'),
     });
@@ -943,16 +967,10 @@ describe('AppShell', () => {
   });
 
   it('hands profileOpen to the top bar: the account link is the current page', () => {
-    // A session without rights reads no categories, so the test makes no request.
-    session.set({
-      user: { pseudonym: 'p', name: 'Alex Example' },
-      rights: [],
-      csrfToken: 't',
-      firstLoginRequired: false,
-    });
+    vi.spyOn(apiClient, 'getRail').mockReturnValue(new Promise(() => {}));
+    session.set(signedIn());
     render(AppShell, {
-      activeLens: null,
-      titleKey: 'lens.settings',
+      place: { answer: 'view', entry: 'settings', title: 'Settings', root: null },
       profileOpen: true,
       onnavigate: () => {},
       content: textSnippet('content'),
@@ -964,8 +982,7 @@ describe('AppShell', () => {
   it('shows no connection state, but keeps it as a data attribute for the end-to-end suite', () => {
     streamState.set('connected');
     const { container } = render(AppShell, {
-      activeLens: 'due',
-      titleKey: 'lens.due',
+      place: DUE,
       onnavigate: () => {},
       content: textSnippet('content'),
     });

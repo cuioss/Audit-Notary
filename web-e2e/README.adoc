@@ -390,7 +390,7 @@ mandatory fields by the words of the options (the value of an option is its inde
 session
 
 |`navigation.spec.js`
-|The rail offers the eight lenses and marks the current one; the search opens a view; the Due list leads to the
+|The rail offers the entries of the configuration and marks the current one; the search opens a view; the Due list leads to the
 document address; an unknown address answers with the not-found view; the editor and the review of the definitions of a category
 (`/categories/{category}/edit` with its `file`, `/categories/{category}/activate`) open and reload into the same view for a
 category administrator; the editor of the configuration (`/settings/configuration` with its `at`) opens and reloads into the same view
@@ -491,8 +491,9 @@ nothing of what the person typed) and English and German
 
 |`incidents.spec.js`
 |The sheet side of the lens Incidents (UC-IR-1, UC-IR-2, UC-IR-3), against `workshop`, `read-only`, `release`, `empty` and
-the `incident-*` states: the years (their figures, a repository that is not set up, a year without a repository and an unlimited retention, no right, the empty installation, a year the
-server refuses), the incidents of a year (the stages of each row, the deadlines, the way to a new incident), the stages as tabs (the status in words, a stage that does not apply greyed with its condition, the question that is
+the `incident-*` states: the years (their figures, a repository that is not set up, a year without a repository and an unlimited retention, a year the
+server refuses), the person without a right and the empty installation (no entry in the rail, the addresses answer as
+unknown ones), the incidents of a year (the stages of each row, the deadlines, the way to a new incident), the stages as tabs (the status in words, a stage that does not apply greyed with its condition, the question that is
 not answered, the marker of a stage signed off before a predecessor was reopened, the arrow keys), the panel of a stage (the
 guidance, the form with the title and the derived protection needs, a completed stage read only), the notices sent (the
 table with the deadline each meets, a list of notices, recording a notice and what follows in the table, the clock and the Due
@@ -621,6 +622,13 @@ a changed form and the dialogs of a row and of the actions of a right, each head
 overtaken, saved, refused and asked for the password, the person without the right, the empty installation and its notice) and the expired
 repositories of the start page (the entries, the question, the deleted notice and each refusal), each in both themes and in both languages
 
+|`rail.spec.js`
+|The one list of the configuration in its four places: the rail, the bar of the phone with "More", the command palette and the
+go-to keys, for the default order, a module that is switched off (its addresses answer as unknown ones, with no request of the
+module), a document category placed among the modules, a new order while the page is open (no reload), a list that cannot be
+read (the fixed lenses, one notice, *Try again*), a long name in both languages (whole in the rail, inside its place in the
+bar) and the tooltip of an entry over the top bar
+
 |`fonts.spec.js`
 |Every request stays on the own origin, and Inter is loaded
 
@@ -673,7 +681,8 @@ the field; Escape closes the popup first and leaves the dialog open). A native r
 own (WCAG 2.5.8), and a region that scrolls is focusable, not a target
 |===
 
-A row of the table may end in a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
+A row whose state needs an answer the profile does not give, such as a read that fails, has a step that runs before the page is
+opened (`before`). A row of the table may have a step that shows what the page folds away (`reveal`, run after the page is drawn and again after every
 reload of a pass): the configuration is listed twice, as it stands (the eight settings sections folded) and with every section open.
 
 The keyboard pass looks at a row twice. Before the step of the row it asserts that nothing holds the focus: a view that takes

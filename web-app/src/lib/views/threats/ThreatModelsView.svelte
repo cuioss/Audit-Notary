@@ -15,6 +15,7 @@
   import { LIFECYCLE_EVENTS } from '../../api/types';
   import { actionsOn } from '../../documents/categories';
   import { t } from '../../i18n';
+  import { elementName } from '../../stores/rail';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
@@ -270,7 +271,7 @@
       {
         key: 'evaluation',
         kind: 'threat-model',
-        kindLabel: $t('lens.threat-models'),
+        kindLabel: $elementName('threat-models'),
         title: $t('threats.evaluation.title'),
         href: EVALUATION_ADDRESS,
       },

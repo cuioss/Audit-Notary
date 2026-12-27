@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** The side of its trigger a tooltip stands on. */
-  export type TooltipSide = 'above' | 'below';
+  export type TooltipSide = 'above' | 'below' | 'beside';
 
   /** A box in viewport coordinates, as `getBoundingClientRect` measures it. */
   export interface TooltipRect {
@@ -16,7 +16,9 @@
   /**
    * Places a tooltip beside its trigger, inside the window: on the preferred side when it fits there, on the other side
    * when only that one has room, and else on the side with more room; across, centred on the trigger and pushed back
-   * inside the window at either edge.
+   * inside the window at either edge. A tooltip that is to stand `beside` its trigger (an entry of a list, whose
+   * neighbours it would cover) stands after it, centred on its height, where the width of the window has room for it, and
+   * else above or below.
    *
    * @param anchor the trigger's box
    * @param tip the tooltip's size
@@ -30,17 +32,25 @@
     viewport: { width: number; height: number },
     preferred: TooltipSide = 'above',
   ): { top: number; left: number; side: TooltipSide } {
+    const lowest = viewport.height - TOOLTIP_EDGE - tip.height;
+    const after = anchor.left + anchor.width;
+    if (preferred === 'beside' && after + tip.width <= viewport.width - TOOLTIP_EDGE) {
+      const middle = anchor.top + anchor.height / 2 - tip.height / 2;
+      return { top: Math.max(TOOLTIP_EDGE, Math.min(middle, lowest)), left: after, side: 'beside' };
+    }
+
     const roomAbove = anchor.top - TOOLTIP_EDGE;
     const roomBelow = viewport.height - (anchor.top + anchor.height) - TOOLTIP_EDGE;
     const fits = (side: TooltipSide) => (side === 'above' ? roomAbove : roomBelow) >= tip.height;
-    const other: TooltipSide = preferred === 'above' ? 'below' : 'above';
+    const first: TooltipSide = preferred === 'below' ? 'below' : 'above';
+    const other: TooltipSide = first === 'above' ? 'below' : 'above';
     let side: TooltipSide;
-    if (fits(preferred)) side = preferred;
+    if (fits(first)) side = first;
     else if (fits(other)) side = other;
     else side = roomAbove >= roomBelow ? 'above' : 'below';
 
     let top = side === 'above' ? anchor.top - tip.height : anchor.top + anchor.height;
-    top = Math.max(TOOLTIP_EDGE, Math.min(top, viewport.height - TOOLTIP_EDGE - tip.height));
+    top = Math.max(TOOLTIP_EDGE, Math.min(top, lowest));
 
     const centred = anchor.left + anchor.width / 2 - tip.width / 2;
     const left = Math.max(
@@ -83,12 +93,12 @@
    * where no HTML element can stand); then the caller wires the reference with `id`, follows the pointer and the focus, and hears of the pointer
    * on the tooltip (`onhover`) and of Escape (`ondismiss`).
    *
-   * It is placed by measuring the trigger and itself, above the trigger when it fits, else below it, and
-   * kept inside the window down to 390 px; no positioning library. It has no motion of its own, and under forced colours
+   * It is placed by measuring the trigger and itself, above the trigger when it fits, else below it, or beside it where
+   * the caller asks for that (`side`), and kept inside the window down to 390 px; no positioning library. It has no motion of its own, and under forced colours
    * its border stays in the system's text colour.
    */
   interface Props {
-    /** The text; a line break starts a new line. */
+    /** The text; a line break starts a new line. An empty text shows nothing. */
     text: string;
     /** Whether the text only repeats the trigger's accessible name. */
     repeatsName?: boolean;
@@ -107,6 +117,8 @@
      * a list (a rail entry) does without a tooltip. Off by default: the wrapper is as wide as its trigger.
      */
     fill?: boolean;
+    /** The side it stands on where it fits: `beside` for an entry of a list, whose neighbours it would cover. */
+    side?: TooltipSide;
     /**
      * The element a tooltip without `children` explains, or a getter of it, for an element bound after the tooltip is
      * drawn; such a tooltip shows as `open` says.
@@ -129,6 +141,7 @@
     children,
     followFocus = false,
     fill = false,
+    side = 'above',
     anchor = null,
     open = false,
     onhover,
@@ -150,7 +163,9 @@
 
   // Without a wrapped trigger the tooltip explains an anchor, and the caller says when it shows.
   let external = $derived(children === undefined);
-  let shown = $derived(external ? open : (pointerIn || focusIn || holderIn) && !dismissed);
+  let shown = $derived(
+    text !== '' && (external ? open : (pointerIn || focusIn || holderIn) && !dismissed),
+  );
 
   // A focusable element that can hold the trigger: a link, a control, or an element made focusable.
   const FOCUSABLE = [
@@ -210,12 +225,39 @@
     return (typeof anchor === 'function' ? anchor() : anchor) ?? null;
   }
 
-  /** Measures trigger and tooltip and places the tooltip; it stays invisible until placed. */
-  function place(): void {
-    if (!tip) return;
+  /** The number of the latest placing; an older one that waits for the page to be drawn is dropped. */
+  let latestPlace = 0;
+
+  /**
+   * Places the tooltip; it stays invisible until placed. Its bridge is another one on each side and part of its size, so
+   * one that is to stand beside its trigger is measured with that side's bridge, and once more where it falls back.
+   */
+  async function place(): Promise<void> {
+    const turn = ++latestPlace;
+    if (side !== 'beside') {
+      measure(side);
+      return;
+    }
+    placement = null;
+    await tick();
+    if (turn !== latestPlace || !shown) return;
+    const taken = measure(side);
+    if (taken === null || taken === side) return;
+    await tick();
+    if (turn === latestPlace && shown) measure(taken);
+  }
+
+  /**
+   * Measures trigger and tooltip and sets the place.
+   *
+   * @param preferred the side to take when it fits
+   * @returns the side taken, or `null` when there is nothing to place
+   */
+  function measure(preferred: TooltipSide): TooltipSide | null {
+    if (!tip) return null;
     // The wrapped trigger is the first element of the wrapper, which holds the tooltip as well.
     const target = external ? anchorElement() : (tip.parentElement?.firstElementChild ?? null);
-    if (!target) return;
+    if (!target) return null;
     const box = tip.getBoundingClientRect();
     placement = placeTooltip(
       target.getBoundingClientRect(),
@@ -224,7 +266,9 @@
         width: document.documentElement.clientWidth || window.innerWidth,
         height: window.innerHeight,
       },
+      preferred,
     );
+    return placement.side;
   }
 
   $effect(() => {
@@ -267,7 +311,7 @@
   }
 
   function reposition(): void {
-    if (shown) place();
+    if (shown) void place();
   }
 </script>
 
@@ -279,7 +323,8 @@
     {id}
     class={[
       'tooltip',
-      placement === null ? 'tooltip--measuring' : `tooltip--${placement.side}`,
+      placement === null && 'tooltip--measuring',
+      `tooltip--${placement?.side ?? side}`,
     ]}
     role="tooltip"
     aria-hidden={repeatsName ? 'true' : undefined}
@@ -368,10 +413,9 @@
     display: none;
   }
 
-  /* Measured with the bridge on one side only, so it is as high as it will be placed. */
+  /* Measured with the bridge of the side it is to stand on, so it is as large as it will be placed. */
   .tooltip--measuring {
     visibility: hidden;
-    padding-block-start: 0;
   }
 
   .tooltip--above {
@@ -380,6 +424,11 @@
 
   .tooltip--below {
     padding-block-end: 0;
+  }
+
+  .tooltip--beside {
+    padding-block: 0;
+    padding-inline-start: var(--space-2);
   }
 
   .tooltip__box {
