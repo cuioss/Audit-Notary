@@ -36,7 +36,8 @@ class ColonReferencesTest {
             "external:psp-provider, catalogs/external/psp-provider",
             "external-party-type:provider, catalogs/external-party-type/provider",
             "data-class:Secret_1, catalogs/data-class/Secret_1",
-            "role:1st-responder, catalogs/role/1st-responder"})
+            "role:1st-responder, catalogs/role/1st-responder",
+            "skill:-x, catalogs/skill/-x"})
     @DisplayName("writes a reference to a catalog entry in the form of the library")
     void shouldWriteThePathForm(String colonForm, String pathForm) {
         assertEquals(pathForm, ColonReferences.inPathForm(colonForm));
@@ -45,7 +46,8 @@ class ColonReferencesTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"catalogs/team/payments", "isms-register:risk/R-042",
             "samm-assessments:assessment/payments-2026-q4#sm", "the role: a developer", "team:", "\"team\":\"x\"",
-            "my-team:payments", "a/team:payments", "steam:payments", "sub_team:payments", "09:30:00"})
+            "my-team:payments", "a/team:payments", "steam:payments", "sub_team:payments", "09:30:00",
+            "service:note/N-1", "service:note/N-1#part", "team:payments/", "role:ciso#lead"})
     @DisplayName("leaves a text that names no catalog entry with a colon as it is")
     void shouldLeaveOtherTexts(String text) {
         assertEquals(text, ColonReferences.inPathForm(text));

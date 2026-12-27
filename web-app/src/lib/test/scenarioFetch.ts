@@ -34,11 +34,11 @@ interface RouteDefinition {
 const RENDER_LIMIT_BYTES = 65_536;
 
 /**
- * A reference to a catalog entry as `<catalog>:<id>`: the name of a declared catalog, a colon and the first character
- * of an id, where no name, id or path runs on before the catalog; the same as the mock's `ColonReferences`.
+ * A reference to a catalog entry as `<catalog>:<id>`: the name of a declared catalog, a colon and an id, where no name,
+ * id or path runs on before the catalog and none after the id; the same as the mock's `ColonReferences`.
  */
 const COLON_FORM =
-  /(?<![A-Za-z0-9_/-])(company|data-class|external|external-party-type|incident-severity|notification-channel|response-action|role|root-cause-category|service|skill|system|team|topic):(?=[A-Za-z0-9_])/g;
+  /(?<![A-Za-z0-9_/-])(company|data-class|external|external-party-type|incident-severity|notification-channel|response-action|role|root-cause-category|service|skill|system|team|topic):([A-Za-z0-9_-]+)(?![A-Za-z0-9_/#-])/g;
 
 /**
  * @param text the JSON text of a scenario file or a data file
@@ -47,7 +47,7 @@ const COLON_FORM =
  * mock's loader reads the files: a file may hold either form
  */
 function inPathForm(text: string): string {
-  return text.replace(COLON_FORM, 'catalogs/$1/');
+  return text.replace(COLON_FORM, 'catalogs/$1/$2');
 }
 
 /** The name pattern of a data file, the same as the mock's. */

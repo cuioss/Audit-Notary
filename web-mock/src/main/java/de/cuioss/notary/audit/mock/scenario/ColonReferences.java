@@ -23,12 +23,12 @@ import java.util.regex.Pattern;
 final class ColonReferences {
 
     /**
-     * The name of a declared catalog, a colon and the first character of an id, where no name, id or path runs on
-     * before the catalog.
+     * The name of a declared catalog, a colon and an id, where no name, id or path runs on before the catalog and
+     * none after the id: a link to a document whose alias is the name of a catalog ({@code service:note/N-1}) is none.
      */
     private static final Pattern COLON_FORM = Pattern.compile("(?<![A-Za-z0-9_/-])(company|data-class|external"
             + "|external-party-type|incident-severity|notification-channel|response-action|role|root-cause-category"
-            + "|service|skill|system|team|topic):(?=[A-Za-z0-9_])");
+            + "|service|skill|system|team|topic):([A-Za-z0-9_-]+)(?![A-Za-z0-9_/#-])");
 
     private ColonReferences() {
     }
@@ -40,6 +40,6 @@ final class ColonReferences {
      * @return the text, each {@code <catalog>:<id>} as {@code catalogs/<catalog>/<id>}
      */
     static String inPathForm(String text) {
-        return COLON_FORM.matcher(text).replaceAll("catalogs/$1/");
+        return COLON_FORM.matcher(text).replaceAll("catalogs/$1/$2");
     }
 }

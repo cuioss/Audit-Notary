@@ -531,7 +531,7 @@ class IsmsTest {
                         () -> {
                             var owner = text(value.path("owner"));
                             if (owner != null) {
-                                String[] parts = owner.split("/");
+                                String[] parts = owner.split("/", -1);
                                 assertEquals(3, parts.length, owner);
                                 assertEquals("catalogs", parts[0], owner);
                                 assertTrue("risk".equals(kind) ? "team".equals(parts[1]) && teams.contains(parts[2]) : "role".equals(parts[1]) && roles.contains(parts[2]), owner);
