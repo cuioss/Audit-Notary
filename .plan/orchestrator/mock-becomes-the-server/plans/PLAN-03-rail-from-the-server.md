@@ -63,8 +63,11 @@ tests get their data: from answers recorded from the test server.
 ## Claim Labels
 
 - OBSERVED: `Rail.java` computes the answer from the configuration, the descriptors and the rights, and `scenarioFetch.ts:1166` computes it a second time, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: web-mock/.../runtime/Rail.java exists; web-app/src/lib/test/scenarioFetch.ts:1142 railAnswer computes the answer a second time (the line moved from 1166)
 - OBSERVED: `ContentSettings` holds no display descriptor; `DescriptorReader` validates them, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/ContentSettings.java has no display or descriptor member; config/DescriptorReader.java exists
 - OBSERVED: the row of `GET /api/v1/rail` says "answered by the mock, not by the application", read at `dae3ab74`.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:180-203 — the row of GET /api/v1/rail is PROVISIONAL; answered by the mock, not by the application
 - HYPOTHESIS: the display descriptor of a document category can be read from `category.yaml`; when nothing holds it yet, the rail of the application has modules only, and the landing message says so.
 
 ## Expected Surface
