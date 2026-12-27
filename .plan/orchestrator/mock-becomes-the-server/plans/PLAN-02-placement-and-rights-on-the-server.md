@@ -23,7 +23,7 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 3. **The seed's configuration.** The test server's configuration places every element explicitly in the repositories the scripted answers name, so that they stay true; each area moves to the default layout with its own step. The configurations of the integration tests use the default layout.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-4. **The tests and the pages.** A user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built.
+4. **The tests and the pages.** A user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built. The passages that still call the map "not built" after PLAN-04 are corrected with them (`landings/PLAN-04.md`, L2-2 to L2-6): `data-protection.adoc` (_Not built yet_), `directory.adoc` (the `persons` entry), `rest-api.adoc` ("until `placement` is built", three places), and in ADR-0008 the dated entry that part 6 still lists although part 1 built it, R7 called unanswered although the library has GDR-STORE-30 and GDR-STORE-31, and the open point that names "the part that builds the placement map".
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
 
@@ -57,7 +57,9 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 ## Claim Labels
 
 - OBSERVED: `RightSettings` holds a repository alias, and `RightsMapper` answers per alias, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/RightSettings.java:21 is record RightSettings(String repository, Set<Action> actions); security/RightsMapper.java:52-71 answers per repository alias
 - OBSERVED: `RightsMapper` stays the application's after Token Sheriff's session layer (ADR-0004, _Decision_), so changing it does not wait for that layer.
+  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/adr/0004:59 — after adoption Audit Notary keeps RightsMapper as its own
 - HYPOTHESIS: the web app can ignore the new member of the session until its areas move; compare `web-app/src/lib/api/`.
 
 ## Expected Surface
@@ -73,6 +75,7 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 - OBSERVED: `doc/specification/configuration.adoc`
 - OBSERVED: `doc/specification/authentication.adoc`
 - OBSERVED: `doc/specification/data-protection.adoc`
+- OBSERVED: `doc/specification/directory.adoc`
 - OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc`
 
