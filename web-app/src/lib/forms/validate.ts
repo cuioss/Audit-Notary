@@ -10,6 +10,7 @@
  * save.
  */
 import type { FieldError } from '../api/errors';
+import { isTagReference, isTypedLink } from '../catalogs/reference';
 import {
   childNodes,
   childPointer,
@@ -110,11 +111,14 @@ export function isDateTime(value: string): boolean {
 }
 
 /**
+ * A link to a document in the form the fixtures and the document reference field still hold,
+ * `<alias>:<kind>/<id>[#<fragment>]`: no part empty, no white space. The library reads no such text; the form moves to
+ * the library's together with the ids it names.
+ *
  * @param value a text
- * @returns whether it has the shape of a reference: `<alias>:<kind>/<id>[#<fragment>]` or `<catalog>:<id>`, no part
- * empty, no white space
+ * @returns whether it has that form
  */
-export function isGdrLink(value: string): boolean {
+function isColonDocumentLink(value: string): boolean {
   if (/\s/.test(value)) return false;
   const hash = value.indexOf('#');
   const main = hash < 0 ? value : value.slice(0, hash);
@@ -123,17 +127,24 @@ export function isGdrLink(value: string): boolean {
   const colon = main.indexOf(':');
   if (colon <= 0 || main.slice(0, colon).includes('/')) return false;
   const parts = main.slice(colon + 1).split('/');
-  return parts.length <= 2 && parts.every((part) => part !== '');
+  return parts.length === 2 && parts.every((part) => part !== '');
 }
 
 /**
  * @param value a text
- * @returns whether it has the shape of a tag (AUN-WEB-12): `<catalog>:<id>`, neither part empty, no white space
+ * @returns whether it has the shape of a reference: a typed link of the library, `catalogs/<catalog>/<id>` or
+ * `<alias>/<kind>/<id>[/<name>/<id>]...`, or a link to a document in the form `<alias>:<kind>/<id>[#<fragment>]`
+ */
+export function isGdrLink(value: string): boolean {
+  return isTypedLink(value) || isColonDocumentLink(value);
+}
+
+/**
+ * @param value a text
+ * @returns whether it has the shape of a tag (AUN-WEB-12): a link to a catalog entry, `catalogs/<catalog>/<id>`
  */
 export function isGdrTag(value: string): boolean {
-  if (/\s/.test(value)) return false;
-  const colon = value.indexOf(':');
-  return colon > 0 && colon < value.length - 1;
+  return isTagReference(value);
 }
 
 /**

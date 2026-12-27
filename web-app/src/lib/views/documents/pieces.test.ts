@@ -255,7 +255,7 @@ describe('ConflictPanel', () => {
       await view.rerender({
         ...props,
         conflicts: {
-          '/company': { pointer: '/company', own: 'company:gip', other: null, by },
+          '/company': { pointer: '/company', own: 'catalogs/company/gip', other: null, by },
         },
       });
       expect(
@@ -270,11 +270,11 @@ describe('ConflictPanel', () => {
         conflicts: {
           '/tags': {
             pointer: '/tags',
-            own: ['topic:paper-archive', 'topic:retention'],
-            other: ['topic:key-management'],
+            own: ['catalogs/topic/paper-archive', 'catalogs/topic/retention'],
+            other: ['catalogs/topic/key-management'],
             by,
           },
-          '/company': { pointer: '/company', own: 'company:gip', other: null, by },
+          '/company': { pointer: '/company', own: 'catalogs/company/gip', other: null, by },
         },
         category: 'test-note',
         kind: 'note',
@@ -294,25 +294,33 @@ describe('ConflictPanel', () => {
       expect(within(own).getByRole('list', { name: 'Your version' })).toBeInTheDocument();
       expect(within(other).getByText('Key management')).toBeInTheDocument();
       expect(within(other).queryByText('Retired')).toBeNull();
-      expect(within(other).getByRole('list', { name: 'Version of Jordan Weber' })).toBeInTheDocument();
-      expect(screen.getByTestId('conflict-/tags')).not.toHaveTextContent('topic:');
+      expect(
+        within(other).getByRole('list', { name: 'Version of Jordan Weber' }),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('conflict-/tags')).not.toHaveTextContent('catalogs/topic/');
       // A field of one tag reads the same way, and a side without a tag says so.
-      expect(await within(screen.getByTestId('conflict-own-/company')).findByText('GIP')).toBeInTheDocument();
+      expect(
+        await within(screen.getByTestId('conflict-own-/company')).findByText('GIP'),
+      ).toBeInTheDocument();
       expect(screen.getByTestId('conflict-other-/company')).toHaveTextContent('No value');
-      expect(screen.getByTestId('conflict-/company')).not.toHaveTextContent('company:');
+      expect(screen.getByTestId('conflict-/company')).not.toHaveTextContent('catalogs/company/');
     });
 
     it('reads a text that looks like a tag as the text it is', async () => {
       await useProfile('workshop', 'en');
       render(ConflictPanel, {
-        conflicts: { '/title': { pointer: '/title', own: 'topic:retention', other: 'Plan', by } },
+        conflicts: {
+          '/title': { pointer: '/title', own: 'catalogs/topic/retention', other: 'Plan', by },
+        },
         category: 'test-note',
         kind: 'note',
         schema,
         locked: false,
         onresolve: vi.fn(),
       });
-      expect(screen.getByTestId('conflict-own-/title')).toHaveTextContent('topic:retention');
+      expect(screen.getByTestId('conflict-own-/title')).toHaveTextContent(
+        'catalogs/topic/retention',
+      );
       expect(within(screen.getByTestId('conflict-/title')).queryByRole('list')).toBeNull();
     });
 
@@ -324,7 +332,7 @@ describe('ConflictPanel', () => {
       });
       render(ConflictPanel, {
         conflicts: {
-          '/tags': { pointer: '/tags', own: ['topic:retention'], other: [], by },
+          '/tags': { pointer: '/tags', own: ['catalogs/topic/retention'], other: [], by },
         },
         category: 'test-note',
         kind: 'note',
@@ -332,7 +340,9 @@ describe('ConflictPanel', () => {
         locked: false,
         onresolve: vi.fn(),
       });
-      expect(await screen.findByTestId('conflict-own-/tags')).toHaveTextContent('topic:retention');
+      expect(await screen.findByTestId('conflict-own-/tags')).toHaveTextContent(
+        'catalogs/topic/retention',
+      );
       expect(screen.getByTestId('conflict-other-/tags')).toHaveTextContent('No value');
     });
   });

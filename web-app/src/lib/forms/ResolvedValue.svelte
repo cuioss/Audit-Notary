@@ -7,7 +7,8 @@
   import type { CatalogEntry, Membership } from '../api/types';
   import { entryName } from '../catalogs/catalogs';
   import { currentLocale, t } from '../i18n';
-  import { parseCatalogRef, useLookup, type LookupState } from './lookup.svelte';
+  import { parseCatalogReference } from '../catalogs/reference';
+  import { useLookup, type LookupState } from './lookup.svelte';
   import { personName, useFormServices } from './services';
 
   /**
@@ -20,7 +21,7 @@
   interface Props {
     /** What the reference points at. */
     kind: 'catalog' | 'person' | 'docref';
-    /** The held value: `<catalog>:<id>`, a pseudonym or `<alias>:<kind>/<id>`. */
+    /** The held value: `catalogs/<catalog>/<id>`, a pseudonym or `<alias>:<kind>/<id>`. */
     value: string;
     /** The catalog of a catalog reference, or the catalogs a field that names several takes. */
     catalog?: string | string[];
@@ -32,9 +33,9 @@
 
   const services = useFormServices();
 
-  /** The catalogs the reference may name, and the one its prefix says: that catalog is the one to read. */
+  /** The catalogs the reference may name, and the one it names: that catalog is the one to read. */
   let allowed = $derived([catalog].flat().filter((name) => name !== ''));
-  let parts = $derived(kind === 'catalog' ? parseCatalogRef(value) : null);
+  let parts = $derived(kind === 'catalog' ? parseCatalogReference(value) : null);
   let named = $derived(parts !== null && allowed.includes(parts.catalog) ? parts.catalog : null);
 
   const entries = useLookup(() =>
@@ -57,7 +58,7 @@
 
   let entry = $derived.by(() => {
     if (kind !== 'catalog' || entries.current.state !== 'found') return null;
-    // A reference into another catalog (`team:ledger` in the service catalog) names no entry of the field's.
+    // A reference into another catalog (`catalogs/team/ledger` in the service catalog) names no entry of the field's.
     if (parts === null || named === null) return null;
     return entries.current.value.find((candidate) => candidate.id === parts.id) ?? null;
   });
@@ -68,7 +69,7 @@
    * @returns the name of the entry, or the id when the catalog is not (yet) known
    */
   function nameOf(ref: string, source: LookupState<CatalogEntry[]>): string {
-    const parts = parseCatalogRef(ref);
+    const parts = parseCatalogReference(ref);
     if (!parts) return ref;
     if (source.state === 'found') {
       const found = source.value.find((candidate) => candidate.id === parts.id);

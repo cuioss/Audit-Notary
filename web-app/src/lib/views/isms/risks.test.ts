@@ -237,8 +237,8 @@ describe('the filters', () => {
       await walkTagsUnread(mend, {
         rows: () => rows().length,
         chip: {
-          testId: 'risk-r-004-tag-topic:key-management',
-          reference: 'topic:key-management',
+          testId: 'risk-r-004-tag-catalogs/topic/key-management',
+          reference: 'catalogs/topic/key-management',
           name: 'Key management',
         },
       });
@@ -254,9 +254,9 @@ describe('the filters', () => {
 
     it('shows the tags of a risk as chips, and none on a risk without them', async () => {
       await open();
-      expect(await screen.findByTestId('risk-r-004-tag-topic:key-management')).toHaveTextContent(
-        'Key management',
-      );
+      expect(
+        await screen.findByTestId('risk-r-004-tag-catalogs/topic/key-management'),
+      ).toHaveTextContent('Key management');
       expect(
         within(screen.getByTestId('risk-r-007')).queryByRole('list', { name: 'Tags' }),
       ).toBeNull();

@@ -259,10 +259,10 @@ class DocumentLifecycleTest {
     @DisplayName("workshop: the tag filter of the list and the search, and the tag refusals of the writes")
     class Tags {
 
-        private static final String GIP = "company%3Agip";
-        private static final String GOOGLE = "company%3Agoogle";
-        private static final String RETENTION = "topic%3Aretention";
-        private static final String PAPER_ARCHIVE = "topic%3Apaper-archive";
+        private static final String GIP = "catalogs%2Fcompany%2Fgip";
+        private static final String GOOGLE = "catalogs%2Fcompany%2Fgoogle";
+        private static final String RETENTION = "catalogs%2Ftopic%2Fretention";
+        private static final String PAPER_ARCHIVE = "catalogs%2Ftopic%2Fpaper-archive";
 
         private static List<String> ids(JsonNode rows) {
             List<String> ids = new ArrayList<>();
@@ -294,7 +294,7 @@ class DocumentLifecycleTest {
         }
 
         @Test
-        @DisplayName("answers the list without a query as the file, and tagAll=company:gip as the filtered answer")
+        @DisplayName("answers the list without a query as the file, and tagAll=catalogs/company/gip as the filtered answer")
         void shouldFilterTheListByTagAll() {
             var tagged = ScenarioRegistry.readDataFile(CLASS_LOADER, "documents-test-notes-tagged-gip.json")
                     .orElseThrow();
@@ -346,8 +346,8 @@ class DocumentLifecycleTest {
         @DisplayName("accepts a retired tag, and refuses an unknown tag and one of a catalog that does not apply to documents")
         void shouldRefuseUnknownTags() {
             try (var client = MockClient.start("workshop").login()) {
-                var list = client.get(LIST + "?tagAll=" + GIP + "&tagAll=topic%3Anope&tagNone=team%3Aplatform");
-                var search = client.get("/api/v1/search?tagAny=role%3Adeveloper&tagAny=" + GIP);
+                var list = client.get(LIST + "?tagAll=" + GIP + "&tagAll=catalogs%2Ftopic%2Fnope&tagNone=catalogs%2Fteam%2Fplatform");
+                var search = client.get("/api/v1/search?tagAny=catalogs%2Frole%2Fdeveloper&tagAny=" + GIP);
                 assertAll(
                         () -> assertEquals(List.of(N2), listed(client, "?tagAll=" + PAPER_ARCHIVE)),
                         () -> assertEquals(List.of(N2), found(client, "?tagAll=" + PAPER_ARCHIVE)),
@@ -491,7 +491,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("Old decision", value.path("title").asText()),
                         () -> assertEquals("2025-03-02T14:00:00+01:00", value.path("noted").asText()),
                         () -> assertEquals("dropped", value.path("status").asText()),
-                        () -> assertEquals("service:ledger", value.path("service").asText()),
+                        () -> assertEquals("catalogs/service/ledger", value.path("service").asText()),
                         () -> assertEquals("p-7d52e8", value.path("owner").asText()),
                         () -> assertEquals("isms-register:risk/R-999", value.path("related").asText()),
                         () -> assertEquals("p-0f8a42", value.path("actions").get(0).path("who").asText()),

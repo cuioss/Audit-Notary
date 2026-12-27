@@ -576,8 +576,8 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await walkTagsUnread(mend, {
       rows: () => within(screen.getByTestId('document-list')).getAllByRole('link').length,
       chip: {
-        testId: `document-${POLICY}-tag-topic:supplier`,
-        reference: 'topic:supplier',
+        testId: `document-${POLICY}-tag-catalogs/topic/supplier`,
+        reference: 'catalogs/topic/supplier',
         name: 'Suppliers',
       },
     });
@@ -599,7 +599,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
 
   it('shows the tags of a document as chips, and none on a document without them', async () => {
     await open('workshop', 'isms.documents', { kind: 'policy' });
-    const chip = await screen.findByTestId(`document-${POLICY}-tag-topic:supplier`);
+    const chip = await screen.findByTestId(`document-${POLICY}-tag-catalogs/topic/supplier`);
     expect(chip).toHaveTextContent('Suppliers');
     expect(
       within(screen.getByTestId(`document-${ACCESS}`)).queryByRole('list', { name: 'Tags' }),
@@ -638,7 +638,9 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     });
     await choose('all', 'supp', /Suppliers/);
     await vi.waitFor(() =>
-      expect(kit.requests).toContain('GET /api/v1/documents/isms-core?tagAll=topic%3Asupplier'),
+      expect(kit.requests).toContain(
+        'GET /api/v1/documents/isms-core?tagAll=catalogs%2Ftopic%2Fsupplier',
+      ),
     );
     await vi.waitFor(() => expect(listed()).toEqual([POLICY]));
   });
@@ -666,7 +668,9 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     });
     await choose('all', 'supp', /Suppliers/);
     await vi.waitFor(() =>
-      expect(kit.requests).toContain('GET /api/v1/documents/isms-core?tagAll=topic%3Asupplier'),
+      expect(kit.requests).toContain(
+        'GET /api/v1/documents/isms-core?tagAll=catalogs%2Ftopic%2Fsupplier',
+      ),
     );
     // The server cut the answer for the filter too: documents of this type may lie beyond it.
     expect(await screen.findByTestId('documents-incomplete')).toBeInTheDocument();
@@ -677,7 +681,7 @@ describe('the tags of the documents (AUN-WEB-12)', () => {
     await open('workshop', 'isms.documents', { kind: 'policy' }, {}, 'de');
     expect(await screen.findByRole('group', { name: 'Nach Tags filtern' })).toBeInTheDocument();
     expect(screen.getByTestId('filter-tags-all')).toHaveAccessibleName('Mit allen diesen Tags');
-    await screen.findByTestId(`document-${POLICY}-tag-topic:supplier`);
+    await screen.findByTestId(`document-${POLICY}-tag-catalogs/topic/supplier`);
     expect(
       within(screen.getByTestId(`document-${POLICY}`)).getByRole('list', { name: 'Tags' }),
     ).toBeInTheDocument();

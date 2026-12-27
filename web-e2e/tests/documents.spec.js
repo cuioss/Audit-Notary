@@ -267,7 +267,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
         '/noted': '2026-11-26T09:30:00Z',
         '/status': 'agreed',
         '/pinned': true,
-        '/service': 'service:payment-api',
+        '/service': 'catalogs/service/payment-api',
         '/owner': 'p-2b7f10',
         '/related': 'isms-register:risk/R-042',
         '/summary': 'Restore twice, measure once.',
@@ -1037,7 +1037,7 @@ test.describe('tags on documents (AUN-WEB-12)', () => {
     await login(page, noteAddress(NOTES.N1));
     const topics = field(page, '/tags');
     const company = field(page, '/company');
-    // N1 carries topic:key-management and company:gip.
+    // N1 carries catalogs/topic/key-management and catalogs/company/gip.
     await expect(heldCatalogEntry(topics, 'Key management')).toBeVisible();
     await expect(heldCatalogEntry(company, 'GIP')).toBeVisible();
     await heldCatalogEntry(topics, 'Key management').click();
@@ -1052,25 +1052,25 @@ test.describe('tags on documents (AUN-WEB-12)', () => {
     const saves = sentTo(await acts(request), savePath(NOTES.N1), 'POST');
     expect(saves).toHaveLength(1);
     expect(saves[0].body.parts.data.fields).toMatchObject({
-      '/tags': ['topic:retention', 'topic:supplier'],
-      '/company': 'company:google',
+      '/tags': ['catalogs/topic/retention', 'catalogs/topic/supplier'],
+      '/company': 'catalogs/company/google',
     });
     await expectNoSeriousViolations(page, 'document form with tags');
   });
 
-  test('the rows show their tags, and the filter keeps the notes of company:gip', async ({
+  test('the rows show their tags, and the filter keeps the notes of catalogs/company/gip', async ({
     page,
     request,
   }) => {
     await useScenario(request, 'workshop');
     await login(page, LENS);
     const list = page.getByTestId('document-list');
-    await expect(page.getByTestId(`document-${NOTES.N1}-tag-company:gip`)).toContainText('GIP');
-    await expect(page.getByTestId(`document-${NOTES.N1}-tag-topic:key-management`)).toContainText(
+    await expect(page.getByTestId(`document-${NOTES.N1}-tag-catalogs/company/gip`)).toContainText('GIP');
+    await expect(page.getByTestId(`document-${NOTES.N1}-tag-catalogs/topic/key-management`)).toContainText(
       'Key management',
     );
     // A retired tag a note still carries keeps its chip.
-    await expect(page.getByTestId(`document-${NOTES.N2}-tag-topic:paper-archive`)).toContainText(
+    await expect(page.getByTestId(`document-${NOTES.N2}-tag-catalogs/topic/paper-archive`)).toContainText(
       'Paper archive',
     );
     await chooseTag(page, 'filter-tags-all', 'GIP');

@@ -134,7 +134,10 @@ describe('the format advice', () => {
     expect(isDate('2000-02-29')).toBe(true);
     expect(isDate('1900-02-29')).toBe(false);
     for (const good of [
-      'service:payment-api',
+      'catalogs/service/payment-api',
+      'catalogs/company/gip',
+      'register/risk/R-042',
+      'isms/assessment/01JH0000000000000000000000/practice/sm',
       'isms-register:risk/R-042',
       'samm-assessments:assessment/payments-2026-q4#sm',
       'a:b/c',
@@ -143,33 +146,43 @@ describe('the format advice', () => {
     }
     for (const bad of [
       'not a link',
+      'service:payment-api',
+      'team:payments',
+      'company:gip',
+      'catalogs/team',
+      'catalogs/team/pay.ments',
       'a:',
       ':b',
+      'a:b',
       'a:b/',
       'a/b:c',
       'a:b/c/d',
-      'a:b#',
-      'a:b#c#d',
-      'a b:c',
+      'a:b/c#',
+      'a:b/c#d#e',
+      'a b:c/d',
       'plain',
     ]) {
       expect(isGdrLink(bad), bad).toBe(false);
     }
   });
 
-  it('asserts the shape of a tag: a catalog and an id, neither empty, no white space', () => {
-    for (const good of ['topic:retention', 'company:gip', 'a:b', 'topic:a:b']) {
+  it('asserts the shape of a tag: a link to a catalog entry, and no text with a colon', () => {
+    for (const good of ['catalogs/topic/retention', 'catalogs/company/gip', 'catalogs/a/B_1']) {
       expect(isGdrTag(good), good).toBe(true);
     }
     for (const bad of [
       'retention',
-      ':retention',
-      'topic:',
-      ':',
+      'topic:retention',
+      'team:payments',
+      'company:gip',
+      'catalogs/topic',
+      'catalogs/topic/',
+      'catalogs//retention',
+      'catalogs/Topic/retention',
+      'catalogs/topic/reten tion',
+      'catalogs/topic/retention\n',
+      'register/risk/R-042',
       '',
-      'topic: retention',
-      'top ic:a',
-      'a:b\n',
     ]) {
       expect(isGdrTag(bad), JSON.stringify(bad)).toBe(false);
     }
@@ -186,9 +199,11 @@ describe('the format advice', () => {
         },
       },
     };
-    expect(validate(schema, { company: 'company:gip', tags: ['topic:retention'] })).toEqual([]);
     expect(
-      validate(schema, { company: 'gip', tags: ['topic:retention', 'no tag', 'topic:'] }),
+      validate(schema, { company: 'catalogs/company/gip', tags: ['catalogs/topic/retention'] }),
+    ).toEqual([]);
+    expect(
+      validate(schema, { company: 'gip', tags: ['catalogs/topic/retention', 'no tag', 'topic:'] }),
     ).toEqual([
       { pointer: '/company', code: 'FORMAT' },
       { pointer: '/tags/1', code: 'FORMAT' },
@@ -201,8 +216,8 @@ describe('the format advice', () => {
     expect(
       validate(schema, {
         ...CLEAN_NOTE,
-        tags: ['topic:unknown', 'topic:paper-archive'],
-        company: 'company:nobody',
+        tags: ['catalogs/topic/unknown', 'catalogs/topic/paper-archive'],
+        company: 'catalogs/company/nobody',
       }),
     ).toEqual([]);
   });

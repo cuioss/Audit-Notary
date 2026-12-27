@@ -513,7 +513,7 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
       id: 'notification-gateway',
       name: 'Notification gateway',
       lifecycle: 'active',
-      owner: { team: 'team:payments', role: 'role:service-owner' },
+      owner: { team: 'catalogs/team/payments', role: 'catalogs/role/service-owner' },
       'protection-needs': {
         confidentiality: 'normal',
         integrity: 'normal',
@@ -548,7 +548,7 @@ test.describe('create an entry (UC-CAT-1, UC-CAT-2)', () => {
     expect(sent.body.value).toMatchObject({
       id: 'platform',
       name: 'Platform',
-      parent: 'team:payments',
+      parent: 'catalogs/team/payments',
     });
   });
 
@@ -763,7 +763,7 @@ test.describe('change an entry (UC-CAT-1, UC-CAT-2)', () => {
     );
     expect(sent.body.value).toMatchObject({
       id: 'notification-service',
-      system: 'system:core-platform',
+      system: 'catalogs/system/core-platform',
       'protection-needs': { availability: 'very-high' },
     });
   });
@@ -1073,17 +1073,17 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await login(page, entryAddress('service', 'payment-api'));
-    const customerDb = page.getByTestId('depends-service:customer-db');
+    const customerDb = page.getByTestId('depends-catalogs/service/customer-db');
     await expect(customerDb).toContainText('Customer database');
     await expect(customerDb).toContainText('This service');
     await expect(customerDb).toContainText('Very high');
     await expect(customerDb).toContainText('Counts');
-    const external = page.getByTestId('depends-external:psp-provider');
+    const external = page.getByTestId('depends-catalogs/external/psp-provider');
     await expect(external).toContainText('Payment service provider');
     await expect(external).toContainText('No needs of its own, does not count');
     await expect(external).toContainText('None stored');
     // A dependency of a dependency is reached through that one.
-    const deep = page.getByTestId('depends-external:cloud-hosting');
+    const deep = page.getByTestId('depends-catalogs/external/cloud-hosting');
     await expect(deep).toContainText('Customer database');
     await expect(deep).toContainText('does not count');
     await expect(page.getByTestId('cycle-notice')).toHaveCount(0);
@@ -1134,10 +1134,10 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     );
     await expect(notice).toContainText('Remove one dependency to end the circle.');
     // A retired service is listed and does not count; the one on the circle counts once.
-    await expect(page.getByTestId('depends-service:ledger')).toContainText(
+    await expect(page.getByTestId('depends-catalogs/service/ledger')).toContainText(
       'Retired, does not count',
     );
-    await expect(page.getByTestId('depends-service:report-scheduler')).toContainText('Counts');
+    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText('Counts');
     await expect(page.getByTestId('needs-table')).toBeVisible();
     // The sheet of the other service on the circle names the same two.
     await page.goto(entryAddress('service', 'report-scheduler'));
@@ -1199,13 +1199,13 @@ test.describe('a service and its protection needs (UC-CAT-2)', () => {
     await expect(page.getByTestId('cycle-notice')).toContainText(
       'Dienste hängen im Kreis voneinander ab',
     );
-    await expect(page.getByTestId('depends-service:ledger')).toContainText(
+    await expect(page.getByTestId('depends-catalogs/service/ledger')).toContainText(
       'Stillgelegt, zählt nicht',
     );
-    await expect(page.getByTestId('depends-service:report-scheduler')).toContainText('Zählt');
+    await expect(page.getByTestId('depends-catalogs/service/report-scheduler')).toContainText('Zählt');
     await page.goto(entryAddress('service', 'payment-api'));
     await expect(page.getByTestId('needs-confidentiality')).toContainText('Sehr hoch');
-    await expect(page.getByTestId('depends-external:psp-provider')).toContainText(
+    await expect(page.getByTestId('depends-catalogs/external/psp-provider')).toContainText(
       'Kein eigener Bedarf, zählt nicht',
     );
     await expect(page.getByTestId('needs-availability')).toContainText('Dieser Dienst');

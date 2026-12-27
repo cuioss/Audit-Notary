@@ -428,9 +428,9 @@ class ThreatModelsTest {
                         () -> assertEquals(entry.get(1), read.path("service").path("id").asText()),
                         () -> assertEquals("/threat-models/" + entry.get(1) + "/" + entry.get(2), read.path("address").asText()),
                         () -> assertEquals(entry.getFirst(), entry.get(1) + "-" + entry.get(2)),
-                        () -> assertEquals("service:" + entry.get(1), read.path("parts").path("data").path("value")
+                        () -> assertEquals("catalogs/service/" + entry.get(1), read.path("parts").path("data").path("value")
                                 .path("service").asText()),
-                        () -> assertEquals("role:service-owner", read.path("parts").path("data").path("value").path("owner")
+                        () -> assertEquals("catalogs/role/service-owner", read.path("parts").path("data").path("value").path("owner")
                                 .asText()),
                         () -> assertEquals("0.2.0", read.path("parts").path("model").path("value").path("otmVersion").asText()),
                         () -> assertEquals(List.of("otmVersion", "project", "trustZones", "components", "dataflows", "threats",
@@ -518,7 +518,7 @@ class ThreatModelsTest {
 
         private static void assertTopicTags(String label, JsonNode tags) {
             Set<String> topics = new HashSet<>();
-            data("catalog-topic-entries.json").path("entries").forEach(entry -> topics.add("topic:" + entry.path("id").asText()));
+            data("catalog-topic-entries.json").path("entries").forEach(entry -> topics.add("catalogs/topic/" + entry.path("id").asText()));
             tags.forEach(tag -> assertTrue(topics.contains(tag.asText()), label + " " + tag.asText()));
         }
 
@@ -536,7 +536,7 @@ class ThreatModelsTest {
                         () -> assertEquals(entry.path("name").asText(), service.path("name").asText()),
                         () -> assertEquals(entry.path("retired").asBoolean(), service.path("retired").asBoolean()),
                         () -> assertEquals(entry.path("value").path("lifecycle").asText(), service.path("lifecycle").asText()),
-                        () -> assertEquals(entry.path("value").path("owner").path("team").asText(), "team:"
+                        () -> assertEquals(entry.path("value").path("owner").path("team").asText(), "catalogs/team/"
                                 + service.path("owner").path("id").asText()),
                         () -> assertEquals("2026-11-26", page.path("today").asText()),
                         () -> assertEquals(0, page.path("drafts").size()),

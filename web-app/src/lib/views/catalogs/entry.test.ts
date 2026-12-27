@@ -222,9 +222,7 @@ describe('an entry of a read-only catalog', () => {
 
   it('names no configuration for a read-only refusal that names none', async () => {
     await openEntry('team', 'payments');
-    vi.spyOn(apiClient, 'changeCatalogEntry').mockRejectedValueOnce(
-      new ApiError('READ_ONLY', 409),
-    );
+    vi.spyOn(apiClient, 'changeCatalogEntry').mockRejectedValueOnce(new ApiError('READ_ONLY', 409));
     await fireEvent.input(name(), { target: { value: 'Payments and billing' } });
     await fireEvent.click(save());
     const notice = await screen.findByTestId('failure-notice');
@@ -313,12 +311,12 @@ describe('the sheet of a service', () => {
     await openEntry('service', 'payment-api');
     const rows = within(screen.getByTestId('depends-table')).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(4);
-    const database = within(screen.getByTestId('depends-service:customer-db'));
+    const database = within(screen.getByTestId('depends-catalogs/service/customer-db'));
     expect(database.getByRole('link', { name: 'Customer database' })).toBeInTheDocument();
     expect(database.getByText('This service')).toBeInTheDocument();
     expect(database.getByText('Counts')).toBeInTheDocument();
     expect(await database.findByText('Very high')).toBeInTheDocument();
-    const hosting = within(screen.getByTestId('depends-external:cloud-hosting'));
+    const hosting = within(screen.getByTestId('depends-catalogs/external/cloud-hosting'));
     expect(hosting.getByText('Customer database')).toBeInTheDocument();
     expect(hosting.getByText('No needs of its own, does not count')).toBeInTheDocument();
     expect(hosting.getByRole('link', { name: 'Cloud hosting' })).toHaveAttribute(
@@ -334,7 +332,9 @@ describe('the sheet of a service', () => {
     expect(notice).toHaveTextContent('Services depend on each other in a circle');
     expect(notice).toHaveTextContent('in a circle Reporting Service and Report scheduler.');
     expect(
-      within(screen.getByTestId('depends-service:ledger')).getByText('Retired, does not count'),
+      within(screen.getByTestId('depends-catalogs/service/ledger')).getByText(
+        'Retired, does not count',
+      ),
     ).toBeInTheDocument();
     // The notice stands above the form, never as a refusal of it.
     const form = screen.getByTestId('entry-form');

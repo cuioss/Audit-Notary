@@ -90,7 +90,7 @@ describe('the table', () => {
             pseudonym: 'p-1',
             name: 'Alex',
             state: 'bound',
-            memberships: [{ team: 'team:payments', role: 'role:developer' }],
+            memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
           },
         ],
         truncated: true,
@@ -109,7 +109,7 @@ describe('the table', () => {
             pseudonym: 'p-9',
             name: null,
             state: 'former',
-            memberships: [{ team: 'team:payments', role: 'role:developer' }],
+            memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
           },
         ],
         truncated: false,
@@ -129,7 +129,7 @@ describe('the table', () => {
             pseudonym: 'p-9',
             name: 'Kim',
             state: 'unbound',
-            memberships: [{ team: 'team:vanished', role: 'role:developer' }],
+            memberships: [{ team: 'catalogs/team/vanished', role: 'catalogs/role/developer' }],
           },
         ],
         truncated: false,
@@ -212,9 +212,9 @@ describe('adding persons', () => {
     const kit = await open();
     expect(screen.getByTestId('persons-submit')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Fill in a name, a team and a role first.')).toBeInTheDocument();
-    await fill(0, ' Nadia Kovac ', 'team:payments', 'role:developer');
+    await fill(0, ' Nadia Kovac ', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fill(1, 'Omar Haddad', 'catalogs/team/mobile', 'catalogs/role/developer');
     expect(screen.getByTestId('persons-submit')).toHaveTextContent('Add 2 persons');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await waitFor(() =>
@@ -223,9 +223,12 @@ describe('adding persons', () => {
           persons: [
             {
               name: 'Nadia Kovac',
-              memberships: [{ team: 'team:payments', role: 'role:developer' }],
+              memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
             },
-            { name: 'Omar Haddad', memberships: [{ team: 'team:mobile', role: 'role:developer' }] },
+            {
+              name: 'Omar Haddad',
+              memberships: [{ team: 'catalogs/team/mobile', role: 'catalogs/role/developer' }],
+            },
           ],
         },
       ]),
@@ -246,7 +249,7 @@ describe('adding persons', () => {
   it('leaves rows that nothing was typed in out of the request', async () => {
     const kit = await open();
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(1, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await screen.findByTestId('persons-done');
     expect(
@@ -256,11 +259,11 @@ describe('adding persons', () => {
 
   it('asks for what is missing in a filled row before it sends anything', async () => {
     const kit = await open();
-    await fill(0, 'Nadia Kovac', 'team:payments');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     expect(screen.getByText('Fill in this field.')).toBeInTheDocument();
     expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([]);
-    await fill(0, '', 'team:payments', 'role:developer');
+    await fill(0, '', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     expect(screen.getAllByText('Fill in this field.')).toHaveLength(1);
     expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([]);
@@ -278,9 +281,9 @@ describe('adding persons', () => {
 
   it('shows the refusal of a team at the row and the field it belongs to', async () => {
     const kit = await open('catalog-admin#persons-invalid');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fill(1, 'Omar Haddad', 'catalogs/team/mobile', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     const team = await screen.findByTestId('person-row-1-membership-0-team');
     await waitFor(() =>
@@ -301,8 +304,8 @@ describe('adding persons', () => {
     await open('catalog-admin#persons-invalid');
     await fireEvent.click(screen.getByTestId('persons-add-row'));
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Nadia Kovac', 'team:payments', 'role:developer');
-    await fill(2, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fill(1, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
+    await fill(2, 'Omar Haddad', 'catalogs/team/mobile', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await waitFor(() =>
       expect(
@@ -318,8 +321,8 @@ describe('adding persons', () => {
     await open('catalog-admin#persons-invalid');
     await fireEvent.click(screen.getByTestId('persons-add-row'));
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Nadia Kovac', 'team:payments', 'role:developer');
-    await fill(2, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fill(1, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
+    await fill(2, 'Omar Haddad', 'catalogs/team/mobile', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await within(screen.getByTestId('person-row-2')).findByText(/This reference leads nowhere/);
     await fireEvent.click(screen.getByTestId('person-row-1-remove'));
@@ -336,7 +339,7 @@ describe('adding persons', () => {
   it('keeps a person typed while the request waits, and clears only what was sent', async () => {
     await open();
     const release = hold('POST', '/api/v1/directory/persons');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await fireEvent.click(screen.getByTestId('persons-add-row'));
     await fill(1, 'Omar Haddad');
@@ -348,7 +351,7 @@ describe('adding persons', () => {
 
   it('says that the persons are kept elsewhere, and that nothing was changed', async () => {
     await open('catalog-admin#erase-managed-by-source');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     const notice = await screen.findByTestId('managed-notice');
     expect(notice).toHaveTextContent("Persons are kept in your organisation's own source");
@@ -358,7 +361,7 @@ describe('adding persons', () => {
 
   it('says that the Git server cannot be reached, and keeps what was typed', async () => {
     await open('catalog-admin#git-unavailable');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
     expect(screen.getByTestId('person-row-0-name')).toHaveValue('Nadia Kovac');
@@ -445,23 +448,23 @@ describe('the teams and roles of a person', () => {
 
   it('keeps the fields of a team and role that stays when one before it is removed (UA-014)', async () => {
     await open();
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('person-row-0-membership-add'));
-    await fill(0, 'Nadia Kovac', 'team:mobile', 'role:product-owner', 1);
+    await fill(0, 'Nadia Kovac', 'catalogs/team/mobile', 'catalogs/role/product-owner', 1);
     const stays = screen.getByTestId('person-row-0-membership-1-team');
     stays.focus();
     await fireEvent.click(screen.getByTestId('person-row-0-membership-0-remove'));
     // The row that stays is the same element, moved up: its field and the focus in it are not swapped for another.
     expect(screen.getByTestId('person-row-0-membership-0-team')).toBe(stays);
-    expect(stays).toHaveValue('team:mobile');
+    expect(stays).toHaveValue('catalogs/team/mobile');
     expect(screen.queryByTestId('person-row-0-membership-1')).toBeNull();
   });
 
   it('sends a second membership with the first', async () => {
     const kit = await open();
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('person-row-0-membership-add'));
-    await fill(0, 'Nadia Kovac', 'team:mobile', 'role:product-owner', 1);
+    await fill(0, 'Nadia Kovac', 'catalogs/team/mobile', 'catalogs/role/product-owner', 1);
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await screen.findByTestId('persons-done');
     expect(sentTo(kit, 'POST /api/v1/directory/persons')[0]).toEqual({
@@ -469,8 +472,8 @@ describe('the teams and roles of a person', () => {
         {
           name: 'Nadia Kovac',
           memberships: [
-            { team: 'team:payments', role: 'role:developer' },
-            { team: 'team:mobile', role: 'role:product-owner' },
+            { team: 'catalogs/team/payments', role: 'catalogs/role/developer' },
+            { team: 'catalogs/team/mobile', role: 'catalogs/role/product-owner' },
           ],
         },
       ],
@@ -499,12 +502,12 @@ describe('the tags of a prefilled person', () => {
   it('an administrator tags a prefilled person, and a person without tags sends none', async () => {
     const kit = await open();
     await screen.findByTestId('person-row-0-tags-company');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await choose(0, 'company', 'gip', /GIP/);
     await choose(0, 'skill', 'secure', /Secure coding/);
     await choose(0, 'skill', 'threat', /Threat modelling/);
     await fireEvent.click(screen.getByTestId('persons-add-row'));
-    await fill(1, 'Omar Haddad', 'team:mobile', 'role:developer');
+    await fill(1, 'Omar Haddad', 'catalogs/team/mobile', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await waitFor(() =>
       expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([
@@ -512,10 +515,17 @@ describe('the tags of a prefilled person', () => {
           persons: [
             {
               name: 'Nadia Kovac',
-              memberships: [{ team: 'team:payments', role: 'role:developer' }],
-              tags: ['company:gip', 'skill:secure-coding', 'skill:threat-modelling'],
+              memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+              tags: [
+                'catalogs/company/gip',
+                'catalogs/skill/secure-coding',
+                'catalogs/skill/threat-modelling',
+              ],
             },
-            { name: 'Omar Haddad', memberships: [{ team: 'team:mobile', role: 'role:developer' }] },
+            {
+              name: 'Omar Haddad',
+              memberships: [{ team: 'catalogs/team/mobile', role: 'catalogs/role/developer' }],
+            },
           ],
         },
       ]),
@@ -526,7 +536,7 @@ describe('the tags of a prefilled person', () => {
   it('drops a created row whose tags were taken out and chosen again in another order while the request waited', async () => {
     const kit = await open();
     await screen.findByTestId('person-row-0-tags-company');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await choose(0, 'company', 'gip', /GIP/);
     await choose(0, 'skill', 'secure', /Secure coding/);
     await choose(0, 'skill', 'threat', /Threat modelling/);
@@ -557,7 +567,7 @@ describe('the tags of a prefilled person', () => {
   it('shows the refusal at /persons/0/tags/0 at the field of its catalog in its row', async () => {
     await open('catalog-admin#persons-tags-invalid');
     await screen.findByTestId('person-row-0-tags-company');
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await choose(0, 'skill', 'secure', /Secure coding/);
     await choose(0, 'company', 'gip', /GIP/);
     await fireEvent.click(screen.getByTestId('persons-submit'));
@@ -579,7 +589,7 @@ describe('the tags of a prefilled person', () => {
     const failed = await screen.findByTestId('persons-tags-failed');
     expect(failed).toHaveTextContent('The tags cannot be offered now');
     expect(screen.queryByTestId('person-row-0-tags')).toBeNull();
-    await fill(0, 'Nadia Kovac', 'team:payments', 'role:developer');
+    await fill(0, 'Nadia Kovac', 'catalogs/team/payments', 'catalogs/role/developer');
     await fireEvent.click(screen.getByTestId('persons-submit'));
     await waitFor(() =>
       expect(sentTo(kit, 'POST /api/v1/directory/persons')).toEqual([
@@ -587,7 +597,7 @@ describe('the tags of a prefilled person', () => {
           persons: [
             {
               name: 'Nadia Kovac',
-              memberships: [{ team: 'team:payments', role: 'role:developer' }],
+              memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
             },
           ],
         },
@@ -625,11 +635,13 @@ describe('the tags of the persons in the table', () => {
     expect(chips('p-4c1a9e')).toEqual(['GIP', 'Threat modelling']);
     expect(chips('p-61c0d4')).toEqual(['GIP', 'Incident response', 'Trainee']);
     // The description explains the label.
-    expect(screen.getByTestId('person-p-4c1a9e-tag-company:gip-about')).toHaveTextContent(
+    expect(screen.getByTestId('person-p-4c1a9e-tag-catalogs/company/gip-about')).toHaveTextContent(
       'The own company',
     );
     // A retired tag keeps its name and says so.
-    expect(screen.getByTestId('person-p-61c0d4-tag-skill:trainee')).toHaveTextContent('Retired');
+    expect(screen.getByTestId('person-p-61c0d4-tag-catalogs/skill/trainee')).toHaveTextContent(
+      'Retired',
+    );
     // A person without tags says so in words.
     expect(screen.getByTestId('person-p-9e33a1-tags')).toHaveTextContent('None');
     expect(screen.getByTestId('person-p-9e33a1-tags').querySelectorAll('li')).toHaveLength(0);
@@ -643,8 +655,13 @@ describe('the tags of the persons in the table', () => {
             pseudonym: 'p-9',
             name: 'Kim',
             state: 'bound',
-            memberships: [{ team: 'team:payments', role: 'role:developer' }],
-            tags: ['skill:secure-coding', 'company:vanished', 'company:gip', 'skill:threat-modelling'],
+            memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
+            tags: [
+              'catalogs/skill/secure-coding',
+              'catalogs/company/vanished',
+              'catalogs/company/gip',
+              'catalogs/skill/threat-modelling',
+            ],
           },
         ],
         truncated: false,
@@ -681,12 +698,14 @@ describe('the tag filter', () => {
     expect(await screen.findByRole('option', { name: /Trainee/ })).toHaveTextContent('Retired');
   });
 
-  it('lists every person of company:gip with all of, and asks the server with tagAll', async () => {
+  it('lists every person of catalogs/company/gip with all of, and asks the server with tagAll', async () => {
     const kit = await open('workshop');
     await choose('all', 'gip', /GIP/);
     await waitFor(() => expect(listed()).toEqual(['p-4c1a9e', 'p-2b7f10', 'p-61c0d4']));
     await waitFor(() =>
-      expect(kit.requests).toContain('GET /api/v1/directory/persons?tagAll=company%3Agip'),
+      expect(kit.requests).toContain(
+        'GET /api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip',
+      ),
     );
     // The outcome is announced once the server answered.
     await waitFor(() => expect(announcements.polite).toContain('3 people match.'));
@@ -699,7 +718,7 @@ describe('the tag filter', () => {
     await waitFor(() => expect(listed()).toEqual(['p-2b7f10', 'p-61c0d4']));
     await waitFor(() =>
       expect(kit.requests).toContain(
-        'GET /api/v1/directory/persons?tagAny=skill%3Asecure-coding&tagAny=skill%3Aincident-response',
+        'GET /api/v1/directory/persons?tagAny=catalogs%2Fskill%2Fsecure-coding&tagAny=catalogs%2Fskill%2Fincident-response',
       ),
     );
   });
@@ -709,7 +728,9 @@ describe('the tag filter', () => {
     await choose('none', 'gip', /GIP/);
     await waitFor(() => expect(listed()).toEqual(['p-7d52e8', 'p-9e33a1']));
     await waitFor(() =>
-      expect(kit.requests).toContain('GET /api/v1/directory/persons?tagNone=company%3Agip'),
+      expect(kit.requests).toContain(
+        'GET /api/v1/directory/persons?tagNone=catalogs%2Fcompany%2Fgip',
+      ),
     );
     await waitFor(() => expect(announcements.polite).toContain('2 people match.'));
   });
@@ -903,7 +924,7 @@ describe('erasing a person', () => {
       pseudonym: 'p-2b7f10',
       name: 'Jordan Weber',
       state: 'bound',
-      memberships: [{ team: 'team:payments', role: 'role:developer' }],
+      memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
     };
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const address = String(input);
@@ -964,7 +985,9 @@ describe('erasing a person', () => {
       await screen.findByTestId('persons-table');
       await ask();
       await fireEvent.click(screen.getByTestId('erase-confirm'));
-      expect(await screen.findByTestId('persons-done')).toHaveTextContent('Jordan Weber is erased.');
+      expect(await screen.findByTestId('persons-done')).toHaveTextContent(
+        'Jordan Weber is erased.',
+      );
       expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
       // The old list stays: the erased person's row still stands, but it is no place for the focus.
       expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
@@ -977,9 +1000,7 @@ describe('erasing a person', () => {
 
   it('gives the focus to the search, not to the stale row, when the person was gone already and the table cannot be read', async () => {
     await useProfile('catalog-admin');
-    failTheReadAfter(
-      () => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }),
-    );
+    failTheReadAfter(() => new Response(JSON.stringify({ outcome: 'NOT_FOUND' }), { status: 404 }));
     try {
       render(PersonsView);
       await screen.findByTestId('persons-table');

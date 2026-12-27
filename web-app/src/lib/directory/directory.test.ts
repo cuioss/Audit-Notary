@@ -213,27 +213,34 @@ describe('memberships in words', () => {
   });
 
   it('uses the name of the entry, and its id when the catalog does not know it', () => {
-    expect(referenceName('team:payments', teams)).toBe('Payments');
-    expect(referenceName('team:gone', teams)).toBe('gone');
+    expect(referenceName('catalogs/team/payments', teams)).toBe('Payments');
+    expect(referenceName('catalogs/team/gone', teams)).toBe('gone');
     expect(
-      membershipText({ team: 'team:identity', role: 'role:developer' }, teams, roles, words),
+      membershipText(
+        { team: 'catalogs/team/identity', role: 'catalogs/role/developer' },
+        teams,
+        roles,
+        words,
+      ),
     ).toBe('Identity Platform, Developer');
-    expect(membershipText({ team: 'team:x', role: 'role:y' }, teams, roles, words)).toBe('x, y');
+    expect(
+      membershipText({ team: 'catalogs/team/x', role: 'catalogs/role/y' }, teams, roles, words),
+    ).toBe('x, y');
   });
 
   it('is complete with one to five rows that each name a team and a role', () => {
-    const row = { team: 'team:payments', role: 'role:developer' };
+    const row = { team: 'catalogs/team/payments', role: 'catalogs/role/developer' };
     expect(membershipsComplete([])).toBe(false);
     expect(membershipsComplete([row])).toBe(true);
-    expect(membershipsComplete([row, { team: 'team:payments', role: '' }])).toBe(false);
-    expect(membershipsComplete([{ team: '', role: 'role:developer' }])).toBe(false);
+    expect(membershipsComplete([row, { team: 'catalogs/team/payments', role: '' }])).toBe(false);
+    expect(membershipsComplete([{ team: '', role: 'catalogs/role/developer' }])).toBe(false);
     expect(membershipsComplete(Array.from({ length: 5 }, () => row))).toBe(true);
     expect(membershipsComplete(Array.from({ length: 6 }, () => row))).toBe(false);
   });
 
   it('compares memberships by team and role in order', () => {
-    const a = { team: 'team:a', role: 'role:x' };
-    const b = { team: 'team:b', role: 'role:y' };
+    const a = { team: 'catalogs/team/a', role: 'catalogs/role/x' };
+    const b = { team: 'catalogs/team/b', role: 'catalogs/role/y' };
     expect(sameMemberships([a, b], [{ ...a }, { ...b }])).toBe(true);
     expect(sameMemberships([a, b], [b, a])).toBe(false);
     expect(sameMemberships([a], [a, b])).toBe(false);
@@ -342,7 +349,9 @@ describe('tags on persons', () => {
   const TEAM = CATALOG('team', null);
 
   it('takes the tag catalogs that apply to persons, in declared order', () => {
-    expect(tagCatalogsFor({ state: 'read', catalogs: [TEAM, SKILL, DATA_CLASS, COMPANY] }, PERSONS)).toEqual([SKILL, COMPANY]);
+    expect(
+      tagCatalogsFor({ state: 'read', catalogs: [TEAM, SKILL, DATA_CLASS, COMPANY] }, PERSONS),
+    ).toEqual([SKILL, COMPANY]);
     expect(tagCatalogsFor({ state: 'read', catalogs: [TEAM, DATA_CLASS] }, PERSONS)).toEqual([]);
     expect(tagCatalogsFor({ state: 'read', catalogs: [] }, PERSONS)).toEqual([]);
   });
@@ -371,9 +380,7 @@ describe('tags on persons', () => {
   });
 
   it('fails with the error of the declared list, or of the entries of a catalog', async () => {
-    const list = vi
-      .spyOn(apiClient, 'listCatalogs')
-      .mockRejectedValue(new ApiError('NETWORK', 0));
+    const list = vi.spyOn(apiClient, 'listCatalogs').mockRejectedValue(new ApiError('NETWORK', 0));
     await expect(loadTagCatalogs(PERSONS)).rejects.toMatchObject({ outcome: 'NETWORK' });
     list.mockResolvedValue({ catalogs: [COMPANY, SKILL] });
     vi.spyOn(apiClient, 'getCatalog').mockImplementation(async (catalog) => {
@@ -384,23 +391,38 @@ describe('tags on persons', () => {
   });
 
   it('names the catalog of a tag, and none for a text that is no reference', () => {
-    expect(tagCatalogOf('company:gip')).toBe('company');
-    expect(tagCatalogOf('skill:a:b')).toBe('skill');
+    expect(tagCatalogOf('catalogs/company/gip')).toBe('company');
+    expect(tagCatalogOf('catalogs/skill/a:b')).toBeNull();
+    expect(tagCatalogOf('skill:trainee')).toBeNull();
     expect(tagCatalogOf('gip')).toBeNull();
     expect(tagCatalogOf(':gip')).toBeNull();
   });
 
   it('compares tags as a set, in whatever order', () => {
-    expect(sameTags(['company:gip', 'skill:a'], ['skill:a', 'company:gip'])).toBe(true);
+    expect(
+      sameTags(
+        ['catalogs/company/gip', 'catalogs/skill/a'],
+        ['catalogs/skill/a', 'catalogs/company/gip'],
+      ),
+    ).toBe(true);
     expect(sameTags([], [])).toBe(true);
-    expect(sameTags(['company:gip'], ['company:gip', 'skill:a'])).toBe(false);
-    expect(sameTags(['company:gip', 'skill:a'], ['company:gip'])).toBe(false);
-    expect(sameTags(['company:gip'], ['company:amazon'])).toBe(false);
+    expect(sameTags(['catalogs/company/gip'], ['catalogs/company/gip', 'catalogs/skill/a'])).toBe(
+      false,
+    );
+    expect(sameTags(['catalogs/company/gip', 'catalogs/skill/a'], ['catalogs/company/gip'])).toBe(
+      false,
+    );
+    expect(sameTags(['catalogs/company/gip'], ['catalogs/company/amazon'])).toBe(false);
   });
 
   it('places the refusal of the n-th tag sent at the field of its catalog, with its text', () => {
     messagesStore.set(mockMessages('en'));
-    const sent = ['company:nowhere', 'data-class:secret', 'company:gip', 'skill:trainee'];
+    const sent = [
+      'catalogs/company/nowhere',
+      'catalogs/data-class/secret',
+      'catalogs/company/gip',
+      'catalogs/skill/trainee',
+    ];
     expect(
       tagErrors(
         [
@@ -442,17 +464,17 @@ describe('tags on persons', () => {
           { pointer: '/persons/0/name', code: 'REQUIRED' },
         ],
         '/persons/0/tags',
-        ['skill:nowhere'],
+        ['catalogs/skill/nowhere'],
       ),
     ).toEqual({ skill: 'form.error.reference-not-found' });
-    expect(tagErrors([], '/tags', ['company:gip'])).toEqual({});
+    expect(tagErrors([], '/tags', ['catalogs/company/gip'])).toEqual({});
   });
 
   it('words a code the catalogue does not know as an invalid entry', () => {
     messagesStore.set(mockMessages('en'));
-    expect(tagErrors([{ pointer: '/tags/0', code: 'SOMETHING_NEW' }], '/tags', ['skill:a'])).toEqual(
-      { skill: 'form.error.invalid' },
-    );
+    expect(
+      tagErrors([{ pointer: '/tags/0', code: 'SOMETHING_NEW' }], '/tags', ['catalogs/skill/a']),
+    ).toEqual({ skill: 'form.error.invalid' });
   });
 });
 
@@ -480,11 +502,22 @@ describe('the chips and the tag filter of the persons table', () => {
 
   it('orders the chips by the declared order of the catalogs, then by the order of the entries', () => {
     expect(
-      orderTags(['skill:secure-coding', 'skill:threat-modelling', 'company:google'], CATALOGS),
-    ).toEqual(['company:google', 'skill:threat-modelling', 'skill:secure-coding']);
-    expect(orderTags(['skill:trainee', 'company:gip'], CATALOGS)).toEqual([
-      'company:gip',
-      'skill:trainee',
+      orderTags(
+        [
+          'catalogs/skill/secure-coding',
+          'catalogs/skill/threat-modelling',
+          'catalogs/company/google',
+        ],
+        CATALOGS,
+      ),
+    ).toEqual([
+      'catalogs/company/google',
+      'catalogs/skill/threat-modelling',
+      'catalogs/skill/secure-coding',
+    ]);
+    expect(orderTags(['catalogs/skill/trainee', 'catalogs/company/gip'], CATALOGS)).toEqual([
+      'catalogs/company/gip',
+      'catalogs/skill/trainee',
     ]);
     expect(orderTags([], CATALOGS)).toEqual([]);
   });
@@ -492,13 +525,23 @@ describe('the chips and the tag filter of the persons table', () => {
   it('puts a tag of an unknown catalog or entry after the others, in the order it came', () => {
     expect(
       orderTags(
-        ['vendor:acme', 'skill:secure-coding', 'company:vanished', 'company:gip'],
+        [
+          'vendor:acme',
+          'catalogs/skill/secure-coding',
+          'catalogs/company/vanished',
+          'catalogs/company/gip',
+        ],
         CATALOGS,
       ),
-    ).toEqual(['company:gip', 'skill:secure-coding', 'vendor:acme', 'company:vanished']);
-    expect(orderTags(['skill:secure-coding', 'company:gip'], [])).toEqual([
-      'skill:secure-coding',
-      'company:gip',
+    ).toEqual([
+      'catalogs/company/gip',
+      'catalogs/skill/secure-coding',
+      'vendor:acme',
+      'catalogs/company/vanished',
+    ]);
+    expect(orderTags(['catalogs/skill/secure-coding', 'catalogs/company/gip'], [])).toEqual([
+      'catalogs/skill/secure-coding',
+      'catalogs/company/gip',
     ]);
   });
 
@@ -507,43 +550,45 @@ describe('the chips and the tag filter of the persons table', () => {
     expect(tagFilterSet(none)).toBe(false);
     expect(tagsMatch(TAGGED(undefined).tags, none)).toBe(true);
     expect(tagsMatch(TAGGED([]).tags, none)).toBe(true);
-    expect(tagFilterSet({ ...none, none: ['company:gip'] })).toBe(true);
+    expect(tagFilterSet({ ...none, none: ['catalogs/company/gip'] })).toBe(true);
     // A new filter each time: the fields are not shared.
     expect(emptyTagFilter()).not.toBe(none);
     expect(emptyTagFilter().all).not.toBe(none.all);
   });
 
   it('keeps the persons with all of, at least one of, and none of the tags, the three together', () => {
-    const lea = TAGGED(['company:gip', 'skill:trainee']);
-    const jordan = TAGGED(['company:gip', 'skill:secure-coding']);
-    const mira = TAGGED(['company:google']);
+    const lea = TAGGED(['catalogs/company/gip', 'catalogs/skill/trainee']);
+    const jordan = TAGGED(['catalogs/company/gip', 'catalogs/skill/secure-coding']);
+    const mira = TAGGED(['catalogs/company/google']);
     const sam = TAGGED(undefined);
     const filter = (all: string[], any: string[], none: string[]) => ({ all, any, none });
-    // Every person of company:gip.
-    const gip = filter(['company:gip'], [], []);
+    // Every person of catalogs/company/gip.
+    const gip = filter(['catalogs/company/gip'], [], []);
     expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, gip))).toEqual([
       true,
       true,
       false,
       false,
     ]);
-    const any = filter([], ['skill:trainee', 'company:google'], []);
+    const any = filter([], ['catalogs/skill/trainee', 'catalogs/company/google'], []);
     expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, any))).toEqual([
       true,
       false,
       true,
       false,
     ]);
-    const not = filter([], [], ['company:gip']);
+    const not = filter([], [], ['catalogs/company/gip']);
     expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, not))).toEqual([
       false,
       false,
       true,
       true,
     ]);
-    const together = filter(['company:gip'], ['skill:secure-coding', 'skill:trainee'], [
-      'skill:trainee',
-    ]);
+    const together = filter(
+      ['catalogs/company/gip'],
+      ['catalogs/skill/secure-coding', 'catalogs/skill/trainee'],
+      ['catalogs/skill/trainee'],
+    );
     expect([lea, jordan, mira, sam].map((person) => tagsMatch(person.tags, together))).toEqual([
       false,
       true,
@@ -568,14 +613,20 @@ describe('the chips and the tag filter of the persons table', () => {
   });
 
   it('says how many persons the search or the filter lists, that nobody matches, and nothing without either', () => {
-    const gip = { all: ['company:gip'], any: [], none: [] };
+    const gip = { all: ['catalogs/company/gip'], any: [], none: [] };
     expect(filterOutcome(false, emptyTagFilter(), 8)).toBeNull();
-    expect(filterOutcome(false, gip, 3)).toEqual({ key: 'directory.persons.filter.count', count: 3 });
+    expect(filterOutcome(false, gip, 3)).toEqual({
+      key: 'directory.persons.filter.count',
+      count: 3,
+    });
     expect(filterOutcome(true, emptyTagFilter(), 1)).toEqual({
       key: 'directory.persons.filter.count',
       count: 1,
     });
-    expect(filterOutcome(false, gip, 0)).toEqual({ key: 'directory.persons.filter.none', count: 0 });
+    expect(filterOutcome(false, gip, 0)).toEqual({
+      key: 'directory.persons.filter.none',
+      count: 0,
+    });
   });
 
   it('words the summary of the filter in English and German', () => {

@@ -52,10 +52,14 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
   });
 
   it('does not take a reference into another catalog for the entry of the same id', async () => {
-    await open('test-note', { ...CLEAN_NOTE, service: 'team:payment-api' }, { readonly: true });
+    await open(
+      'test-note',
+      { ...CLEAN_NOTE, service: 'catalogs/team/payment-api' },
+      { readonly: true },
+    );
     expect(await within(read('Service').value).findByText('Not found')).toBeInTheDocument();
     expect(within(read('Service').value).queryByText('Payment API')).toBeNull();
-    expect(read('Service').value).toHaveTextContent('team:payment-api');
+    expect(read('Service').value).toHaveTextContent('catalogs/team/payment-api');
   });
 
   it('shows the tags of a tag field as a list, each by the name, icon and colour of its entry', async () => {
@@ -63,8 +67,8 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
       'test-note',
       {
         ...CLEAN_NOTE,
-        tags: ['topic:retention', 'topic:paper-archive'],
-        company: 'company:google',
+        tags: ['catalogs/topic/retention', 'catalogs/topic/paper-archive'],
+        company: 'catalogs/company/google',
       },
       { readonly: true },
     );
@@ -88,7 +92,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
   it('shows a tag held twice as often as it is held', async () => {
     await open(
       'test-note',
-      { ...CLEAN_NOTE, tags: ['topic:retention', 'topic:retention'] },
+      { ...CLEAN_NOTE, tags: ['catalogs/topic/retention', 'catalogs/topic/retention'] },
       { readonly: true },
     );
     const items = within(read('Tags').value).getAllByRole('listitem');
@@ -99,14 +103,14 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
   it('shows a tag that names no entry of its catalog as the reference, marked not found', async () => {
     await open(
       'test-note',
-      { ...CLEAN_NOTE, tags: ['topic:gone', 'company:gip'] },
+      { ...CLEAN_NOTE, tags: ['catalogs/topic/gone', 'catalogs/company/gip'] },
       { readonly: true },
     );
     const tags = read('Tags').value;
     expect(await within(tags).findAllByText('Not found')).toHaveLength(2);
-    expect(tags).toHaveTextContent('topic:gone');
+    expect(tags).toHaveTextContent('catalogs/topic/gone');
     // A reference into another catalog is not taken for the entry of the same id.
-    expect(tags).toHaveTextContent('company:gip');
+    expect(tags).toHaveTextContent('catalogs/company/gip');
     expect(within(tags).queryByText('GIP')).toBeNull();
   });
 
@@ -164,7 +168,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
         name: 'Sections',
         created: '2026-11-01T08:00:00Z',
         origin: 'import',
-        scope: { teams: ['team:payments'], levels: ['high'], tags: ['a', 'b'] },
+        scope: { teams: ['catalogs/team/payments'], levels: ['high'], tags: ['a', 'b'] },
         metrics: { count: 1200, ratio: 0.5, window: { from: '2026-12-01', until: '2026-12-31' } },
         primary: { person: 'p-4c1a9e', channel: 'chat' },
         notes: '* one',
@@ -204,7 +208,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     (schema.properties as Record<string, Record<string, unknown>>).scope.readOnly = true;
     const { container } = await open(
       'form-sections',
-      { name: 'x', scope: { teams: ['team:payments'], tags: ['a', 'b'] } },
+      { name: 'x', scope: { teams: ['catalogs/team/payments'], tags: ['a', 'b'] } },
       { schema },
     );
     const scope = container.querySelector('[data-pointer="/scope"]') as HTMLElement;

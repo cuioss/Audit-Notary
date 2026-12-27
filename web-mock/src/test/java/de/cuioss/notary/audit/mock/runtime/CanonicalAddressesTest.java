@@ -153,7 +153,7 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/isms/risks/new#x", "/isms/risks/new/release", "/isms/risks/new?kind=policy",
-            "/isms/risks/new?origin=", "/isms/risks/new?origin=service%3Apayment-api",
+            "/isms/risks/new?origin=", "/isms/risks/new?origin=catalogs%2Fservice%2Fpayment-api",
             "/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
             "/isms/risks?at=v1", "/isms/risks/r-004?at=zzz", "/isms/risks/r-004?origin=x",
             "/isms/risks/r-018/release?at=v1", "/isms/documents?kind=Policy", "/isms/documents?at=v1",

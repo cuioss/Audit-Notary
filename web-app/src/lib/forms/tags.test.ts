@@ -77,7 +77,8 @@ function offered(input: HTMLElement): string[] {
 function option(input: HTMLElement, label: string): HTMLElement {
   const list = document.getElementById(input.getAttribute('aria-controls') ?? '') as HTMLElement;
   const found = [...list.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (candidate) => candidate.querySelector('.combobox__option-label')?.textContent?.trim() === label,
+    (candidate) =>
+      candidate.querySelector('.combobox__option-label')?.textContent?.trim() === label,
   );
   if (!found) throw new Error(`no option ${label}`);
   return found;
@@ -92,13 +93,15 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
       expect(offered(tags)).toEqual(['Key management', 'Retention', 'Suppliers']),
     );
     await fireEvent.click(option(tags, 'Retention'));
-    expect(last(onchange)).toEqual({ tags: ['topic:retention'] });
+    expect(last(onchange)).toEqual({ tags: ['catalogs/topic/retention'] });
     expect(await screen.findByRole('button', { name: 'Remove Retention' })).toBeInTheDocument();
     // A held tag is not offered a second time.
     await openList(tags);
     await waitFor(() => expect(offered(tags)).toEqual(['Key management', 'Suppliers']));
     await fireEvent.click(option(tags, 'Suppliers'));
-    expect(last(onchange)).toEqual({ tags: ['topic:retention', 'topic:supplier'] });
+    expect(last(onchange)).toEqual({
+      tags: ['catalogs/topic/retention', 'catalogs/topic/supplier'],
+    });
   });
 
   it('narrows the offered tags by the typed text', async () => {
@@ -111,15 +114,17 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
   });
 
   it('removes a tag by its chip, and holds nothing once the last is removed', async () => {
-    const { onchange } = await openNote({ tags: ['topic:retention', 'topic:key-management'] });
+    const { onchange } = await openNote({
+      tags: ['catalogs/topic/retention', 'catalogs/topic/key-management'],
+    });
     await fireEvent.click(await screen.findByRole('button', { name: 'Remove Retention' }));
-    expect(last(onchange)).toEqual({ tags: ['topic:key-management'] });
+    expect(last(onchange)).toEqual({ tags: ['catalogs/topic/key-management'] });
     await fireEvent.click(screen.getByRole('button', { name: 'Remove Key management' }));
     expect(last(onchange)).toEqual({});
   });
 
   it('holds a retired tag with its name and the mark retired, and never offers it again', async () => {
-    const { onchange } = await openNote({ tags: ['topic:paper-archive'] });
+    const { onchange } = await openNote({ tags: ['catalogs/topic/paper-archive'] });
     const tags = tagInput('Tags');
     expect(await screen.findByRole('button', { name: 'Remove Paper archive' })).toBeInTheDocument();
     const frame = frameOf(tags);
@@ -138,13 +143,16 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
   });
 
   it('shows a held tag that names no entry, or one of another catalog, as the reference itself, marked not found', async () => {
-    await openNote({ tags: ['topic:gone', 'company:google', 'topic:retention'] });
+    await openNote({
+      tags: ['catalogs/topic/gone', 'catalogs/company/google', 'catalogs/topic/retention'],
+    });
     // The known tag is named once the catalog is read; the other two keep their references.
     const known = await screen.findByRole('button', { name: 'Remove Retention' });
-    const gone = screen.getByRole('button', { name: 'Remove topic:gone' });
-    const foreign = screen.getByRole('button', { name: 'Remove company:google' });
+    const gone = screen.getByRole('button', { name: 'Remove catalogs/topic/gone' });
+    const foreign = screen.getByRole('button', { name: 'Remove catalogs/company/google' });
     // The two that name no entry of the field's catalog carry the mark the read-only view gives them; the known one none.
-    const chipOf = (button: HTMLElement): HTMLElement => button.closest('.combobox__held') as HTMLElement;
+    const chipOf = (button: HTMLElement): HTMLElement =>
+      button.closest('.combobox__held') as HTMLElement;
     expect(within(chipOf(gone)).getByText('Not found')).toBeInTheDocument();
     expect(within(chipOf(foreign)).getByText('Not found')).toBeInTheDocument();
     expect(within(chipOf(known)).queryByText('Not found')).toBeNull();
@@ -158,7 +166,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
     await openList(tags);
     await waitFor(() => expect(offered(tags)).toHaveLength(3));
     await fireEvent.click(option(tags, 'Retention'));
-    expect(last(onchange)).toEqual({ tags: ['topic:retention'] });
+    expect(last(onchange)).toEqual({ tags: ['catalogs/topic/retention'] });
     // With its one tag held the field offers nothing more.
     await openList(tags);
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -169,7 +177,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
   });
 
   it('offers further tags for a catalog of several tags per document', async () => {
-    await openNote({ tags: ['topic:retention'] }, { blocks: { topic: TOPICS_MANY } });
+    await openNote({ tags: ['catalogs/topic/retention'] }, { blocks: { topic: TOPICS_MANY } });
     const tags = tagInput('Tags');
     await openList(tags);
     await waitFor(() => expect(offered(tags)).toEqual(['Key management', 'Suppliers']));
@@ -177,7 +185,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
 
   it('offers nothing for a catalog whose tags do not apply to documents, and says so', async () => {
     await openNote(
-      { tags: ['topic:retention'] },
+      { tags: ['catalogs/topic/retention'] },
       { blocks: { topic: { appliesTo: ['persons'], cardinality: 'many' } } },
     );
     const tags = tagInput('Tags');
@@ -194,7 +202,9 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
   });
 
   it('shows a tag held twice once, and keeps the stored value until the person changes the field', async () => {
-    const { onchange } = await openNote({ tags: ['topic:retention', 'topic:retention'] });
+    const { onchange } = await openNote({
+      tags: ['catalogs/topic/retention', 'catalogs/topic/retention'],
+    });
     const chips = await screen.findAllByRole('button', { name: 'Remove Retention' });
     expect(chips).toHaveLength(1);
     expect(onchange).not.toHaveBeenCalled();
@@ -214,7 +224,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
       schema,
       category: 'test-note',
       kind,
-      value: { tags: ['topic:retention'] },
+      value: { tags: ['catalogs/topic/retention'] },
       services: {
         ...kit.services,
         tagBlock: async () => ({ state: 'found', value: await pending }),
@@ -237,7 +247,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
       schema,
       category: 'test-note',
       kind,
-      value: { tags: ['topic:retention'] },
+      value: { tags: ['catalogs/topic/retention'] },
       services: { ...kit.services, tagBlock: () => Promise.resolve({ state: 'failed' }) },
     });
     const tags = tagInput('Tags');
@@ -259,7 +269,7 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
       schema,
       category: 'test-note',
       kind,
-      value: { tags: ['topic:retention'] },
+      value: { tags: ['catalogs/topic/retention'] },
       services: kit.services,
     });
     const frame = frameOf(tagInput('Tags'));
@@ -270,17 +280,17 @@ describe('the tag field of a list of tags (AUN-WEB-12, rule 2 of AUN-WEB-4)', ()
 
 describe('the tag field of one tag', () => {
   it('holds one tag by its name, and replaces it by the chosen one', async () => {
-    const { onchange } = await openNote({ company: 'company:google' });
+    const { onchange } = await openNote({ company: 'catalogs/company/google' });
     const company = tagInput('Company');
     expect(await screen.findByRole('button', { name: 'Remove Google' })).toBeInTheDocument();
     await openList(company);
     await waitFor(() => expect(offered(company)).toEqual(['GIP', 'Amazon']));
     await fireEvent.click(option(company, 'GIP'));
-    expect(last(onchange)).toEqual({ company: 'company:gip' });
+    expect(last(onchange)).toEqual({ company: 'catalogs/company/gip' });
   });
 
   it('holds nothing once its tag is removed', async () => {
-    const { onchange } = await openNote({ company: 'company:google' });
+    const { onchange } = await openNote({ company: 'catalogs/company/google' });
     await fireEvent.click(await screen.findByRole('button', { name: 'Remove Google' }));
     expect(last(onchange)).toEqual({});
   });
@@ -305,7 +315,7 @@ describe('the refusals of a tag at the tag field', () => {
         // A refusal of too many tags speaks of tags, not of the entries of a list.
         if (code === 'MAX_ITEMS') expect(words[key]).not.toBe(words[errorKeyOf(code)]);
         await openNote(
-          { tags: ['topic:paper-archive', 'topic:retention'] },
+          { tags: ['catalogs/topic/paper-archive', 'catalogs/topic/retention'] },
           { props: { errors: [{ pointer, code }] } },
         );
         currentLocale.set(lang);

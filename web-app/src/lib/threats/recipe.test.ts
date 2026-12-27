@@ -149,19 +149,21 @@ describe('the draft', () => {
     expect(
       dataOfDraft(
         draft(4, {
-          data: { fields: { '/owner': 'role:service-owner', '/last-review': '2026-11-01' } },
+          data: {
+            fields: { '/owner': 'catalogs/role/service-owner', '/last-review': '2026-11-01' },
+          },
         }),
         '2026-11-26',
       ),
-    ).toEqual({ owner: 'role:service-owner', 'last-review': '2026-11-01' });
+    ).toEqual({ owner: 'catalogs/role/service-owner', 'last-review': '2026-11-01' });
     expect(dataOfDraft(draft(4, { data: { fields: { '/owner': '' } } }), '2026-11-26')).toEqual({
       'last-review': '2026-11-26',
     });
   });
 
   it('writes the fields of the part data by pointer and leaves an empty one out', () => {
-    expect(dataFields({ owner: 'role:a', 'last-review': '2026-11-26' })).toEqual({
-      '/owner': 'role:a',
+    expect(dataFields({ owner: 'catalogs/role/a', 'last-review': '2026-11-26' })).toEqual({
+      '/owner': 'catalogs/role/a',
       '/last-review': '2026-11-26',
     });
     expect(dataFields({ 'last-review': '2026-11-26' })).toEqual({ '/last-review': '2026-11-26' });
@@ -185,12 +187,12 @@ describe('the draft', () => {
       createRequest(
         'stride',
         { '/project': { name: 'A' } },
-        { owner: 'role:a', 'last-review': '2026-11-26' },
+        { owner: 'catalogs/role/a', 'last-review': '2026-11-26' },
       ),
     ).toEqual({
       recipe: 'stride',
       parts: {
-        data: { fields: { '/owner': 'role:a', '/last-review': '2026-11-26' } },
+        data: { fields: { '/owner': 'catalogs/role/a', '/last-review': '2026-11-26' } },
         model: { fields: { '/project': { name: 'A' } } },
       },
     });

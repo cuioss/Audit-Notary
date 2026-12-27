@@ -111,7 +111,7 @@ export interface DueList {
   items: DueItem[];
 }
 
-/** The team and the role of a membership, both catalog references (`team:payments`). */
+/** The team and the role of a membership, both catalog references (`catalogs/team/payments`). */
 export interface Membership {
   team: string;
   role: string;
@@ -127,7 +127,7 @@ export interface OwnEntry {
   /** Whether `confirmedAt` is older than the server's interval. */
   confirmationDue: boolean;
   /**
-   * The tag references set on the own entry, `company:gip` (PROVISIONAL, rest-api.adoc, the row of
+   * The tag references set on the own entry, `catalogs/company/gip` (PROVISIONAL, rest-api.adoc, the row of
    * `GET /api/v1/directory/me`); absent from a server that does not carry tags.
    */
   tags?: string[];
@@ -234,7 +234,7 @@ export interface CatalogEntry {
   color?: string;
   retired?: boolean;
   /**
-   * The team above this one, a catalog reference (`team:platform`); only in the team list, and absent for a team at
+   * The team above this one, a catalog reference (`catalogs/team/platform`); only in the team list, and absent for a team at
    * the top (PROVISIONAL, rest-api.adoc, the row of `GET /api/v1/catalogs/{catalog}`).
    */
   parent?: string;
@@ -276,7 +276,7 @@ export type ProtectionNeeds = Record<ProtectionDimension, ProtectionLevel>;
  * is not retired and whose needs are known; an external party has none.
  */
 export interface Dependency {
-  /** The reference, `<catalog>:<id>`. */
+  /** The reference, `catalogs/<catalog>/<id>`. */
   ref: string;
   /** The name of the entry: a plain text or a text per language, read through `entryName`. */
   name: string | LocalText;
@@ -2142,7 +2142,7 @@ export interface ConfigurationSaved {
 /*
  * Tags on documents (rest-api.adoc, The Tag Filter; PROVISIONAL).
  *
- * A tag is a catalog reference (`topic:retention`, `company:gip`) of a catalog whose `tag.appliesTo` names documents. The
+ * A tag is a catalog reference (`catalogs/topic/retention`, `catalogs/company/gip`) of a catalog whose `tag.appliesTo` names documents. The
  * rows of the document lists, the search, the threat models of a service, the incidents of a year and the risk register
  * carry the tags of their `gdr-tag` fields as `tags`; a row without a tag may leave the member out, which reads as none.
  */

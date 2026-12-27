@@ -1034,7 +1034,7 @@ test.describe('the last page and the create (UC-TM-1)', () => {
     expect(posts[0].body).toEqual({
       recipe: 'quick-start',
       parts: {
-        data: { fields: { '/owner': 'role:security-champion', '/last-review': TODAY } },
+        data: { fields: { '/owner': 'catalogs/role/security-champion', '/last-review': TODAY } },
         model: {
           fields: {
             '/project': { name: CREATED.name },

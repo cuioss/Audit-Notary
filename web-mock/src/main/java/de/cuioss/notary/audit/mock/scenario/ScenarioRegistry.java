@@ -59,13 +59,15 @@ public final class ScenarioRegistry {
 
     /**
      * Resolves the data file a {@code body_file} names, below {@value #DATA_FOLDER}; the loader validated the name.
+     * A reference to a catalog entry the file holds as {@code <catalog>:<id>} is read in the form of the library
+     * ({@link ColonReferences}).
      *
      * @param classLoader the class loader that holds the scenario resources
      * @param name        the file name
      * @return its text, or empty when the class path holds no such file
      */
     public static Optional<String> readDataFile(ClassLoader classLoader, String name) {
-        return readResource(classLoader, DATA_FOLDER + name);
+        return readResource(classLoader, DATA_FOLDER + name).map(ColonReferences::inPathForm);
     }
 
     /**

@@ -719,7 +719,7 @@ export class ApiClient {
    * @param filter.query the typed text (`q`); the server keeps the entries whose name or initials contain it, upper
    * and lower case and diacritics alike, and refuses a text of more than 128 characters
    * @param filter.team the id of a team (`team`); the server keeps the members of the team and of the teams below it
-   * @param filter.tags the tag filter, the one of the document lists and the search: the tags (`company:gip`) the
+   * @param filter.tags the tag filter, the one of the document lists and the search: the tags (`catalogs/company/gip`) the
    * person must all carry (`tagAll`), of which the person must carry at least one (`tagAny`) and none (`tagNone`)
    * @returns the persons, and whether more entries matched
    * @throws ApiError `VALIDATION` with `REFERENCE_NOT_FOUND` at the pointer of a tag no tag catalog of persons holds

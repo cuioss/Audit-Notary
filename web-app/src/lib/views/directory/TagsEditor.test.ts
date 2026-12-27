@@ -39,7 +39,11 @@ describe('the tags editor of a person entry', () => {
   it('shows a tag the entry lists twice once: the combobox keys its chips by the tag', () => {
     render(TagsEditor, {
       catalogs: CATALOGS,
-      tags: ['skill:secure-coding', 'skill:threat-modelling', 'skill:secure-coding'],
+      tags: [
+        'catalogs/skill/secure-coding',
+        'catalogs/skill/threat-modelling',
+        'catalogs/skill/secure-coding',
+      ],
       testId: 'tags',
     });
     expect(screen.getAllByRole('button', { name: 'Remove Secure coding' })).toHaveLength(1);
@@ -47,7 +51,7 @@ describe('the tags editor of a person entry', () => {
   });
 
   it('shows a tag of a catalog of one tag that is listed twice as the one tag it is, and a choice replaces it', async () => {
-    let held = ['company:gip', 'company:gip'];
+    let held = ['catalogs/company/gip', 'catalogs/company/gip'];
     render(TagsEditor, {
       catalogs: CATALOGS,
       get tags() {
@@ -62,14 +66,19 @@ describe('the tags editor of a person entry', () => {
     // A catalog of cardinality `one` holds one value: another choice takes the place of the tag, it is not added to it.
     await fireEvent.input(screen.getByTestId('tags-company'), { target: { value: 'goo' } });
     await fireEvent.click(await screen.findByRole('option', { name: /Google/ }));
-    expect(held).toEqual(['company:google']);
+    expect(held).toEqual(['catalogs/company/google']);
     expect(screen.queryByRole('button', { name: 'Remove GIP' })).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Remove Google' })).toHaveLength(1);
   });
 
   it('keeps the list without a repeat once the person changes a field', async () => {
     // The list the editor is bound to: what it hands on is what the save sends.
-    let held = ['skill:secure-coding', 'company:gip', 'skill:secure-coding', 'company:gip'];
+    let held = [
+      'catalogs/skill/secure-coding',
+      'catalogs/company/gip',
+      'catalogs/skill/secure-coding',
+      'catalogs/company/gip',
+    ];
     const view = render(TagsEditor, {
       catalogs: CATALOGS,
       get tags() {
@@ -82,7 +91,11 @@ describe('the tags editor of a person entry', () => {
     });
     await fireEvent.input(screen.getByTestId('tags-skill'), { target: { value: 'threat' } });
     await fireEvent.click(await screen.findByRole('option', { name: /Threat modelling/ }));
-    expect(held).toEqual(['company:gip', 'skill:secure-coding', 'skill:threat-modelling']);
+    expect(held).toEqual([
+      'catalogs/company/gip',
+      'catalogs/skill/secure-coding',
+      'catalogs/skill/threat-modelling',
+    ]);
     expect(screen.getAllByRole('button', { name: 'Remove Secure coding' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Remove Threat modelling' })).toHaveLength(1);
     expect(screen.getAllByRole('button', { name: 'Remove GIP' })).toHaveLength(1);

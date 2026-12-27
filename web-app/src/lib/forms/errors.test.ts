@@ -64,7 +64,7 @@ describe('the errors of the browser', () => {
     await fireEvent.input(field('Link'), { target: { value: 'still not a link' } });
     expect(last(onchange).link).toBe('still not a link');
     expect(errorOf('Link')).toContain('The format may not be right');
-    await fireEvent.input(field('Link'), { target: { value: 'service:payment-api' } });
+    await fireEvent.input(field('Link'), { target: { value: 'catalogs/service/payment-api' } });
     expect(errorOf('Link')).toBe('');
   });
 
@@ -113,7 +113,9 @@ describe('the verdict of the server (AUN-WEB-4, Validation)', () => {
     await fireEvent.input(field('Related document'), { target: { value: 'not a link' } });
     await fireEvent.focusOut(field('Related document'));
     expect(errorOf('Related document')).toBe('The format may not be right. You can still save.');
-    await fireEvent.input(field('Related document'), { target: { value: 'service:ledger' } });
+    await fireEvent.input(field('Related document'), {
+      target: { value: 'catalogs/service/ledger' },
+    });
     expect(errorOf('Related document')).toBe('');
   });
 
