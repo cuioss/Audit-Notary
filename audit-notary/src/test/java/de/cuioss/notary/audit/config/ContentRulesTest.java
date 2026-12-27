@@ -80,6 +80,8 @@ class ContentRulesTest {
                 "  - id: isms\n  - id: supplier-assessment\n    exclude-kinds: [assessment]\n");
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "entries: []",
                 "entries: [supplier-assessment]");
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "+",
+                "  supplier-assessment: { repository: samm-assessments }\n");
     }
 
     private void write(String file, String text) throws IOException {
@@ -143,9 +145,9 @@ class ContentRulesTest {
 
     @ParameterizedTest(name = "{0}")
     @CsvSource(delimiter = '|', quoteCharacter = '`', ignoreLeadingAndTrailingWhitespace = false, value = {
-            "a module without an entry|  - id: isms~|``|/categories CATEGORY_MISSING;/rail/groups/0/entries/3 UNKNOWN_CATEGORY",
-            "a document category without an entry|  - id: supplier-assessment~    exclude-kinds: [assessment]~|``|/categories CATEGORY_MISSING;/rail/groups/1/entries/0 UNKNOWN_CATEGORY",
-            "an unknown content element|  - id: isms~|  - id: isms~  - id: other~|/categories/4/id UNKNOWN_CATEGORY",
+            "a module without an entry|  - id: isms~|``|/categories CATEGORY_MISSING;/placement/isms UNKNOWN_CATEGORY;/rail/groups/0/entries/3 UNKNOWN_CATEGORY",
+            "a document category without an entry|  - id: supplier-assessment~    exclude-kinds: [assessment]~|``|/categories CATEGORY_MISSING;/placement/supplier-assessment UNKNOWN_CATEGORY;/rail/groups/1/entries/0 UNKNOWN_CATEGORY",
+            "an unknown content element|  - id: isms~|  - id: isms~  - id: other~|/categories/4/id UNKNOWN_CATEGORY;/placement/other ENTRY_MISSING",
             "a content element listed twice|  - id: isms~|  - id: isms~  - id: isms~|/categories/4/id DUPLICATE_CATEGORY",
             "exclude-kinds on a module|  - id: isms~|  - {id: isms, exclude-kinds: [risk]}~|/categories/3/exclude-kinds UNKNOWN_PROPERTY",
             "an unknown document type|exclude-kinds: [assessment]|exclude-kinds: [review]|/categories/4/exclude-kinds/0 UNKNOWN_KIND",
@@ -368,7 +370,8 @@ class ContentRulesTest {
     @Test
     @DisplayName("a document category whose id is no segment of an address is refused")
     void idPattern() throws Exception {
-        assertEquals(List.of("categories/Access Review ID_PATTERN"), violationsOfCategory("Access Review"));
+        assertEquals(List.of("categories/Access Review ID_PATTERN", "audit-notary.yaml#/placement/Access Review ENTRY_MISSING"),
+                violationsOfCategory("Access Review"));
     }
 
     private List<String> violationsOfCategory(String id) throws IOException {

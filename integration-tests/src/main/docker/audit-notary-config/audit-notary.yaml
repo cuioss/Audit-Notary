@@ -8,6 +8,14 @@ repositories:
     remote: file:/srv/remotes/directory.git
     confidentiality: strongly-restricted
     retention: unlimited
+placement:
+  configuration:    { repository: samm-assessments, path: configuration }
+  catalogs:         { repository: directory, path: catalogs }
+  persons:          { repository: directory }
+  samm:             { repository: samm-assessments, path: samm }
+  threat-models:    { repository: samm-assessments, path: threat-models }
+  incident-reports: { repository: samm-assessments, path: incident-reports }
+  isms:             { repository: samm-assessments, path: isms }
 rights:
   assessors:
     - repository: samm-assessments

@@ -154,7 +154,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
     }
 
     /** The aliases of the list; empty when {@code repositories} is no list. */
-    private Optional<Set<String>> aliases() {
+    Optional<Set<String>> aliases() {
         var repositories = root.child(REPOSITORIES);
         if (!repositories.isList()) {
             return Optional.empty();

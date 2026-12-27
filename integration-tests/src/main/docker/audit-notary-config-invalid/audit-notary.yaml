@@ -24,6 +24,13 @@ repositories:
     confidentiality: restricted
     retention: unlimited
     credential-ref: file:/run/secrets/git/token
+placement:
+  configuration: { repository: other-origin, path: configuration }
+  catalogs:
+    - { repository: other-origin, path: catalogs }
+  persons: { repository: nowhere }
+  samm: { repository: other-origin, path: configuration/samm }
+  nothing: { repository: other-origin }
 rights:
   assessors:
     - repository: nowhere

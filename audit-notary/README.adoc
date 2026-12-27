@@ -23,7 +23,9 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 `audit-notary.yaml`) yields a `ConfigurationResult` with every `Violation`, each with its file, JSON Pointer and
 `ViolationCode`; `ConfigurationProducer` stops the boot on one of severity `error`. `PolicyReader` checks
 `repositories`, `rights`, `oidc`, `web` and `fetch`, and asks `RepositoryRules` what the Git library refuses in
-`repositories`; `ContentReader` checks `content-language`, `categories` and `rail`,
+`repositories`; `PlacementReader` checks `placement` and asks `RepositoryRules` for the Git library's rules on the
+paths and the days of its entries, and the `PlacementMap` it yields answers the repository and the path of an element
+at an instant; `ContentReader` checks `content-language`, `categories` and `rail`,
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
 `ModuleRegistry` is the one list of the modules with their parts, settings, catalogs and label fields.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
@@ -106,7 +108,7 @@ categories:
     off: true
 ----
 
-A complete policy also holds `repositories`, `rights`, `oidc` and `web`; `src/test/resources/config/audit-notary.yaml` is
+A complete policy also holds `repositories`, `placement`, `rights`, `oidc` and `web`; `src/test/resources/config/audit-notary.yaml` is
 one. The
 module files there are the examples of `doc/concepts/configurable-content.adoc`, _Per Module_, which `ContentRulesTest`
 compares.
