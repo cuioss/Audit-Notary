@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -69,7 +68,7 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         if (placement.isMapping()) {
             Stream.concat(FIXED.stream(), elements == null ? Stream.empty() : elements.stream())
                     .filter(id -> !entries.containsKey(id)).forEach(id -> placement.child(id)
-                            .report(ViolationCode.ENTRY_MISSING, "placement must have an entry for " + id));
+                    .report(ViolationCode.ENTRY_MISSING, "placement must have an entry for " + id));
         }
         // The person entries come first, so that the entry whose path holds their files is the one refused.
         asked.sort(Comparator.comparing(entry -> !PlacementMap.PERSONS.equals(entry.subject())));
