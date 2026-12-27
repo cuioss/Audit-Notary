@@ -74,7 +74,7 @@ public class Surroundings {
         }
         var web = new WebSettings(origin, read.web().idleTimeout(), read.web().maxLifetime());
         return new AuditNotaryConfiguration(read.repositories(), read.rights(), read.oidc(), web, read.fetchInterval(),
-                read.content());
+                read.content(), read.placement());
     }
 
     /**

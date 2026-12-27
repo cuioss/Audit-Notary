@@ -1,5 +1,5 @@
 # audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the one repository is here
-# because the file must name one, and its remote does not exist, so the application never fetches a document. The identity provider is never contacted: the login is the test login. The origin is replaced at the
+# because the file must name one and the placement map must place every content element in one, and its remote does not exist, so the application never fetches a document. The identity provider is never contacted: the login is the test login. The origin is replaced at the
 # start by audit-notary.test-server.origin, the address of the dev server (http on a loopback address), which the
 # rules of this file would refuse.
 repositories:
@@ -11,6 +11,14 @@ rights:
   assessors:
     - repository: samm-assessments
       actions: [read]
+placement:
+  configuration:    { repository: samm-assessments, path: configuration }
+  catalogs:         { repository: samm-assessments, path: catalogs }
+  persons:          { repository: samm-assessments }
+  samm:             { repository: samm-assessments, path: samm }
+  threat-models:    { repository: samm-assessments, path: threat-models }
+  incident-reports: { repository: samm-assessments, path: incident-reports }
+  isms:             { repository: samm-assessments, path: isms }
 oidc:
   issuer: https://idp.invalid/realms/audit-notary
   client-id: audit-notary-web
