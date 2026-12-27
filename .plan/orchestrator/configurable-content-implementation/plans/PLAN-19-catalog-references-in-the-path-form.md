@@ -64,15 +64,15 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 ## Claim Labels
 
 - OBSERVED: 279 files of `web-mock`, `web-app` and `web-e2e` hold a reference in the form `<catalog>:<id>` to one of 18 catalogs, counted with one pattern over the names of the catalogs at `f780bfa9`; the count is an estimate, a computed reference is not in it.
-  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 297 files with a pattern over role, team, service and topic only; an estimate as the claim says, about 300 files hold
+  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 297 files at 12da3afd and at 9cebf7fd with a pattern over role, team, service and topic only; an estimate as the claim says, about 300 files hold
 - OBSERVED: `role` is in 129, `team` in 111, `service` in 99 and `topic` in 93 of them, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: role 151, team 111, service 126, topic 96 with one pattern, against 151, 111, 125 and 95 at f780bfa9; the role count of the claim is from a narrower pattern, the cut holds
+  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: role 151, team 111, service 125, topic 96 with one pattern, the same at 12da3afd; the role count of the claim is from a narrower pattern, the cut holds
 - OBSERVED: no file of `audit-notary` or `integration-tests` holds such a reference, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no reference of the four catalogs in audit-notary or integration-tests
+  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no reference of the four catalogs in audit-notary or integration-tests
 - OBSERVED: the form, the alphabet of its segments and the refusal of the colon form are in the library's `doc/requirements/git-store.adoc`, GDR-STORE-28, and its ADR-0018, read at the library's `3bba92e`.
-  - verdict: corroborated | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 23bd5ef, git-store.adoc, GDR-STORE-28, and ADR-0018; the requirement is unchanged since aa9d3b9
+  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 8abcba3, git-store.adoc, GDR-STORE-28, and ADR-0018; the requirement is unchanged since 23bd5ef
 - HYPOTHESIS: a reader that takes both forms lets the parts land one after the other, because the fixtures of one area are compared with entries of the catalogs by the reader and not as texts; confirm at the pickers and at the tag filter before part 1.
-  - verdict: unverifiable | checked_at: 12da3afdd9482124bd03bfa99fd850717bf5e1cd | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at the pickers and the tag filter
+  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at the pickers and the tag filter
 
 ## Expected Surface
 
