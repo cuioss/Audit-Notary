@@ -6996,7 +6996,8 @@ document type's entry
 
 |`ID_PATTERN`, `RESERVED_ID`
 |The id of a document category does not match the segment rule of `canonical-addresses.json`, or is reserved, the id of a
-module included
+module included; `RESERVED_ID` at `/placement/configuration` also a content element with the id `configuration`, the key
+of the configuration area's entry
 |`error`
 
 |`UNKNOWN_PART`, `PART_MISSING`

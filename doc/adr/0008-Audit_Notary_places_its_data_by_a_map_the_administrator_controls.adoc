@@ -18,7 +18,7 @@ Accepted
 
 == Context
 
-Nothing of the decision below is built yet. The layout the application is built on cuts its data into a `configuration`
+Of the decision below, part 1 of <<_implementation_order>> is built. The layout the application is built on cuts its data into a `configuration`
 repository, a `directory` repository with the person entries and the catalogs
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
 retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository

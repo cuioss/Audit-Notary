@@ -196,6 +196,33 @@ class PlacementRulesTest {
     }
 
     @Test
+    @DisplayName("the root of a repository is a path: an element alone in its repository lies there")
+    void root() throws Exception {
+        write(List.of("content", "persons", "threats"), documentedDefault());
+        ExampleConfiguration.place(file, "threat-models", "  threat-models: { repository: threats, path: \"\" }\n");
+
+        assertEquals(Optional.of(new PlacementMap.Place("threats", "", null)), map().place("threat-models", NEW_YEAR));
+    }
+
+    @Test
+    @DisplayName("a document category with the id configuration: RESERVED_ID at the entry it would share")
+    void elementNamedLikeTheConfigurationArea() throws Exception {
+        Files.createDirectories(directory.resolve("categories/configuration"));
+        Files.writeString(directory.resolve("categories/configuration/category.yaml"), """
+                id: configuration
+                display:
+                  name: {en: Configurations, de: Konfigurationen}
+                  description: {en: Documents on configurations, de: Dokumente zu Konfigurationen}
+                  icon: kind-document
+                  color: blue
+                """);
+        Files.writeString(directory.resolve("categories/configuration/kinds.yaml"), "kinds: []\n");
+        ExampleConfiguration.replace(file, "  - id: isms\n", "  - id: isms\n  - id: configuration\n");
+
+        assertEquals(List.of("/placement/configuration RESERVED_ID"), violations());
+    }
+
+    @Test
     @DisplayName("a configuration without placement: REQUIRED at /placement, and no entry is named missing")
     void withoutPlacement() throws Exception {
         ExampleConfiguration.place(file, "*", "");
@@ -230,7 +257,14 @@ class PlacementRulesTest {
             "a path from the root|samm|samm: {repository: samm-assessments, path: /samm}|/placement/samm/path PATTERN",
             "a path that ends with a separator|samm|samm: {repository: samm-assessments, path: samm/}|/placement/samm/path PATTERN",
             "a path that leaves its repository|samm|samm: {repository: samm-assessments, path: ../samm}|/placement/samm/path PATTERN",
-            "an empty path|samm|samm: {repository: samm-assessments, path: \"\"}|/placement/samm/path TYPE",
+            "the root beside other paths|samm|samm: {repository: samm-assessments, path: \"\"}|/placement/samm PATH_OVERLAP",
+            "a path with a space around it|samm|samm: {repository: samm-assessments, path: \" samm \"}|/placement/samm/path PATTERN",
+            "a path that is a number|samm|samm: {repository: samm-assessments, path: 7}|/placement/samm/path TYPE",
+            "an entry without a value|samm|samm:|/placement/samm REQUIRED",
+            "an unknown alias and a path of another form|samm|samm: {repository: nowhere, path: Samm}|/placement/samm/repository REFERENCE_NOT_FOUND;/placement/samm/path PATTERN",
+            "an unknown alias in the first of two entries without a day|samm|samm:~    - {repository: nowhere}~    - {repository: samm-assessments, path: other}|/placement/samm/0/repository REFERENCE_NOT_FOUND;/placement/samm/1 ROLLOVER_DAY",
+            "a first entry that is no mapping, before a dated one|samm|samm:~    - nowhere~    - {repository: samm-assessments, from: 2027-01-01}|/placement/samm/0 TYPE",
+            "a first entry of another form, before a dated one|samm|samm:~    - {repository: samm-assessments, path: Samm}~    - {repository: samm-assessments, from: 2027-01-01}|/placement/samm/0/path PATTERN",
             "two entries without a day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: other}|/placement/samm/1 ROLLOVER_DAY",
             "two entries from one day|samm|samm:~    - {repository: samm-assessments}~    - {repository: samm-assessments, path: a, from: 2027-01-01}~    - {repository: samm-assessments, path: b, from: 2027-01-01}|/placement/samm/2 ROLLOVER_DAY",
             "one entry, from a day on|samm|samm: {repository: samm-assessments, from: 2027-01-01}|/placement/samm ROLLOVER_DAY",

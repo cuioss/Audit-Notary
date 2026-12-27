@@ -36,6 +36,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -366,6 +367,27 @@ class LibraryRepositoryRulesTest {
     }
 
     @Test
+    @DisplayName("placements: a subject that lost its first entry to another refusal is not said to have none")
+    void placementsStartRefused() {
+        assertEquals(List.of("/a/path PATTERN"), findings(placement("/a", "a", "content", "A", null),
+                placement("/b", "a", "content", "b", "2027-01-01")));
+        assertEquals(List.of("/b PATH_OVERLAP"), findings(placement("/a", "a", "content", "a", null),
+                placement("/b", "b", "content", "a", null), placement("/c", "b", "content", "c", "2027-01-01")));
+    }
+
+    @Test
+    @DisplayName("stops the boot in the producer of the configuration for a wrong placement map")
+    void producerPlacement() throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var producer = new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules());
+        assertEquals(7, producer.configuration().placement().entries().size());
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "isms",
+                "  isms: {repository: samm-assessments, path: samm}\n");
+
+        assertThrows(InvalidConfigurationException.class, producer::configuration);
+    }
+
+    @Test
     @DisplayName("placements: no rule names a value")
     void placementsRule() {
         var findings = new LibraryRepositoryRules().placements(List.of(placement("/a", "subject-x", "alias-x", "Path-x",
@@ -386,7 +408,7 @@ class LibraryRepositoryRulesTest {
         var findings = new ArrayList<RepositoryRules.Finding>();
         var open = new ArrayList<>(List.of(placement("/a", "a", "content", "a", null)));
 
-        LibraryRepositoryRules.refuse(open, detail, findings);
+        LibraryRepositoryRules.refuse(open, detail, findings, new HashSet<>());
 
         assertEquals(List.of(new RepositoryRules.Finding("/placement", ViolationCode.PATTERN,
                 "is refused by the Git library: " + detail)), findings);
@@ -400,7 +422,7 @@ class LibraryRepositoryRulesTest {
         var open = new ArrayList<>(List.of(placement("/a", "a", "content", "a", null),
                 placement("/b", "b", "content", "b", null)));
 
-        LibraryRepositoryRules.refuse(open, "repositories[1]: a new rule", findings);
+        LibraryRepositoryRules.refuse(open, "repositories[1]: a new rule", findings, new HashSet<>());
 
         assertEquals(List.of(new RepositoryRules.Finding("/b", ViolationCode.PATTERN,
                 "is refused by the Git library: a new rule")), findings);

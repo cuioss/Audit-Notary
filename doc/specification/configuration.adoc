@@ -456,8 +456,11 @@ in `modules/samm/models/<version>/` (xref:category-samm.adoc#_configuration[Cate
 organisation catalogs (`catalogs`) and one for `persons`; a document type may have an entry of its own,
 `<element>/<type>`, that overrides its element's. Each entry names a repository of `repositories` by its alias and a
 path in it, which defaults to the key of the entry: the element's id, or `<element>/<type>` for the entry of a document
-type. A path is segments of lower-case letters, digits and hyphens, separated by `/`, the form the Git library takes
+type. A path is segments of lower-case letters, digits and hyphens, separated by `/`, the form the Git library takes;
+the empty path is the root of the repository, which lies around every other path of it
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]).
+The default path of a document type's entry lies inside the default path of its element, so in the repository of
+its element the entry needs a path of its own.
 
 [source,yaml]
 ----
@@ -525,7 +528,8 @@ remotes of more than one HTTPS origin, or a `file:` URL beside an HTTPS one
 a `remote` that cannot be read as the address of a Git repository, or that carries a user or a password; any other list of
 `repositories` the Git library refuses (the violation names `/repositories`); a `placement` entry, in force or from a later date, naming an unknown alias or the alias of a deleted repository (one
 that `repository-deletions.yaml` records, xref:data-protection.adoc#AUN-DP-4[AUN-DP-4]), a content element missing from `placement`,
-whether it is switched on or off, an entry for an id that is no content element of `categories`, an entry
+whether it is switched on or off, a content element with the id `configuration`, the key of the configuration area's
+entry, an entry for an id that is no content element of `categories`, an entry
 `<element>/<type>` for a document type its element does not have, a `path` on the `persons` entry,
 two entries of one repository whose paths are equal or one inside the other, an entry whose path holds the files of
 `persons`, a path of another form than the Git library takes, the entries of one key whose `from` days do not follow

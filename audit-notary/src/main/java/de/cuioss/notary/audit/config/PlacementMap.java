@@ -21,13 +21,10 @@ import java.util.stream.Collectors;
 
 /**
  * The placement map of {@code audit-notary.yaml} → {@code placement} (AUN-CONF-1, Placement): where every content
- * element, the configuration area, the organisation catalogs and the person entries lie.
- *
- * @param entries the entries by their key, the id of an element or {@code <element>/<document type>}; each with the
- *                entry it starts with first and every further one by its day
- * @param rules   the rules of the Git library, which says which entry is in force at an instant
+ * element, the configuration area, the organisation catalogs and the person entries lie. Which entry is in force at an
+ * instant is the Git library's to say, so a map with {@link RepositoryRules#NONE} names no place.
  */
-public record PlacementMap(Map<String, List<Place>> entries, RepositoryRules rules) {
+public final class PlacementMap {
 
     /** The key of the configuration area. */
     public static final String CONFIGURATION = "configuration";
@@ -36,21 +33,32 @@ public record PlacementMap(Map<String, List<Place>> entries, RepositoryRules rul
     /** The key of the person entries. */
     public static final String PERSONS = "persons";
 
+    private final Map<String, List<Place>> entries;
+    private final RepositoryRules rules;
+
     /**
-     * Copies the entries.
-     *
-     * @param entries the entries
-     * @param rules   the rules of the Git library
+     * @param entries the entries by their key, the id of an element or {@code <element>/<document type>}; each with the
+     *                entry it starts with first and every further one by its day
+     * @param rules   the rules of the Git library, which says which entry is in force at an instant
      */
-    public PlacementMap {
-        entries = entries.entrySet().stream()
+    public PlacementMap(Map<String, List<Place>> entries, RepositoryRules rules) {
+        this.entries = entries.entrySet().stream()
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
+        this.rules = rules;
+    }
+
+    /**
+     * @return the entries by their key, each with the entry it starts with first and every further one by its day
+     */
+    public Map<String, List<Place>> entries() {
+        return entries;
     }
 
     /**
      * @param element the id of a content element, {@link #CONFIGURATION}, {@link #CATALOGS} or {@link #PERSONS}
      * @param at      the instant
-     * @return the place that takes what is new at the instant; empty when the map has no entry for the element
+     * @return the place that takes what is new at the instant; empty when the map has no entry for the element, or
+     *         when the rules of the Git library name none
      */
     public Optional<Place> place(String element, Instant at) {
         return inForce(entries.getOrDefault(element, List.of()), at);
@@ -77,7 +85,8 @@ public record PlacementMap(Map<String, List<Place>> entries, RepositoryRules rul
      * One entry of the map.
      *
      * @param repository the alias of the repository
-     * @param path       the path in the repository; empty for {@link #PERSONS}, whose layout is the Git library's
+     * @param path       the path in the repository, empty for its root; empty also for {@link #PERSONS}, whose layout
+     *                   is the Git library's
      * @param from       the day from which the entry is in force; {@code null} for the entry the element starts with
      */
     public record Place(String repository, String path, @Nullable LocalDate from) {

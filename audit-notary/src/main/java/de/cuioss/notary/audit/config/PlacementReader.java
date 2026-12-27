@@ -80,12 +80,22 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
 
     /** Whether the key names something the configuration places. */
     private boolean isSubject(YamlNode node, String key) {
-        if (FIXED.contains(key) || elements == null || elements.contains(key)) {
+        if (elements == null) {
+            return true;
+        }
+        if (FIXED.contains(key)) {
+            if (elements.contains(key)) {
+                // One entry cannot place both, and two keys of one name are no YAML.
+                node.report(ViolationCode.RESERVED_ID, "is the entry of " + key + ", which no content element can be");
+            }
+            return true;
+        }
+        if (elements.contains(key)) {
             return true;
         }
         var separator = key.indexOf('/');
         var element = separator < 0 ? key : key.substring(0, separator);
-        if (!elements.contains(element)) {
+        if (FIXED.contains(element) || !elements.contains(element)) {
             node.report(ViolationCode.UNKNOWN_CATEGORY, "names no content element of categories");
             return false;
         }
@@ -109,17 +119,25 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
             }
         }
         var places = new ArrayList<PlacementMap.Place>();
+        var read = new ArrayList<RepositoryRules.Placement>();
         for (YamlNode row : rows) {
-            place(row, key, rollsOver || node.isList(), asked).ifPresent(places::add);
+            entry(row, key, rollsOver || node.isList()).ifPresent(entry -> {
+                read.add(entry);
+                places.add(new PlacementMap.Place(entry.repository(), PlacementMap.PERSONS.equals(key) ? "" : entry.path(),
+                        entry.from()));
+            });
+        }
+        // The days of a key are a rule on all its entries: with one left out, the library would name what is not wrong.
+        if (read.size() == rows.size()) {
+            asked.addAll(read);
         }
         return places;
     }
 
-    /** One entry; {@code dated} is false where a day is refused as such. */
-    private Optional<PlacementMap.Place> place(YamlNode row, String key, boolean dated,
-            List<RepositoryRules.Placement> asked) {
+    /** One entry as the library is asked about it; {@code dated} is false where a day is refused as such. */
+    private Optional<RepositoryRules.Placement> entry(YamlNode row, String key, boolean dated) {
         if (!row.isMapping()) {
-            row.report(ViolationCode.TYPE, "must be a mapping with a repository");
+            row.report(row.isPresent() ? ViolationCode.TYPE : ViolationCode.REQUIRED, "must be a mapping with a repository");
             return Optional.empty();
         }
         if (Stream.of(REPOSITORY, PATH, FROM).anyMatch(member -> unresolved.contains(row.child(member).pointer()))) {
@@ -128,14 +146,9 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         }
         var persons = PlacementMap.PERSONS.equals(key);
         row.allowKeys(persons ? Set.of(REPOSITORY, FROM) : Set.of(REPOSITORY, PATH, FROM));
-        var repository = row.child(REPOSITORY).text();
-        var known = repository.filter(alias -> aliases == null || aliases.contains(alias));
-        if (repository.isPresent() && known.isEmpty()) {
-            row.child(REPOSITORY).report(ViolationCode.REFERENCE_NOT_FOUND, "names no configured repository");
-        }
+        var repository = repository(row.child(REPOSITORY));
         var pathNode = row.child(PATH);
-        var stated = !persons && pathNode.isPresent();
-        var path = stated ? pathNode.text() : Optional.of(persons ? "" : key);
+        var path = persons ? Optional.of(PERSONS_DIRECTORY) : path(pathNode, key);
         var fromNode = row.child(FROM);
         if (!dated && fromNode.isPresent()) {
             fromNode.report(ViolationCode.NO_ROLLOVER, "must not be set: the catalogs do not roll over");
@@ -145,10 +158,28 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         if (repository.isEmpty() || path.isEmpty() || fromNode.isPresent() && from.isEmpty()) {
             return Optional.empty();
         }
-        var day = from.orElse(null);
-        known.ifPresent(alias -> asked.add(new RepositoryRules.Placement(row.pointer(),
-                stated ? pathNode.pointer() : row.pointer(), key, alias, persons ? PERSONS_DIRECTORY : path.get(), day)));
-        return Optional.of(new PlacementMap.Place(repository.get(), path.get(), day));
+        var pathPointer = !persons && pathNode.isPresent() ? pathNode.pointer() : row.pointer();
+        return Optional.of(new RepositoryRules.Placement(row.pointer(), pathPointer, key, repository.get(), path.get(),
+                from.orElse(null)));
+    }
+
+    private Optional<String> repository(YamlNode node) {
+        var repository = node.text();
+        repository.filter(alias -> aliases != null && !aliases.contains(alias)).ifPresent(
+                _ -> node.report(ViolationCode.REFERENCE_NOT_FOUND, "names no configured repository"));
+        return repository;
+    }
+
+    /** The path as it is written, because its form is the library's to judge; the key of the entry when none is. */
+    private static Optional<String> path(YamlNode node, String key) {
+        if (!node.isPresent()) {
+            return Optional.of(key);
+        }
+        if (node.value() instanceof String path) {
+            return Optional.of(path);
+        }
+        node.report(ViolationCode.TYPE, "must be a string");
+        return Optional.empty();
     }
 
     private static Optional<LocalDate> day(YamlNode node) {

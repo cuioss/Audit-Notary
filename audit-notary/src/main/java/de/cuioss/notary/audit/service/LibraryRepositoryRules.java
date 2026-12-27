@@ -24,10 +24,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -50,6 +52,8 @@ public class LibraryRepositoryRules implements RepositoryRules {
     private static final String NO_START = "a rollover of an alias without the repository it starts with";
     private static final String PLACEMENT = "/placement";
     private static final String UNFORESEEN = "is refused by the Git library: ";
+    /** The start of a remote that stands for a repository of the map: a local path, which no policy contacts. */
+    private static final String REMOTE = "/placement/repository-";
     /** A class for the entries the library is asked about; it compares none. */
     private static final String ANY_CLASS = "restricted";
 
@@ -119,7 +123,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
 
     /** The remote as an entry of its own; what else an entry holds does not count here. */
     private static RepositorySettings settings(Remote remote) {
-        return new RepositorySettings("remote", remote.url(), "restricted", null, null);
+        return new RepositorySettings("remote", remote.url(), ANY_CLASS, null, null);
     }
 
     /**
@@ -131,12 +135,13 @@ public class LibraryRepositoryRules implements RepositoryRules {
     public List<Finding> placements(List<Placement> placements) {
         var findings = new ArrayList<Finding>();
         var open = new ArrayList<>(placements);
+        var incomplete = new HashSet<String>();
         while (!open.isEmpty()) {
             var registry = RepositoryRegistry.of(storeRepositories(open), RemotePolicy.localOnly());
             if (registry.isOk()) {
                 break;
             }
-            refuse(open, String.valueOf(registry.detail()), findings);
+            refuse(open, String.valueOf(registry.detail()), findings, incomplete);
         }
         return findings;
     }
@@ -147,25 +152,31 @@ public class LibraryRepositoryRules implements RepositoryRules {
      * @param open     the entries the library was asked about; without the refused ones afterwards, and empty when the
      *                 refusal names none of them, so that the library is not asked again
      * @param detail   the detail of the refusal
-     * @param findings receives the violation
+     * @param findings   receives the violation
+     * @param incomplete the subjects that lost an entry to a refusal, which this call may add to
      */
-    static void refuse(List<Placement> open, String detail, List<Finding> findings) {
+    static void refuse(List<Placement> open, String detail, List<Finding> findings, Set<String> incomplete) {
         var refused = REFUSED_ENTRY.matcher(detail);
-        if (!refused.matches() || Integer.parseInt(refused.group(1)) >= open.size()) {
+        var index = refused.matches() ? Integer.parseInt(refused.group(1)) : open.size();
+        if (index >= open.size()) {
             findings.add(new Finding(PLACEMENT, ViolationCode.PATTERN, UNFORESEEN + detail));
             open.clear();
             return;
         }
-        var index = Integer.parseInt(refused.group(1));
         var entry = open.get(index);
         var problem = refused.group(2);
-        findings.add(finding(entry, problem));
-        if (NO_START.equals(problem)) {
-            // Without its start every entry of the subject is refused in turn, so they leave together.
-            open.removeIf(other -> other.subject().equals(entry.subject()));
-        } else {
+        if (!NO_START.equals(problem)) {
+            findings.add(finding(entry, problem));
+            incomplete.add(entry.subject());
             open.remove(index);
+            return;
         }
+        if (!incomplete.contains(entry.subject())) {
+            // The entry it starts with was not taken out here for a refusal of its own, so it has none.
+            findings.add(finding(entry, problem));
+        }
+        // Without its start every entry of the subject is refused in turn, so they leave together.
+        open.removeIf(other -> other.subject().equals(entry.subject()));
     }
 
     private static Finding finding(Placement entry, String problem) {
@@ -187,7 +198,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
         Map<String, String> remotes = new HashMap<>();
         return placements.stream().map(entry -> new StoreRepository(
                 aliases.computeIfAbsent(entry.subject(), _ -> "subject-" + aliases.size()),
-                remotes.computeIfAbsent(entry.repository(), _ -> "/placement/repository-" + remotes.size()),
+                remotes.computeIfAbsent(entry.repository(), _ -> REMOTE + remotes.size()),
                 entry.path(), ANY_CLASS, null, entry.from())).toList();
     }
 
@@ -199,7 +210,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
     public OptionalInt inForce(List<@Nullable LocalDate> days, Instant at) {
         var alias = "subject";
         var entries = IntStream.range(0, days.size()).mapToObj(index -> new StoreRepository(alias,
-                "/placement/repository-" + index, "", ANY_CLASS, null, days.get(index))).toList();
+                REMOTE + index, "", ANY_CLASS, null, days.get(index))).toList();
         var registry = RepositoryRegistry.of(entries, RemotePolicy.localOnly()).value();
         if (registry == null) {
             return OptionalInt.empty();

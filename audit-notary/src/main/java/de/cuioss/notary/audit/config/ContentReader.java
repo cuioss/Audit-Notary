@@ -39,7 +39,7 @@ final class ContentReader {
     private final ConfigurationFiles files;
     private final SharedNames shared;
     /** The document types per document category, as the last {@link #read()} found them. */
-    private final Map<String, Optional<Set<String>>> kinds = new LinkedHashMap<>();
+    private final Map<String, Optional<Set<String>>> typesByCategory = new LinkedHashMap<>();
 
     /**
      * @param root   the mapping of {@code audit-notary.yaml}
@@ -58,7 +58,8 @@ final class ContentReader {
     ContentSettings read() {
         var language = language();
         var definitions = new CategoryDefinitionReader(files, shared);
-        kinds.clear();
+        typesByCategory.clear();
+        var kinds = typesByCategory;
         var directories = files.categoryDirectories();
         directories.orElse(List.of()).forEach(id -> kinds.put(id, definitions.read(id)));
         var elements = elements(kinds, directories.isPresent());
@@ -75,7 +76,7 @@ final class ContentReader {
         return ModuleRegistry.find(element)
                 .map(module -> module.parts().stream().filter(ModulePart::documentType).map(ModulePart::id)
                         .collect(Collectors.toUnmodifiableSet()))
-                .or(() -> kinds.getOrDefault(element, Optional.empty()));
+                .or(() -> typesByCategory.getOrDefault(element, Optional.empty()));
     }
 
     private String language() {
