@@ -2906,7 +2906,9 @@ test.describe('the bottom bar at 320 px', () => {
           mostLines: Math.max(
             ...items.map((item) => {
               const label = item.querySelector(':scope > span:last-child');
-              return Math.round(label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight));
+              return Math.round(
+                label.offsetHeight / parseFloat(getComputedStyle(label).lineHeight),
+              );
             }),
           ),
           items: items.map((item) => {
