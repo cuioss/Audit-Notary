@@ -1,4 +1,4 @@
-# PLAN-02: The placement map and the rights per content element in the application
+# PLAN-02: The rights per content element in the application
 
 epic: mock-becomes-the-server
 workstream: WS-01
@@ -10,23 +10,20 @@ workstream: WS-01
 ## Objective
 
 ADR-0008 places the data by a map: by default one repository for the persons and one for everything else, with rights per content element. Its order had the mock first; now the server builds it, and the test server shows it. The configuration does not say today which repository holds a content
-element, so neither the rail nor any document can be served before this. This plan is part 2 of the record's _Implementation Order_, without the documents, which nothing reads yet.
+element, so neither the rail nor any document can be served before this. PLAN-04 reads and validates the map; this plan grants the rights by it, which completes part 2 of the record's _Implementation Order_ without the documents, which nothing reads yet.
 
 ## Deliverables
 
-1. **The map.** `placement` in `audit-notary.yaml`, as `configuration.adoc`, _Placement_, states it: every content element, the configuration area, the catalogs and `persons` at a repository and a path; the validation of the map with the codes of the register, by the application and by `--validate-config`. The rules on paths and dated entries are the library's (GDR-STORE-30, GDR-STORE-31), called and not written again.
-   - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
-   - Persona: implementer
-2. **The rights.** `rights` maps a group to `{element, actions}`, for a content element, `configuration` or `catalogs`; `RightsMapper` answers by element. One service method says whether a user may read an element, and every later reading path uses it.
+1. **The rights.** `rights` maps a group to `{element, actions}`, for a content element, `configuration` or `catalogs`; `RightsMapper` answers by element. One service method says whether a user may read an element, and every later reading path uses it.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-dev-java:java-security
    - Persona: implementer
-3. **The session.** `GET /api/v1/session` carries the rights per content element, as its row then states. The scripted lenses still derive their rights from a repository's alias: until its area moves, the test server adds the old member, computed from the map, and the list of the ratchet names it.
+2. **The session.** `GET /api/v1/session` carries the rights per content element, as its row then states. The scripted lenses still derive their rights from a repository's alias: until its area moves, the test server adds the old member, computed from the map, and the list of the ratchet names it.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-dev-java:java-quarkus
    - Persona: implementer
-4. **The seed's configuration.** The test server's configuration places every element explicitly in the repositories the scripted answers name, so that they stay true; each area moves to the default layout with its own step. The configurations of the integration tests use the default layout.
+3. **The seed's configuration.** The test server's configuration places every element explicitly in the repositories the scripted answers name, so that they stay true; each area moves to the default layout with its own step. The configurations of the integration tests use the default layout.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-5. **The tests and the pages.** A test per rule of the map with its code and pointer; a user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built; the record's _Implementation Order_ has the server in the place of the mock.
+4. **The tests and the pages.** A user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
 
@@ -42,7 +39,7 @@ element, so neither the rail nor any document can be served before this. This pl
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - The configuration area is still read from the mounted directory; its place in a repository comes with the step that saves it.
-- **Size:** about 60 files. Above 100: the map first, then the rights and the session.
+- **Size:** about 40 files.
 
 ## Owner's Choices
 
@@ -51,7 +48,6 @@ element, so neither the rail nor any document can be served before this. This pl
 
 ## Done when
 
-- A configuration without `placement`, with an unknown alias, a missing element or overlapping paths is refused with the register's code at its pointer, and `--validate-config` ends with 1 for each.
 - No entry of `rights` names a repository, and one that does is refused.
 - With two elements in one repository, a user with the right on one of them is refused the other, by the one service method.
 - The integration tests pass with the repositories `persons` and `content` only.
@@ -61,9 +57,7 @@ element, so neither the rail nor any document can be served before this. This pl
 ## Claim Labels
 
 - OBSERVED: `RightSettings` holds a repository alias, and `RightsMapper` answers per alias, read at `dae3ab74`.
-- OBSERVED: no class of `audit-notary/src/main` reads `placement`: `ContentSettings` holds the language, the elements, the rail and the parts, read at `dae3ab74`.
 - OBSERVED: `RightsMapper` stays the application's after Token Sheriff's session layer (ADR-0004, _Decision_), so changing it does not wait for that layer.
-- HYPOTHESIS: the library's checks on paths can be called without opening a repository, as `RepositoryRules` does for remotes.
 - HYPOTHESIS: the web app can ignore the new member of the session until its areas move; compare `web-app/src/lib/api/`.
 
 ## Expected Surface
@@ -84,7 +78,7 @@ element, so neither the rail nor any document can be served before this. This pl
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-01
+- Depends on: PLAN-01, PLAN-04
 - Overlaps with: PLAN-19 and PLAN-06 of `configurable-content-implementation` in `rest-api.adoc`, `configuration.adoc`, `data-protection.adoc` and ADR-0008.
 - Adjacent to: the configuration area in a repository, the signer (part 4) and the move (part 5) of ADR-0008.
 

@@ -57,7 +57,7 @@ writes in one plan, because a scripted write is not seen by a real read. The pla
 | Step | Moves to the application | Waits for | Staged |
 |------|--------------------------|-----------|--------|
 | 1 | The test server, the test login, the clock, the ratchet; the reset measured | — | PLAN-01 |
-| 2 | The placement map, the repositories, the rights per content element (ADR-0008, part 2) | 1 | PLAN-02 |
+| 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map), PLAN-02 (the rights) |
 | 3 | The rail, and the recording for the unit tests; the first area to move | 2 | PLAN-03 |
 | 4 | Persons, catalogs and tags; the first login | 3; the dependency `git-directory` | no |
 | 5 | The document categories: list, read, revisions, diff, draft, save, submit, release, search; the Maven module `categories` | 4; the dependency `git-forms` | no |
@@ -75,6 +75,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 ## Queue annotations
 
 - PLAN-01 — touches neither `web-mock` nor `web-app/src`; it can run beside PLAN-19 of `configurable-content-implementation`.
+- PLAN-04 — the map alone, split from PLAN-02 so that it runs beside PLAN-01 and PLAN-19; whichever of PLAN-01 and PLAN-04 lands second gives the test server's configuration its map.
 - PLAN-02 — a plan of the server only; it can run beside PLAN-19 and PLAN-06 of that epic, which share `rest-api.adoc` with it.
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
@@ -96,6 +97,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - 2026-12-27 — The ratchet, area by area. Rejected: a second suite against the server beside the mock (two sets of data for the whole time), and the server first with one switch at the end (the drift is found last).
 - 2026-12-27 — The module `test-server` and the changes to the other epic's queue are approved (owner: "yes, land it").
 - 2026-12-27 — `QueryStringLogTest.closedByClient` is fixed in PLAN-01 (owner: "3: See 1"). The rail on the server is PLAN-03; it needs the map of PLAN-02, because the configuration does not say today which repository holds an element.
+- 2026-12-27 — PLAN-02 is split (owner: "yes"): PLAN-04 reads and validates the placement map now, PLAN-02 keeps the rights and the session. Three plans run then, the limit; they share three pages in different sections.
 
 ## Open Defects
 
