@@ -20,7 +20,7 @@
   import { readTagCatalogs } from '../../catalogs/tagCatalogs.svelte';
   import { catalogLabel, stateWord, statesOf } from '../../choices/choices';
   import { servedStates } from '../../choices/served.svelte';
-  import { parseCatalogRef } from '../../forms/lookup.svelte';
+  import { parseCatalogReference } from '../../catalogs/reference';
   import { useFormServices } from '../../forms/services';
   import { formatDate } from '../../format';
   import {
@@ -72,7 +72,7 @@
   /** The catalog the severities of the rows refer into; `null` while no row holds one. */
   let severityCatalog = $derived(
     list?.incidents
-      .map((row) => (row.severity === null ? null : parseCatalogRef(row.severity)?.catalog))
+      .map((row) => (row.severity === null ? null : parseCatalogReference(row.severity)?.catalog))
       .find((catalog) => typeof catalog === 'string') ?? null,
   );
   $effect(() => {
@@ -93,7 +93,7 @@
    */
   function severityOf(row: IncidentRow): string | null {
     if (row.severity === null) return null;
-    const parts = parseCatalogRef(row.severity);
+    const parts = parseCatalogReference(row.severity);
     return parts ? catalogLabel(parts.id, severities, $currentLocale) : row.severity;
   }
 

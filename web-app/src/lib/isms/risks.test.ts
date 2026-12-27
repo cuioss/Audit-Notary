@@ -34,9 +34,9 @@ import {
 const GAP = 'samm-assessments:assessment/payments-2026-q2#st';
 
 /** The schema of the document type `risk` as the mock serves it, whose `enum`s are what the filters offer. */
-const RISK_SCHEMA = (bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema).kinds.find(
-  (kind) => kind.id === 'risk',
-)?.schema;
+const RISK_SCHEMA = (
+  bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema
+).kinds.find((kind) => kind.id === 'risk')?.schema;
 
 /** The workflow states of the document type `risk` as the mock serves them. */
 const RISK_STATES = statesOf(
@@ -97,7 +97,7 @@ describe('the addresses', () => {
 
   it('answers none for an origin the address does not admit, so that what the server wrote never breaks a page', () => {
     expect(tryNewRiskAddress(GAP)).toBe(newRiskAddress(GAP));
-    expect(tryNewRiskAddress('service:payment-api')).toBeNull();
+    expect(tryNewRiskAddress('catalogs/service/payment-api')).toBeNull();
   });
 
   it('draws the register, a new risk and a risk, and not the release or the comparison, as columns of the lens', () => {

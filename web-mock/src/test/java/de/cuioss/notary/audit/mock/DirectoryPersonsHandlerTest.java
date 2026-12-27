@@ -204,15 +204,15 @@ class DirectoryPersonsHandlerTest {
         try (var workshop = MockClient.start("workshop").login()) {
             assertAll(
                     () -> assertEquals(List.of("Alex Example", "Jordan Weber", "Lea Brandt"),
-                            tagged(workshop, "?tagAll=company%3Agip")),
+                            tagged(workshop, "?tagAll=catalogs%2Fcompany%2Fgip")),
                     () -> assertEquals(List.of("Jordan Weber"),
-                            tagged(workshop, "?tagAll=company%3Agip&tagAll=skill%3Asecure-coding")),
-                    () -> assertEquals(List.of("Alex Example"), tagged(workshop, "?tagAny=skill%3Athreat-modelling")),
+                            tagged(workshop, "?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Fskill%2Fsecure-coding")),
+                    () -> assertEquals(List.of("Alex Example"), tagged(workshop, "?tagAny=catalogs%2Fskill%2Fthreat-modelling")),
                     () -> assertEquals(List.of("Alex Example", "Mira Haas"),
-                            tagged(workshop, "?tagAny=skill%3Athreat-modelling&tagAny=company%3Agoogle")),
-                    () -> assertEquals(List.of("Mira Haas", "Sam Okafor"), tagged(workshop, "?tagNone=company%3Agip")),
+                            tagged(workshop, "?tagAny=catalogs%2Fskill%2Fthreat-modelling&tagAny=catalogs%2Fcompany%2Fgoogle")),
+                    () -> assertEquals(List.of("Mira Haas", "Sam Okafor"), tagged(workshop, "?tagNone=catalogs%2Fcompany%2Fgip")),
                     () -> assertEquals(List.of("Sam Okafor"),
-                            tagged(workshop, "?tagNone=company%3Agip&tagNone=company%3Agoogle")));
+                            tagged(workshop, "?tagNone=catalogs%2Fcompany%2Fgip&tagNone=catalogs%2Fcompany%2Fgoogle")));
         }
     }
 
@@ -222,11 +222,11 @@ class DirectoryPersonsHandlerTest {
         try (var workshop = MockClient.start("workshop").login()) {
             assertAll(
                     () -> assertEquals(List.of("Alex Example", "Lea Brandt"), tagged(workshop,
-                            "?tagAll=company%3Agip&tagAny=skill%3Athreat-modelling&tagAny=skill%3Aincident-response"
-                                    + "&tagNone=skill%3Asecure-coding")),
+                            "?tagAll=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fskill%2Fthreat-modelling&tagAny=catalogs%2Fskill%2Fincident-response"
+                                    + "&tagNone=catalogs%2Fskill%2Fsecure-coding")),
                     () -> assertEquals(List.of("Alex Example"),
-                            tagged(workshop, "?tagAll=company%3Agip&team=payments&tagNone=skill%3Asecure-coding")),
-                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?q=lea&tagAll=company%3Agip")));
+                            tagged(workshop, "?tagAll=catalogs%2Fcompany%2Fgip&team=payments&tagNone=catalogs%2Fskill%2Fsecure-coding")),
+                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?q=lea&tagAll=catalogs%2Fcompany%2Fgip")));
         }
     }
 
@@ -240,8 +240,8 @@ class DirectoryPersonsHandlerTest {
                     () -> assertEquals(everybody, tagged(workshop, "?tagAll=&tagAny=&tagNone=")),
                     () -> assertEquals(everybody, tagged(workshop, "?tagAll=%20&tagAny")),
                     () -> assertEquals(List.of("Jordan Weber"),
-                            tagged(workshop, "?tagAll=&tagAll=skill%3Asecure-coding")),
-                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?tagAll=skill%3Atrainee")));
+                            tagged(workshop, "?tagAll=&tagAll=catalogs%2Fskill%2Fsecure-coding")),
+                    () -> assertEquals(List.of("Lea Brandt"), tagged(workshop, "?tagAll=catalogs%2Fskill%2Ftrainee")));
         }
     }
 
@@ -250,10 +250,10 @@ class DirectoryPersonsHandlerTest {
     void shouldRefuseAnUnknownTag() {
         try (var workshop = MockClient.start("workshop").login()) {
             for (var refusal : List.of(
-                    new String[]{"?tagAll=company%3Anope", "/tagAll/0"},
-                    new String[]{"?tagAny=company%3Agip&tagAny=team%3Apayments", "/tagAny/1"},
-                    new String[]{"?tagNone=&tagNone=service%3Apayment-api", "/tagNone/1"},
-                    new String[]{"?tagAll=company%3Agip&tagNone=nope", "/tagNone/0"})) {
+                    new String[]{"?tagAll=catalogs%2Fcompany%2Fnope", "/tagAll/0"},
+                    new String[]{"?tagAny=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fteam%2Fpayments", "/tagAny/1"},
+                    new String[]{"?tagNone=&tagNone=catalogs%2Fservice%2Fpayment-api", "/tagNone/1"},
+                    new String[]{"?tagAll=catalogs%2Fcompany%2Fgip&tagNone=nope", "/tagNone/0"})) {
                 var response = workshop.get(PERSONS + refusal[0]);
                 var answer = json(response);
                 assertAll(refusal[0],
@@ -271,7 +271,7 @@ class DirectoryPersonsHandlerTest {
     void shouldRefuseEveryUnknownTag() {
         try (var workshop = MockClient.start("workshop").login()) {
             var response = workshop.get(PERSONS
-                    + "?tagAll=company%3Agip&tagAll=company%3Anope&tagNone=%20&tagNone=topic%3Aretention");
+                    + "?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Fcompany%2Fnope&tagNone=%20&tagNone=catalogs%2Ftopic%2Fretention");
             var errors = json(response).path("errors");
             assertAll(
                     () -> assertEquals(422, response.statusCode()),

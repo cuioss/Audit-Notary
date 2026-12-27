@@ -1,7 +1,7 @@
 /**
  * What the web app knows of the tag catalogs (AUN-WEB-12, PROVISIONAL; rest-api.adoc, the tag block of
  * `GET /api/v1/catalogs` and The Tag Filter): which declared catalogs tag what, how many tags of one a document holds,
- * the entries a tag field offers, how a held tag `<catalog>:<id>` is shown, the order of the chips of a row, and the tag
+ * the entries a tag field offers, how a held tag `catalogs/<catalog>/<id>` is shown, the order of the chips of a row, and the tag
  * filter of a list (all of, any of, none of). The tag field of the form kit, the tag chips and the tag filter of the
  * lists, the person directory and the command palette read it; it holds no list of catalogs of its own, only what the
  * server declares.
@@ -17,6 +17,7 @@ import {
   type TagFilterState,
 } from '../api/types';
 import { errorKey } from '../forms/fieldErrors';
+import { catalogReference, parseCatalogReference, referenceId } from './reference';
 import {
   catalogTitle,
   entryName,
@@ -52,20 +53,19 @@ export function tagDescriptor(entry: CatalogEntry, locale: string): TagDescripto
 }
 
 /**
- * @param tag a tag reference, `company:gip`
+ * @param tag a tag reference, `catalogs/company/gip`
  * @returns the id of its catalog, `company`, or `null` for a text that is no reference
  */
 export function tagCatalogOf(tag: string): string | null {
-  const split = tag.indexOf(':');
-  return split > 0 ? tag.slice(0, split) : null;
+  return parseCatalogReference(tag)?.catalog ?? null;
 }
 
 /**
- * @param tag a tag reference, `company:gip`
+ * @param tag a tag reference, `catalogs/company/gip`
  * @returns the id of its entry, `gip`; the text itself when it is no reference
  */
 export function tagIdOf(tag: string): string {
-  return tag.slice(tag.indexOf(':') + 1);
+  return referenceId(tag);
 }
 
 /**
@@ -194,7 +194,7 @@ export function tagFilterErrors(
 
 /** One tag as a field or a filter offers it: the reference it stores and the name it is shown by. */
 export interface TagOption {
-  /** The reference, `<catalog>:<id>`. */
+  /** The reference, `catalogs/<catalog>/<id>`. */
   value: string;
   /** The name of the entry in the user's language. */
   label: string;
@@ -249,7 +249,7 @@ export function tagOptions(
   group?: string,
 ): TagOption[] {
   return entries.map((entry) => ({
-    value: `${catalog}:${entry.id}`,
+    value: catalogReference(catalog, entry.id),
     label: entryName(entry.name, locale, entry.id),
     group,
     retired: entry.retired === true,
@@ -287,7 +287,7 @@ export function tagFilterOptions(catalogs: readonly TagCatalog[], locale: string
 }
 
 /**
- * @param value a held tag, `<catalog>:<id>`
+ * @param value a held tag, `catalogs/<catalog>/<id>`
  * @param catalog the tag catalog of the field
  * @param entries its entries, or `null` while they are not read
  * @param locale the user's language
@@ -300,9 +300,9 @@ export function heldTag(
   entries: CatalogEntry[] | null,
   locale: string,
 ): HeldTag {
-  const prefix = `${catalog}:`;
-  const id = value.startsWith(prefix) ? value.slice(prefix.length) : null;
-  if (id === null || id === '') return { value, label: value, state: 'unknown' };
+  const parts = parseCatalogReference(value);
+  const id = parts !== null && parts.catalog === catalog ? parts.id : null;
+  if (id === null) return { value, label: value, state: 'unknown' };
   if (entries === null) return { value, label: id, state: 'current' };
   const entry = entries.find((candidate) => candidate.id === id);
   if (!entry) return { value, label: value, state: 'unknown' };

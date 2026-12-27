@@ -323,7 +323,7 @@ class IsmsTest {
                             () -> assertEquals(summary.path("title").asText(), value.path("title").asText()),
                             () -> assertEquals(summary.path("rating").asText(), value.path("rating").asText()),
                             () -> assertEquals(summary.path("treatment").asText(), value.path("treatment").asText()),
-                            () -> assertEquals("team:" + summary.path("owner").path("id").asText(), value.path("owner").asText()),
+                            () -> assertEquals("catalogs/team/" + summary.path("owner").path("id").asText(), value.path("owner").asText()),
                             () -> assertEquals(version, read.path("version").asInt()),
                             () -> assertEquals(summary.path("releasedAt").asText(), read.path("release").path("at").asText()),
                             () -> assertEquals(summary.path("reviewDue").asText(), value.path("review-due").asText()),
@@ -372,7 +372,7 @@ class IsmsTest {
                         assertEquals(text(value.path("treatment")), text(row.path("treatment")), id);
                         assertEquals(text(value.path("review-due")), text(row.path("reviewDue")), id);
                         assertEquals(reviewStatus(text(row.path("reviewDue"))), row.path("reviewStatus").asText(), id);
-                        assertEquals("team:" + row.path("owner").path("id").asText(), value.path("owner").asText(), id);
+                        assertEquals("catalogs/team/" + row.path("owner").path("id").asText(), value.path("owner").asText(), id);
                         assertEquals(text(value.path("origin")), row.path("origin").isNull() ? null : row.path("origin").path("ref").asText(), id);
                         assertEquals(read.path("history").get(0).path("at"), row.path("updatedAt"), id);
                         assertEquals(read.path("history").get(0).path("by"), row.path("updatedBy"), id);
@@ -531,12 +531,14 @@ class IsmsTest {
                         () -> {
                             var owner = text(value.path("owner"));
                             if (owner != null) {
-                                String[] parts = owner.split(":");
-                                assertTrue("risk".equals(kind) ? "team".equals(parts[0]) && teams.contains(parts[1]) : "role".equals(parts[0]) && roles.contains(parts[1]), owner);
+                                String[] parts = owner.split("/", -1);
+                                assertEquals(3, parts.length, owner);
+                                assertEquals("catalogs", parts[0], owner);
+                                assertTrue("risk".equals(kind) ? "team".equals(parts[1]) && teams.contains(parts[2]) : "role".equals(parts[1]) && roles.contains(parts[2]), owner);
                             }
                             var role = text(value.path("owner-role"));
                             if (role != null) {
-                                assertTrue(roles.contains(role.split(":")[1]), role);
+                                assertTrue(role.startsWith("catalogs/role/") && roles.contains(role.substring("catalogs/role/".length())), role);
                             }
                         });
             }
@@ -678,8 +680,8 @@ class IsmsTest {
             assertEquals(List.of("/purpose", "/statements", "/applies-to", "/review-due"), pointersOf("isms-diff-information-security-policy-v1-v3.json"));
             assertEquals(List.of("/boundaries", "/exclusions", "/review-due"), pointersOf("isms-diff-isms-scope-v1-v2.json"));
             var v23 = data("isms-diff-information-security-policy-v2-v3.json").path("sections").path(0).path("changes");
-            assertEquals(List.of("team:payments"), texts(v23.get(1).path("before")));
-            assertEquals(List.of("team:organisation"), texts(v23.get(1).path("after")));
+            assertEquals(List.of("catalogs/team/payments"), texts(v23.get(1).path("before")));
+            assertEquals(List.of("catalogs/team/organisation"), texts(v23.get(1).path("after")));
             assertEquals("2026-11-18", v23.get(2).path("before").asText());
             assertEquals("2027-05-20", v23.get(2).path("after").asText());
             // the union is the first value against the last one: its before is that of v1 and its after that of v3
@@ -887,7 +889,7 @@ class IsmsTest {
             for (var draft : List.of(gap, t02, t09)) {
                 draft.path("fields").fieldNames().forEachRemaining(pointer -> assertTrue(schema.has(pointer.substring(1)), pointer));
                 assertFalse(draft.path("fields").has("/rating"), "the rating is never prefilled");
-                assertTrue(teams.contains(draft.path("fields").path("/owner").asText().substring(5)));
+                assertTrue(teams.contains(draft.path("fields").path("/owner").asText().substring("catalogs/team/".length())));
                 assertTrue(draft.path("origin").path("address").asText().startsWith("/"));
                 assertEquals(draft.path("origin").path("address").asText(), ADDRESSES.checkReturn(draft.path("origin").path("address").asText()));
             }

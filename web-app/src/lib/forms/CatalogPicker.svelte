@@ -11,7 +11,8 @@
   } from '../catalogs/catalogs';
   import { tagDescriptor } from '../catalogs/tags';
   import { announce } from '../shell/announcer.svelte';
-  import { parseCatalogRef, useLookup } from './lookup.svelte';
+  import { catalogReference, parseCatalogReference } from '../catalogs/reference';
+  import { useLookup } from './lookup.svelte';
   import type { Lookup } from './services';
   import ResolvedValue from './ResolvedValue.svelte';
   import { useFormServices } from './services';
@@ -21,7 +22,7 @@
    * of its name. The list holds the retired entries too, because a reference to one still resolves, but the picker offers
    * only the entries that are not retired. A held value that names a retired entry is shown with the name and the mark
    * *retired* and can be kept or replaced; a held value that names no entry is shown as the reference itself with the
-   * mark *not found*. The value is `<catalog>:<id>`.
+   * mark *not found*. The value is `catalogs/<catalog>/<id>`.
    *
    * A field that names several catalogs (`gdr-catalogs` with several names) lists their entries grouped by catalog
    * and stores the reference with the prefix of the catalog it came from.
@@ -113,7 +114,7 @@
       part.entries.map((entry) => ({
         entry,
         option: {
-          value: `${part.catalog}:${entry.id}`,
+          value: catalogReference(part.catalog, entry.id),
           label: entryName(entry.name, $currentLocale, entry.id),
           group: grouped ? groupTitle(part.catalog) : undefined,
           descriptor: tagDescriptor(entry, $currentLocale),
@@ -156,7 +157,7 @@
    */
   let marked = $derived.by(() => {
     if (held === '') return false;
-    const parts = parseCatalogRef(held);
+    const parts = parseCatalogReference(held);
     if (parts === null || !catalogs.includes(parts.catalog)) return true;
     if (entries.current.state !== 'found') return false;
     const part = entries.current.value.read.find(

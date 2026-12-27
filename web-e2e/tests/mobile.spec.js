@@ -419,7 +419,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('needs-confidentiality')).toBeVisible();
     await page.getByTestId('depends-table').scrollIntoViewIfNeeded();
     // Below 40 rem the table stacks: each cell names itself, and the head row is not drawn.
-    await expect(page.getByTestId('depends-service:customer-db')).toBeInViewport();
+    await expect(page.getByTestId('depends-catalogs/service/customer-db')).toBeInViewport();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'service sheet (phone)');
   });
@@ -440,7 +440,7 @@ test.describe('at 390 px', () => {
     expect(cell.width).toBeGreaterThan(frame.width - 2);
     expect(caption.width).toBeGreaterThan(frame.width - 2);
     // The reason of an entry that does not count is a sentence: it wraps, and the dot stays beside its first line.
-    const row = page.getByTestId('depends-external:psp-provider');
+    const row = page.getByTestId('depends-catalogs/external/psp-provider');
     await row.scrollIntoViewIfNeeded();
     const measure = await row.locator('[data-tone]').evaluate((label) => {
       const dot = label.querySelector('.status__dot').getBoundingClientRect();
@@ -1914,7 +1914,7 @@ test.describe('at 390 px', () => {
       await route.continue();
     });
     await loginToIncident(page, OUTAGE, 'notifications');
-    const reference = page.getByText('external:bsi-bbk-reporting-office', { exact: true });
+    const reference = page.getByText('catalogs/external/bsi-bbk-reporting-office', { exact: true });
     await expect(reference.first()).toBeVisible();
     await expectNoSideways(page);
     answer();

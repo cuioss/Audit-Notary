@@ -954,7 +954,7 @@ class ProfilesTest {
                         () -> assertEquals("unbound", unbound.path("state").asText()),
                         () -> assertEquals("former", former.path("state").asText()),
                         () -> assertTrue(former.path("name").isNull()),
-                        () -> assertEquals("team:payments", former.path("memberships").get(0).path("team").asText()),
+                        () -> assertEquals("catalogs/team/payments", former.path("memberships").get(0).path("team").asText()),
                         () -> assertEquals("2026-09-30", former.path("erasedOn").asText()),
                         () -> assertEquals(404, unknown.statusCode()),
                         () -> assertEquals("NOT_FOUND", json(unknown).path("outcome").asText()));
@@ -978,13 +978,13 @@ class ProfilesTest {
                                 .asBoolean()),
                         () -> assertEquals("/samm/payments/2026-q4/sm",
                                 byRef.get("samm-assessments:assessment/payments-2026-q4#sm").path("address").asText()),
-                        () -> assertTrue(byRef.get("service:ledger").path("retired").asBoolean()),
+                        () -> assertTrue(byRef.get("catalogs/service/ledger").path("retired").asBoolean()),
                         () -> assertTrue(byRef.get("test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G").path("found")
                                 .asBoolean()),
                         () -> assertTrue(byRef.get("test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G").path("address")
                                 .isNull()),
                         () -> assertFalse(byRef.get("isms-register:risk/R-999").path("found").asBoolean()),
-                        () -> assertFalse(byRef.get("service:unknown-service").path("found").asBoolean()));
+                        () -> assertFalse(byRef.get("catalogs/service/unknown-service").path("found").asBoolean()));
             }
         }
 
@@ -1548,13 +1548,13 @@ class ProfilesTest {
                 assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Forganisation-2026-h1%23sb", 409, "ORIGIN_NOT_A_GAP");
                 assertGet(client, THREAT_ORIGIN + "T-99", 404, "NOT_FOUND");
                 assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fnope-2026%23sm", 404, "NOT_FOUND");
-                assertGet(client, "/api/v1/isms/risks/draft?origin=service%3Apayment-api", 422, "VALIDATION");
+                assertGet(client, "/api/v1/isms/risks/draft?origin=catalogs%2Fservice%2Fpayment-api", 422, "VALIDATION");
                 assertGet(client, "/api/v1/isms/risks/draft", 422, "VALIDATION");
                 assertAll(
                         () -> assertEquals("R-015", json(client.get(SAMM_ORIGIN + "st")).path("risk").path("id").asText()),
                         () -> assertEquals("R-009", json(client.get(THREAT_ORIGIN + "T-07")).path("risk").path("id").asText()),
-                        () -> assertEquals("/origin", json(client.get("/api/v1/isms/risks/draft?origin=service%3Apayment-api")).path("errors").get(0).path("pointer").asText()),
-                        () -> assertEquals("PATTERN", json(client.get("/api/v1/isms/risks/draft?origin=service%3Apayment-api")).path("errors").get(0).path("code").asText()),
+                        () -> assertEquals("/origin", json(client.get("/api/v1/isms/risks/draft?origin=catalogs%2Fservice%2Fpayment-api")).path("errors").get(0).path("pointer").asText()),
+                        () -> assertEquals("PATTERN", json(client.get("/api/v1/isms/risks/draft?origin=catalogs%2Fservice%2Fpayment-api")).path("errors").get(0).path("code").asText()),
                         () -> assertEquals("REQUIRED", json(client.get("/api/v1/isms/risks/draft")).path("errors").get(0).path("code").asText()));
             }
         }
@@ -1633,7 +1633,7 @@ class ProfilesTest {
                         () -> assertEquals("samm-assessments:assessment/payments-2026-q4#sm", gapOf(released, "sm").path("reference").asText()),
                         () -> assertEquals(gapOf(released, "sm").path("reference").asText(), draft.path("origin").path("ref").asText()),
                         () -> assertEquals("/samm/payments/2026-q4/sm", draft.path("origin").path("address").asText()),
-                        () -> assertEquals("team:payments", draft.path("fields").path("/owner").asText()));
+                        () -> assertEquals("catalogs/team/payments", draft.path("fields").path("/owner").asText()));
                 client.send("POST", "/mock/goto/scope-created", null, Map.of());
                 var mobile = json(client.get("/api/v1/samm/mobile/gaps"));
                 assertAll("scope-created", () -> assertTrue(mobile.path("assessment").isNull()), () -> assertEquals(0, mobile.path("gaps").size()));

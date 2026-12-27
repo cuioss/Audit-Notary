@@ -80,14 +80,14 @@ describe('the declared catalogs', () => {
   it('name no catalog before the list is read, and every declared one once it is', async () => {
     expect(get(declaredCatalogs).state).toBe('unread');
     expect(isCatalog('data-class')).toBe(false);
-    expect(refAddress('company:gip')).toBeNull();
+    expect(refAddress('catalogs/company/gip')).toBeNull();
 
     const result = await loadDeclaredCatalogs(mockClient());
 
     expect(result.state).toBe('read');
     expect(isCatalog('data-class')).toBe(true);
     expect(isCatalog('notification-channel')).toBe(true);
-    expect(refAddress('company:gip')).toBe('/catalogs/company/gip');
+    expect(refAddress('catalogs/company/gip')).toBe('/catalogs/company/gip');
     expect(isCatalog('schema')).toBe(false);
     expect(isCatalog('')).toBe(false);
   });
@@ -125,7 +125,10 @@ describe('the declared catalogs', () => {
       cardinality: 'one',
     });
     expect(declaredCatalog('skill')?.tag).toEqual({ appliesTo: ['persons'], cardinality: 'many' });
-    expect(declaredCatalog('topic')?.tag).toEqual({ appliesTo: ['documents'], cardinality: 'many' });
+    expect(declaredCatalog('topic')?.tag).toEqual({
+      appliesTo: ['documents'],
+      cardinality: 'many',
+    });
     expect(declaredCatalog('team')?.tag).toBeNull();
     expect(declaredCatalog('unknown')).toBeNull();
   });
@@ -158,7 +161,7 @@ describe('the declared catalogs', () => {
 
     expect(failed.state).toBe('failed');
     expect(isCatalog('team')).toBe(false);
-    expect(refAddress('team:payments')).toBeNull();
+    expect(refAddress('catalogs/team/payments')).toBeNull();
 
     vi.restoreAllMocks();
     const read = await loadDeclaredCatalogs(listing({ catalogs: [declared('team')] }));
@@ -261,7 +264,7 @@ describe('the declared catalogs', () => {
     const list: DeclaredCatalogs = { state: 'read', catalogs: [declared('sixth')] };
 
     expect(isCatalog('sixth', list)).toBe(true);
-    expect(refAddress('sixth:one', list)).toBe('/catalogs/sixth/one');
+    expect(refAddress('catalogs/sixth/one', list)).toBe('/catalogs/sixth/one');
     expect(isCatalog('sixth', { state: 'unread' })).toBe(false);
     expect(isCatalog('sixth', { state: 'failed', error: new Error('x') })).toBe(false);
   });
@@ -362,7 +365,7 @@ describe('the addresses', () => {
   it('write the address of a reference only into a declared catalog', async () => {
     await loadDeclaredCatalogs(mockClient());
 
-    expect(refAddress('external:psp-provider')).toBe('/catalogs/external/psp-provider');
+    expect(refAddress('catalogs/external/psp-provider')).toBe('/catalogs/external/psp-provider');
     expect(refAddress('unknown:x')).toBeNull();
     expect(refAddress('service:')).toBeNull();
     expect(refAddress('service')).toBeNull();
@@ -370,26 +373,26 @@ describe('the addresses', () => {
   });
 
   it('name a reference by the service itself, by a dependency, or by its id', () => {
-    const own = { ref: 'service:a', name: 'Alpha' };
+    const own = { ref: 'catalogs/service/a', name: 'Alpha' };
     const effective = {
-      dependencies: [{ ref: 'service:b', name: 'Beta' }],
+      dependencies: [{ ref: 'catalogs/service/b', name: 'Beta' }],
     } as unknown as EffectiveNeeds;
-    expect(nameOfRef('service:a', own, effective, 'en')).toBe('Alpha');
-    expect(nameOfRef('service:b', own, effective, 'en')).toBe('Beta');
-    expect(nameOfRef('service:c', own, effective, 'en')).toBe('c');
-    expect(nameOfRef('service:c', own, null, 'en')).toBe('c');
+    expect(nameOfRef('catalogs/service/a', own, effective, 'en')).toBe('Alpha');
+    expect(nameOfRef('catalogs/service/b', own, effective, 'en')).toBe('Beta');
+    expect(nameOfRef('catalogs/service/c', own, effective, 'en')).toBe('c');
+    expect(nameOfRef('catalogs/service/c', own, null, 'en')).toBe('c');
   });
 
   it('name a reference in the language of the user, the service itself and a dependency alike', () => {
-    const own = { ref: 'service:a', name: { en: 'Payments', de: 'Zahlungsverkehr' } };
+    const own = { ref: 'catalogs/service/a', name: { en: 'Payments', de: 'Zahlungsverkehr' } };
     const effective = {
       dependencies: [
-        { ref: 'service:b', name: { en: 'Customer database', de: 'Kundendatenbank' } },
+        { ref: 'catalogs/service/b', name: { en: 'Customer database', de: 'Kundendatenbank' } },
       ],
     } as unknown as EffectiveNeeds;
-    expect(nameOfRef('service:a', own, effective, 'de')).toBe('Zahlungsverkehr');
-    expect(nameOfRef('service:b', own, effective, 'de')).toBe('Kundendatenbank');
-    expect(nameOfRef('service:b', own, effective, 'en')).toBe('Customer database');
+    expect(nameOfRef('catalogs/service/a', own, effective, 'de')).toBe('Zahlungsverkehr');
+    expect(nameOfRef('catalogs/service/b', own, effective, 'de')).toBe('Kundendatenbank');
+    expect(nameOfRef('catalogs/service/b', own, effective, 'en')).toBe('Customer database');
   });
 });
 

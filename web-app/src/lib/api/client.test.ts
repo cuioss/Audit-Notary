@@ -340,22 +340,28 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
   it('repeats tagAll, tagAny and tagNone once per tag, encodes each and leaves out empty tags', async () => {
     fetchMock.mockImplementation(async () => json(200, { persons: [], truncated: false }));
     const none = { all: [], any: [], none: [] };
-    await client.listPersons({ tags: { ...none, all: ['company:gip'] } });
-    await client.listPersons({ tags: { ...none, all: ['company:gip', 'skill:secure-coding'] } });
+    await client.listPersons({ tags: { ...none, all: ['catalogs/company/gip'] } });
     await client.listPersons({
-      tags: { all: [], any: ['skill:threat-modelling', ''], none: ['company:google'] },
+      tags: { ...none, all: ['catalogs/company/gip', 'catalogs/skill/secure-coding'] },
+    });
+    await client.listPersons({
+      tags: {
+        all: [],
+        any: ['catalogs/skill/threat-modelling', ''],
+        none: ['catalogs/company/google'],
+      },
     });
     await client.listPersons({
       query: 'lea',
       team: 'identity',
-      tags: { ...none, all: ['skill:a&b'] },
+      tags: { ...none, all: ['catalogs/skill/a&b'] },
     });
     await client.listPersons({ tags: { ...none, any: [''] } });
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
-      '/api/v1/directory/persons?tagAll=company%3Agip',
-      '/api/v1/directory/persons?tagAll=company%3Agip&tagAll=skill%3Asecure-coding',
-      '/api/v1/directory/persons?tagAny=skill%3Athreat-modelling&tagNone=company%3Agoogle',
-      '/api/v1/directory/persons?q=lea&team=identity&tagAll=skill%3Aa%26b',
+      '/api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip',
+      '/api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip&tagAll=catalogs%2Fskill%2Fsecure-coding',
+      '/api/v1/directory/persons?tagAny=catalogs%2Fskill%2Fthreat-modelling&tagNone=catalogs%2Fcompany%2Fgoogle',
+      '/api/v1/directory/persons?q=lea&team=identity&tagAll=catalogs%2Fskill%2Fa%26b',
       '/api/v1/directory/persons',
     ]);
   });
@@ -368,7 +374,9 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
       }),
     );
     await expect(
-      client.listPersons({ tags: { all: [], any: ['company:gip', 'company:nope'], none: [] } }),
+      client.listPersons({
+        tags: { all: [], any: ['catalogs/company/gip', 'catalogs/company/nope'], none: [] },
+      }),
     ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       status: 422,
@@ -418,16 +426,19 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
         })),
       });
     });
-    const answers = await client.resolveReferences(['isms-register:risk/R-1#a b', 'service:x']);
+    const answers = await client.resolveReferences([
+      'isms-register:risk/R-1#a b',
+      'catalogs/service/x',
+    ]);
     expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/v1/references/resolve?ref=isms-register%3Arisk%2FR-1%23a%20b&ref=service%3Ax',
+      '/api/v1/references/resolve?ref=isms-register%3Arisk%2FR-1%23a%20b&ref=catalogs%2Fservice%2Fx',
     );
     expect(answers.map((answer) => answer.ref)).toEqual([
       'isms-register:risk/R-1#a b',
-      'service:x',
+      'catalogs/service/x',
     ]);
     fetchMock.mockClear();
-    const many = Array.from({ length: 120 }, (_, index) => `service:s-${index}`);
+    const many = Array.from({ length: 120 }, (_, index) => `catalogs/service/s-${index}`);
     expect(await client.resolveReferences(many)).toHaveLength(120);
     expect(fetchMock).toHaveBeenCalledTimes(3);
     fetchMock.mockClear();
@@ -586,7 +597,7 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
       .mockResolvedValueOnce(json(201, { outcome: 'CREATED', persons: [] }))
       .mockResolvedValueOnce(json(200, { outcome: 'ERASED' }));
     const documents = [{ name: 'catalog-info.yaml', content: 'kind: Group' }];
-    const memberships = [{ team: 'team:payments', role: 'role:developer' }];
+    const memberships = [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }];
     await client.putDirectoryMe({
       name: 'Robin',
       team: 'payments',
@@ -629,25 +640,25 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
       .mockResolvedValueOnce(json(200, SESSION))
       .mockResolvedValueOnce(json(200, { outcome: 'SAVED', pseudonym: 'p-4c1a9e' }))
       .mockResolvedValueOnce(json(201, { outcome: 'CREATED', persons: [] }));
-    const memberships = [{ team: 'team:payments', role: 'role:developer' }];
+    const memberships = [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }];
     await client.putDirectoryMe({
       name: 'Alex Example',
       memberships,
-      tags: ['company:gip', 'skill:threat-modelling'],
+      tags: ['catalogs/company/gip', 'catalogs/skill/threat-modelling'],
     });
     await client.createPersons([
-      { name: 'Nadia Kovac', memberships, tags: ['company:google'] },
+      { name: 'Nadia Kovac', memberships, tags: ['catalogs/company/google'] },
       { name: 'Omar Haddad', memberships },
     ]);
     const calls = fetchMock.mock.calls.slice(1);
     expect(JSON.parse(calls[0][1].body)).toEqual({
       name: 'Alex Example',
       memberships,
-      tags: ['company:gip', 'skill:threat-modelling'],
+      tags: ['catalogs/company/gip', 'catalogs/skill/threat-modelling'],
     });
     expect(JSON.parse(calls[1][1].body)).toEqual({
       persons: [
-        { name: 'Nadia Kovac', memberships, tags: ['company:google'] },
+        { name: 'Nadia Kovac', memberships, tags: ['catalogs/company/google'] },
         { name: 'Omar Haddad', memberships },
       ],
     });
@@ -701,21 +712,27 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
   it('sends the tag filter of the list and the search as tagAll, tagAny and tagNone, one encoded parameter per tag', async () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
     const filter = {
-      all: ['topic:retention', 'company:gip'],
-      any: ['company:a & b'],
-      none: ['topic:paper-archive'],
+      all: ['catalogs/topic/retention', 'catalogs/company/gip'],
+      any: ['catalogs/company/a & b'],
+      none: ['catalogs/topic/paper-archive'],
     };
     await client.listDocuments('test-notes', filter);
-    await client.listDocuments('isms core', { ...NO_TAGS, none: ['topic:supplier'] });
+    await client.listDocuments('isms core', { ...NO_TAGS, none: ['catalogs/topic/supplier'] });
     await client.search('key rotation', filter);
-    await client.search('', { ...NO_TAGS, any: ['topic:supplier', 'topic:key-management'] });
+    await client.search('', {
+      ...NO_TAGS,
+      any: ['catalogs/topic/supplier', 'catalogs/topic/key-management'],
+    });
     const tags =
-      'tagAll=topic%3Aretention&tagAll=company%3Agip&tagAny=company%3Aa%20%26%20b&tagNone=topic%3Apaper-archive';
+      'tagAll=catalogs%2Ftopic%2Fretention&tagAll=catalogs%2Fcompany%2Fgip&tagAny=catalogs%2Fcompany%2Fa%20%26%20b&tagNone=catalogs%2Ftopic%2Fpaper-archive';
     expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
       [`/api/v1/documents/test-notes?${tags}`, 'GET'],
-      ['/api/v1/documents/isms%20core?tagNone=topic%3Asupplier', 'GET'],
+      ['/api/v1/documents/isms%20core?tagNone=catalogs%2Ftopic%2Fsupplier', 'GET'],
       [`/api/v1/search?q=key%20rotation&${tags}`, 'GET'],
-      ['/api/v1/search?tagAny=topic%3Asupplier&tagAny=topic%3Akey-management', 'GET'],
+      [
+        '/api/v1/search?tagAny=catalogs%2Ftopic%2Fsupplier&tagAny=catalogs%2Ftopic%2Fkey-management',
+        'GET',
+      ],
     ]);
   });
 
@@ -723,7 +740,7 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
     await client.listDocuments('test-notes', NO_TAGS);
     await client.listDocuments('test-notes', { ...NO_TAGS, all: [''] });
-    await client.listDocuments('test-notes', { ...NO_TAGS, all: ['', 'company:gip'] });
+    await client.listDocuments('test-notes', { ...NO_TAGS, all: ['', 'catalogs/company/gip'] });
     await client.search('', NO_TAGS);
     await client.search('', { ...NO_TAGS, none: [''] });
     await client.search('', undefined);
@@ -731,7 +748,7 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       '/api/v1/documents/test-notes',
       '/api/v1/documents/test-notes',
-      '/api/v1/documents/test-notes?tagAll=company%3Agip',
+      '/api/v1/documents/test-notes?tagAll=catalogs%2Fcompany%2Fgip',
       '/api/v1/search?q=',
       '/api/v1/search?q=',
       '/api/v1/search?q=',
@@ -747,14 +764,17 @@ describe('the document lifecycle requests (rest-api.adoc, Document Lifecycle Req
       }),
     );
     await expect(
-      client.listDocuments('test-notes', { ...NO_TAGS, all: ['company:gip', 'topic:nope'] }),
+      client.listDocuments('test-notes', {
+        ...NO_TAGS,
+        all: ['catalogs/company/gip', 'catalogs/topic/nope'],
+      }),
     ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       status: 422,
       errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
     });
     await expect(
-      client.search('', { ...NO_TAGS, all: ['company:gip', 'topic:nope'] }),
+      client.search('', { ...NO_TAGS, all: ['catalogs/company/gip', 'catalogs/topic/nope'] }),
     ).rejects.toMatchObject({
       outcome: 'VALIDATION',
       errors: [{ pointer: '/tagAll/1', code: 'REFERENCE_NOT_FOUND' }],
@@ -932,7 +952,7 @@ describe('the SAMM and document requests', () => {
     await client.getSammModels();
     await client.getSammTrend('pay ments');
     await client.getSammTrend('payments', 'v2.1.0');
-    await client.createSammScope({ title: 'Mobile Apps', subject: 'team:mobile' });
+    await client.createSammScope({ title: 'Mobile Apps', subject: 'catalogs/team/mobile' });
     await client.createSammAssessment('shop', {
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
@@ -949,7 +969,7 @@ describe('the SAMM and document requests', () => {
     expect(fetchMock.mock.calls[4][1].headers[CSRF_HEADER]).toBe('token-1');
     expect(JSON.parse(fetchMock.mock.calls[4][1].body)).toEqual({
       title: 'Mobile Apps',
-      subject: 'team:mobile',
+      subject: 'catalogs/team/mobile',
     });
     expect(JSON.parse(fetchMock.mock.calls[5][1].body).assessors).toEqual(['p-2b7f10']);
   });

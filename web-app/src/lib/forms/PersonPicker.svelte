@@ -7,7 +7,8 @@
   import { personInitials, personMatches } from '../directory/directory';
   import { currentLocale, t } from '../i18n';
   import { announce } from '../shell/announcer.svelte';
-  import { parseCatalogRef, useLookup } from './lookup.svelte';
+  import { catalogReference, referenceId } from '../catalogs/reference';
+  import { useLookup } from './lookup.svelte';
   import { personName, useFormServices } from './services';
 
   /**
@@ -19,7 +20,7 @@
    * With nothing typed and no team or tag chosen, the teams come first as options that narrow the list, in the order of
    * their hierarchy and named by their path ("Platform › Payments"); a chosen team keeps its members and those of the
    * teams below it. Beside them stand the tags of the tag catalogs that apply to persons, one group per catalog, each tag
-   * with its icon, colour and description; a chosen tag keeps the persons who carry it ("every person of `company:gip`").
+   * with its icon, colour and description; a chosen tag keeps the persons who carry it ("every person of `catalogs/company/gip`").
    * The persons stand under the team they belong to, once per team, with their initials and their role in that team; an
    * entry no login has bound yet is marked *not yet bound* and may be referenced all the same. An erased person is a
    * former member: the held value shows the team and the role the entry held and the mark, and the list does not offer
@@ -72,11 +73,9 @@
   /** The prefix of the value of a narrowing option of a tag; a team's value is its catalog reference. */
   const TAG_PREFIX = 'tag:';
 
-  /** The chosen team, a catalog reference (`team:payments`), or empty. */
-  let team = $derived(
-    narrowing && !narrowing.value.startsWith(TAG_PREFIX) ? narrowing.value : '',
-  );
-  /** The chosen tag, a tag reference (`company:gip`), or empty. */
+  /** The chosen team, a catalog reference (`catalogs/team/payments`), or empty. */
+  let team = $derived(narrowing && !narrowing.value.startsWith(TAG_PREFIX) ? narrowing.value : '');
+  /** The chosen tag, a tag reference (`catalogs/company/gip`), or empty. */
   let tag = $derived(
     narrowing?.value.startsWith(TAG_PREFIX) ? narrowing.value.slice(TAG_PREFIX.length) : '',
   );
@@ -107,7 +106,7 @@
    * @returns its id, or the reference itself when it has the form of none
    */
   function idOf(reference: string): string {
-    return parseCatalogRef(reference)?.id ?? reference;
+    return referenceId(reference);
   }
 
   /**
@@ -187,7 +186,7 @@
   let truncated = $derived(everyone.current.state === 'found' && everyone.current.value.truncated);
   /**
    * The server is asked only for a list it cut off, after the pause in the typing or at once for a chosen team or tag;
-   * `team` goes as the id without its prefix, the tag as `tagAll` (rest-api.adoc, the row of
+   * `team` goes as the id of its entry, the tag as `tagAll` (rest-api.adoc, the row of
    * `GET /api/v1/directory/persons` and The Tag Filter).
    */
   const narrowed = useLookup(() =>
@@ -264,7 +263,7 @@
     return teamOrder
       .filter((id) => teamsById.get(id)?.retired !== true)
       .map((id) => ({
-        value: `team:${id}`,
+        value: catalogReference('team', id),
         label: teamPath(id),
         group: $t('form.person.group.teams'),
         kind: 'narrow' as const,
@@ -282,7 +281,7 @@
       tagCatalog.entries
         .filter((entry) => !entry.retired)
         .map((entry) => ({
-          value: `${TAG_PREFIX}${tagCatalog.catalog.id}:${entry.id}`,
+          value: TAG_PREFIX + catalogReference(tagCatalog.catalog.id, entry.id),
           label: nameOf(entry),
           group: $t('form.person.group.tags', {
             catalog: catalogTitle(tagCatalog.catalog, $currentLocale),

@@ -881,8 +881,8 @@ test.describe('the notices sent (UC-IR-2)', () => {
     expect(saves[0].body.parts.notifications.fields).toEqual({
       '/supervisory-authority': {
         'sent-at': '2026-11-26T09:45:00Z',
-        recipient: 'external:state-data-protection-authority',
-        channel: 'notification-channel:reporting-portal',
+        recipient: 'catalogs/external/state-data-protection-authority',
+        channel: 'catalogs/notification-channel/reporting-portal',
         reference: '2026-1126-02',
       },
     });
@@ -1637,7 +1637,9 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
       '/title': 'Suspicious logins from an unknown network, second wave',
     });
     // The severity is an entry of the catalog `incident-severity`: the part holds the reference.
-    expect(saves[1].body.parts.triage.fields).toEqual({ '/severity': 'incident-severity:high' });
+    expect(saves[1].body.parts.triage.fields).toEqual({
+      '/severity': 'catalogs/incident-severity/high',
+    });
   });
 
   test('a change that another person made to the same field is decided per field, with both versions told', async ({
@@ -1674,7 +1676,7 @@ test.describe('saving the parts of an incident (UC-IR-1, AUN-WEB-4)', () => {
     await expect(page.getByTestId('conflict-/supervisory-authority')).toHaveCount(0);
     await expect(tab(page, 'notifications')).not.toContainText('Conflict');
     await expect(page.getByTestId('save-everyone')).not.toHaveAttribute('aria-disabled', 'true');
-    // The recipient kept (the reference external:state-data-protection-authority) is held by the entry's name on its chip.
+    // The recipient kept (the reference catalogs/external/state-data-protection-authority) is held by the entry's name on its chip.
     await expect(
       heldCatalogEntry(
         noticePart(field(page.getByTestId('stage-form'), '/supervisory-authority'), 'recipient'),

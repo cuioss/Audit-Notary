@@ -16,7 +16,7 @@ const PERSONS: ComboboxOption[] = [
 ];
 
 const TEAM: ComboboxOption = {
-  value: 'team:payments',
+  value: 'catalogs/team/payments',
   label: 'Platform › Payments',
   kind: 'narrow',
 };
@@ -394,7 +394,7 @@ describe('Combobox catalog entries', () => {
   /** Two entries of a tag catalog, the first with its whole descriptor, the second with a detail line of its own. */
   const SKILLS: ComboboxOption[] = [
     {
-      value: 'skill:threat-modelling',
+      value: 'catalogs/skill/threat-modelling',
       label: 'Threat modelling',
       descriptor: {
         icon: 'state-seal',
@@ -403,7 +403,7 @@ describe('Combobox catalog entries', () => {
       },
     },
     {
-      value: 'skill:secure-coding',
+      value: 'catalogs/skill/secure-coding',
       label: 'Secure coding',
       detail: 'Own detail',
       descriptor: { icon: null, color: null, description: 'Reviews code' },
@@ -423,7 +423,9 @@ describe('Combobox catalog entries', () => {
     const glyphs = glyphsOf(option);
     expect(glyphs?.querySelector('[data-icon="state.seal"]')).not.toBeNull();
     expect(
-      glyphs?.querySelector<HTMLElement>('.label__swatch')?.style.getPropertyValue('--label-swatch'),
+      glyphs
+        ?.querySelector<HTMLElement>('.label__swatch')
+        ?.style.getPropertyValue('--label-swatch'),
     ).toBe('var(--color-series-5)');
     expect(option.querySelector('.combobox__option-detail')).toHaveTextContent(
       'Leads threat modelling workshops',
@@ -442,7 +444,7 @@ describe('Combobox catalog entries', () => {
   });
 
   it('shows the icon and the colour on the chip of a held entry, from its option', () => {
-    setup({ options: SKILLS, multiple: true, values: ['skill:threat-modelling'] });
+    setup({ options: SKILLS, multiple: true, values: ['catalogs/skill/threat-modelling'] });
     const chip = screen.getByRole('button', { name: 'Remove Threat modelling' });
     expect(glyphsOf(chip)?.querySelector('[data-icon="state.seal"]')).not.toBeNull();
     expect(chip.querySelector('.label__swatch')).not.toBeNull();
@@ -451,10 +453,10 @@ describe('Combobox catalog entries', () => {
   it('takes the descriptor of a held entry the caller describes over the one of its option', () => {
     setup({
       options: [],
-      value: 'skill:trainee',
+      value: 'catalogs/skill/trainee',
       held: [
         {
-          value: 'skill:trainee',
+          value: 'catalogs/skill/trainee',
           label: 'Trainee',
           mark: 'retired',
           descriptor: { icon: 'act-external', color: 'yellow' },

@@ -4,7 +4,7 @@
   import StatusLabel from '../../components/StatusLabel.svelte';
   import type { CatalogEntry, IncidentDeadline, JsonObject, JsonSchema } from '../../api/types';
   import { catalogLabel } from '../../choices/choices';
-  import { parseCatalogRef } from '../../forms/lookup.svelte';
+  import { parseCatalogReference } from '../../catalogs/reference';
   import { useFormServices } from '../../forms/services';
   import { labelOf } from '../../forms/texts';
   import { formatDateTime } from '../../format';
@@ -46,7 +46,7 @@
     ...new Set(
       rows
         .flatMap((row) => [row.recipient, row.channel])
-        .map((reference) => parseCatalogRef(reference)?.catalog)
+        .map((reference) => parseCatalogReference(reference)?.catalog)
         .filter((catalog): catalog is string => catalog !== undefined),
     ),
   ]);
@@ -70,7 +70,7 @@
    * text itself for one that is no reference
    */
   function entryWords(reference: string): string {
-    const parts = parseCatalogRef(reference);
+    const parts = parseCatalogReference(reference);
     if (!parts) return reference;
     return catalogLabel(parts.id, entries[parts.catalog] ?? [], $currentLocale);
   }

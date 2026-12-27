@@ -63,8 +63,8 @@ describe('the entry', () => {
     await open();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Your entry');
     expect(screen.getByTestId('profile-name')).toHaveValue('Alex Example');
-    expect(team()).toHaveValue('team:payments');
-    expect(role()).toHaveValue('role:security-champion');
+    expect(team()).toHaveValue('catalogs/team/payments');
+    expect(role()).toHaveValue('catalogs/role/security-champion');
     expect(screen.getByTestId('profile-information')).toHaveTextContent('Art. 13 GDPR');
     expect(screen.getByTestId('profile-last-confirmed')).toHaveTextContent(
       /Last confirmed on .*2026/,
@@ -81,16 +81,16 @@ describe('the entry', () => {
     await fireEvent.input(screen.getByTestId('profile-name'), {
       target: { value: 'Alex Q. Example' },
     });
-    await fireEvent.change(team(), { target: { value: 'team:identity' } });
-    await fireEvent.change(role(), { target: { value: 'role:developer' } });
+    await fireEvent.change(team(), { target: { value: 'catalogs/team/identity' } });
+    await fireEvent.change(role(), { target: { value: 'catalogs/role/developer' } });
     await fireEvent.click(save());
     await waitFor(() =>
       expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
         {
           name: 'Alex Q. Example',
-          memberships: [{ team: 'team:identity', role: 'role:developer' }],
+          memberships: [{ team: 'catalogs/team/identity', role: 'catalogs/role/developer' }],
           // The tags are sent as they stand whenever their fields stand: here unchanged.
-          tags: ['company:gip', 'skill:threat-modelling'],
+          tags: ['catalogs/company/gip', 'catalogs/skill/threat-modelling'],
         },
       ]),
     );
@@ -132,18 +132,18 @@ describe('the entry', () => {
     const kit = await open();
     await fireEvent.click(screen.getByTestId('profile-membership-add'));
     await fireEvent.change(screen.getByTestId('profile-membership-1-team'), {
-      target: { value: 'team:mobile' },
+      target: { value: 'catalogs/team/mobile' },
     });
     await fireEvent.change(screen.getByTestId('profile-membership-1-role'), {
-      target: { value: 'role:developer' },
+      target: { value: 'catalogs/role/developer' },
     });
     await fireEvent.click(save());
     await waitFor(() => expect(sentTo(kit, 'PUT /api/v1/directory/me')).toHaveLength(1));
     expect(
       (sentTo(kit, 'PUT /api/v1/directory/me')[0] as { memberships: unknown[] }).memberships,
     ).toEqual([
-      { team: 'team:payments', role: 'role:security-champion' },
-      { team: 'team:mobile', role: 'role:developer' },
+      { team: 'catalogs/team/payments', role: 'catalogs/role/security-champion' },
+      { team: 'catalogs/team/mobile', role: 'catalogs/role/developer' },
     ]);
   });
 
@@ -161,13 +161,13 @@ describe('the entry', () => {
 
   it('shows the refusal of a team at its field and keeps what was typed', async () => {
     await open('workshop#entry-invalid');
-    await fireEvent.change(team(), { target: { value: 'team:mobile' } });
+    await fireEvent.change(team(), { target: { value: 'catalogs/team/mobile' } });
     await fireEvent.click(save());
     await waitFor(() => expect(team()).toHaveAccessibleDescription(/This reference leads nowhere/));
     expect(
       screen.getByText('Some entries are not valid. Correct the marked fields.'),
     ).toBeInTheDocument();
-    expect(team()).toHaveValue('team:mobile');
+    expect(team()).toHaveValue('catalogs/team/mobile');
   });
 
   it('says that the Git server cannot be reached, for a save and for a confirmation', async () => {
@@ -257,8 +257,14 @@ describe('the tags', () => {
       expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
         {
           name: 'Alex Example',
-          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
-          tags: ['company:gip', 'skill:secure-coding', 'skill:incident-response'],
+          memberships: [
+            { team: 'catalogs/team/payments', role: 'catalogs/role/security-champion' },
+          ],
+          tags: [
+            'catalogs/company/gip',
+            'catalogs/skill/secure-coding',
+            'catalogs/skill/incident-response',
+          ],
         },
       ]),
     );
@@ -292,8 +298,8 @@ describe('the tags', () => {
     await fireEvent.click(save());
     await waitFor(() => expect(sentTo(kit, 'PUT /api/v1/directory/me')).toHaveLength(1));
     expect((sentTo(kit, 'PUT /api/v1/directory/me')[0] as { tags: string[] }).tags).toEqual([
-      'skill:threat-modelling',
-      'company:amazon',
+      'catalogs/skill/threat-modelling',
+      'catalogs/company/amazon',
     ]);
   });
 
@@ -332,7 +338,7 @@ describe('the tags', () => {
         { status: 422 },
       ),
     });
-    // Sent as [company:gip, skill:secure-coding]: the pointer /tags/1 names the skill.
+    // Sent as [catalogs/company/gip, catalogs/skill/secure-coding]: the pointer /tags/1 names the skill.
     await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
     await choose('skill', 'secure', /Secure coding/);
     await fireEvent.click(save());
@@ -347,7 +353,7 @@ describe('the tags', () => {
     await open('workshop#entry-tags-invalid');
     await fireEvent.click(screen.getByRole('button', { name: 'Remove Threat modelling' }));
     await fireEvent.click(save());
-    // Sent as [company:gip]: only /tags/0 names a tag that was sent, the others name none.
+    // Sent as [catalogs/company/gip]: only /tags/0 names a tag that was sent, the others name none.
     await waitFor(() =>
       expect(field('company')).toHaveAccessibleDescription(/This reference leads nowhere/),
     );
@@ -367,7 +373,9 @@ describe('the tags', () => {
       expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
         {
           name: 'Alex Q.',
-          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+          memberships: [
+            { team: 'catalogs/team/payments', role: 'catalogs/role/security-champion' },
+          ],
         },
       ]),
     );
@@ -405,7 +413,9 @@ describe('the tags', () => {
       expect(sentTo(kit, 'PUT /api/v1/directory/me')).toEqual([
         {
           name: 'Alex Q.',
-          memberships: [{ team: 'team:payments', role: 'role:security-champion' }],
+          memberships: [
+            { team: 'catalogs/team/payments', role: 'catalogs/role/security-champion' },
+          ],
         },
       ]),
     );
@@ -464,9 +474,7 @@ describe('the tags', () => {
     await open('workshop', 'de');
     expect(screen.getByRole('heading', { level: 2, name: 'Tags' })).toBeInTheDocument();
     expect(field('skill')).toHaveAccessibleName('Fähigkeiten');
-    expect(
-      screen.getByRole('button', { name: /Bedrohungsmodellierung/ }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Bedrohungsmodellierung/ })).toBeInTheDocument();
   });
 });
 
@@ -505,8 +513,7 @@ describe('every kind of user', () => {
         .filter(([key, route]) => key.startsWith('GET ') && route.handler === undefined)
         .map(([key, route]) => [key, bodyOf(route)]),
     );
-  const forbidden = () =>
-    new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
+  const forbidden = () => new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), { status: 403 });
   /**
    * A read of the own entry that fails with no word the page knows: every scenario with a signed-in user answers the
    * own entry, so the failure is stubbed, as the neighbouring "says that the entry cannot be read" test does.

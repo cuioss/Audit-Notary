@@ -231,7 +231,7 @@ final class RiskDraft {
         String kind = subject.path("kind").asText();
         String id = subject.path("id").asText();
         if (TEAM.equals(kind) && !id.isEmpty()) {
-            return Optional.of("team:" + id);
+            return Optional.of(MockEngine.catalogReference(TEAM, id));
         }
         if ("service".equals(kind) && !id.isEmpty()) {
             return serviceOwner(id, answers);
