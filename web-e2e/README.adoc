@@ -9,8 +9,8 @@ and `/mock` go to the test server `test-server`: the application with a test log
 what the application answers and hands every other request to the scripted answers of `web-mock`
 (`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003; `test-server/README.adoc`). The global
 setup starts it through `test-server/start.sh` (profile `workshop`, timing `ordered`) on the mock port of its shard
-unless a test server already answers there (another server on the port, the standalone mock for example, stops the
-run), and the tests switch profiles through its control routes. In this page, _the mock_
+unless a test server started for the address of this run already answers there (another server on the port, the
+standalone mock or a test server started for another web port, stops the run), and the tests switch profiles through its control routes. In this page, _the mock_
 is that server with its scripted answers.
 
 == Running

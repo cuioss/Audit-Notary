@@ -89,38 +89,19 @@ if EXISTING_PID="$(running_server)"; then
     fi
 fi
 
-# One background start per port at a time, from the look for a running server to its readiness or its failure: two
-# starts at once would both find the port free, and the one whose server cannot bind would remove the PID file of the
-# other. The lock is a directory, because creating one either succeeds or fails as a whole; it holds the PID of the
-# start, and a lock whose start no longer runs is taken over. A foreground start (-f) writes no PID file and takes no
-# lock.
-LOCK_DIR="$TARGET_DIR/test-server-$PORT.lock"
-
-release_start_lock() {
-    rm -f "$LOCK_DIR/pid"
-    rmdir "$LOCK_DIR" 2>/dev/null || true
-    trap - EXIT
-}
+# One start or stop per port at a time, from the look for a running server to its readiness or its failure
+# (scripts/lifecycle-lock.sh): two starts at once would both find the port free, and the one whose server cannot bind
+# would remove the PID file of the other. A foreground start (-f) writes no PID file and takes no lock.
+# shellcheck source=scripts/lifecycle-lock.sh
+source "$SCRIPT_DIR/scripts/lifecycle-lock.sh"
 
 acquire_start_lock() {
-    local holder
-    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
-        # The other start writes its PID right after it made the directory.
-        sleep 1
-        holder="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
-        if [ -z "$holder" ] || kill -0 "$holder" 2>/dev/null; then
-            echo "Error: another start of the test server on port $PORT is under way (${holder:-no PID yet}); if none is, remove $LOCK_DIR." >&2
-            exit 1
-        fi
-        rm -f "$LOCK_DIR/pid"
-        rmdir "$LOCK_DIR" 2>/dev/null || true
-        mkdir "$LOCK_DIR" 2>/dev/null || {
-            echo "Error: another start of the test server on port $PORT took the lock $LOCK_DIR." >&2
-            exit 1
-        }
-    fi
-    echo $$ >"$LOCK_DIR/pid"
-    trap release_start_lock EXIT
+    lifecycle_lock "$TARGET_DIR/test-server-$PORT.lock" \
+        "another start or a stop of the test server on port $PORT is under way" || exit 1
+}
+
+release_start_lock() {
+    lifecycle_unlock
 }
 
 # Newest modification time below the given paths, for BSD and GNU stat.

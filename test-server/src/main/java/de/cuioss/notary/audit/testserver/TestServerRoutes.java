@@ -49,7 +49,8 @@ public class TestServerRoutes {
 
     /**
      * The header every answer of a control route carries, by which a client tells the test server from the standalone
-     * mock of web-mock, whatever the scenario.
+     * mock of web-mock, whatever the scenario. Its value is the origin the test server was started for, the only one
+     * whose state-changing requests the application lets in.
      */
     public static final String MARK = "X-Audit-Notary-Test-Server";
 
@@ -89,7 +90,7 @@ public class TestServerRoutes {
         router.route("/api/v1/*").order(BEFORE_GATE).handler(this::replacedSession);
         router.route("/api/v1/*").order(BEHIND_GATE).handler(this::api);
         router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
-            context.response().putHeader(MARK, "true");
+            context.response().putHeader(MARK, ownOrigin);
             answer(context, MockEngine::handle);
         });
         router.route(SECURITY_CHECK).order(BEHIND_GATE).handler(this::securityCheck);

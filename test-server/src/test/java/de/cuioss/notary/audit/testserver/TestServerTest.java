@@ -278,7 +278,7 @@ class TestServerTest {
         @Test
         @DisplayName("name the scenario and its state")
         void state() {
-            var body = given().get("/mock/state").then().statusCode(200).header(TestServerRoutes.MARK, "true")
+            var body = given().get("/mock/state").then().statusCode(200).header(TestServerRoutes.MARK, ORIGIN)
                     .extract().jsonPath();
 
             assertEquals("workshop", body.getString("scenario"));

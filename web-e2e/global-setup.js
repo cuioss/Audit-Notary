@@ -25,7 +25,10 @@ function writeReadyMarker() {
   fs.writeFileSync(path.join(base, '.ready'), `${new Date().toISOString()}\n`);
 }
 
-/** The header every answer of a control route of the test server carries (TestServerRoutes.MARK). */
+/**
+ * The header every answer of a control route of the test server carries (TestServerRoutes.MARK). Its value is the
+ * origin the server was started for: the application refuses a state-changing request of another origin.
+ */
 const TEST_SERVER_MARK = 'x-audit-notary-test-server';
 
 /**
@@ -35,12 +38,9 @@ const TEST_SERVER_MARK = 'x-audit-notary-test-server';
 async function serverOnTheMockPort() {
   try {
     const response = await fetch(`${MOCK_URL}/mock/state`);
-    return {
-      answers: response.ok,
-      isTestServer: response.headers.get(TEST_SERVER_MARK) === 'true',
-    };
+    return { answers: response.ok, origin: response.headers.get(TEST_SERVER_MARK) };
   } catch {
-    return { answers: false, isTestServer: false };
+    return { answers: false, origin: null };
   }
 }
 
@@ -85,9 +85,14 @@ export default async function globalSetup(config) {
     if (PORTS_ASSIGNED || process.env.CI) {
       throw new Error(`a server already answers on the assigned mock port ${MOCK_PORT}`);
     }
-    if (!server.isTestServer) {
+    if (server.origin === null) {
       throw new Error(
         `the server on ${MOCK_URL} is not the test server (test-server/start.sh); stop it, the suite runs against the application`,
+      );
+    }
+    if (server.origin !== BASE_URL) {
+      throw new Error(
+        `the test server on ${MOCK_URL} was started for ${server.origin} and this run uses ${BASE_URL}; stop it (test-server/stop.sh -p ${MOCK_PORT}) and let the suite start its own`,
       );
     }
     console.info(`web-e2e: reusing the test server on ${MOCK_URL}`);

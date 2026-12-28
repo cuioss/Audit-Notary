@@ -32,15 +32,33 @@ done
 
 PID_FILE="$SCRIPT_DIR/target/test-server-$PORT.pid"
 
+# shellcheck source=scripts/lifecycle-lock.sh
+source "$SCRIPT_DIR/scripts/lifecycle-lock.sh"
+
+if [ ! -d "$SCRIPT_DIR/target" ]; then
+    echo "test-server is not running on port $PORT (no $PID_FILE)."
+    exit 0
+fi
+lifecycle_lock "$SCRIPT_DIR/target/test-server-$PORT.lock" \
+    "a start or another stop of the test server on port $PORT is under way" || exit 1
+
 if [ ! -f "$PID_FILE" ]; then
     echo "test-server is not running on port $PORT (no $PID_FILE)."
     exit 0
 fi
 
 PID="$(cat "$PID_FILE")"
+
+# Removes the PID file when it still names the server this script read from it.
+forget_pid() {
+    if [ "$(cat "$PID_FILE" 2>/dev/null || true)" = "$PID" ]; then
+        rm -f "$PID_FILE"
+    fi
+}
+
 if ! kill -0 "$PID" 2>/dev/null; then
     echo "test-server is not running on port $PORT (stale PID $PID)."
-    rm -f "$PID_FILE"
+    forget_pid
     exit 0
 fi
 
@@ -61,14 +79,14 @@ fi
 kill -TERM "$PID" 2>/dev/null || true
 for _ in $(seq 1 40); do
     if ! kill -0 "$PID" 2>/dev/null; then
-        rm -f "$PID_FILE"
+        forget_pid
         echo "test-server stopped on port $PORT (PID $PID)."
         exit 0
     fi
     sleep 0.25
 done
 # The server can have ended in the last moment and its number gone to another process: asked once more before the kill.
-rm -f "$PID_FILE"
+forget_pid
 if ! is_this_test_server; then
     echo "Error: PID $PID is no longer the test server on port $PORT; not killing it." >&2
     exit 1

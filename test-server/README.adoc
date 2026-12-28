@@ -56,8 +56,12 @@ Stop_); the menu is the same script. The test server takes the port of the mock,
 
 * *Readiness:* `start.sh` returns when the log holds the line `Listening on: http://`.
 * *PID and log:* `target/test-server-<port>.pid` and `target/test-server-<port>.log`. A PID file whose process is not
-  the test server is taken for stale. `stop.sh` stops only a process whose command line names the JAR of the test
-  server.
+  the test server of this checkout on this port is taken for stale, and `stop.sh` stops only that process.
+
+* *One at a time:* a background start, until the server is ready or has failed, and a stop hold
+  `target/test-server-<port>.lock`, a link that names the PID of the script. A second start or stop of the same port
+  stops with an error while it is held. A lock left over from a script that was killed is not taken over: the message
+  names the file to remove.
 
 * *The origin of the web app:* the application checks the `Origin` header against its configured origin. `start.sh`
   sets it to `http://127.0.0.1:$AUDIT_NOTARY_WEB_PORT` (`5173` by default), the address of the dev server.
@@ -143,9 +147,10 @@ The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) ar
 application: `POST /mock/sessions/clear` ends its sessions, a scripted event goes to its event stream, and a switch
 of the scenario keeps the sessions. The application alone does not have these routes.
 
-Every answer of a control route carries the header `X-Audit-Notary-Test-Server: true`, the one thing the test server
-adds to these routes. By it the end-to-end suite tells the test server from the standalone mock of `web-mock`, whatever
-the scenario, before it reuses a server it finds on its port.
+Every answer of a control route carries the header `X-Audit-Notary-Test-Server`, the one thing the test server adds to
+these routes; its value is the origin the server was started for. By it the end-to-end suite tells the test server from
+the standalone mock of `web-mock`, whatever the scenario, and sees that the server lets in the requests of this run,
+before it reuses a server it finds on its port.
 
 == Configuration
 
