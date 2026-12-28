@@ -157,6 +157,11 @@ describe('requests', () => {
       'an admitted name beside another',
     ],
     ['/No/such/address?x=1', '/No/such/address?x=1', 'an address the router does not read'],
+    [
+      `/categories/test-note/edit?file=${'a/'.repeat(63)}a`,
+      `/categories/test-note/edit?file=${'a/'.repeat(63)}a`,
+      'a query that passes as it stands and not as it is written, with its slashes encoded',
+    ],
   ])('returns from %s to %s: the address as the router writes it (%s)', (here, written) => {
     window.history.replaceState(null, '', here);
     expect(client.loginAddress('/api/v1/auth/login')).toBe(

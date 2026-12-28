@@ -1365,8 +1365,18 @@ describe('the one form of an address', () => {
     ['an id placeholder at the place of a type', '/{element}/{thing}'],
     ['the type placeholder at the place of an id', '/{element}/{type}/{type}'],
     ['a segment that is half a placeholder', '/{element}/{type}/x{thing}'],
+    ['a placeholder that stands twice', '/{element}/{type}/{parent}/{type}/{child}'],
+    ['more pairs than the form nests', '/{element}/a/b/a/b/a/b/a/b/a/b'],
   ])('refuses a grammar the parser of the form could never reach: %s', (_, pattern) => {
-    expect(() => compileGrammar(canonical, [{ route: 'el', pattern }])).toThrow(/of el /);
+    expect(() => compileGrammar(canonical, [{ route: 'el', pattern }])).toThrow(/pattern of el/);
+  });
+
+  it('compiles a pattern of the deepest nesting of the form, with its last single segment', () => {
+    const [deepest] = compileGrammar(canonical, [
+      { route: 'el', pattern: '/{element}/a/{a}/b/{b}/c/{c}/d/{d}/release' },
+    ]);
+    expect(deepest.regex.test('/el/a/1/b/2/c/3/d/4/release')).toBe(true);
+    expect(splitForm('/el/a/1/b/2/c/3/d/4/release')?.pairs).toHaveLength(4);
   });
 
   it('lists the routes of the document categories, and reads no address by a grammar while there is none', () => {
@@ -1425,6 +1435,13 @@ describe('isAppAddress', () => {
     const formed = '/nothing/here/at/all/x';
     expect(checkReturn(formed)).toBe(formed);
     expect(isAppAddress(formed)).toBe(false);
+  });
+
+  it('refuses a path below the reports that names no report, which shows the not-found view', () => {
+    expect(parseAddress('/reports/not-a-report')?.route).toBe('reports.report');
+    expect(isAppAddress('/reports/not-a-report')).toBe(false);
+    expect(isAppAddress('/reports/risk-register')).toBe(true);
+    expect(isAppAddress('/reports')).toBe(true);
   });
 
   it('refuses what is no plain same-origin path, an address outside the shell and no address at all', () => {

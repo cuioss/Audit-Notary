@@ -64,6 +64,10 @@ describe('the router with the grammar of a module and of a document category', (
         /value refused by held/,
       );
     }
+    // A value that is a word of the grammar is read by the address of that word.
+    expect(() =>
+      formatAddress({ route: 'sample.part', params: { module: 'sample', part: 'new' } }),
+    ).toThrow(/value refused by sample.part/);
     expect(() =>
       formatAddress({ route: 'sample.part', params: { module: 'notes', part: 'P-1' } }),
     ).toThrow(/value refused by sample.part/);

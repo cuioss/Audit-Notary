@@ -6,7 +6,7 @@
  * the current canonical address as `return`, and keeps one shared event stream.
  */
 import { loginStartAddress } from '../access/access';
-import { formatAddress, parseAddress } from '../routes';
+import { checkReturn, formatAddress, parseAddress } from '../routes';
 import { ApiError, isApiError, isOutcome, type FieldError } from './errors';
 import type {
   Activated,
@@ -176,14 +176,18 @@ function assertRequestPath(path: string): void {
 /**
  * The server checks a `return` strictly (rest-api.adoc, Allowed Queries of an Address): a trailing slash or a query name
  * the address does not admit sends the login to the start page. The router reads both leniently, so the address is sent
- * as the router writes it; one the router does not read is sent as it stands, for the server to decide.
+ * as the router writes it; one the router does not read is sent as it stands, for the server to decide, and so is one
+ * whose written form does not pass the check, as a query that grows past its bound when it is encoded.
  *
  * @param location the current location
  * @returns the address the login returns to: the canonical form of the current path and query
  */
 function currentAddress(location: Pick<Location, 'pathname' | 'search'>): string {
+  const here = `${location.pathname}${location.search}`;
   const read = parseAddress(location.pathname, location.search);
-  return read ? formatAddress(read) : `${location.pathname}${location.search}`;
+  if (!read) return here;
+  const written = formatAddress(read);
+  return checkReturn(written) === written ? written : here;
 }
 
 /**
