@@ -178,11 +178,14 @@ before it reuses a server it finds on its port.
 |===
 
 `config/` holds the configuration of the application the test server starts, and the module files. Its repositories
-are those the scripted answers name, and none of their remotes exists. The placement map places every content element
+are those the scripted answers name for the content elements, the configuration area, the catalogs and the person
+entries, and none of their remotes exists. The placement map places every content element
 in the repository its scripted answers name: the incident reports in a repository per year, and the risks of the ISMS
 in another repository than its other document types. `rights` grants the groups of the users of the scenarios their
-rights per content element; the group `visitors` of the scenario `no-rights` has none. The scripted answers hold the
-data.
+rights per content element; the group `visitors` of the scenario `no-rights` has none. The grant is one per group, whatever the scenario: where
+two scenarios script other rights per repository for one group, the rights per content element are the same in both.
+They are those of the groups the session was opened with, so a session that a switch of the scenario keeps answers
+the rights per content element of the user it was opened for. The scripted answers hold the data.
 
 == Tests
 

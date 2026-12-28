@@ -18,11 +18,10 @@ Accepted
 
 == Context
 
-Of the decision below, part 1 of <<_implementation_order>> is built. The layout the application is built on cuts its data into a `configuration`
+Of the decision below, part 1 of <<_implementation_order>> and the rights per content element of its part 2 are built. The layout the scripted answers of `web-mock` are built on cuts its data into a `configuration`
 repository, a `directory` repository with the person entries and the catalogs
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
-retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository
-(xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); the requirements state the target of this record and
+retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository; the requirements state the target of this record and
 mark where the code does not follow them. Every installation pays for that cut, also one whose risk register and SAMM
 answers are read by the same people: six anchoring chains, six fetches, and a new incident repository every year.
 
@@ -635,13 +634,12 @@ the rights in <<_pages_left_to_later_plans>>. Built are the rights per content e
 element and never a repository, the session lists the rights per element, and the application answers in one place
 whether a user may read an element. Open are the repository handling and the reading paths, each of which asks that
 answer when it is built. The scripted answers of `web-mock` follow the application area by area, each with
-the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
-staged first and the rights second; the layout in which elements share a repository then stays out of use until the
-filter by element is in, because rights per repository would show one element's documents to a user who may read
-another element of the same repository. The layout in which the configuration area shares a repository with documents
+the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. A reading path is
+built with its filter by element, never before it: without the filter, a path that reads a repository would show one
+element's documents to a user who may read another element of the same repository. The layout in which the configuration area shares a repository with documents
 carries the first risk of <<_risks>> until part 4 is built
-|AUN-CONF-1 (`rights` per element), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
-without rights), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
+|AUN-CONF-1 (`rights` per element, built), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
+without rights, built), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen
 repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and

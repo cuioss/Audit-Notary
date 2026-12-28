@@ -119,8 +119,8 @@ public class ScriptedAnswers implements EngineEffects {
 
     /**
      * The session as the scenario states it: the user, the rights per repository and the two flags of the scenario in
-     * its current state. The rights per content element are the application's own, from its configuration. The user is the one of the scenario and not the one of the login, because a switch of the scenario keeps
-     * the sessions.
+     * its current state. The rights per content element are the application's own, from its configuration. The user
+     * is the one of the scenario and not the one of the login, because a switch of the scenario keeps the sessions.
      *
      * @return the body
      */

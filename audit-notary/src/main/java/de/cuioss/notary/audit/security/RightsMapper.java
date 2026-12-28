@@ -59,7 +59,8 @@ public class RightsMapper {
      * @param groups  the user's groups
      * @param element the id of a content element, {@code configuration} or {@code catalogs}
      * @param action  the action
-     * @return whether one of the groups maps the action on the element
+     * @return whether one of the groups maps the action on the element; whether a user may read an element is asked
+     *         of {@code service.ContentAccess}, the one place every reading path asks
      */
     public boolean permits(Collection<String> groups, String element, Action action) {
         return rightsOf(groups).getOrDefault(element, Set.of()).contains(action);

@@ -193,29 +193,38 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
     }
 
     private static Optional<RightSettings> right(YamlNode entry, @Nullable Set<String> elements) {
-        // A repository grants no right, so the key an entry had for one is refused like any unknown key.
+        // A repository grants no right, so the key repository is refused like any unknown key.
         entry.allowKeys(RIGHT_KEYS);
-        var element = entry.child(ELEMENT).text();
-        element.filter(id -> !RIGHT_SUBJECTS.contains(id) && elements != null && !elements.contains(id))
-                .ifPresent(_ -> entry.child(ELEMENT).report(ViolationCode.UNKNOWN_CATEGORY,
-                        "names no content element of categories, nor configuration or catalogs"));
+        var subject = entry.child(ELEMENT);
+        var element = subject.text();
+        if (element.filter(id -> !RIGHT_SUBJECTS.contains(id) && elements != null && !elements.contains(id))
+                .isPresent()) {
+            subject.report(ViolationCode.UNKNOWN_CATEGORY,
+                    "names no content element of categories, nor configuration or catalogs");
+        }
         var actions = EnumSet.noneOf(Action.class);
         for (YamlNode node : filledList(entry.child(ACTIONS))) {
-            // The name counts as it is written: a grant is never read from a text that only resembles it.
-            node.text().ifPresent(_ -> Action.fromWireName(String.valueOf(node.value())).ifPresentOrElse(
-                    action -> grant(node, action, element.orElse(null), actions), () -> node.report(ViolationCode.ENUM,
-                            "must be read, edit, approve, administer-catalogs or administer-categories")));
+            if (node.text().isPresent()) {
+                grant(node, element.orElse(null), actions);
+            }
         }
         return element.map(id -> new RightSettings(id, actions));
     }
 
-    /** Adds the action unless it is one that another element takes; without an element nothing is known of that. */
-    private static void grant(YamlNode node, Action action, @Nullable String element, Set<Action> actions) {
-        var only = ONLY_ON.get(action);
-        if (only != null && element != null && !only.equals(element)) {
+    /**
+     * Adds the action a node names, unless it names none or one that another element takes; without an element
+     * nothing is known of the second. The name counts as it is written: a grant is never read from a text that only
+     * resembles it.
+     */
+    private static void grant(YamlNode node, @Nullable String element, Set<Action> actions) {
+        var action = Action.fromWireName(String.valueOf(node.value()));
+        var only = action.map(ONLY_ON::get).orElse(null);
+        if (action.isEmpty()) {
+            node.report(ViolationCode.ENUM, "must be read, edit, approve, administer-catalogs or administer-categories");
+        } else if (only != null && element != null && !only.equals(element)) {
             node.report(ViolationCode.ENUM, "is an action of the element " + only + " only");
         } else {
-            actions.add(action);
+            actions.add(action.get());
         }
     }
 

@@ -7,8 +7,8 @@
 #   application                 the application of audit-notary answers, unchanged
 #   application with additions  the application answers, and the test server adds the members named: those the
 #                               application does not carry yet, and those it cannot answer for a scenario yet; a
-#                               member written with a + is a list, and the entries of the scenario are added to
-#                               those of the application
+#                               member of the answer itself written with a + is a list, and the entries of the
+#                               scenario are added to those of the application
 #   scripted                    the scenario of web-mock answers
 #   test login                  the test server signs in as the user of the scenario, or answers what the scenario
 #                               scripts for the login

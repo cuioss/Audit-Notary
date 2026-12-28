@@ -1,5 +1,5 @@
 # audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the repositories are those
-# the scripted answers name, each content element is placed in the one its scripted answers name, and no remote exists,
+# the scripted answers name for what the file places, each content element is placed in the one its scripted answers name, and no remote exists,
 # so the application never fetches a document. The rights are granted per content element to the groups of the users
 # of the scenarios; the group visitors of the scenario no-rights has none. The identity provider is never contacted:
 # the login is the test login. The origin is replaced at the start by audit-notary.test-server.origin, the address of

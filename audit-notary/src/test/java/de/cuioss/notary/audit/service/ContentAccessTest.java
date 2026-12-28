@@ -83,6 +83,10 @@ class ContentAccessTest {
 
         assertFalse(access.mayRead(List.of("assessors"), PlacementMap.CONFIGURATION));
         assertFalse(access.mayRead(List.of("assessors"), PlacementMap.CATALOGS));
+        var readers = new ContentAccess(Map.of("catalog-readers",
+                List.of(new RightSettings(PlacementMap.CATALOGS, Set.of(Action.READ)))));
+        assertTrue(readers.mayRead(List.of("catalog-readers"), PlacementMap.CATALOGS));
+        assertFalse(readers.mayRead(List.of("catalog-readers"), PlacementMap.CONFIGURATION));
     }
 
     @Test

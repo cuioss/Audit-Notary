@@ -6013,11 +6013,13 @@ rights and the form of the configuration. Every body is PROVISIONAL unless a row
 [#_category_rights]
 === The Rights and Where the Requests Live
 
-* *Two rights, on the reserved alias `configuration`.* The right *administer categories* (`administer-categories`,
+* *Two rights, on `configuration`.* The right *administer categories* (`administer-categories`,
   xref:../use-cases/09-categories.adoc#change-auth-2[UC-KND, AUN-AUTH-2 change]) and the right *administer configuration*
-  (`administer-configuration`, AUN-AUTH-2) are rights on no document repository. The session lists them under the
-  repository `configuration`, the alias that no repository may take (AUN-CONF-2), so that `GET /api/v1/session` keeps its
-  shape: `{"repository": "configuration", "actions": ["administer-configuration"]}`. `administer-categories` is the one
+  (`administer-configuration`, AUN-AUTH-2) are rights on no document repository. The scripted answers list them in the session under the
+  repository `configuration`, in the shape of their other rights:
+  `{"repository": "configuration", "actions": ["administer-configuration"]}`; the application lists
+  `administer-categories` on the element `configuration`, `{"element": "configuration", "actions": ["administer-categories"]}`
+  (<<_requests>>, `GET /api/v1/session`). `administer-categories` is the one
   action of `rights` that names `configuration` (a row `{group, repository: configuration, actions:
   [administer-categories]}` of the form); `administer-configuration` is not among the actions of `rights`
   (AUN-CONF-1) and is set by the service-level groups only.

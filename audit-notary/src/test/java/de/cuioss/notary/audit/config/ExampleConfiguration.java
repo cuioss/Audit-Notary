@@ -26,7 +26,10 @@ public final class ExampleConfiguration {
     /** The directory. */
     public static final Path DIRECTORY = Path.of("src/test/resources/config");
 
-    /** An {@code audit-notary.yaml} with two {@code https} repositories, of which one holds every content element, which needs the variable {@code CLIENT_ID}. */
+    /**
+     * An {@code audit-notary.yaml} with two {@code https} repositories, of which one holds every content element; it
+     * needs the variable {@code CLIENT_ID}.
+     */
     public static final String VALID = """
             repositories:
               - alias: samm-assessments

@@ -59,7 +59,7 @@ Not built yet: the use of the placement map
 reads and validates the map, answers the repository and the path of an element at an instant
 (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]) and grants its rights per content
 element (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); it serves no document from the map. In the scripted answers
-of `web-mock` a kind names its repository in the `kinds.yaml` of its category, and they use the repositories
+of `web-mock` a document type names its repository in the `kinds.yaml` of its document category, and they use the repositories
 `isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models` and `directory`; the test
 server places every content element in the repository they name, and the integration tests run with the default of two
 repositories.

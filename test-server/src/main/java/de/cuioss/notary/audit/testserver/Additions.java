@@ -11,8 +11,8 @@
 package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.testserver.Answers.Row;
 import de.cuioss.notary.audit.testserver.Answers.Who;
