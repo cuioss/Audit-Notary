@@ -1,33 +1,34 @@
-# audit-notary.yaml of the integration stack.
+# audit-notary.yaml of the integration stack: the default layout, one repository for the person entries and one for
+# everything else, with the rights per content element.
 repositories:
-  - alias: samm-assessments
-    remote: file:/srv/remotes/samm-assessments.git
-    confidentiality: restricted
-    retention: unlimited
-  - alias: directory
-    remote: file:/srv/remotes/directory.git
+  - alias: persons
+    remote: file:/srv/remotes/persons.git
     confidentiality: strongly-restricted
     retention: unlimited
+  - alias: content
+    remote: file:/srv/remotes/content.git
+    confidentiality: restricted
+    retention: unlimited
 placement:
-  configuration:    { repository: samm-assessments, path: configuration }
-  catalogs:         { repository: directory, path: catalogs }
-  persons:          { repository: directory }
-  samm:             { repository: samm-assessments, path: samm }
-  threat-models:    { repository: samm-assessments, path: threat-models }
-  incident-reports: { repository: samm-assessments, path: incident-reports }
-  isms:             { repository: samm-assessments, path: isms }
+  configuration:    { repository: content, path: configuration }
+  catalogs:         { repository: content, path: catalogs }
+  persons:          { repository: persons }
+  samm:             { repository: content, path: samm }
+  threat-models:    { repository: content, path: threat-models }
+  incident-reports: { repository: content, path: incident-reports }
+  isms:             { repository: content, path: isms }
 rights:
   assessors:
-    - repository: samm-assessments
+    - element: samm
       actions: [read, edit]
   approvers:
-    - repository: samm-assessments
+    - element: samm
       actions: [read, approve]
   catalog-admins:
-    - repository: directory
+    - element: catalogs
       actions: [read, administer-catalogs]
   readers:
-    - repository: samm-assessments
+    - element: samm
       actions: [read]
 oidc:
   issuer: ${AUDIT_NOTARY_OIDC_ISSUER:-https://localhost:1443/realms/audit-notary}

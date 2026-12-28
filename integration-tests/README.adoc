@@ -78,7 +78,8 @@ application reaches it through `SHERIFF_CLIENT_BACK_CHANNEL_ORIGIN` and `AUDIT_N
 
 The scripts generate into `target/` (never committed): `certificates/`, one self-signed PEM pair for `localhost`,
 `keycloak` and `audit-notary` plus the PKCS#12 trust store with which the application trusts Keycloak, and `remotes/`, the
-bare repositories `samm-assessments.git` and `directory.git`.
+bare repositories `persons.git` and `content.git` of the default layout
+(xref:../doc/specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
 === Realm
 
@@ -86,10 +87,10 @@ bare repositories `samm-assessments.git` and `directory.git`.
 |===
 |User |Group |Rights in `audit-notary.yaml`
 
-|`alex-assessor` |`assessors` |`samm-assessments`: read, edit
-|`ana-approver` |`approvers` |`samm-assessments`: read, approve
-|`cara-catalog` |`catalog-admins` |`directory`: read, administer catalogs
-|`rudi-reader` |`readers` |`samm-assessments`: read
+|`alex-assessor` |`assessors` |`samm`: read, edit
+|`ana-approver` |`approvers` |`samm`: read, approve
+|`cara-catalog` |`catalog-admins` |`catalogs`: read, administer catalogs
+|`rudi-reader` |`readers` |`samm`: read
 |`otto-outsider` |`auditors` |none: the group has no mapping (deny by default)
 |===
 
@@ -113,7 +114,8 @@ the application; the catalogue answers both languages
 
 |`WebLoginIT`
 |The login through Keycloak sets `HttpOnly` `Secure` cookies, ends at the return address and gives no token to the
-browser; the session carries the rights mapped from the groups; a group without mapping grants nothing; a callback
+browser; the session carries the rights per content element mapped from the groups; the right on one element of the
+repository `content` grants none on another; a group without mapping grants nothing; a callback
 without the login transaction opens no session
 
 |`ReturnAddressIT`

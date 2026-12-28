@@ -35,6 +35,8 @@ rights:
   assessors:
     - repository: nowhere
       actions: [delete]
+    - element: nowhere
+      actions: [administer-categories]
 oidc:
   issuer: http://insecure.example.org
   client-id: audit-notary-web
