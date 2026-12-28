@@ -22,11 +22,11 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 [NOTE]
 ====
 Not built yet: the use of the placement map, which the application reads and validates (<<_bootstrap_state>>), the
-configuration area at a path, the start settings for its remote and path, rights
-per content element, the migration that writes `content-language`
+configuration area at a path, the start settings for its remote and path, the filter by content element on the
+reading paths, for which the rights per content element are built
+(xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]), the migration that writes `content-language`
 (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]), the frozen repository, and the rule on a deleted alias with its offline `WARN` and its application
-before a configuration is saved or applied (ADR-0008). Until they are, the application follows the
-layout it is built on: a repository of its own for the configuration and rights per repository, and it loads
+before a configuration is saved or applied (ADR-0008). Until they are, the application loads
 `audit-notary.yaml`, the module files and the category definitions from the mounted directory `audit-notary.config.dir` (<<_bootstrap_state>>).
 ====
 
@@ -541,7 +541,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 and
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]),
 a `configuration` entry whose path differs from `audit-notary.configuration.path`, and a `catalogs` entry with a `from` date or as a
-list; a `rights` entry naming an unknown element,
+list; a `rights` entry naming an unknown element, the alias of a repository and `persons` included, or carrying the
+key `repository`,
 `administer-categories` on any element but `configuration`, `administer-catalogs` on any element but `catalogs`,
 `administer-configuration` in `rights`, a `content-language` that is not one of `en`, `de`, whether SAMM is switched on
 or off (the violation names the pointer `/content-language`, and the editor's save answers it with `422`), an
@@ -998,8 +999,8 @@ Configuration, the Shape of the Form]): the editor reads and saves the file as a
 `{group, element, actions}`, one per group and element, which the server converts to and from the map of the file; the save
 carries the head of `main` the editor read, an overtaken head is refused with the new head, the whole value is validated before
 the step-up is asked, and a rejected head or a head written by a newer version is saved on top of. `administer-categories` is
-listed in `rights` on the element `configuration`. The editor and the register still carry rows per repository until
-the rights per element are built (ADR-0008).
+listed in `rights` on the element `configuration`. The editor and its rows of the register still carry rows per
+repository until the application serves the editor (ADR-0008).
 
 [#_second_writer]
 === The Second Writer
@@ -1054,8 +1055,11 @@ need only the file: it does not check yet the alias of a deleted repository, the
 entry that differs from the applied one, and the path of the `configuration` entry against
 `audit-notary.configuration.path`, a start setting that is not built. It reads the placement map and serves nothing
 from it. It has no local login, no
-configuration area, no rights per content element, no run-time application of a changed
-configuration, no migration and no editor; its `rights` are per repository. The JSON Schema and the rules of `anchor`, `mcp` and
+configuration area, no run-time application of a changed
+configuration, no migration and no editor. Its `rights` are per content element: it runs the rules of <<_validation>>
+on `rights`, lists the rights of a session per element
+(xref:rest-api.adoc#_requests[REST API Register, Requests], `GET /api/v1/session`) and answers whether a user may read an
+element; no reading path asks yet, because it serves no document. The JSON Schema and the rules of `anchor`, `mcp` and
 `directory`, and the signing keys, apply once their modules are built. The placement of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built in the order
 its section _Implementation Order_ names.

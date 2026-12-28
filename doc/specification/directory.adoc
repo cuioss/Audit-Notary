@@ -24,9 +24,10 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
   inbox and `erasures.yaml`, in the library's layout; the catalogs are not placed there (<<AUN-DIR-4>>,
   xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
-Not built yet: the `persons` entry of the placement map (ADR-0008), and the person directory's configuration. The
-bootstrap's configuration loader reads no `directory` section and no person provider, so neither the `persons` entry
-nor `directory.persons.provider` is applied by any code.
+Not built yet: the person directory and its configuration. The application reads and validates the `persons` entry of
+the placement map (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]) and stores nothing
+at it. The bootstrap's configuration loader reads no `directory` section and no person provider, so
+`directory.persons.provider` is applied by no code.
 
 [cols="1,2"]
 |===

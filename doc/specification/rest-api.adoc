@@ -137,12 +137,16 @@ defaults of xref:authentication.adoc#AUN-AUTH-4[AUN-AUTH-4]. The web app and the
 
 |`GET /api/v1/session`
 |none
-|`{"user": {"pseudonym", "name"}, "rights": [{"repository", "actions"}], "csrfToken", "firstLoginRequired",
-"directoryConfirmationDue"}`; `directoryConfirmationDue` (PROVISIONAL) is `true` when the own directory entry is due for
+|`{"user": {"pseudonym", "name"}, "rights": [{"element", "actions"}], "csrfToken", "firstLoginRequired",
+"directoryConfirmationDue"}`; `rights` holds the rights per content element: `element` is the id of a content element,
+`configuration` or `catalogs`, and a repository grants no right
+(xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); `directoryConfirmationDue` (PROVISIONAL) is `true` when the own directory entry is due for
 its confirmation (<<_decided_directory>>, point 13), absent reads `false`; a session
 without a mapped right answers `"rights": []` and is a session like any other (<<_a_session_without_rights>>); the rights
-`administer-configuration` and `administer-categories`, which belong to no document repository, are listed under the repository
-`configuration` (PROVISIONAL, <<_category_rights>>);
+`administer-categories` is listed on the element `configuration`; the scripted answers of `web-mock` list the rights per
+repository, `{"repository", "actions"}`, with `administer-configuration` and `administer-categories` under the repository
+`configuration` (PROVISIONAL, <<_category_rights>>), and the test server answers both forms in the one list, the rights
+per element of the application first, until the areas of the web app are served by the application;
 `csrfToken` belongs to the session, so another value on a later read means another session
 (<<_a_session_that_is_replaced>>, PROVISIONAL)
 |none
@@ -4206,8 +4210,8 @@ Every stage object also carries `completion` (`at`, `by`), written only by the r
 (<<_incident_stages_requests>>). The schema of the document type, `GET /api/v1/categories/incident-reports/schema`,
 `kinds[0]` (the form kit's vocabulary, xref:web-app.adoc#AUN-WEB-4[AUN-WEB-4]; the bounds and the lists of values are
 PROVISIONAL, <<_decided_incidents>>). The `repository` member is the pattern `isms-incidents-<year>`, the binding that a kind
-holds in its `kinds.yaml` until the placement map is built (xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]); once it is, the
-placement map names the repository and the member goes (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
+holds in its `kinds.yaml` in the scripted answers; in the application the placement map names the repository
+(xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]), and the member goes once the application serves the schema (open, xref:../concepts/data-protection-and-repository-layout.adoc#_open_questions[Data
 Protection and Repository Layout, Open Questions]); the web app never reads it. The block is the copy that the mock holds.
 The severity, the kind of a response action, the channel of a notification and the category of a root cause are
 references into the module catalogs `incident-severity`, `response-action`, `notification-channel` and
@@ -6455,7 +6459,8 @@ document types that exist, so that the form offers only those (the file below sh
 modules. `rail` is the key of xref:configuration.adoc#_the_rail[Configuration, The Rail]; leaving an entry out of a group
 does not switch it off. `directory.persons.repository` is no key of the configuration of
 xref:configuration.adoc#AUN-CONF-1[AUN-CONF-1], where the `persons` entry of `placement` names the repository: only the
-schema the mock serves has it, until `placement` is built, and a server refuses it as an unknown key. The
+schema the mock serves has it, until the application serves the schema; the application ignores it, as every key of
+`audit-notary.yaml` it does not read (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]). The
 bound `maxItems` of `categories` is generated with them: the
 number of categories that exist, never below 100, so that the complete list always fits; the file below shows 100, the value for an
 installation with fewer than 100 categories. The labels are the catalogue keys
@@ -7228,8 +7233,8 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 { "outcome": "DELETED", "alias": "isms-incidents-2018", "deletedOn": "2026-11-26", "record": "repository-deletions.yaml" }
 ----
 
-* The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository, the interim location until
-  the placement map is built, and the first placement map is refused unless the record at the place of its `catalogs` entry
+* The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository, the interim location of
+  the scripted answers until the application deletes a repository, and the first placement map is refused unless the record at the place of its `catalogs` entry
   already holds every alias, with its date, that the record in `directory` holds; its target is the path of the
   organisation catalogs' entry, `catalogs`. The offline check of `--validate-config` reads a record at that path only
   when `catalogs` is in the repository of the configuration area; when it is in another repository, the offline check
@@ -8418,7 +8423,8 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   the web app learns the repository from `GET /api/v1/incidents`, never builds a name from the year. The year of awareness
   is the incident's own: the create request carries it as `year` and the part `data` keeps it, `READ_ONLY`, so that
   `/incidents/<year>/<id>` stays one address while the repository changes with a rollover. The schema answer's
-  `repository` is the binding of the kind until the placement map is built (AUN-DP-1). In the library a kind names a logical
+  `repository` is the binding of the kind in the scripted answers; the application places the incident reports by the
+  placement map (AUN-DP-1). In the library a kind names a logical
   alias of the registry, and an alias names a further repository from a day on
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-23[GDR-FORMS-23],
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]);
