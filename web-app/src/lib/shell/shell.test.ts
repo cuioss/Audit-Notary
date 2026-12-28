@@ -140,7 +140,7 @@ describe('NavRail', () => {
       'Documents',
       'Registers',
     ]);
-    expect(screen.getByTestId('nav-test-note')).toHaveAttribute('href', '/categories/test-note');
+    expect(screen.getByTestId('nav-test-note')).toHaveAttribute('href', '/test-note');
     expect(screen.queryByTestId('nav-categories')).toBeNull();
     expect(screen.getByTestId('nav-settings').closest('section')).toBeNull();
   });
@@ -476,7 +476,7 @@ describe('BottomBar', () => {
     expect(screen.getByRole('link', { name: /Reports/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /Test notes/ })).toHaveAttribute(
       'href',
-      '/categories/test-note',
+      '/test-note',
     );
   });
 
@@ -541,7 +541,7 @@ describe('CommandPalette', () => {
     const input = screen.getByTestId('search-input');
     await fireEvent.input(input, { target: { value: 'test no' } });
     await fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onnavigate).toHaveBeenCalledWith('/categories/test-note');
+    expect(onnavigate).toHaveBeenCalledWith('/test-note');
     await useRail('rail-module-off.json');
     await fireEvent.input(input, { target: { value: 'threat' } });
     expect(screen.queryByTestId('search-result-threat-models')).toBeNull();

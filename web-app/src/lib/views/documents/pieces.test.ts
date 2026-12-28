@@ -41,7 +41,7 @@ const bar = (props: Partial<Parameters<typeof render<typeof TransitionBar>>[1]> 
   category: 'test-note',
   transitions: [SUBMIT],
   rights: ['read', 'edit', 'approve'] as ('read' | 'edit' | 'approve')[],
-  releaseHref: '/categories/test-note/X/release',
+  releaseHref: '/test-note/note/X/release',
   busy: null,
   primary: true,
   askSave: null,
@@ -72,7 +72,7 @@ describe('TransitionBar', () => {
     const { unmount } = render(TransitionBar, bar({ transitions: [RELEASE] }));
     expect(screen.getByTestId('transition-test-note.release')).toHaveAttribute(
       'href',
-      '/categories/test-note/X/release',
+      '/test-note/note/X/release',
     );
     expect(screen.getByTestId('transition-test-note.release')).toHaveTextContent('Release');
     unmount();
@@ -450,7 +450,7 @@ describe('the filters of the list column', () => {
       updatedAt: '2026-11-26T08:00:00Z',
       updatedBy: { pseudonym: 'p-1', name: 'Alex Example' },
       release: null,
-      address: '/categories/test-note/N1',
+      address: '/test-note/note/N1',
       requested: false,
     },
   ];
@@ -537,7 +537,7 @@ describe('RevisionPicker', () => {
     const select = screen.getByTestId('revision-select');
     expect(select).toHaveValue('v1');
     await fireEvent.change(select, { target: { value: '' } });
-    expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/X');
+    expect(onnavigate).toHaveBeenCalledWith('/test-note/note/X');
     // The link back is the sheet's notice's, said once on the screen (UA-069): the picker draws no second one.
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByText('Back to the current state')).toBeNull();
@@ -555,7 +555,7 @@ describe('RevisionPicker', () => {
     await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
     // The lenses that do not opt in (ISMS) call with the address alone.
     expect(onnavigate).toHaveBeenCalledTimes(1);
-    expect(onnavigate.mock.calls[0]).toEqual(['/categories/test-note/X?at=v1']);
+    expect(onnavigate.mock.calls[0]).toEqual(['/test-note/note/X?at=v1']);
   });
 
   it('asks the navigation to keep the focus when keepFocus is set, there and back', async () => {
@@ -570,9 +570,9 @@ describe('RevisionPicker', () => {
     });
     const select = screen.getByTestId('revision-select');
     await fireEvent.change(select, { target: { value: '' } });
-    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X', { keepFocus: true });
+    expect(onnavigate).toHaveBeenLastCalledWith('/test-note/note/X', { keepFocus: true });
     await fireEvent.change(select, { target: { value: 'v1' } });
-    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X?at=v1', {
+    expect(onnavigate).toHaveBeenLastCalledWith('/test-note/note/X?at=v1', {
       keepFocus: true,
     });
   });

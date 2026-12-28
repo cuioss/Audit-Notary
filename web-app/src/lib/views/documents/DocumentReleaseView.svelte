@@ -62,7 +62,7 @@
 
   /**
    * The review and release of a document of the generic lens (UC-DOC-7, UC-DOC-8; AUN-WEB-6): the address
-   * `/categories/{category}/{document}/release`, for every category without a lens of its own. It reads the document, its
+   * `/{category}/{type}/{document}/release`, for every category without a lens of its own. It reads the document, its
    * schema and the structured diff against the last release, hands them to the generic `ReleaseFlow`, and draws what
    * belongs to a document of this lens: the facts of the document and the request of the agent that asked for the release
    * as the stage, the seal of the release once it is made, the values of the diff as the form reads them.
@@ -119,8 +119,12 @@
           : apiClient.getDiff(loaded.repository, loaded.id),
       ]);
       if (read !== latest) return;
-      // A document type whose schema the server does not serve is not an address of this lens.
-      if (!loadedSchemas.kinds.some((entry) => entry.id === loaded.kind)) {
+      // A document type whose schema the server does not serve is not an address of this lens, and neither is a document
+      // of another type than the one the generic address names.
+      if (
+        !loadedSchemas.kinds.some((entry) => entry.id === loaded.kind) ||
+        (!lens && loaded.kind !== params.type)
+      ) {
         missing = true;
         return;
       }
@@ -190,14 +194,14 @@
     lens?.documentAddress ??
       formatAddress({
         route: 'categories.document',
-        params: { category: params.category, document: params.document },
+        params: { category: params.category, type: params.type, document: params.document },
       }),
   );
   let releaseAddress = $derived(
     lens?.releaseAddress ??
       formatAddress({
         route: 'categories.release',
-        params: { category: params.category, document: params.document },
+        params: { category: params.category, type: params.type, document: params.document },
       }),
   );
 
@@ -208,7 +212,7 @@
             ...(lens?.crumbs ?? [
               {
                 label: $elementName(category.id),
-                href: `/categories/${category.id}`,
+                href: `/${category.id}`,
               },
             ]),
             { label: doc.title, href: documentAddress },

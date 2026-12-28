@@ -9,11 +9,11 @@ import { hasNoRights } from '../access/access';
 import { t } from '../i18n';
 import { MODULES, moduleOfRoute } from '../modules/registry';
 import {
+  CATEGORY_ROUTES,
   isLens,
   lensAddress,
   lensOf,
   parseHref,
-  routesUnder,
   routeTitleKey,
   type Address,
 } from '../routes';
@@ -36,9 +36,6 @@ export interface Place {
   /** The first step of the breadcrumb: its name and its address; `null` where the title stands for itself. */
   root: { name: string; href: string } | null;
 }
-
-/** The route ids of the document categories. */
-const CATEGORY_ROUTES = routesUnder('categories');
 
 /** The start address of the document categories. */
 const CATEGORIES_ADDRESS = '/categories';

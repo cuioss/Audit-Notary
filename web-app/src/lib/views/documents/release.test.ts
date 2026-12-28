@@ -283,7 +283,7 @@ describe('the review', () => {
     const kit = await open('workshop', N4);
     expect(screen.getByTestId('release-back')).toHaveAttribute(
       'href',
-      `/categories/test-note/${N4}`,
+      `/test-note/note/${N4}`,
     );
     expect(screen.getByTestId('release-back')).toHaveTextContent('Back to the document');
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toEqual([]);
@@ -346,7 +346,7 @@ describe('the release', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('notes/');
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      `/categories/test-note/${N4}`,
+      `/test-note/note/${N4}`,
     );
     expect(screen.getByTestId('release-open')).toHaveTextContent('Open the released document');
     expect(screen.queryByTestId('release-act')).toBeNull();

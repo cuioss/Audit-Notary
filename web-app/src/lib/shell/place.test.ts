@@ -22,7 +22,7 @@ describe('the place of an address', () => {
   });
 
   it('is the entry of its document category, below the documents', () => {
-    expect(place('/categories/test-note')).toEqual({
+    expect(place('/test-note')).toEqual({
       answer: 'view',
       entry: 'test-note',
       title: 'Documents',
@@ -94,7 +94,7 @@ describe('the name of the lens of a due item', () => {
     expect(get(lensName)('incidents', '/incidents/2026')).toBe('Incident reports');
     expect(get(lensName)('isms', '/isms/risks')).toBe('ISMS');
     expect(get(lensName)('settings', '/settings')).toBe('Settings');
-    expect(get(lensName)('categories', '/categories/test-note?at=v1')).toBe('Test notes');
+    expect(get(lensName)('categories', '/test-note?at=v1')).toBe('Test notes');
     expect(get(lensName)('categories', '/categories')).toBe('Documents');
     expect(get(lensName)('categories', null)).toBe('Documents');
   });

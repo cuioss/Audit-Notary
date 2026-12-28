@@ -133,7 +133,7 @@ test.describe('the definitions of the categories (UC-KND-2)', () => {
     }) => {
       await useScenario(request, profile);
       await loginToCategories(page, CATEGORIES_ADDRESS, 'documents-view');
-      await expect(page).toHaveURL(`/categories/${TEST_NOTE}`);
+      await expect(page).toHaveURL(`/${TEST_NOTE}`);
       await expect(page.getByTestId('definitions')).toHaveCount(0);
       await expect(page.getByTestId('definition-new')).toHaveCount(0);
       for (const address of [editAddress(TEST_NOTE), activateAddress(TEST_NOTE)]) {
@@ -1012,7 +1012,7 @@ test.describe('the review of an activation (UC-KND-4)', () => {
     await expect(document).toContainText('Status: Choose one of the offered values.');
     await expect(document.getByRole('link', { name: FAILING_NOTE.title })).toHaveAttribute(
       'href',
-      `/categories/${TEST_NOTE}/${FAILING_NOTE.id}`,
+      `/${TEST_NOTE}/note/${FAILING_NOTE.id}`,
     );
     // The released ones are listed apart, and the page says that they are never changed.
     const released = page.getByTestId('compat-note-released');

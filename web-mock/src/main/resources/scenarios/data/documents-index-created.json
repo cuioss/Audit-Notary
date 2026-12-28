@@ -7,7 +7,7 @@
       "kind": "note",
       "title": "Key rotation, decision of 24 November",
       "state": "released",
-      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+      "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
       "tags": [
         "catalogs/topic/key-management",
         "catalogs/company/gip"
@@ -20,7 +20,7 @@
       "kind": "note",
       "title": "Retention schedule for audit evidence",
       "state": "draft",
-      "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
+      "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
       "tags": [
         "catalogs/topic/retention",
         "catalogs/topic/paper-archive",
@@ -34,7 +34,7 @@
       "kind": "note",
       "title": "Backup restore test, Q4",
       "state": "draft",
-      "address": "/categories/test-note/01JZ8S2B4D6F8H0K2N4Q6T8W0Y"
+      "address": "/test-note/note/01JZ8S2B4D6F8H0K2N4Q6T8W0Y"
     },
     {
       "repository": "test-notes",
@@ -43,7 +43,7 @@
       "kind": "note",
       "title": "Supplier security questionnaire",
       "state": "in-review",
-      "address": "/categories/test-note/01JZ8T5C7E9G1J3M5P7R9V1X3Z"
+      "address": "/test-note/note/01JZ8T5C7E9G1J3M5P7R9V1X3Z"
     },
     {
       "repository": "test-notes",
@@ -52,7 +52,7 @@
       "kind": "note",
       "title": "Access review cadence",
       "state": "in-review",
-      "address": "/categories/test-note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A"
+      "address": "/test-note/note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A"
     },
     {
       "repository": "test-notes",
@@ -61,7 +61,7 @@
       "kind": "note",
       "title": "Vendor onboarding questions",
       "state": "released",
-      "address": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B"
+      "address": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B"
     },
     {
       "repository": "test-notes",
@@ -70,7 +70,7 @@
       "kind": "note",
       "title": "Third-party access, annual check",
       "state": "draft",
-      "address": "/categories/test-note/01JZ8X4F6H8K0N2Q4S6V8Y0A2C"
+      "address": "/test-note/note/01JZ8X4F6H8K0N2Q4S6V8Y0A2C"
     },
     {
       "repository": "test-notes",
@@ -79,7 +79,7 @@
       "kind": "note",
       "title": "Old decision",
       "state": "draft",
-      "address": "/categories/test-note/01JZ8Y7G9J1M3P5R7T9W1Z3B5D"
+      "address": "/test-note/note/01JZ8Y7G9J1M3P5R7T9W1Z3B5D"
     },
     {
       "repository": "test-notes",
@@ -88,7 +88,7 @@
       "kind": "note",
       "title": "Incident communication checklist",
       "state": "draft",
-      "address": "/categories/test-note/01JZ8Z0H2K4N6Q8S0V2X4A6C8E"
+      "address": "/test-note/note/01JZ8Z0H2K4N6Q8S0V2X4A6C8E"
     },
     {
       "repository": "test-notes",
@@ -97,7 +97,7 @@
       "kind": "note",
       "title": "Phishing drill notes",
       "state": "draft",
-      "address": "/categories/test-note/01JZ9A3J5M7P9R1T3W5Y7B9D1F"
+      "address": "/test-note/note/01JZ9A3J5M7P9R1T3W5Y7B9D1F"
     },
     {
       "repository": "samm-assessments",

@@ -72,7 +72,7 @@ describe('the categories', () => {
     const onnavigate = vi.fn();
     render(DocumentsView, { route: 'categories', params: {}, onnavigate });
     await vi.waitFor(() =>
-      expect(onnavigate).toHaveBeenCalledWith('/categories/test-note', { replace: true }),
+      expect(onnavigate).toHaveBeenCalledWith('/test-note', { replace: true }),
     );
   });
 
@@ -241,7 +241,7 @@ describe('the document list', () => {
     expect(row).toHaveTextContent('Released');
     expect(row).toHaveTextContent('Version 1');
     expect(row).toHaveTextContent('Noor Haddad');
-    expect(row).toHaveAttribute('href', `/categories/test-note/${N1}`);
+    expect(row).toHaveAttribute('href', `/test-note/note/${N1}`);
     expect(screen.getByText('9 documents')).toBeInTheDocument();
   });
 
@@ -367,7 +367,7 @@ describe('the document list', () => {
     const edit = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     expect(await screen.findByTestId('new-document')).toHaveAttribute(
       'href',
-      '/categories/test-note/new',
+      '/test-note/new',
     );
     edit.unmount();
     resetKit();
@@ -391,7 +391,7 @@ describe('the document list', () => {
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     expect(await screen.findByTestId('new-document-note')).toHaveAttribute(
       'href',
-      '/categories/test-note/new?kind=note',
+      '/test-note/note/new',
     );
     expect(screen.getByTestId('new-document-memo')).toHaveTextContent('New Memo');
   });
@@ -488,7 +488,7 @@ describe('the document list', () => {
             updatedBy: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
             release: null,
             requested: false,
-            address: `/categories/test-note/${N1}`,
+            address: `/test-note/note/${N1}`,
           },
         ],
         truncated: true,
@@ -572,7 +572,7 @@ describe('the document list', () => {
     await useProfile();
     const view = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     await screen.findByTestId('document-list');
-    expect(get(breadcrumb)).toEqual([{ label: 'Test notes', href: '/categories/test-note' }]);
+    expect(get(breadcrumb)).toEqual([{ label: 'Test notes', href: '/test-note' }]);
     view.unmount();
     expect(get(breadcrumb)).toEqual([]);
   });
@@ -1285,7 +1285,7 @@ describe('moving between addresses without leaving the lens', () => {
       await fireEvent.change(await screen.findByTestId('revision-select'), {
         target: { value: 'v1' },
       });
-      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}?at=v1`, {
+      expect(onnavigate).toHaveBeenLastCalledWith(`/test-note/note/${N6}?at=v1`, {
         keepFocus: true,
       });
       // The router moves to the address: the document of the current state is never drawn under it.
@@ -1302,7 +1302,7 @@ describe('moving between addresses without leaving the lens', () => {
 
       clearAnnouncements();
       await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
-      expect(onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+      expect(onnavigate).toHaveBeenLastCalledWith(`/test-note/note/${N6}`, {
         keepFocus: true,
       });
       await view.rerender({ query: {} });

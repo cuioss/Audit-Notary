@@ -927,11 +927,11 @@ describe('the generic documents lens', () => {
 
   it.each([
     ['/categories', 'categories', {}],
-    ['/categories/test-note', 'categories.category', { category: 'test-note' }],
-    ['/categories/test-note/new', 'categories.new', { category: 'test-note' }],
-    [`/categories/test-note/${N1}`, 'categories.document', { category: 'test-note', document: N1 }],
+    ['/test-note', 'categories.category', { category: 'test-note' }],
+    ['/test-note/new', 'categories.new', { category: 'test-note' }],
+    [`/test-note/note/${N1}`, 'categories.document', { category: 'test-note', document: N1 }],
     [
-      `/categories/test-note/${N1}/release`,
+      `/test-note/note/${N1}/release`,
       'categories.release',
       { category: 'test-note', document: N1 },
     ],
@@ -940,7 +940,7 @@ describe('the generic documents lens', () => {
   });
 
   it('reads an upper case document id, which the default segment would refuse', () => {
-    expect(parseAddress(`/categories/test-note/${N1.toLowerCase()}`)?.route).toBe(
+    expect(parseAddress(`/test-note/note/${N1.toLowerCase()}`)?.route).toBe(
       'categories.document',
     );
     expect(parseAddress('/categories/Test-Note')).toBeNull();
@@ -995,7 +995,7 @@ describe('the category administration and the configuration editor', () => {
     );
     expect(parseAddress('/categories/test-note/edit')?.route).toBe('categories.edit');
     expect(parseAddress('/categories/test-note/activate')?.route).toBe('categories.activate');
-    expect(parseAddress('/categories/test-note/editor')?.route).toBe('categories.document');
+    expect(parseAddress('/test-note/note/editor')?.route).toBe('categories.document');
     expect(parseAddress('/settings/configuration')?.route).toBe('settings.configuration');
     expect(parseAddress('/settings/configurations')?.route).toBe('settings.section');
   });
@@ -1075,7 +1075,7 @@ describe('the category administration and the configuration editor', () => {
 });
 
 describe('the query of an address', () => {
-  const document = `/categories/test-note/${N1}`;
+  const document = `/test-note/note/${N1}`;
 
   it('is read with its admitted names, and is absent without one', () => {
     expect(parseAddress(document, '?at=v1')).toEqual({
@@ -1084,7 +1084,7 @@ describe('the query of an address', () => {
       query: { at: 'v1' },
     });
     expect(parseAddress(document, 'at=4be0c3a')?.query).toEqual({ at: '4be0c3a' });
-    expect(parseAddress('/categories/test-note/new', '?kind=note')?.query).toEqual({
+    expect(parseAddress('/test-note/new', '?kind=note')?.query).toEqual({
       kind: 'note',
     });
     expect(parseAddress(document)).not.toHaveProperty('query');
@@ -1137,7 +1137,7 @@ describe('the query of an address', () => {
         params: { category: 'test-note' },
         query: { kind: 'note' },
       }),
-    ).toBe('/categories/test-note/new?kind=note');
+    ).toBe('/test-note/note/new');
     expect(
       formatAddress({
         route: 'categories.document',
@@ -1159,7 +1159,7 @@ describe('the query of an address', () => {
   it('is read and written back to the same address', () => {
     for (const [path, search] of [
       [document, '?at=0123456789abcdef0123456789abcdef01234567'],
-      ['/categories/test-note/new', '?kind=note'],
+      ['/test-note/new', '?kind=note'],
     ]) {
       const address = parseAddress(path, search);
       expect(address).not.toBeNull();
@@ -1191,19 +1191,19 @@ describe('the query of an address', () => {
 });
 
 describe('checkReturn with a query', () => {
-  const document = `/categories/test-note/${N1}`;
+  const document = `/test-note/note/${N1}`;
 
   it.each([
     '/categories',
-    '/categories/test-note',
+    '/test-note',
     document,
     `${document}?at=v1`,
     `${document}?at=v12`,
     `${document}?at=4be0c3a`,
     `${document}?at=0123456789abcdef0123456789abcdef01234567`,
     `${document}?%61t=v1`,
-    '/categories/test-note/new',
-    '/categories/test-note/new?kind=note',
+    '/test-note/new',
+    '/test-note/note/new',
     `${document}/release`,
   ])('lets %s pass', (address) => {
     expect(checkReturn(address)).toBe(address);
@@ -1228,11 +1228,11 @@ describe('checkReturn with a query', () => {
     `${document}?at=%ff`,
     `${document}?%zz=v1`,
     `${document}#x`,
-    '/categories/test-note/new?at=v1',
-    '/categories/test-note/new?kind=NOTE',
-    '/categories/test-note/new?kind=a&kind=b',
-    '/categories/test-note/new#x',
-    '/categories/test-note?at=v1',
+    '/test-note/new?at=v1',
+    '/test-note/new?kind=NOTE',
+    '/test-note/new?kind=a&kind=b',
+    '/test-note/new#x',
+    '/test-note?at=v1',
     '/categories?kind=note',
     `${document}/release?at=v1`,
     '/samm/payments?at=v1',
@@ -1252,11 +1252,11 @@ describe('checkReturn with a query', () => {
 describe('parseHref', () => {
   it('reads an address given as one string, the way a Due item or a link names it', () => {
     expect(parseHref('/samm/payments')?.route).toBe('samm.scope');
-    expect(parseHref('/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1')?.query).toEqual({
+    expect(parseHref('/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1')?.query).toEqual({
       at: 'v1',
     });
-    expect(parseHref('/categories/test-note/new?kind=note#top')?.query).toEqual({ kind: 'note' });
-    expect(parseHref('/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=zzz')).toBeNull();
+    expect(parseHref('/test-note/note/new#top')?.query).toEqual({ kind: 'note' });
+    expect(parseHref('/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=zzz')).toBeNull();
     expect(parseHref('/nowhere')).toBeNull();
   });
 });

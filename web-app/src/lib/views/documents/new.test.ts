@@ -24,7 +24,7 @@ import { REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
  * A new document of the generic lens against the `workshop` and `read-only` profiles (AUN-TEST-1): the form with its value
  * held in the page, the first save, its refusals, the question before the page is left, the choice of a document type.
  */
-const ADDRESS = '/categories/test-note/01JZ9A3J5M7P9R1T3W5Y7B9D1F';
+const ADDRESS = '/test-note/note/01JZ9A3J5M7P9R1T3W5Y7B9D1F';
 
 beforeEach(() => {
   navigation.callback = null;
@@ -194,7 +194,7 @@ describe('the form of a new document', () => {
     // The way back leads to the list, and says so: it is no way back to a current state of a document (UA-062).
     expect(screen.getByRole('link', { name: 'Back to the list' })).toHaveAttribute(
       'href',
-      '/categories/test-note',
+      '/test-note',
     );
     expect(screen.queryByText('Back to the current state')).toBeNull();
   });
@@ -303,7 +303,7 @@ describe('several document types', () => {
     expect(screen.getByText('Which document type?')).toBeInTheDocument();
     expect(screen.getByTestId('choose-note')).toHaveAttribute(
       'href',
-      '/categories/test-note/new?kind=note',
+      '/test-note/note/new',
     );
     expect(screen.getByTestId('choose-memo')).toHaveTextContent('Memo');
   });

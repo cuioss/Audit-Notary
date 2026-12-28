@@ -2,10 +2,14 @@
  * The address model of the web app (AUN-WEB-3): one canonical address per object kind, and reloading an
  * address restores the same view.
  *
- * The addresses are data, `META-INF/audit-notary/canonical-addresses.json`, shared with the server's check of
- * the login's `return` (AUN-AUTH-1) and with the mock server.
+ * The addresses of the fixed lenses and the one form of every other address, `/<element>/<type>/<id>`, are data,
+ * `META-INF/audit-notary/canonical-addresses.json`, shared with the server's check of the login's `return` (AUN-AUTH-1)
+ * and with the mock server. One parser reads every address: it knows no types, finds the content element by the first
+ * segment and hands the rest to the element's grammar, a module's of the module registry (`modules/grammar.ts`) or the
+ * generic one of a document category.
  */
 import canonical from '../main/resources/META-INF/audit-notary/canonical-addresses.json';
+import { MODULE_GRAMMARS, type ElementAddress } from './modules/grammar';
 
 /**
  * The fixed lenses, which every installation has, in rail order; the {@link Lens} type derives from it. The modules and the
@@ -33,10 +37,27 @@ interface CompiledAddress {
   names: string[];
   regex: RegExp;
   /** The query names the address admits, in the order they are written. */
-  query: string[];
+  query: readonly string[];
+}
+
+/** The one form of an address that is no address of a fixed lens (`rule` of `canonical-addresses.json`). */
+interface CanonicalRule {
+  /** The pattern of a type, the first segment of a pair. */
+  type: string;
+  /** The pattern of an id, the second segment of a pair. */
+  id: string;
+  /** The most pairs an address nests. */
+  nesting: number;
+  /** The first segments that are no content element, beside those of the listed addresses. */
+  reserved: string[];
+  /** The query names an address of the form admits. */
+  query: readonly string[];
 }
 
 interface CanonicalFile {
+  /** The longest `return` of a login. */
+  maxLength?: number;
+  rule?: CanonicalRule;
   segment: string;
   params: Record<string, string>;
   /** The value pattern of every query name an address may admit. */
@@ -91,9 +112,140 @@ export function compileQueries(file: CanonicalFile): Map<string, RegExp> {
   );
 }
 
+/** An address split by the one form: its content element, its pairs of a type and an id, and a last single segment. */
+export interface FormParts {
+  element: string;
+  pairs: { type: string; id: string }[];
+  /** The segment after the last pair: a list of a type or an act, as the element reads it; `null` for none. */
+  tail: string | null;
+}
+
+/** The reader of the one form: it knows no types. */
+export interface FormReader {
+  /**
+   * @param path a path without a query
+   * @returns its parts, or `null` for a path that has not the form or whose first segment is no content element
+   */
+  split(path: string): FormParts | null;
+  /** The query names an address of the form admits. */
+  query: readonly string[];
+}
+
+/** @returns the first segment of an address pattern, `''` for the start page */
+function firstSegment(pattern: string): string {
+  return pattern.split('/')[1] ?? '';
+}
+
+/**
+ * Compiles the one form of the file.
+ *
+ * @param file the content of `canonical-addresses.json`
+ * @returns the reader; one that reads nothing for a file without `rule`
+ */
+export function compileForm(file: CanonicalFile): FormReader {
+  const rule = file.rule;
+  if (!rule) return { split: () => null, query: [] };
+  // The patterns come from the bundled file, not from input.
+  /* eslint-disable security/detect-non-literal-regexp */
+  const element = new RegExp(`^(?:${file.segment})$`);
+  const type = new RegExp(`^(?:${rule.type})$`);
+  const id = new RegExp(`^(?:${rule.id})$`);
+  /* eslint-enable security/detect-non-literal-regexp */
+  const taken = new Set([
+    ...rule.reserved,
+    ...[...file.addresses, ...(file.outsideShell ?? [])].map(({ pattern }) => firstSegment(pattern)),
+  ]);
+  return {
+    query: rule.query,
+    split(path: string): FormParts | null {
+      const segments = path.split('/');
+      if (segments[0] !== '' || segments.length < 2 || segments.length > 3 + 2 * rule.nesting) {
+        return null;
+      }
+      const head = segments[1];
+      if (!element.test(head) || taken.has(head)) return null;
+      const pairs: { type: string; id: string }[] = [];
+      let at = 2;
+      for (; at + 1 < segments.length; at += 2) {
+        if (!type.test(segments[at]) || !id.test(segments[at + 1])) return null;
+        pairs.push({ type: segments[at], id: segments[at + 1] });
+      }
+      const tail = at < segments.length ? segments[at] : null;
+      if (tail !== null && !type.test(tail)) return null;
+      return { element: head, pairs, tail };
+    },
+  };
+}
+
+/**
+ * The grammar of a document category below its id: the generic one of the documents view. A category has no entry of the
+ * module registry, so every content element that is no module is read by it.
+ */
+export const CATEGORY_GRAMMAR: readonly ElementAddress[] = [
+  { route: 'categories.category', pattern: '/{category}' },
+  { route: 'categories.choose', pattern: '/{category}/new' },
+  { route: 'categories.new', pattern: '/{category}/{type}/new' },
+  { route: 'categories.document', pattern: '/{category}/{type}/{document}', query: ['at'] },
+  { route: 'categories.release', pattern: '/{category}/{type}/{document}/release' },
+];
+
+/**
+ * Compiles the grammar of a content element: every segment of a pattern is a word of the grammar or a placeholder, which
+ * matches the first segment by the segment pattern, `{type}` by the pattern of a type and every other one by the pattern
+ * of an id.
+ *
+ * @param file the content of `canonical-addresses.json`
+ * @param grammar the addresses of the element, in the order they are read
+ * @returns the addresses, each with an anchored expression
+ */
+export function compileGrammar(
+  file: CanonicalFile,
+  grammar: readonly ElementAddress[],
+): CompiledAddress[] {
+  return grammar.map(({ route, pattern, query }) => {
+    const names: string[] = [];
+    const source = pattern
+      .split('/')
+      .slice(1)
+      .map((segment, index) => {
+        const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
+        if (name === undefined) return `/${segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`;
+        names.push(name);
+        const own = index === 0 ? file.segment : name === 'type' ? file.rule?.type : file.rule?.id;
+        return `/(${own ?? file.segment})`;
+      })
+      .join('');
+    // The patterns come from the bundled file and from the grammars of the release, not from input.
+    // eslint-disable-next-line security/detect-non-literal-regexp
+    return { route, pattern, names, regex: new RegExp(`^${source}$`), query: query ?? [] };
+  });
+}
+
 const ADDRESSES = compileAddresses(canonical as CanonicalFile);
 const OUTSIDE = compileAddresses(canonical as CanonicalFile, 'outsideShell');
 const QUERIES = compileQueries(canonical as CanonicalFile);
+const FORM = compileForm(canonical as CanonicalFile);
+const CATEGORY = compileGrammar(canonical as CanonicalFile, CATEGORY_GRAMMAR);
+/** The compiled grammar of every module that has one, by the module's id, which is its first segment. */
+const MODULES = new Map(
+  Object.entries(MODULE_GRAMMARS).map(([id, grammar]) => [
+    id,
+    compileGrammar(canonical as CanonicalFile, grammar),
+  ]),
+);
+/** Every address that is written by its route id: the listed ones and those of the grammars. */
+const WRITTEN = [...ADDRESSES, ...OUTSIDE, ...[...MODULES.values()].flat(), ...CATEGORY];
+
+/** The longest `return` of a login (rest-api.adoc, Allowed Queries of an Address). */
+export const MAX_RETURN_LENGTH = (canonical as CanonicalFile).maxLength ?? 512;
+
+/**
+ * @param path a path without a query
+ * @returns its parts by the one form `/<element>/<type>/<id>`, or `null` for a path outside the form
+ */
+export function splitForm(path: string): FormParts | null {
+  return FORM.split(path);
+}
 
 /**
  * @param name a query name of `canonical-addresses.json`
@@ -107,19 +259,34 @@ export function isQueryValue(name: string, value: string): boolean {
 /** The longest query string a `return` may carry (rest-api.adoc, Allowed Queries of an Address). */
 export const MAX_QUERY_LENGTH = 256;
 
-/** The route ids of every canonical address; the addresses outside the shell are not among them. */
-export const ROUTES: readonly string[] = ADDRESSES.map((address) => address.route);
+/**
+ * The route ids of every canonical address: those of the fixed lenses, of the modules' grammars and of a document
+ * category; the addresses outside the shell are not among them.
+ */
+export const ROUTES: readonly string[] = WRITTEN.filter((address) => !OUTSIDE.includes(address)).map(
+  (address) => address.route,
+);
 
 /**
  * @param segment the first segment of an address path, such as `catalogs`
- * @returns the route ids of the canonical addresses whose path starts with that segment, in file order; the pages of
- * the same lens under another segment (`/directory/...`) are not among them
+ * @returns the route ids of the addresses whose path starts with that segment, in the order they are read: the listed
+ * ones, or those of the grammar of the module of that id; the pages of the same lens under another segment
+ * (`/directory/...`) are not among them
  */
 export function routesUnder(segment: string): readonly string[] {
-  return ADDRESSES.filter(
-    ({ pattern }) => pattern === `/${segment}` || pattern.startsWith(`/${segment}/`),
-  ).map((address) => address.route);
+  return [...ADDRESSES, ...(MODULES.get(segment) ?? [])]
+    .filter(({ pattern }) => pattern === `/${segment}` || pattern.startsWith(`/${segment}/`))
+    .map((address) => address.route);
 }
+
+/**
+ * The route ids of the document categories: the list and the definitions under `/categories`, and the addresses of a
+ * category's documents under its own id.
+ */
+export const CATEGORY_ROUTES: readonly string[] = [
+  ...routesUnder('categories'),
+  ...CATEGORY.map((address) => address.route),
+];
 
 /** The route ids of the addresses shown without the shell: `login`, `signed-out`, `login-problem`. */
 export const OUTSIDE_ROUTES: readonly string[] = OUTSIDE.map((address) => address.route);
@@ -200,7 +367,26 @@ export function parseAddress(pathname: string, search = ''): Address | null {
   while (path.length > 1 && path.endsWith('/')) {
     path = path.slice(0, -1);
   }
-  for (const candidate of [...ADDRESSES, ...OUTSIDE]) {
+  const listed = readFrom([...ADDRESSES, ...OUTSIDE], path, search);
+  if (listed !== undefined) return listed;
+  const parts = FORM.split(path);
+  if (parts === null) return null;
+  return readFrom(MODULES.get(parts.element) ?? CATEGORY, path, search) ?? null;
+}
+
+/**
+ * @param candidates the addresses to read by, in order
+ * @param path the path, without a trailing slash
+ * @param search the query string
+ * @returns the address of the first candidate the path matches, `null` when its query is refused, `undefined` when no
+ * candidate matches the path
+ */
+function readFrom(
+  candidates: readonly CompiledAddress[],
+  path: string,
+  search: string,
+): Address | null | undefined {
+  for (const candidate of candidates) {
     const match = candidate.regex.exec(path);
     if (match) {
       const params: Record<string, string> = {};
@@ -214,7 +400,7 @@ export function parseAddress(pathname: string, search = ''): Address | null {
         : { route: candidate.route, params };
     }
   }
-  return null;
+  return undefined;
 }
 
 /**
@@ -239,7 +425,7 @@ export function parseHref(href: string): Address | null {
  * @throws Error for an unknown route, a missing value or a value the pattern does not admit
  */
 export function formatAddress(address: Address): string {
-  const candidate = [...ADDRESSES, ...OUTSIDE].find((entry) => entry.route === address.route);
+  const candidate = WRITTEN.find((entry) => entry.route === address.route);
   if (!candidate) {
     throw new Error(`unknown route: ${address.route}`);
   }
@@ -250,7 +436,9 @@ export function formatAddress(address: Address): string {
     }
     return value;
   });
-  if (!candidate.regex.test(path)) {
+  // An address of a grammar must be one the parser hands to that grammar: a reserved first segment is another address.
+  const listed = ADDRESSES.includes(candidate) || OUTSIDE.includes(candidate);
+  if (!candidate.regex.test(path) || (!listed && FORM.split(path) === null)) {
     throw new Error(`value refused by ${address.route}: ${path}`);
   }
   const pairs: string[] = [];
@@ -312,11 +500,13 @@ export const RETURN_FALLBACK = '/';
 
 /**
  * Checks the `return` of a login on the client, as the server does (AUN-AUTH-1): a same-origin path that starts
- * with a single `/`, holds no backslash and no control character, and is a canonical address of the shell,
- * optionally followed by a query of at most {@link MAX_QUERY_LENGTH} characters whose every name is one the address
- * admits, with a value that matches its pattern, each once. A fragment, a name the address does not admit, a bad or
- * repeated value, or a malformed escape falls back. The addresses outside the shell are no canonical addresses, so a
- * login never returns to the page that started it.
+ * with a single `/`, holds no backslash and no control character, is at most {@link MAX_RETURN_LENGTH} characters long
+ * and is an address of a fixed lens or has the one form `/<element>/<type>/<id>`, optionally followed by a query of at
+ * most {@link MAX_QUERY_LENGTH} characters whose every name is one the address admits, with a value that matches its
+ * pattern, each once. A fragment, a name the address does not admit, a bad or repeated value, or a malformed escape falls
+ * back. The check is one of the form and not of the configuration: it knows no content element and no type, so an address
+ * of the form that names none of them passes and shows the not-found view. The addresses outside the shell are no
+ * canonical addresses, so a login never returns to the page that started it.
  *
  * @param candidate the requested value, if any
  * @returns the value when it passes, `/` otherwise
@@ -324,6 +514,7 @@ export const RETURN_FALLBACK = '/';
 export function checkReturn(candidate: string | null | undefined): string {
   if (
     !candidate ||
+    candidate.length > MAX_RETURN_LENGTH ||
     !candidate.startsWith('/') ||
     candidate.startsWith('//') ||
     candidate.includes('\\') ||
@@ -333,30 +524,40 @@ export function checkReturn(candidate: string | null | undefined): string {
     return RETURN_FALLBACK;
   }
   const mark = candidate.indexOf('?');
-  if (mark < 0) {
-    return ADDRESSES.some((entry) => entry.regex.test(candidate)) ? candidate : RETURN_FALLBACK;
-  }
+  const admitted = admittedQuery(mark < 0 ? candidate : candidate.slice(0, mark));
+  if (admitted === null) return RETURN_FALLBACK;
+  if (mark < 0) return candidate;
   const search = candidate.slice(mark + 1);
   if (search === '' || search.length > MAX_QUERY_LENGTH || search.includes('#')) {
     return RETURN_FALLBACK;
   }
-  const address = ADDRESSES.find((entry) => entry.regex.test(candidate.slice(0, mark)));
-  return address && queryPasses(address, search) ? candidate : RETURN_FALLBACK;
+  return queryPasses(admitted, search) ? candidate : RETURN_FALLBACK;
 }
 
 /**
- * @param address the address its path matched
+ * @param path a path without a query
+ * @returns the query names the path admits as a `return`: those of the address of a fixed lens it is, or those of the
+ * one form it has; `null` for a path that is neither
+ */
+function admittedQuery(path: string): readonly string[] | null {
+  const listed = ADDRESSES.find((entry) => entry.regex.test(path));
+  if (listed) return listed.query;
+  return FORM.split(path) === null ? null : FORM.query;
+}
+
+/**
+ * @param admitted the query names the address admits
  * @param search the query string, without its `?`
  * @returns whether every pair is `name=value` with an admitted name and a value of its pattern, each name once
  */
-function queryPasses(address: CompiledAddress, search: string): boolean {
+function queryPasses(admitted: readonly string[], search: string): boolean {
   const seen = new Set<string>();
   for (const pair of search.split('&')) {
     const equals = pair.indexOf('=');
     if (equals <= 0) return false;
     const name = decodeOnce(pair.slice(0, equals));
     const value = decodeOnce(pair.slice(equals + 1));
-    if (name === null || value === null || !address.query.includes(name)) return false;
+    if (name === null || value === null || !admitted.includes(name)) return false;
     if (!QUERIES.get(name)?.test(value) || seen.has(name)) return false;
     seen.add(name);
   }

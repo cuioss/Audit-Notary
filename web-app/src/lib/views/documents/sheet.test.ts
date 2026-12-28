@@ -688,7 +688,7 @@ describe('the steps of the workflow', () => {
     ).toBe(1);
     expect(screen.getByTestId('transition-test-note.release')).toHaveAttribute(
       'href',
-      `/categories/test-note/${N9}/release`,
+      `/test-note/note/${N9}/release`,
     );
     expect(screen.getByTestId('transition-test-note.release')).toHaveTextContent('Release');
     expect(screen.queryByTestId('transition-test-note.submit')).toBeNull();
@@ -935,11 +935,11 @@ describe('the earlier states', () => {
     expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}/${N6}/revisions`);
     await fireEvent.change(picker, { target: { value: 'v1' } });
     // The generic lens re-keys its sheet on a choice, so the navigation keeps the focus the new sheet's heading takes.
-    expect(kit.onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N6}?at=v1`, {
+    expect(kit.onnavigate).toHaveBeenCalledWith(`/test-note/note/${N6}?at=v1`, {
       keepFocus: true,
     });
     await fireEvent.change(picker, { target: { value: '' } });
-    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/categories/test-note/${N6}`, {
+    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/test-note/note/${N6}`, {
       keepFocus: true,
     });
   });
@@ -963,7 +963,7 @@ describe('the earlier states', () => {
     expect(within(screen.getByTestId('revision-picker')).queryByRole('link')).toBeNull();
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/categories/test-note/${N6}`,
+      `/test-note/note/${N6}`,
     );
     expect(screen.getAllByRole('link', { name: 'Back to the current state' })).toHaveLength(1);
     await vi.waitFor(() => expect(screen.getByTestId('revision-select')).toHaveValue('v1'));
