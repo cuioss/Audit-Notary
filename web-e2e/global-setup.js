@@ -118,6 +118,11 @@ export default async function globalSetup(config) {
       stdio: 'inherit',
     });
   };
+  // The rule of the look above holds here too: a run with assigned ports and CI reuse no server. It is not stopped, this
+  // run did not launch it.
+  if (!launched && (PORTS_ASSIGNED || process.env.CI)) {
+    throw new Error(`a server already answers on the assigned mock port ${MOCK_PORT}`);
+  }
   const started = await serverOnTheMockPort();
   if (started.origin !== BASE_URL) {
     if (launched) stop();

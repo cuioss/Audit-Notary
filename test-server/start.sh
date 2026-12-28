@@ -69,16 +69,22 @@ ALREADY_RUNNING="test-server is already running"
 # server, and the system gives the number to another process: only a process whose command line is this test server on
 # this port counts as running. The JAR is the last argument of the launch.
 running_server() {
-    local pid command
+    local pid
     [ -f "$PID_FILE" ] || return 1
     pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-    command="$(ps -p "${pid:-0}" -o command= 2>/dev/null || true)"
-    if [ -n "$pid" ] && [ "${command#*-Dquarkus.http.port="$PORT" }" != "$command" ] \
-        && [ "${command%-jar "$RUN_JAR"}" != "$command" ]; then
+    if is_this_test_server "$pid"; then
         echo "$pid"
         return 0
     fi
     return 1
+}
+
+# is_this_test_server <pid>: whether the process of that number is the test server of this checkout on this port.
+is_this_test_server() {
+    local command
+    command="$(ps -p "${1:-0}" -o command= 2>/dev/null || true)"
+    [ -n "${1:-}" ] && [ "${command#*-Dquarkus.http.port="$PORT" }" != "$command" ] \
+        && [ "${command%-jar "$RUN_JAR"}" != "$command" ]
 }
 
 # One start or stop per port at a time, from the look for a running server to its readiness or its failure
@@ -100,17 +106,28 @@ release_start_lock() {
 # time limit or a signal, stops that server and waits for its end before the PID file and the lock go: a server left
 # behind would count as running for the next start, and without its PID file stop.sh could not stop it.
 LAUNCHED_PID=""
+
+# launched_runs <pid>: whether that number is a child this shell started and that still runs.
+launched_runs() {
+    jobs -pr | grep -qx "$1"
+}
+
 abandon_launch() {
     local pid="$LAUNCHED_PID"
     [ -n "$pid" ] || return 0
     LAUNCHED_PID=""
-    kill -TERM "$pid" 2>/dev/null || true
+    # The shell collects a child that ended, and the system can then give its number to another process: a signal goes
+    # only to a number the shell still lists among its running children (launched_runs).
+    if launched_runs "$pid"; then
+        kill -TERM "$pid" 2>/dev/null || true
+    fi
     for _ in $(seq 1 40); do
-        kill -0 "$pid" 2>/dev/null || break
+        launched_runs "$pid" || break
         sleep 0.25
     done
-    # The process is a child of this script, so the number is still its own, and the script can wait for its end.
-    kill -KILL "$pid" 2>/dev/null || true
+    if launched_runs "$pid"; then
+        kill -KILL "$pid" 2>/dev/null || true
+    fi
     wait "$pid" 2>/dev/null || true
     if [ "$(cat "$PID_FILE" 2>/dev/null || true)" = "$pid" ]; then
         rm -f "$PID_FILE"
