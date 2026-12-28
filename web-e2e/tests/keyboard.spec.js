@@ -12,7 +12,7 @@ import { login } from './helpers/login.js';
  * a field is filled and an act is pressed through the keyboard of the page. The integration lane is not targeted: the UI
  * is tested against the scenario mock by decision (ADR-0003).
  */
-const LENS = '/test-note';
+const LENS = '/categories/test-note';
 
 test('the keyboard alone opens the help and the search, goes to a lens, creates a document and saves it', async ({
   page,

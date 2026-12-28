@@ -188,7 +188,7 @@
   <Sheet testId="new-document-sheet">
     <EmptyState icon="state.lock" title={noRight ?? $t('documents.list.new.no-right')}>
       {#snippet actions()}
-        <Link href={backAddress ?? `/${category.id}`}>
+        <Link href={backAddress ?? `/categories/${category.id}`}>
           {$t('documents.new.back')}
         </Link>
       {/snippet}
@@ -215,7 +215,8 @@
               ? newAddress(option.id)
               : formatAddress({
                   route: 'categories.new',
-                  params: { category: category.id, type: option.id },
+                  params: { category: category.id },
+                  query: { kind: option.id },
                 })}
             look="secondary"
             data-testid="choose-{option.id}"

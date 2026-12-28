@@ -32,7 +32,7 @@ const REPORT: Compatibility = {
           title: 'Access review cadence',
           state: 'in-review',
           version: 2,
-          address: '/test-note/note/A1',
+          address: '/categories/test-note/A1',
           errors: [
             { part: 'data', pointer: '/status', code: 'ENUM' },
             { part: 'data', pointer: '/noted', code: 'FORMAT' },
@@ -84,7 +84,7 @@ describe('the report of the documents that would fail', () => {
     const row = screen.getByTestId('compat-document-A1');
     expect(within(row).getByRole('link', { name: 'Access review cadence' })).toHaveAttribute(
       'href',
-      '/test-note/note/A1',
+      '/categories/test-note/A1',
     );
     expect(row).toHaveTextContent('In review');
     expect(row).toHaveTextContent('Version 2');

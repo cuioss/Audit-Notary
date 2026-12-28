@@ -194,7 +194,7 @@ const VIEWS = [
  * because choosing it reloads the page and a state that was reached by acting would be gone.
  */
 const DOCUMENT_STATES = [
-  ['the list', 'workshop', '/test-note', 'document-list', async () => {}],
+  ['the list', 'workshop', '/categories/test-note', 'document-list', async () => {}],
   ['the sheet', 'workshop', noteAddress(NOTES.N2), 'document-sheet', async () => {}],
   [
     'a conflict to decide',
@@ -214,7 +214,7 @@ const DOCUMENT_STATES = [
     'revision-notice',
     async () => {},
   ],
-  ['a new document', 'workshop', '/test-note/new', 'new-document-sheet', async () => {}],
+  ['a new document', 'workshop', '/categories/test-note/new', 'new-document-sheet', async () => {}],
   [
     'the mandatory fields that are empty',
     'workshop',

@@ -44,8 +44,6 @@
   interface Props {
     /** The category id. */
     category: string;
-    /** The id of the document type, which the address of the generic lens names; a lens with `addressFor` needs none. */
-    type?: string;
     /** The document id. */
     document: string;
     /** The revisions, newest first; `null` while loading or when they could not be listed. */
@@ -78,7 +76,6 @@
 
   let {
     category,
-    type = '',
     document: id,
     revisions,
     truncated = false,
@@ -94,7 +91,7 @@
     if (addressFor) return addressFor(ref);
     return formatAddress({
       route: 'categories.document',
-      params: { category, type, document: id },
+      params: { category, document: id },
       ...(ref ? { query: { at: ref } } : {}),
     });
   }

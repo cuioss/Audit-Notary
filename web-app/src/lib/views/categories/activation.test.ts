@@ -104,7 +104,7 @@ describe('the review', () => {
     expect(document).toHaveTextContent('Status: Choose one of the offered values.');
     expect(within(document).getByRole('link', { name: 'Access review cadence' })).toHaveAttribute(
       'href',
-      '/test-note/note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A',
+      '/categories/test-note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A',
     );
     const released = screen.getByTestId('compat-note-released');
     expect(within(released).getAllByRole('row')).toHaveLength(3);

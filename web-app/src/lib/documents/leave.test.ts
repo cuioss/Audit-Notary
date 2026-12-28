@@ -47,12 +47,12 @@ describe('guardLeaving', () => {
   it('cancels a move inside the app and asks; leaving anyway makes the move once, without asking again', () => {
     const ask = vi.fn();
     guardLeaving(() => true, ask);
-    const leaving = move('/test-note?x=1#top');
+    const leaving = move('/categories/test-note?x=1#top');
     navigation.callback!(leaving);
     expect(leaving.cancel).toHaveBeenCalled();
     expect(ask).toHaveBeenCalledTimes(1);
     ask.mock.calls[0][0]();
-    expect(navigation.goto).toHaveBeenCalledWith('/test-note?x=1#top');
+    expect(navigation.goto).toHaveBeenCalledWith('/categories/test-note?x=1#top');
     const again = move('/elsewhere');
     navigation.callback!(again);
     expect(again.cancel).not.toHaveBeenCalled();

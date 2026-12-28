@@ -51,39 +51,39 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/categories", "/test-note", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v12",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=4be0c3a",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?%61t=v1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=0123456789abcdef0123456789abcdef01234567",
-            "/test-note/new", "/test-note/note/new",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release", "/test-note/new?at=v1", "/test-note?at=v1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release?at=v1", "/unknown"})
-    @DisplayName("keeps a return address of the one form, with a query the rule admits: the check knows no element and no type")
+    @ValueSource(strings = {"/categories", "/categories/test-note", "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v12",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=4be0c3a",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?%61t=v1",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=0123456789abcdef0123456789abcdef01234567",
+            "/categories/test-note/new", "/categories/test-note/new?kind=note",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release"})
+    @DisplayName("keeps a return address of the generic documents lens, with its allowed query")
     void shouldKeepDocumentAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=zzz",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=V1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v12345",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=abc123",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?foo=1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&foo=1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&at=v2",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?kind=note",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1#x",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&&",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?%zz=v1",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%ff",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%zz",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G#x",
-            "/test-note/new?kind=NOTE", "/test-note/new?kind=a&kind=b",
-            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/payments?at=v1"})
+    @ValueSource(strings = {"/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=zzz",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=V1",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v12345",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=abc123",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?foo=1",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&foo=1",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&at=v2",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?kind=note",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1#x",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1&&",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?%zz=v1",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%ff",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%", "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%zz",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G#x",
+            "/categories/test-note/new?at=v1", "/categories/test-note/new?kind=NOTE", "/categories/test-note/new?kind=a&kind=b",
+            "/categories/test-note/new#x", "/categories/test-note?at=v1", "/categories?kind=note",
+            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release?at=v1", "/samm/payments?at=v1"})
     @DisplayName("replaces a return address with a name the address does not admit, a bad or repeated value or a fragment by /")
     void shouldReplaceDocumentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -227,7 +227,7 @@ class CanonicalAddressesTest {
         assertAll(
                 () -> assertTrue(addresses.isCanonical("/categories/test-note/edit")),
                 () -> assertTrue(addresses.isCanonical("/categories/test-note/activate")),
-                () -> assertTrue(addresses.isCanonical("/test-note/note/editor")),
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/editor")),
                 () -> assertTrue(addresses.isCanonical("/settings/configuration")),
                 () -> assertFalse(addresses.isCanonical("/settings/configuration/history")));
     }
@@ -243,7 +243,7 @@ class CanonicalAddressesTest {
     @Test
     @DisplayName("refuses a query of more than 256 characters")
     void shouldLimitTheQuery() {
-        String path = "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G";
+        String path = "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G";
         assertAll(
                 () -> assertEquals(path + "?at=v1", addresses.checkReturn(path + "?at=v1")),
                 () -> assertEquals(CanonicalAddresses.FALLBACK,
@@ -256,16 +256,10 @@ class CanonicalAddressesTest {
     @DisplayName("keeps isCanonical on the path only")
     void shouldKeepIsCanonicalOnThePath() {
         assertAll(
-                () -> assertTrue(addresses.isCanonical("/test-note/new")),
-                () -> assertTrue(addresses.isCanonical("/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G")),
-                () -> assertFalse(addresses.isCanonical("/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1")),
-                () -> assertTrue(addresses.isCanonical("/test-note/note/a/b/c"), "two pairs and a further segment"),
-                () -> assertFalse(addresses.isCanonical("/test-note/note/a/B/c"), "a type in upper case"),
-                () -> assertFalse(addresses.isCanonical("/a/b/c/d/e/f/g/h/i/j/k"), "five pairs"),
-                () -> assertFalse(addresses.isCanonical("/api/v1/session"), "a reserved first segment"),
-                () -> assertFalse(addresses.isCanonical("/login/type/id"), "the segment of an address outside the shell"),
-                () -> assertFalse(addresses.isCanonical("/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G"),
-                        "the first segment of a listed address is no content element"));
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/new")),
+                () -> assertTrue(addresses.isCanonical("/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G")),
+                () -> assertFalse(addresses.isCanonical("/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1")),
+                () -> assertFalse(addresses.isCanonical("/categories/test-note/a/b/c")));
     }
 
     @Test
@@ -275,6 +269,24 @@ class CanonicalAddressesTest {
         assertFalse(addresses.isCanonical("/samm/payments/"));
         assertFalse(addresses.isCanonical("/x/samm/"));
         assertFalse(addresses.isCanonical("x/samm"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/unknown", "/test-note", "/test-note/new", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release",
+            "/a/b/c/d/e/f/g/h/i/j", "/nothing/here/at-all"})
+    @DisplayName("keeps a return address of the one form, with a query the rule admits: the check knows no element and no type")
+    void shouldKeepTheOneForm(String address) {
+        assertEquals(address, addresses.checkReturn(address));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/test-note/Note/x", "/Test-note", "/test-note//x", "/test-note/", "/a/b/c/d/e/f/g/h/i/j/k",
+            "/api/v1/session", "/persons/person/p-4c1a9e", "/due", "/login/type/id", "/settings/type/id/x",
+            "/test-note/note/x?kind=note", "/test-note/note/x?at=latest", "/test-note/note/x?at=v1&at=v2"})
+    @DisplayName("replaces a path outside the one form, a reserved first segment and a query the rule does not admit by /")
+    void shouldReplaceWhatIsOutsideTheForm(String candidate) {
+        assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
     }
 
     @Test

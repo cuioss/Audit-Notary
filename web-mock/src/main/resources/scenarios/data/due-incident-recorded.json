@@ -75,14 +75,14 @@
       "kind": "review",
       "lens": "categories",
       "title": "Supplier security questionnaire",
-      "address": "/test-note/note/01JZ8T5C7E9G1J3M5P7R9V1X3Z/release",
+      "address": "/categories/test-note/01JZ8T5C7E9G1J3M5P7R9V1X3Z/release",
       "due": "2026-11-30"
     },
     {
       "kind": "review",
       "lens": "categories",
       "title": "Access review cadence",
-      "address": "/test-note/note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/release",
+      "address": "/categories/test-note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A/release",
       "due": "2026-12-02",
       "requestId": "rr-01JZ8V9C2E4G6J8M0P2R4T6W8Y",
       "requestedBy": {
@@ -96,7 +96,7 @@
       "kind": "release",
       "lens": "categories",
       "title": "Retention schedule for audit evidence",
-      "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
+      "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X",
       "due": "2026-12-03",
       "requestId": "rr-01JZ8R9B1D3F5H7K9N1Q3S5V7X",
       "requestedBy": {

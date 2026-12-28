@@ -251,7 +251,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToDocuments(page, '/test-note');
+    await loginToDocuments(page, '/categories/test-note');
     await expect(page.getByTestId('document-list')).toBeVisible();
     await expect(page.getByTestId('new-document')).toBeInViewport();
     // The filters of the list stand folded on a phone; their summary is a target of the phone size.
@@ -330,7 +330,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToDocuments(page, '/test-note/new');
+    await loginToDocuments(page, '/categories/test-note/new');
     await field(page, '/title').getByRole('textbox').fill('Typed on a phone');
     await expect(page.getByTestId('save-everyone')).toBeInViewport();
     await expectNoSideways(page);

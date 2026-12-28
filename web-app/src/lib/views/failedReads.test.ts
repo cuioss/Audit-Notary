@@ -84,10 +84,7 @@ const LENSES: Lens[] = [
     name: 'Documents',
     profile: 'workshop',
     view: lens(DocumentsView),
-    props: {
-      route: 'categories.document',
-      params: { category: 'test-note', type: 'note', document: N1 },
-    },
+    props: { route: 'categories.document', params: { category: 'test-note', document: N1 } },
     first: {
       read: 'getCategorySchema',
       en: 'The form of the category “Test notes” could not be read.',
@@ -289,10 +286,7 @@ describe.each(LENSES)(
   },
 );
 
-const NOTE = {
-  route: 'categories.document',
-  params: { category: 'test-note', type: 'note', document: N1 },
-};
+const NOTE = { route: 'categories.document', params: { category: 'test-note', document: N1 } };
 const PRACTICE_ASSESSMENT = {
   route: 'samm.assessment',
   params: { scope: 'payments', assessment: '2026-q4' },

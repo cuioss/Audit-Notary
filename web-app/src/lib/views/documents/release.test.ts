@@ -37,7 +37,7 @@ async function open(
 ): Promise<Kit> {
   const kit = await useProfile(profile, lang, answers);
   status.set(await apiClient.getStatus());
-  render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: id } });
+  render(DocumentReleaseView, { params: { category: 'test-note', document: id } });
   await screen.findByTestId('release-record');
   return kit;
 }
@@ -281,7 +281,10 @@ describe('the review', () => {
 
   it('offers the way back to the document, which writes nothing', async () => {
     const kit = await open('workshop', N4);
-    expect(screen.getByTestId('release-back')).toHaveAttribute('href', `/test-note/note/${N4}`);
+    expect(screen.getByTestId('release-back')).toHaveAttribute(
+      'href',
+      `/categories/test-note/${N4}`,
+    );
     expect(screen.getByTestId('release-back')).toHaveTextContent('Back to the document');
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toEqual([]);
   });
@@ -341,7 +344,10 @@ describe('the release', () => {
     );
     expect(screen.getByText('Released by Alex Example', { exact: false })).toBeInTheDocument();
     expect(screen.getByTestId('release-tag')).toHaveTextContent('notes/');
-    expect(screen.getByTestId('release-open')).toHaveAttribute('href', `/test-note/note/${N4}`);
+    expect(screen.getByTestId('release-open')).toHaveAttribute(
+      'href',
+      `/categories/test-note/${N4}`,
+    );
     expect(screen.getByTestId('release-open')).toHaveTextContent('Open the released document');
     expect(screen.queryByTestId('release-act')).toBeNull();
   });
@@ -609,7 +615,7 @@ describe('when the release cannot be taken', () => {
 describe('addresses that are no release', () => {
   it('is the not-found view for a category that is not generic or unknown', async () => {
     await useProfile('workshop');
-    render(DocumentReleaseView, { params: { category: 'samm', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'samm', document: N4 } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
@@ -617,23 +623,16 @@ describe('addresses that are no release', () => {
   it('is the not-found view for a document that does not exist', async () => {
     await useProfile('workshop');
     render(DocumentReleaseView, {
-      params: { category: 'test-note', type: 'note', document: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
+      params: { category: 'test-note', document: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
     });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
-  });
-
-  it('is the not-found view for a document of another type than the one the address names', async () => {
-    await useProfile('workshop');
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'memo', document: N4 } });
-    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
-    expect(screen.queryByTestId('release-view')).toBeNull();
   });
 
   it('is the not-found view for a document type whose schema the server does not serve', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/categories/test-note/schema': { category: 'test-note', kinds: [] },
     });
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(screen.queryByText('Loading…')).toBeNull();
   });
@@ -645,7 +644,7 @@ describe('addresses that are no release', () => {
         { status: 503 },
       ),
     });
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
   });
 
@@ -653,7 +652,7 @@ describe('addresses that are no release', () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/categories': new Response('{}', { status: 500 }),
     });
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await findAlert()).toBeInTheDocument();
   });
 
@@ -664,7 +663,7 @@ describe('addresses that are no release', () => {
       .spyOn(apiClient, 'listCategories')
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
       .mockResolvedValue(list);
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     await fireEvent.click(await screen.findByTestId('release-read-retry'));
     expect(await screen.findByTestId('release-record')).toBeInTheDocument();
     expect(getCategories).toHaveBeenCalledTimes(2);
@@ -680,7 +679,7 @@ describe('addresses that are no release', () => {
       .mockImplementationOnce(
         (...args) => new Promise((resolve) => (answer = () => resolve(real(...args)))),
       );
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
     const retry = screen.getByTestId('release-read-retry');
     retry.focus();
@@ -702,7 +701,7 @@ describe('addresses that are no release', () => {
     const diff = vi
       .spyOn(apiClient, 'getDiff')
       .mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    render(DocumentReleaseView, { params: { category: 'test-note', type: 'note', document: N4 } });
+    render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     await findAlert();
     const retry = screen.getByTestId('release-read-retry');
     retry.focus();
@@ -721,14 +720,12 @@ describe('addresses that are no release', () => {
       .mockImplementationOnce(() => new Promise(() => {}))
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
       .mockImplementationOnce(() => new Promise(() => {}));
-    const view = render(DocumentReleaseView, {
-      params: { category: 'test-note', type: 'note', document: N4 },
-    });
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     await findAlert();
     await fireEvent.click(screen.getByTestId('release-read-retry'));
     // The retry of N4 waits for an answer that has not come yet.
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
-    await view.rerender({ params: { category: 'test-note', type: 'note', document: N5 } });
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(3));
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached.');
     const retry = screen.getByTestId('release-read-retry');
@@ -760,20 +757,18 @@ describe('addresses that are no release', () => {
         () => new Promise((_, reject) => (settleN5 = () => reject(unavailable()))),
       )
       .mockRejectedValueOnce(unavailable());
-    const view = render(DocumentReleaseView, {
-      params: { category: 'test-note', type: 'note', document: N4 },
-    });
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     await findAlert();
     // The retry of N4 is pending; the person moves on to N5 and starts its retry too.
     await fireEvent.click(screen.getByTestId('release-read-retry'));
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
-    await view.rerender({ params: { category: 'test-note', type: 'note', document: N5 } });
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(3));
     await findAlert();
     await fireEvent.click(screen.getByTestId('release-read-retry'));
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(4));
     // Back on N4, whose read fails again: its retry is still under way.
-    await view.rerender({ params: { category: 'test-note', type: 'note', document: N4 } });
+    await view.rerender({ params: { category: 'test-note', document: N4 } });
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(5));
     await findAlert();
     const retry = screen.getByTestId('release-read-retry');
@@ -803,14 +798,12 @@ describe('addresses that are no release', () => {
       .mockImplementationOnce(
         (...args) => new Promise((resolve) => (answer = () => resolve(real(...args)))),
       );
-    const view = render(DocumentReleaseView, {
-      params: { category: 'test-note', type: 'note', document: N4 },
-    });
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     await findAlert();
     await fireEvent.click(screen.getByTestId('release-read-retry'));
     await vi.waitFor(() => expect(diff).toHaveBeenCalledTimes(2));
     // The person moves on to N5, which is read, and chooses a control there.
-    await view.rerender({ params: { category: 'test-note', type: 'note', document: N5 } });
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
     expect(await screen.findByTestId('release-record')).toBeInTheDocument();
     const chosen = screen.getByTestId('release-back');
     chosen.focus();
@@ -822,12 +815,10 @@ describe('addresses that are no release', () => {
 
   it('draws nothing of the release of an earlier document while the next one is read', async () => {
     await useProfile('workshop');
-    const view = render(DocumentReleaseView, {
-      params: { category: 'test-note', type: 'note', document: N4 },
-    });
+    const view = render(DocumentReleaseView, { params: { category: 'test-note', document: N4 } });
     expect(await screen.findByTestId('release-record')).toBeInTheDocument();
     vi.spyOn(apiClient, 'getDiff').mockImplementationOnce(() => new Promise(() => {}));
-    await view.rerender({ params: { category: 'test-note', type: 'note', document: N5 } });
+    await view.rerender({ params: { category: 'test-note', document: N5 } });
     await vi.waitFor(() => expect(screen.queryByTestId('release-record')).toBeNull());
     expect(screen.queryByTestId('release-act')).toBeNull();
   });

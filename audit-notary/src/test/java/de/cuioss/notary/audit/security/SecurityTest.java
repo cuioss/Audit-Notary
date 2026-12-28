@@ -192,7 +192,7 @@ class SecurityTest {
         @ParameterizedTest
         @ValueSource(strings = {"//evil.example/x", "https://evil.example", "/\\evil", "samm", "/api/v1/auth/login",
                 "/login", "/test-note/Note/x", "", "/%2F%2Fevil", "/samm/", "/samm?x=1",
-                "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B", "/test-note/note/x?at=latest",
+                "/test-note/note/x?at=latest",
                 "/test-note/note/x?at=v1&at=v2", "/test-note/note/x?at=%ZZ", "/test-note/note/x?at", "/test-note?",
                 "/test-note/note/x?at=v1#top", "/test-note\u0000"})
         @DisplayName("replaces anything else by /")

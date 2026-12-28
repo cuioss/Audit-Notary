@@ -24,7 +24,7 @@ import { noticeText } from './helpers/notices.js';
  * form kit through the sheet, the draft and the save, the conflict, every refusal, the steps of the workflow, the
  * earlier states and the read-only paths. The release flow and the search are the later stage's.
  */
-const LENS = '/test-note';
+const LENS = '/categories/test-note';
 
 /** @returns the polite region of the shell's announcer, which says the end state of a step */
 function announcement(page) {

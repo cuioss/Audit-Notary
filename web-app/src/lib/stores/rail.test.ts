@@ -95,10 +95,9 @@ describe('the list of the rail', () => {
             id: 'documents',
             name: { en: 'Documents' },
             entries: [
-              { ...entry, element: 'supplier-review', address: '/supplier-review' },
-              { ...entry, element: 'old-form', address: '/categories/supplier-review' },
+              { ...entry, element: 'supplier-review', address: '/categories/supplier-review' },
               { ...entry, element: 'elsewhere', address: 'https://example.org/' },
-              { ...entry, element: 'unknown', address: '/No/such/address' },
+              { ...entry, element: 'unknown', address: '/no/such/address' },
             ],
           },
         ],

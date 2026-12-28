@@ -147,26 +147,6 @@
       "because": "a control character"
     },
     {
-      "return": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
-      "accepted": false,
-      "because": "the form of a document's address that is no longer used: /categories lists its addresses, and this is none"
-    },
-    {
-      "return": "/categories/test-note",
-      "accepted": false,
-      "because": "the form of a category's address that is no longer used"
-    },
-    {
-      "return": "/categories/test-note/new",
-      "accepted": false,
-      "because": "the form of a new document's address that is no longer used"
-    },
-    {
-      "return": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release",
-      "accepted": false,
-      "because": "the form of a release's address that is no longer used"
-    },
-    {
       "return": "/api/v1/auth/login",
       "accepted": false,
       "because": "api is no content element"

@@ -115,14 +115,14 @@
       ? addressFor(null)
       : formatAddress({
           route: 'categories.document',
-          params: { category: category.id, type: doc.kind, document: doc.id },
+          params: { category: category.id, document: doc.id },
         }),
   );
   let releaseHref = $derived(
     releaseAddress ??
       formatAddress({
         route: 'categories.release',
-        params: { category: category.id, type: doc.kind, document: doc.id },
+        params: { category: category.id, document: doc.id },
       }),
   );
 
@@ -586,7 +586,6 @@
         <h2 class="margin__title">{$t('documents.revision.title')}</h2>
         <RevisionPicker
           category={category.id}
-          type={doc.kind}
           document={doc.id}
           {revisions}
           truncated={revisionsTruncated}

@@ -53,7 +53,7 @@
     {#each categories as category (category.id)}
       <li>
         <RowLink
-          href="/{category.id}"
+          href="/categories/{category.id}"
           selected={category.id === selected}
           testId="category-{category.id}"
         >

@@ -4,15 +4,12 @@ import { railOf } from '../../test/rail-fixture';
 import { parseAddress } from '../routes';
 import { session } from '../stores/app';
 import { clearRail, railRead } from '../stores/rail';
-import { answerOf, lensName, placeOf, unseenElement } from './place';
+import { answerOf, lensName, placeOf } from './place';
 
 /** Where an address stands: its entry in the rail, its title, its first step, and whether it answers (AUN-WEB-3). */
 const place = (pathname: string) => get(placeOf)(parseAddress(pathname));
 
-afterEach(() => {
-  session.set(null);
-  unseenElement.set(null);
-});
+afterEach(() => session.set(null));
 
 describe('the place of an address', () => {
   it('is the entry of its module, with the name of the display descriptor as title and first step', () => {
@@ -25,24 +22,13 @@ describe('the place of an address', () => {
   });
 
   it('is the entry of its document category, below the documents', () => {
-    expect(place('/test-note')).toEqual({
+    expect(place('/categories/test-note')).toEqual({
       answer: 'view',
       entry: 'test-note',
       title: 'Documents',
       root: { name: 'Documents', href: '/categories' },
     });
     expect(place('/categories').entry).toBeNull();
-  });
-
-  it('answers as an unknown address once the documents view found no element the person can see', () => {
-    const unknown = { answer: 'unknown', entry: null, title: 'Address not found', root: null };
-    unseenElement.set('nothing-like-it');
-    expect(place('/nothing-like-it')).toEqual(unknown);
-    expect(place('/nothing-like-it/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B')).toEqual(unknown);
-    // Another element keeps its place, and so do the definitions, which name the category as a parameter too.
-    expect(place('/test-note').entry).toBe('test-note');
-    unseenElement.set(null);
-    expect(place('/nothing-like-it').answer).toBe('view');
   });
 
   it('is a fixed lens, or no entry at all', () => {
@@ -53,7 +39,7 @@ describe('the place of an address', () => {
       root: { name: 'Due', href: '/' },
     });
     expect(place('/welcome')).toMatchObject({ answer: 'view', entry: null, root: null });
-    expect(place('/no/such/address/at-all')).toEqual({
+    expect(place('/no/such/address')).toEqual({
       answer: 'unknown',
       entry: null,
       title: 'Address not found',
@@ -64,7 +50,7 @@ describe('the place of an address', () => {
   it('is unknown for every address of a module that is switched off, and says nothing of the module', async () => {
     railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
     for (const address of ['/threat-models', '/threat-models/payment-api']) {
-      expect(place(address)).toEqual(place('/no/such/address/at-all'));
+      expect(place(address)).toEqual(place('/no/such/address'));
     }
     expect(place('/isms').answer).toBe('view');
   });
@@ -108,7 +94,7 @@ describe('the name of the lens of a due item', () => {
     expect(get(lensName)('incidents', '/incidents/2026')).toBe('Incident reports');
     expect(get(lensName)('isms', '/isms/risks')).toBe('ISMS');
     expect(get(lensName)('settings', '/settings')).toBe('Settings');
-    expect(get(lensName)('categories', '/test-note?at=v1')).toBe('Test notes');
+    expect(get(lensName)('categories', '/categories/test-note?at=v1')).toBe('Test notes');
     expect(get(lensName)('categories', '/categories')).toBe('Documents');
     expect(get(lensName)('categories', null)).toBe('Documents');
   });

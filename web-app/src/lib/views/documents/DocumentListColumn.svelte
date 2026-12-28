@@ -151,7 +151,7 @@
     kind="category"
     kindLabel={$t('kind.category')}
     title={name}
-    href="/{category.id}"
+    href="/categories/{category.id}"
   >
     {#snippet meta()}
       {#if documents !== null}{$t('documents.list.count', { count: documents.length })}{/if}
@@ -171,7 +171,7 @@
         </Button>
       {:else if category.kinds.length === 1}
         <Link
-          href="/{category.id}/{category.kinds[0].id}/new"
+          href="/categories/{category.id}/new"
           look="primary"
           shortcut="create"
           data-testid="new-document"
@@ -181,7 +181,7 @@
       {:else}
         {#each editable as kind (kind.id)}
           <Link
-            href="/{category.id}/{kind.id}/new"
+            href="/categories/{category.id}/new?kind={kind.id}"
             look="secondary"
             data-testid="new-document-{kind.id}"
           >

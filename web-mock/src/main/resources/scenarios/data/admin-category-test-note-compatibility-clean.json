@@ -17,7 +17,7 @@
           "title": "Key rotation, decision of 24 November",
           "state": "released",
           "version": 1,
-          "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+          "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
           "errors": [
             {
               "part": "data",
@@ -31,7 +31,7 @@
           "title": "Vendor onboarding questions",
           "state": "released",
           "version": 2,
-          "address": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+          "address": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
           "errors": [
             {
               "part": "data",

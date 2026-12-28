@@ -65,7 +65,7 @@ describe('the items of the generic documents lens', () => {
     expect(review).toHaveAttribute('data-lens', 'categories');
     expect(within(review).getByRole('link')).toHaveAttribute(
       'href',
-      `/test-note/note/${N4}/release`,
+      `/categories/test-note/${N4}/release`,
     );
     expect(review).toHaveTextContent('Review in Test notes');
     // No request: the entry says nothing about one.
@@ -73,7 +73,7 @@ describe('the items of the generic documents lens', () => {
     const requested = entryOf('Access review cadence');
     expect(within(requested).getByRole('link')).toHaveAttribute(
       'href',
-      `/test-note/note/${N5}/release`,
+      `/categories/test-note/${N5}/release`,
     );
     expect(within(requested).getByTestId('due-request')).toHaveTextContent(
       'Jordan Weber asked for the release.',
@@ -90,7 +90,7 @@ describe('the items of the generic documents lens', () => {
     const own = entryOf('Retention schedule for audit evidence');
     expect(own).toHaveAttribute('data-kind', 'release');
     // The document is still in its first state: the person submits it there.
-    expect(within(own).getByRole('link')).toHaveAttribute('href', `/test-note/note/${N2}`);
+    expect(within(own).getByRole('link')).toHaveAttribute('href', `/categories/test-note/${N2}`);
     expect(within(own).getByTestId('due-request')).toHaveTextContent('You asked for the release.');
     expect(within(own).getByTestId('due-request')).toHaveTextContent(
       'Written from the interview notes; please submit it and release it.',
@@ -115,7 +115,7 @@ describe('the items of the generic documents lens', () => {
         kind: 'release',
         lens: 'categories',
         title: 'Threat model review',
-        address: `/test-note/note/${N4}/release`,
+        address: `/categories/test-note/${N4}/release`,
         due: '2026-12-01',
         requestId: 'rr-1',
         requestedBy: { pseudonym: 'p-9', name: 'Pat Agent' },

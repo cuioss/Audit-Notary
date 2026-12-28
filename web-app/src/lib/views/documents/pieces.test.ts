@@ -41,7 +41,7 @@ const bar = (props: Partial<Parameters<typeof render<typeof TransitionBar>>[1]> 
   category: 'test-note',
   transitions: [SUBMIT],
   rights: ['read', 'edit', 'approve'] as ('read' | 'edit' | 'approve')[],
-  releaseHref: '/test-note/note/X/release',
+  releaseHref: '/categories/test-note/X/release',
   busy: null,
   primary: true,
   askSave: null,
@@ -72,7 +72,7 @@ describe('TransitionBar', () => {
     const { unmount } = render(TransitionBar, bar({ transitions: [RELEASE] }));
     expect(screen.getByTestId('transition-test-note.release')).toHaveAttribute(
       'href',
-      '/test-note/note/X/release',
+      '/categories/test-note/X/release',
     );
     expect(screen.getByTestId('transition-test-note.release')).toHaveTextContent('Release');
     unmount();
@@ -450,7 +450,7 @@ describe('the filters of the list column', () => {
       updatedAt: '2026-11-26T08:00:00Z',
       updatedBy: { pseudonym: 'p-1', name: 'Alex Example' },
       release: null,
-      address: '/test-note/note/N1',
+      address: '/categories/test-note/N1',
       requested: false,
     },
   ];
@@ -505,7 +505,6 @@ describe('RevisionPicker', () => {
   it('shows nothing while the revisions are loading', () => {
     render(RevisionPicker, {
       category: 'test-note',
-      type: 'note',
       document: 'X',
       revisions: null,
       reading: null,
@@ -517,7 +516,6 @@ describe('RevisionPicker', () => {
   it('says when they could not be listed', () => {
     render(RevisionPicker, {
       category: 'test-note',
-      type: 'note',
       document: 'X',
       revisions: null,
       failed: true,
@@ -531,7 +529,6 @@ describe('RevisionPicker', () => {
     const onnavigate = vi.fn();
     render(RevisionPicker, {
       category: 'test-note',
-      type: 'note',
       document: 'X',
       revisions,
       reading,
@@ -540,7 +537,7 @@ describe('RevisionPicker', () => {
     const select = screen.getByTestId('revision-select');
     expect(select).toHaveValue('v1');
     await fireEvent.change(select, { target: { value: '' } });
-    expect(onnavigate).toHaveBeenCalledWith('/test-note/note/X');
+    expect(onnavigate).toHaveBeenCalledWith('/categories/test-note/X');
     // The link back is the sheet's notice's, said once on the screen (UA-069): the picker draws no second one.
     expect(screen.queryByRole('link')).toBeNull();
     expect(screen.queryByText('Back to the current state')).toBeNull();
@@ -550,7 +547,6 @@ describe('RevisionPicker', () => {
     const onnavigate = vi.fn();
     render(RevisionPicker, {
       category: 'test-note',
-      type: 'note',
       document: 'X',
       revisions,
       reading: null,
@@ -559,14 +555,13 @@ describe('RevisionPicker', () => {
     await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: 'v1' } });
     // The lenses that do not opt in (ISMS) call with the address alone.
     expect(onnavigate).toHaveBeenCalledTimes(1);
-    expect(onnavigate.mock.calls[0]).toEqual(['/test-note/note/X?at=v1']);
+    expect(onnavigate.mock.calls[0]).toEqual(['/categories/test-note/X?at=v1']);
   });
 
   it('asks the navigation to keep the focus when keepFocus is set, there and back', async () => {
     const onnavigate = vi.fn();
     render(RevisionPicker, {
       category: 'test-note',
-      type: 'note',
       document: 'X',
       revisions,
       reading,
@@ -575,9 +570,9 @@ describe('RevisionPicker', () => {
     });
     const select = screen.getByTestId('revision-select');
     await fireEvent.change(select, { target: { value: '' } });
-    expect(onnavigate).toHaveBeenLastCalledWith('/test-note/note/X', { keepFocus: true });
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X', { keepFocus: true });
     await fireEvent.change(select, { target: { value: 'v1' } });
-    expect(onnavigate).toHaveBeenLastCalledWith('/test-note/note/X?at=v1', {
+    expect(onnavigate).toHaveBeenLastCalledWith('/categories/test-note/X?at=v1', {
       keepFocus: true,
     });
   });
@@ -607,7 +602,6 @@ describe('RevisionPicker', () => {
         target: sheetFrame(),
         props: {
           category: 'test-note',
-          type: 'note',
           document: 'X',
           revisions,
           reading: null,
@@ -621,7 +615,6 @@ describe('RevisionPicker', () => {
         target: place,
         props: {
           category: 'test-note',
-          type: 'note',
           document: 'X',
           revisions,
           reading: shown,
@@ -635,7 +628,6 @@ describe('RevisionPicker', () => {
       // A choice that an earlier test made and never saw drawn is dropped by the next picker that is drawn.
       render(RevisionPicker, {
         category: 'test-note',
-        type: 'note',
         document: 'X',
         revisions,
         reading,
@@ -663,14 +655,7 @@ describe('RevisionPicker', () => {
       // The current state is the empty choice; the picker of an earlier one offers it.
       const before = render(RevisionPicker, {
         target: sheetFrame(),
-        props: {
-          category: 'test-note',
-          type: 'note',
-          document: 'X',
-          revisions,
-          reading,
-          onnavigate: vi.fn(),
-        },
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
       });
       await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
       before.unmount();
@@ -679,7 +664,6 @@ describe('RevisionPicker', () => {
         target: place,
         props: {
           category: 'test-note',
-          type: 'note',
           document: 'X',
           revisions,
           reading: null,
@@ -700,14 +684,7 @@ describe('RevisionPicker', () => {
       const again = sheetFrame();
       render(RevisionPicker, {
         target: again,
-        props: {
-          category: 'test-note',
-          type: 'note',
-          document: 'X',
-          revisions,
-          reading,
-          onnavigate: vi.fn(),
-        },
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
       });
       await new Promise((resolve) => setTimeout(resolve, 80));
       expect(headingOf(again)).not.toHaveFocus();
@@ -717,14 +694,7 @@ describe('RevisionPicker', () => {
       // In document X at v1 the person chooses the current state; its read fails, so no picker of X is drawn again.
       const before = render(RevisionPicker, {
         target: sheetFrame(),
-        props: {
-          category: 'test-note',
-          type: 'note',
-          document: 'X',
-          revisions,
-          reading,
-          onnavigate: vi.fn(),
-        },
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
       });
       await fireEvent.change(screen.getByTestId('revision-select'), { target: { value: '' } });
       before.unmount();
@@ -749,7 +719,6 @@ describe('RevisionPicker', () => {
         target: later,
         props: {
           category: 'test-note',
-          type: 'note',
           document: 'X',
           revisions,
           reading: null,
@@ -772,7 +741,6 @@ describe('RevisionPicker', () => {
           target: sheetFrame(),
           props: {
             category: 'test-note',
-            type: 'note',
             document: 'X',
             revisions,
             reading: null,
@@ -786,14 +754,7 @@ describe('RevisionPicker', () => {
         const later = sheetFrame();
         render(RevisionPicker, {
           target: later,
-          props: {
-            category: 'test-note',
-            type: 'note',
-            document: 'X',
-            revisions,
-            reading,
-            onnavigate: vi.fn(),
-          },
+          props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
         });
         await new Promise((resolve) => setTimeout(resolve, 80));
         expect(headingOf(later)).not.toHaveFocus();
@@ -808,7 +769,6 @@ describe('RevisionPicker', () => {
         target: sheetFrame(),
         props: {
           category: 'test-note',
-          type: 'note',
           document: 'X',
           revisions,
           reading: null,
@@ -823,14 +783,7 @@ describe('RevisionPicker', () => {
       const place = sheetFrame();
       render(RevisionPicker, {
         target: place,
-        props: {
-          category: 'test-note',
-          type: 'note',
-          document: 'X',
-          revisions,
-          reading,
-          onnavigate: vi.fn(),
-        },
+        props: { category: 'test-note', document: 'X', revisions, reading, onnavigate: vi.fn() },
       });
       await vi.waitFor(() => expect(headingOf(place)).toHaveFocus());
     });

@@ -10,7 +10,8 @@ import Page from './+page.svelte';
 const stub = vi.hoisted(() => ({
   goto: vi.fn(() => Promise.resolve()),
   onnavigate: undefined as
-    ((href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void) | undefined,
+    | ((href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void)
+    | undefined,
   pathname: undefined as string | undefined,
   search: undefined as string | undefined,
 }));
@@ -18,7 +19,7 @@ const stub = vi.hoisted(() => ({
 vi.mock('$app/navigation', () => ({ goto: stub.goto }));
 
 vi.mock('$app/state', () => ({
-  page: { url: new URL('http://localhost/test-note?at=v1') },
+  page: { url: new URL('http://localhost/categories/test-note?at=v1') },
 }));
 
 // The router stands in as a component function that keeps the props it is given.
@@ -51,7 +52,7 @@ describe('the route stub', () => {
   });
 
   it('gives the router the address of the page', () => {
-    expect(stub.pathname).toBe('/test-note');
+    expect(stub.pathname).toBe('/categories/test-note');
     expect(stub.search).toBe('?at=v1');
   });
 
@@ -63,13 +64,13 @@ describe('the route stub', () => {
   });
 
   it('passes replace when the address takes the place of the current one', () => {
-    stub.onnavigate!('/test-note', { replace: true });
-    expect(stub.goto).toHaveBeenCalledWith('/test-note', { replace: true });
+    stub.onnavigate!('/categories/test-note', { replace: true });
+    expect(stub.goto).toHaveBeenCalledWith('/categories/test-note', { replace: true });
   });
 
   it('turns off the reset of SvelteKit when the focus is to be kept', () => {
-    stub.onnavigate!('/test-note?at=v1', { keepFocus: true });
-    expect(stub.goto).toHaveBeenCalledWith('/test-note?at=v1', {
+    stub.onnavigate!('/categories/test-note?at=v1', { keepFocus: true });
+    expect(stub.goto).toHaveBeenCalledWith('/categories/test-note?at=v1', {
       replace: undefined,
       reset: false,
     });

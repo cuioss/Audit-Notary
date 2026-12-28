@@ -22,7 +22,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Walks every answer the mock serves and fails for a web address the parser of the addresses does not accept
  * (doc/specification/web-app.adoc, AUN-WEB-3): every member {@code address} of an answer, of a Due item, a search
  * result, a list entry and an event, is an address of a fixed lens or has the one form
- * {@code /<element>/<type>/<id>}, with a query the address admits. The parser checks the form and knows no type, so
- * the walk also names the forms that are no longer used and still have the shape of the form.
+ * {@code /<element>/<type>/<id>}, with a query the address admits.
  * <p>
  * The answers are taken twice, as the scenario files hold them and as the mock sends them ({@link ServedAnswers}).
  */
@@ -44,13 +42,6 @@ class ServedAddressesTest {
     private static final String ADDRESS = "address";
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
-    /**
-     * The forms that are no longer used: an address of a document category under {@code /categories}, where only the
-     * list, the editor of a definition and the review of an activation stand.
-     */
-    private static final List<Pattern> RETIRED = List
-            .of(Pattern.compile("/categories/[^/?]+(?!/(?:edit|activate)(?:\\?|$))(?:[/?].*)?"));
-
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
             ServedAddressesTest.class.getClassLoader());
 
@@ -61,16 +52,12 @@ class ServedAddressesTest {
         scenarios = ServedAnswers.scenarios();
     }
 
-    private static boolean isRetired(String address) {
-        return RETIRED.stream().anyMatch(pattern -> pattern.matcher(address).matches());
-    }
-
     /**
      * @param address a served address, a path with an optional query
-     * @return whether the parser accepts it and it is no form that is no longer used
+     * @return whether the parser accepts it
      */
     private static boolean isAccepted(String address) {
-        return address.equals(ADDRESSES.checkReturn(address)) && !isRetired(address);
+        return address.equals(ADDRESSES.checkReturn(address));
     }
 
     private static void collect(String where, JsonNode node, SortedSet<String> findings) {
@@ -129,11 +116,8 @@ class ServedAddressesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @DisplayName("the walk finds a form that is no longer used, an address outside the form and a query it does not admit")
-    @ValueSource(strings = {"/categories/test-note", "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
-            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/categories/test-note/new",
-            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release", "/categories/test-note/editor",
-            "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
+    @DisplayName("the walk finds an address outside the form and a query it does not admit")
+    @ValueSource(strings = {"/categories/test-note/a/b/c", "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
             "https://example.org/test-note"})
     void shouldFindEveryOtherForm(String address) {
         assertFalse(isAccepted(address), address);

@@ -24,7 +24,7 @@ import { REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
  * A new document of the generic lens against the `workshop` and `read-only` profiles (AUN-TEST-1): the form with its value
  * held in the page, the first save, its refusals, the question before the page is left, the choice of a document type.
  */
-const ADDRESS = '/test-note/note/01JZ9A3J5M7P9R1T3W5Y7B9D1F';
+const ADDRESS = '/categories/test-note/01JZ9A3J5M7P9R1T3W5Y7B9D1F';
 
 beforeEach(() => {
   navigation.callback = null;
@@ -33,20 +33,18 @@ beforeEach(() => {
 
 afterEach(resetKit);
 
-/**
- * Opens the new-document address: the one that names the document type (`/test-note/<type>/new`), or without a type the
- * one of the category (`/test-note/new`), which shows the form of the category's only type or asks which one.
- */
+/** Opens the new-document address; the document type is the category's only one unless a query names one. */
 async function open(
   profile = 'workshop',
-  type: string | null = null,
+  query: Record<string, string> = {},
   answers: Record<string, unknown> = {},
 ): Promise<Kit & { onnavigate: ReturnType<typeof vi.fn> }> {
   const kit = await useProfile(profile, 'en', answers);
   const onnavigate = vi.fn();
   render(DocumentsView, {
-    route: type === null ? 'categories.choose' : 'categories.new',
-    params: type === null ? { category: 'test-note' } : { category: 'test-note', type },
+    route: 'categories.new',
+    params: { category: 'test-note' },
+    query,
     onnavigate,
   });
   return { ...kit, onnavigate };
@@ -65,18 +63,6 @@ describe('the form of a new document', () => {
     );
     expect(screen.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Fill in the form first.')).toBeInTheDocument();
-  });
-
-  it('shows the same form at the address that names the only document type', async () => {
-    await open('workshop', 'note');
-    expect(await screen.findByTestId('new-document-form')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('New Note');
-    expect(screen.queryByTestId('new-document-choice')).toBeNull();
-  });
-
-  it('shows the not-found view for a document type the category does not have', async () => {
-    await open('workshop', 'memo');
-    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
   });
 
   it('holds what is typed in the page and writes nothing before the first save', async () => {
@@ -208,7 +194,7 @@ describe('the form of a new document', () => {
     // The way back leads to the list, and says so: it is no way back to a current state of a document (UA-062).
     expect(screen.getByRole('link', { name: 'Back to the list' })).toHaveAttribute(
       'href',
-      '/test-note',
+      '/categories/test-note',
     );
     expect(screen.queryByText('Back to the current state')).toBeNull();
   });
@@ -312,20 +298,23 @@ describe('several document types', () => {
   };
 
   it('asks which one, with a link for each', async () => {
-    await open('workshop', null, TWO);
+    await open('workshop', {}, TWO);
     expect(await screen.findByTestId('new-document-choice')).toBeInTheDocument();
     expect(screen.getByText('Which document type?')).toBeInTheDocument();
-    expect(screen.getByTestId('choose-note')).toHaveAttribute('href', '/test-note/note/new');
+    expect(screen.getByTestId('choose-note')).toHaveAttribute(
+      'href',
+      '/categories/test-note/new?kind=note',
+    );
     expect(screen.getByTestId('choose-memo')).toHaveTextContent('Memo');
   });
 
   it('opens the form of the one the address names', async () => {
-    await open('workshop', 'note', TWO);
+    await open('workshop', { kind: 'note' }, TWO);
     expect(await screen.findByTestId('new-document-form')).toBeInTheDocument();
   });
 
   it('shows the not-found view for a type whose schema the server does not serve', async () => {
-    await open('workshop', 'memo', TWO);
+    await open('workshop', { kind: 'memo' }, TWO);
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
   });
 });

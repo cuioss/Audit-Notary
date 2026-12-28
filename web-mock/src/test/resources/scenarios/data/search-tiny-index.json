@@ -7,7 +7,7 @@
       "kind": "k",
       "title": "Item 01",
       "state": "draft",
-      "address": "/c/item/item-01"
+      "address": "/categories/c/item-01"
     },
     {
       "repository": "docs",
@@ -16,7 +16,7 @@
       "kind": "k",
       "title": "ITEM 02",
       "state": "draft",
-      "address": "/c/item/item-02"
+      "address": "/categories/c/item-02"
     },
     {
       "repository": "docs",
@@ -25,7 +25,7 @@
       "kind": "k",
       "title": "Item 03",
       "state": "draft",
-      "address": "/c/item/item-03"
+      "address": "/categories/c/item-03"
     },
     {
       "repository": "docs",
@@ -34,7 +34,7 @@
       "kind": "k",
       "title": "ITEM 04",
       "state": "draft",
-      "address": "/c/item/item-04"
+      "address": "/categories/c/item-04"
     },
     {
       "repository": "docs",
@@ -43,7 +43,7 @@
       "kind": "k",
       "title": "Item 05",
       "state": "draft",
-      "address": "/c/item/item-05"
+      "address": "/categories/c/item-05"
     },
     {
       "repository": "docs",
@@ -52,7 +52,7 @@
       "kind": "k",
       "title": "ITEM 06",
       "state": "draft",
-      "address": "/c/item/item-06"
+      "address": "/categories/c/item-06"
     },
     {
       "repository": "docs",
@@ -61,7 +61,7 @@
       "kind": "k",
       "title": "Item 07",
       "state": "draft",
-      "address": "/c/item/item-07"
+      "address": "/categories/c/item-07"
     },
     {
       "repository": "docs",
@@ -70,7 +70,7 @@
       "kind": "k",
       "title": "ITEM 08",
       "state": "draft",
-      "address": "/c/item/item-08"
+      "address": "/categories/c/item-08"
     },
     {
       "repository": "docs",
@@ -79,7 +79,7 @@
       "kind": "k",
       "title": "Item 09",
       "state": "draft",
-      "address": "/c/item/item-09"
+      "address": "/categories/c/item-09"
     },
     {
       "repository": "docs",
@@ -88,7 +88,7 @@
       "kind": "k",
       "title": "ITEM 10",
       "state": "draft",
-      "address": "/c/item/item-10"
+      "address": "/categories/c/item-10"
     },
     {
       "repository": "docs",
@@ -97,7 +97,7 @@
       "kind": "k",
       "title": "Item 11",
       "state": "draft",
-      "address": "/c/item/item-11"
+      "address": "/categories/c/item-11"
     },
     {
       "repository": "docs",
@@ -106,7 +106,7 @@
       "kind": "k",
       "title": "ITEM 12",
       "state": "draft",
-      "address": "/c/item/item-12"
+      "address": "/categories/c/item-12"
     },
     {
       "repository": "docs",
@@ -115,7 +115,7 @@
       "kind": "k",
       "title": "Item 13",
       "state": "draft",
-      "address": "/c/item/item-13"
+      "address": "/categories/c/item-13"
     },
     {
       "repository": "docs",
@@ -124,7 +124,7 @@
       "kind": "k",
       "title": "ITEM 14",
       "state": "draft",
-      "address": "/c/item/item-14"
+      "address": "/categories/c/item-14"
     },
     {
       "repository": "docs",
@@ -133,7 +133,7 @@
       "kind": "k",
       "title": "Item 15",
       "state": "draft",
-      "address": "/c/item/item-15"
+      "address": "/categories/c/item-15"
     },
     {
       "repository": "docs",
@@ -142,7 +142,7 @@
       "kind": "k",
       "title": "ITEM 16",
       "state": "draft",
-      "address": "/c/item/item-16"
+      "address": "/categories/c/item-16"
     },
     {
       "repository": "docs",
@@ -151,7 +151,7 @@
       "kind": "k",
       "title": "Item 17",
       "state": "draft",
-      "address": "/c/item/item-17"
+      "address": "/categories/c/item-17"
     },
     {
       "repository": "docs",
@@ -160,7 +160,7 @@
       "kind": "k",
       "title": "ITEM 18",
       "state": "draft",
-      "address": "/c/item/item-18"
+      "address": "/categories/c/item-18"
     },
     {
       "repository": "docs",
@@ -169,7 +169,7 @@
       "kind": "k",
       "title": "Item 19",
       "state": "draft",
-      "address": "/c/item/item-19"
+      "address": "/categories/c/item-19"
     },
     {
       "repository": "docs",
@@ -178,7 +178,7 @@
       "kind": "k",
       "title": "ITEM 20",
       "state": "draft",
-      "address": "/c/item/item-20"
+      "address": "/categories/c/item-20"
     },
     {
       "repository": "docs",
@@ -187,7 +187,7 @@
       "kind": "k",
       "title": "Item 21",
       "state": "draft",
-      "address": "/c/item/item-21"
+      "address": "/categories/c/item-21"
     },
     {
       "repository": "docs",
@@ -196,7 +196,7 @@
       "kind": "k",
       "title": "ITEM 22",
       "state": "draft",
-      "address": "/c/item/item-22"
+      "address": "/categories/c/item-22"
     },
     {
       "repository": "docs",
@@ -205,7 +205,7 @@
       "kind": "k",
       "title": "Item 23",
       "state": "draft",
-      "address": "/c/item/item-23"
+      "address": "/categories/c/item-23"
     },
     {
       "repository": "docs",
@@ -214,7 +214,7 @@
       "kind": "k",
       "title": "zz-b",
       "state": "draft",
-      "address": "/c/item/zz-1"
+      "address": "/categories/c/zz-1"
     },
     {
       "repository": "docs",
@@ -223,7 +223,7 @@
       "kind": "k",
       "title": "ZZ-a",
       "state": "draft",
-      "address": "/c/item/zz-2"
+      "address": "/categories/c/zz-2"
     },
     {
       "repository": "docs",
@@ -232,7 +232,7 @@
       "kind": "k",
       "title": "zz-C",
       "state": "draft",
-      "address": "/c/item/zz-3"
+      "address": "/categories/c/zz-3"
     },
     {
       "repository": "docs",
@@ -241,7 +241,7 @@
       "kind": "k",
       "title": "Zebra",
       "state": "draft",
-      "address": "/c/item/Qx-7f"
+      "address": "/categories/c/Qx-7f"
     },
     {
       "repository": "other",
@@ -250,7 +250,7 @@
       "kind": "k",
       "title": "Item hidden",
       "state": "draft",
-      "address": "/c/item/hid-1"
+      "address": "/categories/c/hid-1"
     }
   ]
 }

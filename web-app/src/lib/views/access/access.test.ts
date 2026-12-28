@@ -292,7 +292,7 @@ describe('a session without a right (profile no-rights)', () => {
     const view = render(AppRouter, { pathname: '/settings/appearance', onnavigate: () => {} });
     expect(screen.queryByTestId('no-rights-view')).toBeNull();
     view.unmount();
-    render(AppRouter, { pathname: '/no/such/address/at-all', onnavigate: () => {} });
+    render(AppRouter, { pathname: '/nowhere', onnavigate: () => {} });
     expect(screen.queryByTestId('no-rights-view')).toBeNull();
     expect(screen.queryByTestId('login-view')).toBeNull();
   });

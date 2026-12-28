@@ -213,7 +213,7 @@ class RailTest {
                     () -> assertEquals("module", incidents.path("source").asText()),
                     () -> assertEquals("/incidents", incidents.path("address").asText()),
                     () -> assertEquals("category", groups.get(1).path("entries").get(0).path("source").asText()),
-                    () -> assertEquals("/test-note", groups.get(1).path("entries").get(0).path("address").asText()));
+                    () -> assertEquals("/categories/test-note", groups.get(1).path("entries").get(0).path("address").asText()));
         }
     }
 
@@ -307,7 +307,7 @@ class RailTest {
                         {"configuration": {"categories": %s, "rail": {"groups": %s}},
                          "elements": [
                            {"element": "isms", "source": "module", "address": "/isms", "repositories": ["core", "years-<year>"], "display": {}},
-                           {"element": "notes", "source": "category", "address": "/notes", "repositories": ["notes"], "display": {}}]}
+                           {"element": "notes", "source": "category", "address": "/categories/notes", "repositories": ["notes"], "display": {}}]}
                         """.formatted(categories, groups));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
