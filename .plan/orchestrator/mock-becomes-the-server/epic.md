@@ -82,7 +82,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
-- PLAN-02 — a plan of the server only; PLAN-06 of `configurable-content-implementation` declares ten of the same paths: six pages, `config/SharedNames.java` and three test packages. Whether the two run beside each other is the owner's decision; one after the other needs none. Its deliverable 4 also corrects the pages that still call the map "not built" (`landings/PLAN-04.md`).
+- PLAN-02 — a plan of the server only; PLAN-06 of `configurable-content-implementation` declares ten of the same paths: six pages, `config/SharedNames.java` and three test packages. The two run beside each other (owner, 2026-12-28); the pull request that lands second resolves the conflicts. Its deliverable 4 also corrects the pages that still call the map "not built" (`landings/PLAN-04.md`).
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`).
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
