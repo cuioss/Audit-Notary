@@ -23,6 +23,12 @@
 lifecycle_lock() {
     LIFECYCLE_LOCK="$1"
     local holder
+    # ln creates the link inside a directory of that name and reports success: such a path is never a lock.
+    if [ -d "$LIFECYCLE_LOCK" ] && [ ! -L "$LIFECYCLE_LOCK" ]; then
+        echo "Error: $LIFECYCLE_LOCK is a directory, not a lock of these scripts; remove it and try again." >&2
+        LIFECYCLE_LOCK=""
+        return 1
+    fi
     if ln -s "$$" "$LIFECYCLE_LOCK" 2>/dev/null; then
         trap lifecycle_unlock EXIT
         return 0

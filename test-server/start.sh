@@ -62,6 +62,9 @@ STOP_COMMAND="$SCRIPT_DIR/stop.sh -p $PORT"
 
 mkdir -p "$TARGET_DIR"
 
+# The words by which a start says that it launched no server (web-e2e/global-setup.js reads them).
+ALREADY_RUNNING="test-server is already running"
+
 # Prints the PID of the test server of this checkout on this port, and fails when none runs. A PID file can outlive its
 # server, and the system gives the number to another process: only a process whose command line is this test server on
 # this port counts as running. The JAR is the last argument of the launch.
@@ -93,6 +96,31 @@ release_start_lock() {
     lifecycle_unlock
 }
 
+# The server this script launched and that is not ready yet. A script that ends before the readiness, by an error, a
+# time limit or a signal, stops that server and waits for its end before the PID file and the lock go: a server left
+# behind would count as running for the next start, and without its PID file stop.sh could not stop it.
+LAUNCHED_PID=""
+abandon_launch() {
+    local pid="$LAUNCHED_PID"
+    [ -n "$pid" ] || return 0
+    LAUNCHED_PID=""
+    kill -TERM "$pid" 2>/dev/null || true
+    for _ in $(seq 1 40); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+    done
+    # The process is a child of this script, so the number is still its own.
+    kill -KILL "$pid" 2>/dev/null || true
+    if [ "$(cat "$PID_FILE" 2>/dev/null || true)" = "$pid" ]; then
+        rm -f "$PID_FILE"
+    fi
+}
+
+end_unfinished_start() {
+    abandon_launch
+    lifecycle_unlock
+}
+
 # A start holds the lock from before it writes the PID file until its server is ready or has failed. So a PID file read
 # while the lock is held names a server that may not be ready, and may never be: it is no running server yet.
 START_LOCK="$TARGET_DIR/test-server-$PORT.lock"
@@ -115,7 +143,7 @@ if [ "$SERVER_FOUND" = 2 ]; then
     EXISTING_PID="$(ready_server)" && SERVER_FOUND=0 || SERVER_FOUND=1
 fi
 if [ "$SERVER_FOUND" = 0 ]; then
-    echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
+    echo "$ALREADY_RUNNING on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
     if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
         SERVER_RUNNING=true
     else
@@ -184,7 +212,7 @@ start_background() {
     prepare_launch
     acquire_start_lock
     if running_server >/dev/null; then
-        echo "test-server is already running on port $PORT (PID $(running_server)); stop it with $STOP_COMMAND"
+        echo "$ALREADY_RUNNING on port $PORT (PID $(running_server)); stop it with $STOP_COMMAND"
         release_start_lock
         return 0
     fi
@@ -194,29 +222,31 @@ start_background() {
         exit 1
     fi
 
+    trap end_unfinished_start EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
     nohup java "${ARGS[@]}" >"$LOG_FILE" 2>&1 &
-    echo $! >"$PID_FILE"
+    LAUNCHED_PID=$!
+    echo "$LAUNCHED_PID" >"$PID_FILE"
 
     for _ in $(seq 1 240); do
         if grep -q "$READY_LINE" "$LOG_FILE" 2>/dev/null; then
             echo "Test server $(grep -o "Listening on: http://[^ ]*" "$LOG_FILE" | head -n1 | sed 's/\.$//'), scenario $SCENARIO, timing $TIMING"
             echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $STOP_COMMAND"
+            LAUNCHED_PID=""
+            trap - INT TERM
             release_start_lock
             return 0
         fi
         if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
             echo "Error: test-server exited; see $LOG_FILE" >&2
             tail -n 20 "$LOG_FILE" >&2 || true
-            rm -f "$PID_FILE"
             exit 1
         fi
         sleep 0.25
     done
     echo "Error: test-server did not report readiness within 60 s; see $LOG_FILE" >&2
-    # The process is the one this script started a moment ago: it is stopped, so that no later start takes it for a
-    # server that is ready.
-    kill -TERM "$(cat "$PID_FILE")" 2>/dev/null || true
-    rm -f "$PID_FILE"
+    # The exit stops the server this script launched and waits for its end (end_unfinished_start).
     exit 1
 }
 

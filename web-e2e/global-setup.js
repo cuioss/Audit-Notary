@@ -100,19 +100,32 @@ export default async function globalSetup(config) {
     writeReadyMarker();
     return () => {};
   }
-  execFileSync(
+  // The launcher answers with success also when a server of this port got ready between the look above and its own:
+  // its words say so (ALREADY_RUNNING in test-server/start.sh), and such a server is not this run's to stop.
+  const said = execFileSync(
     path.join(TEST_SERVER, 'start.sh'),
     ['-s', 'workshop', '-p', String(MOCK_PORT), '-t', 'ordered'],
     {
-      stdio: 'inherit',
+      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: 'utf8',
       env: { ...process.env, AUDIT_NOTARY_WEB_PORT: String(WEB_PORT) },
     },
   );
-  await warmUpApp(config);
-  writeReadyMarker();
-  return () => {
+  process.stdout.write(said);
+  const launched = !said.includes('test-server is already running');
+  const stop = () => {
     execFileSync(path.join(TEST_SERVER, 'stop.sh'), ['-p', String(MOCK_PORT)], {
       stdio: 'inherit',
     });
   };
+  const started = await serverOnTheMockPort();
+  if (started.origin !== BASE_URL) {
+    if (launched) stop();
+    throw new Error(
+      `the test server on ${MOCK_URL} answers for ${started.origin ?? 'no origin'} and this run uses ${BASE_URL}; stop it (test-server/stop.sh -p ${MOCK_PORT}) and let the suite start its own`,
+    );
+  }
+  await warmUpApp(config);
+  writeReadyMarker();
+  return launched ? stop : () => {};
 }

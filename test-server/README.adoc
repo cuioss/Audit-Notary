@@ -9,7 +9,7 @@ end-to-end suite (`web-e2e`) and manual work on views run against it. Each reque
 application where the application answers it, and by the scenario of `web-mock` otherwise; the file `answers.txt` says
 which. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
 `doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc`. Development and tests only: the module is not
-deployed and has no native build.
+deployed, and no command or workflow of the repository builds it as a native image.
 
 A Quarkus application in JVM mode on Java 25 that depends on `audit-notary` and `audit-notary-web-mock`. It listens on
 `127.0.0.1` only.
@@ -62,6 +62,8 @@ Stop_); the menu is the same script. The test server takes the port of the mock,
   `target/test-server-<port>.lock`, a link that names the PID of the script. A second start or stop of the same port
   stops with an error while it is held. A lock left over from a script that was killed is not taken over: the message
   names the file to remove.
+* *A start that does not get ready:* a start that fails, runs into its 60 s or is interrupted stops the server it
+  launched and waits for its end before it removes the PID file.
 
 * *The origin of the web app:* the application checks the `Origin` header against its configured origin. `start.sh`
   sets it to `http://127.0.0.1:$AUDIT_NOTARY_WEB_PORT` (`5173` by default), the address of the dev server.
