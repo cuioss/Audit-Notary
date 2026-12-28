@@ -86,10 +86,20 @@ for _ in $(seq 1 40); do
     sleep 0.25
 done
 # The server can have ended in the last moment and its number gone to another process: asked once more before the kill.
-forget_pid
 if ! is_this_test_server; then
+    forget_pid
     echo "Error: PID $PID is no longer the test server on port $PORT; not killing it." >&2
     exit 1
 fi
 kill -KILL "$PID" 2>/dev/null || true
-echo "test-server killed after 10 s on port $PORT (PID $PID)."
+# The PID file goes only when the process has ended: until then it is what a later stop needs.
+for _ in $(seq 1 20); do
+    if ! kill -0 "$PID" 2>/dev/null; then
+        forget_pid
+        echo "test-server killed after 10 s on port $PORT (PID $PID)."
+        exit 0
+    fi
+    sleep 0.25
+done
+echo "Error: the test server on port $PORT (PID $PID) did not end after the kill; $PID_FILE is kept." >&2
+exit 1

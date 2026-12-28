@@ -109,8 +109,9 @@ abandon_launch() {
         kill -0 "$pid" 2>/dev/null || break
         sleep 0.25
     done
-    # The process is a child of this script, so the number is still its own.
+    # The process is a child of this script, so the number is still its own, and the script can wait for its end.
     kill -KILL "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
     if [ "$(cat "$PID_FILE" 2>/dev/null || true)" = "$pid" ]; then
         rm -f "$PID_FILE"
     fi
