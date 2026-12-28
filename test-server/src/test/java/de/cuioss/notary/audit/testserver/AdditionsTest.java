@@ -60,6 +60,28 @@ class AdditionsTest {
     }
 
     @Test
+    @DisplayName("adds the entries of a member written with a + behind those of the application, which stay")
+    void addedEntries() {
+        var own = own();
+        own.putArray("rights").add("element");
+
+        var answer = Additions.extended(row(WITH_ADDITIONS + "rights+"), METHOD, REQUEST, own, AdditionsTest::scripted);
+
+        assertEquals("{\"csrfToken\":\"own\",\"user\":{\"name\":\"own\",\"pseudonym\":\"own\"},"
+                + "\"rights\":[\"element\",\"read\"]}", answer.toString());
+    }
+
+    @Test
+    @DisplayName("a member written with a + takes the entries of the scenario alone when the application has none, and none of a member that is no list")
+    void addedEntriesWithoutOwn() {
+        var answer = Additions.extended(row(WITH_ADDITIONS + "rights+, csrfToken+, absent+"), METHOD, REQUEST, own(),
+                AdditionsTest::scripted);
+
+        assertEquals("{\"csrfToken\":\"own\",\"user\":{\"name\":\"own\",\"pseudonym\":\"own\"},"
+                + "\"rights\":[\"read\"]}", answer.toString());
+    }
+
+    @Test
     @DisplayName("adds a member the scenario states as null")
     void nullMember() {
         var answer = Additions.extended(row(WITH_ADDITIONS + "user.pseudonym"), METHOD, REQUEST, own(),

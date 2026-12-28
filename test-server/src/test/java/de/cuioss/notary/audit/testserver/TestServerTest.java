@@ -33,7 +33,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -160,7 +162,12 @@ class TestServerTest {
             assertEquals("Alex Example", body.getString("user.name"));
             assertNotNull(body.getString("user.pseudonym"));
             assertNotNull(body.getString(CSRF_TOKEN));
-            assertFalse(body.getList("rights").isEmpty(), "the rights are those of the scenario");
+            assertEquals(List.of("incident-reports", "isms", "samm", "threat-models"),
+                    body.getList("rights.element").stream().filter(Objects::nonNull).toList(),
+                    "the rights per content element are those the configuration grants the groups of the user");
+            assertEquals(List.of("read", "edit"), body.getList("rights.find { it.element == 'samm' }.actions"));
+            assertTrue(body.getList("rights.repository").contains("samm-assessments"),
+                    "the rights per repository of the scenario stay beside them");
             assertFalse(body.getBoolean("firstLoginRequired"));
             assertNotNull(body.get("directoryConfirmationDue"));
         }

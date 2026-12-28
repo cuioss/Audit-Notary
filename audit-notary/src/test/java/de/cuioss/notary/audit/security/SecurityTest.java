@@ -155,7 +155,7 @@ class SecurityTest {
                         new RightSettings("isms", Set.of(Action.READ)))));
 
         @Test
-        @DisplayName("unites the rights of all groups per repository")
+        @DisplayName("unites the rights of all groups per element")
         void unites() {
             assertEquals(Map.of("samm", Set.of(Action.READ, Action.EDIT, Action.APPROVE), "isms", Set.of(Action.READ)),
                     mapper.rightsOf(List.of("assessors", "approvers")));

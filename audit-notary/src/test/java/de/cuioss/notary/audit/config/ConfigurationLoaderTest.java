@@ -84,6 +84,10 @@ class ConfigurationLoaderTest {
         assertEquals(Duration.ofMinutes(5), configuration.fetchInterval());
         assertEquals(Set.of(Action.ADMINISTER_CATALOGS),
                 configuration.rights().get("catalog-admins").getFirst().actions());
+        assertEquals(List.of(new RightSettings("samm", Set.of(Action.READ, Action.EDIT))),
+                configuration.rights().get("assessors"));
+        assertEquals(List.of(new RightSettings(PlacementMap.CONFIGURATION, Set.of(Action.ADMINISTER_CATEGORIES))),
+                configuration.rights().get("category-admins"));
     }
 
     @Test
@@ -134,7 +138,16 @@ class ConfigurationLoaderTest {
                 "a retention that is no period|retention: P10Y|retention: ten years|/repositories/0/retention|PERIOD",
                 "an https remote without credential|credential-ref: file:/run/secrets/git/token|credential-ref:|/repositories/0/credential-ref|REQUIRED",
                 "a secret value instead of a reference|credential-ref: file:/run/secrets/git/token|credential-ref: hunter2|/repositories/0/credential-ref|PATTERN",
-                "a right on an unknown repository|- repository: samm-assessments|- repository: nowhere|/rights/assessors/0/repository|REFERENCE_NOT_FOUND",
+                "a right that names a repository|- element: samm|- element: samm~      repository: samm-assessments|/rights/assessors/0/repository|UNKNOWN_PROPERTY",
+                "a right on a repository instead of an element|- element: samm|- repository: samm-assessments|/rights/assessors/0/element|REQUIRED",
+                "a right on the alias of a repository|- element: samm|- element: samm-assessments|/rights/assessors/0/element|UNKNOWN_CATEGORY",
+                "a right on an unknown element|- element: samm|- element: nowhere|/rights/assessors/0/element|UNKNOWN_CATEGORY",
+                "a right on the person entries|- element: samm|- element: persons|/rights/assessors/0/element|UNKNOWN_CATEGORY",
+                "administer-catalogs on a content element|actions: [read, edit]|actions: [read, administer-catalogs]|/rights/assessors/0/actions/1|ENUM",
+                "administer-catalogs on the configuration area|actions: [administer-categories]|actions: [administer-catalogs]|/rights/category-admins/0/actions/0|ENUM",
+                "administer-categories on a content element|actions: [read, edit]|actions: [administer-categories]|/rights/assessors/0/actions/0|ENUM",
+                "administer-categories on the catalogs|actions: [administer-catalogs]|actions: [administer-categories]|/rights/catalog-admins/0/actions/0|ENUM",
+                "administer-configuration, which the service level grants|actions: [read, edit]|actions: [read, administer-configuration]|/rights/assessors/0/actions/1|ENUM",
                 "an unknown action|actions: [read, edit]|actions: [read, delete]|/rights/assessors/0/actions/1|ENUM",
                 "an action with a space|actions: [read, edit]|actions: [read, \" edit\"]|/rights/assessors/0/actions/1|ENUM",
                 "an issuer that is no https URI|issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}|issuer: http://idp|/oidc/issuer|PATTERN",
@@ -185,8 +198,8 @@ class ConfigurationLoaderTest {
                 "no list of repositories|repositories:|ignored:|/repositories REQUIRED",
                 "repositories that are no list|repositories:|repositories: none~ignored:|/repositories TYPE",
                 "a repository that is left out|confidentiality: restricted|confidentiality: secret|/repositories/0/confidentiality ENUM"})
-        @DisplayName("once what cannot be read, and not the rights that name it")
-        void rightsOfUnreadableRepositories(String name, String original, String replacement, String expected)
+        @DisplayName("once what cannot be read, and not the entries that name it")
+        void entriesOfUnreadableRepositories(String name, String original, String replacement, String expected)
                 throws Exception {
             assertTrue(VALID.contains(original), name);
 
@@ -197,9 +210,20 @@ class ConfigurationLoaderTest {
         }
 
         @Test
+        @DisplayName("no right for an element of categories that cannot be read: the list is reported, once")
+        void rightsWithoutReadableCategories() throws Exception {
+            var result = validate(VALID.replace("categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}]",
+                    "categories: none"));
+
+            assertTrue(hasViolation(result, "/categories", ViolationCode.TYPE), result.violations().toString());
+            assertTrue(result.violations().stream().noneMatch(violation -> violation.pointer().startsWith("/rights")),
+                    result.violations().toString());
+        }
+
+        @Test
         @DisplayName("lists that are empty or hold no mapping")
         void lists() throws Exception {
-            var empty = validate("repositories: []\nrights: {a: [{repository: x, actions: []}]}\n");
+            var empty = validate("repositories: []\nrights: {a: [{element: x, actions: []}]}\n");
             assertTrue(hasViolation(empty, "/repositories", ViolationCode.MIN_ITEMS));
             assertTrue(hasViolation(empty, "/rights/a/0/actions", ViolationCode.MIN_ITEMS));
             var scalars = validate("repositories: [x]\nrights: {a: [x]}\noidc: x\nweb: x\n");

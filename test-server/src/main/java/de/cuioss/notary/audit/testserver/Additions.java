@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import de.cuioss.notary.audit.testserver.Answers.Row;
 import de.cuioss.notary.audit.testserver.Answers.Who;
@@ -62,6 +63,8 @@ public class Additions implements JsonMapperBuilderCustomizer {
     private static final String REDIRECT = "redirect";
     private static final String GET = "GET";
     private static final String SESSION_REQUEST = "/api/v1/session";
+    /** The mark of a member whose entries the scenario adds to those of the application. */
+    private static final String ADDED_ENTRIES = "+";
 
     private final ScriptedAnswers scripted;
     private final Answers answers = Answers.load();
@@ -131,7 +134,8 @@ public class Additions implements JsonMapperBuilderCustomizer {
      * @param path     the path of the request
      * @param own      the answer of the application
      * @param scripted the answer of the scenario, asked for only when the row adds members
-     * @return {@code own}, with every member the row names that the scenario carries; unchanged when the row is not
+     * @return {@code own}, with every member the row names that the scenario carries, and for a member written with
+     *         a {@code +} the entries of the scenario behind those of the application; unchanged when the row is not
      *         {@code application with additions}
      */
     static ObjectNode extended(Answers answers, String method, String path, ObjectNode own,
@@ -150,9 +154,20 @@ public class Additions implements JsonMapperBuilderCustomizer {
                 .map(Row::members).orElse(List.of());
     }
 
-    /** Copies one member, named with a dot for a member of a member, when the scenario carries it. */
+    /**
+     * Copies one member, named with a dot for a member of a member, when the scenario carries it; of a member written
+     * with a {@code +} the entries are added.
+     */
     private static void copy(ObjectNode own, JsonNode scripted, String member) {
         int dot = member.indexOf('.');
+        if (dot < 0 && member.endsWith(ADDED_ENTRIES)) {
+            var name = member.substring(0, member.length() - ADDED_ENTRIES.length());
+            if (scripted.get(name) instanceof ArrayNode entries) {
+                var target = own.get(name) instanceof ArrayNode list ? list : own.putArray(name);
+                target.addAll(entries);
+            }
+            return;
+        }
         if (dot < 0) {
             var value = scripted.get(member);
             if (value != null) {

@@ -98,7 +98,8 @@ and those it cannot answer for a scenario
 
 The application answers the event stream alone, and the message catalogue, the logout, the session and the status
 with additions. The row decides what is added: for the status and the session the test server adds the members the row
-names and no other, and a row changed to `application` leaves the answer as the application writes it.
+names and no other, and a row changed to `application` leaves the answer as the application writes it. A member written
+with a `+` is a list: the entries of the scenario are added to those of the application, which stay.
 
 [cols="2,3"]
 |===
@@ -112,7 +113,10 @@ without that route gets the status of the application
 |The labels of the fixture categories of `web-mock`
 
 |`GET /api/v1/session`
-|`user.name`, `user.pseudonym`, `rights`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario
+|`user.name`, `user.pseudonym`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario, and `rights+`: the
+rights per repository of the scenario, `{"repository", "actions"}`, behind the rights per content element the
+application answers from `config/audit-notary.yaml`, `{"element", "actions"}`. The scripted lenses of the web app read
+the rights per repository until their area is served by the application
 
 |`POST /api/v1/auth/logout`
 |`redirect`: the address `/signed-out`
@@ -173,8 +177,12 @@ before it reuses a server it finds on its port.
 |The origin of the web app, which replaces the origin of `config/audit-notary.yaml`
 |===
 
-`config/` holds the configuration of the application the test server starts: one repository whose remote does not
-exist, and the module files. The scripted answers hold the data.
+`config/` holds the configuration of the application the test server starts, and the module files. Its repositories
+are those the scripted answers name, and none of their remotes exists. The placement map places every content element
+in the repository its scripted answers name: the incident reports in a repository per year, and the risks of the ISMS
+in another repository than its other document types. `rights` grants the groups of the users of the scenarios their
+rights per content element; the group `visitors` of the scenario `no-rights` has none. The scripted answers hold the
+data.
 
 == Tests
 

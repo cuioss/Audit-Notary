@@ -17,15 +17,14 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import java.util.Collection;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 
 /**
  * Derives the rights of a user from the identity-provider groups through {@code audit-notary.yaml} → {@code rights}
- * (AUN-AUTH-2). Deny by default: a group without mapping grants nothing, and nothing else grants a right.
+ * (AUN-AUTH-2), per content element, for the configuration area and for the catalogs; a repository grants no right.
+ * Deny by default: a group without mapping grants nothing, and nothing else grants a right.
  */
 @ApplicationScoped
 public class RightsMapper {
@@ -49,26 +48,20 @@ public class RightsMapper {
 
     /**
      * @param groups the user's groups
-     * @return the actions per repository alias, in alias order; repositories without a right are absent
+     * @return the actions per element (the id of a content element, {@code configuration} or {@code catalogs}), in
+     *         the order of the elements' names; an element without a right is absent
      */
     public Map<String, Set<Action>> rightsOf(Collection<String> groups) {
-        var result = new TreeMap<String, Set<Action>>();
-        for (String group : groups) {
-            for (RightSettings right : rights.getOrDefault(group, List.of())) {
-                result.computeIfAbsent(right.repository(), alias -> EnumSet.noneOf(Action.class))
-                        .addAll(right.actions());
-            }
-        }
-        return result;
+        return RightSettings.granted(rights, groups);
     }
 
     /**
-     * @param groups     the user's groups
-     * @param repository the repository alias
-     * @param action     the action
-     * @return whether one of the groups maps the action on the repository
+     * @param groups  the user's groups
+     * @param element the id of a content element, {@code configuration} or {@code catalogs}
+     * @param action  the action
+     * @return whether one of the groups maps the action on the element
      */
-    public boolean permits(Collection<String> groups, String repository, Action action) {
-        return rightsOf(groups).getOrDefault(repository, Set.of()).contains(action);
+    public boolean permits(Collection<String> groups, String element, Action action) {
+        return rightsOf(groups).getOrDefault(element, Set.of()).contains(action);
     }
 }
