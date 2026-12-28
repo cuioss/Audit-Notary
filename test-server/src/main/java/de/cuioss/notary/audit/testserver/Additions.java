@@ -93,15 +93,31 @@ public class Additions implements JsonMapperBuilderCustomizer {
             return;
         }
         var path = request.getUriInfo().getPath();
-        var members = additions(answers, request.getMethod(), path);
+        var language = request.getUriInfo().getQueryParameters().getFirst("lang");
+        response.setEntity(withAdditions(additions(answers, request.getMethod(), path), path, body,
+                () -> scripted.messages(language == null ? "en" : language)));
+    }
+
+    /**
+     * The body of the messages or of the logout with the addition its row names.
+     *
+     * @param members the additions the row of the request names
+     * @param path    the path of the request
+     * @param body    the answer of the application
+     * @param labels  the labels of the fixture categories, asked for only when they are added
+     * @return {@code body} itself when the row names no addition to it
+     */
+    static Map<?, ?> withAdditions(List<String> members, String path, Map<?, ?> body,
+            Supplier<Map<String, String>> labels) {
         if (MessagesResource.PATH.equals(path) && members.contains(FIXTURE_LABELS)) {
-            var language = request.getUriInfo().getQueryParameters().getFirst("lang");
             Map<Object, Object> messages = new TreeMap<>(body);
-            scripted.messages(language == null ? "en" : language).forEach(messages::putIfAbsent);
-            response.setEntity(messages);
-        } else if (LOGOUT_REQUEST.equals(path) && members.contains(REDIRECT) && body.containsKey(REDIRECT)) {
-            response.setEntity(Map.of(REDIRECT, SIGNED_OUT));
+            labels.get().forEach(messages::putIfAbsent);
+            return messages;
         }
+        if (LOGOUT_REQUEST.equals(path) && members.contains(REDIRECT) && body.containsKey(REDIRECT)) {
+            return Map.of(REDIRECT, SIGNED_OUT);
+        }
+        return body;
     }
 
     /**

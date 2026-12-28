@@ -16,8 +16,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.fail;
 
 @DisplayName("The additions: a row of the answers decides what the test server adds (AUN-TEST-1)")
@@ -25,6 +27,7 @@ class AdditionsTest {
 
     private static final String REQUEST = "/api/v1/session";
     private static final String METHOD = "GET";
+    private static final String MESSAGES = "/api/v1/messages";
     private static final String WITH_ADDITIONS = "application with additions | ";
 
     private static ObjectNode own() {
@@ -84,7 +87,45 @@ class AdditionsTest {
     @DisplayName("the row of the messages names the addition the test server makes to them")
     void messagesRow() {
         assertEquals(List.of(Additions.FIXTURE_LABELS),
-                Additions.additions(Answers.load(), METHOD, "/api/v1/messages"));
+                Additions.additions(Answers.load(), METHOD, MESSAGES));
+    }
+
+    @Test
+    @DisplayName("adds the labels to the messages when the row names them, and keeps a message of the application")
+    void labelsAdded() {
+        var answer = Additions.withAdditions(List.of(Additions.FIXTURE_LABELS), MESSAGES, Map.of("a", "own"),
+                () -> Map.of("a", "label", "b", "label"));
+
+        assertEquals(Map.of("a", "own", "b", "label"), answer);
+    }
+
+    @Test
+    @DisplayName("leaves the messages alone when the row does not name the labels, and does not ask for them")
+    void labelsNotNamed() {
+        Map<String, String> body = Map.of("a", "own");
+
+        assertSame(body, Additions.withAdditions(List.of("other"), MESSAGES, body, () -> fail("not asked")));
+        assertSame(body, Additions.withAdditions(List.of(), MESSAGES, body, () -> fail("not asked")));
+    }
+
+    @Test
+    @DisplayName("names the page after the logout when the row names the redirect")
+    void redirectAdded() {
+        var answer = Additions.withAdditions(List.of("redirect"), Additions.LOGOUT_REQUEST,
+                Map.of("redirect", "/"), Map::of);
+
+        assertEquals(Map.of("redirect", Additions.SIGNED_OUT), answer);
+    }
+
+    @Test
+    @DisplayName("leaves the logout alone when the row does not name the redirect or the application sends none")
+    void redirectNotNamed() {
+        Map<String, String> body = Map.of("redirect", "/");
+        Map<String, String> without = Map.of();
+
+        assertSame(body, Additions.withAdditions(List.of("other"), Additions.LOGOUT_REQUEST, body, Map::of));
+        assertSame(body, Additions.withAdditions(List.of(), Additions.LOGOUT_REQUEST, body, Map::of));
+        assertSame(without, Additions.withAdditions(List.of("redirect"), Additions.LOGOUT_REQUEST, without, Map::of));
     }
 
     @Test
