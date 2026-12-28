@@ -67,15 +67,16 @@ released assessment keeps the tailoring it recorded.
 ## Claim Labels
 
 - OBSERVED: `web-app/src/lib/samm/scores.ts` averages every practice of the model and knows no tailoring, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: scores.ts averages all practices and functions and names no tailoring
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: samm/scores.ts:78-91 averages every practice and function of the model, with no tailoring input
 - OBSERVED: the handler of `configuration-applied` does not read an open sheet again (`rest-api.adoc`, _The Tailoring_), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: rest-api.adoc:3191; web-app/src/lib/samm is unchanged since 12da3afd
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: stores/app.ts:96-102 handles configuration-applied by clearing the models and reading session and status; samm/store.ts:57-60 re-reads the models, not the sheet
 - HYPOTHESIS: a save of the sheet sends one practice and not the whole assessment, so hidden answers are not touched; confirm at `controller.svelte.ts` and `PracticeSheet.svelte`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: controller.svelte.ts is unchanged since 12da3afd, where one part is sent; PracticeSheet.svelte changed only in what it shows while it reads
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PracticeSheet.svelte:205-217 sets the part, documents/controller.svelte.ts:527-529 and :609-617 send that one part with the changed fields only
 
 ## Expected Surface
 
 - OBSERVED: `web-app/src/lib/samm/`
+- OBSERVED: `web-app/src/lib/stores/app.ts`
 - OBSERVED: `web-app/src/lib/views/samm/`
 - OBSERVED: `web-app/src/lib/api/`
 - OBSERVED: `web-app/src/main/resources/`

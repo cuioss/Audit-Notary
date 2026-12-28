@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-19",
+  "slug": "catalog-references-in-the-path-form",
+  "workstream": "WS-07",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "19-catalog-references-in-the-path-form",
+  "pr": "#285, #287, #290, #292, #293",
+  "landing": "landings/PLAN-19.md",
+  "seq": 19
+}

@@ -81,14 +81,14 @@ which follow this one; until then SAMM's view shows it read-only.
 ## Claim Labels
 
 - OBSERVED: the mock answers `history?element=` and `diff?…&element=` for `samm` and `test-note` only (`admin-configuration-history-element-*.json`), read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: config-admin.json:286-346: samm, test-note, and nope for the refusal
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ProfilesTest asserts the elements samm and test-note and 404 for an unknown one; data holds history and diff fixtures for those two only
 - OBSERVED: the four `module-*.json` of the mock hold the content of the module files.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each holds module, display, parts, settings, catalogs, labels
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: data/module-samm, -threat-models, -incident-reports and -isms.json hold display, parts, settings and catalogs; LabelsTest.java:43-46
 - HYPOTHESIS: the schema form of the web app draws the parts and the catalog entries without a new kind of field — confirm at `web-app/src/lib/forms/schema.ts`.
-  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at forms/schema.ts
+  - verdict: unverifiable | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: schema.ts:13-27 has table and section, table columns drop nested sections (:540-543); whether that suffices is for the run
 - OBSERVED: the open catalog picker, the held retired entry and the person picker are marked _Not seen_ in `screenshot-critique.adoc`, _The Pickers and the Person Tags_, and
   `sweep-views.js` opens the list of the owner team only, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: screenshot-critique.adoc:201-229 Not seen; sweep-views.js:91-96 and :425 open the owner team only
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: screenshot-critique.adoc:200-233 marks the three parts Not seen; sweep-views.js:91-97 and :424-432 open the owner team list only
 
 ## Expected Surface
 

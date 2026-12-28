@@ -70,15 +70,15 @@ document types have one source, the descriptor, and no longer the message files.
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json and two tests of the mock; no file of web-app/src
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json:999-1021 has HEAD_NOT_APPLIED; no file of web-app/src names it
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:742
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:741-744 says so, and documents/categories.ts:82-94 reads the message keys
 - OBSERVED: the root `pom.xml:73-77` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml modules: web-app, web-mock, audit-notary, web-e2e, integration-tests
-- OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:517` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: CategoryDefinitionReader.java:28 names the key only; 09-categories.adoc:522 places it per document type outside kinds.yaml
-- HYPOTHESIS: the mock's `requires` of a document type (`admin-category-samm.json`) can be derived from the `category.yaml` it serves; confirm there, and settle the place in the register before the edit.
-  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles in the register first
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the root pom lists no module categories at b8dc4c32; its comment says the module is added when built
+- OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:520-522` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the line reference is corrected in the claim to 09-categories.adoc:520-522; CategoryDefinitionReader.java:28 names the key and reads nothing of it
+- OBSERVED: the `category.yaml` the mock serves says `requires: {}` (`admin-category-samm.json:30`), while the same answer gives the document type `assessment` the requirement `scope` in a member of its own (`:17-19`), read at `b8dc4c32`: the requirement is not derived from the served file yet. Deliverable 5 puts it there; settle the place in the register before the edit.
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the hypothesis was refuted and is restated as an observation: admin-category-samm.json:30 serves requires as an empty map, :17-19 hold the requirement in a member of its own
 
 ## Expected Surface
 
@@ -90,6 +90,10 @@ document types have one source, the descriptor, and no longer the message files.
 - OBSERVED: `audit-notary/src/test/java/de/cuioss/notary/audit/config/`
 - OBSERVED: `web-app/src/lib/views/categories/`
 - OBSERVED: `web-app/src/lib/categories/`
+- OBSERVED: `web-app/src/lib/documents/categories.ts`
+- OBSERVED: `web-app/src/lib/stores/rail.ts`
+- OBSERVED: `web-app/src/lib/configuration/model.ts`
+- OBSERVED: `web-app/src/lib/views/documents/`
 - OBSERVED: `web-app/src/lib/api/`
 - OBSERVED: `web-app/src/main/resources/`
 - OBSERVED: `web-e2e/tests/`

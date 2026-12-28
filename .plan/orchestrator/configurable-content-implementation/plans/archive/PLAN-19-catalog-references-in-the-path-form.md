@@ -68,11 +68,11 @@ installation exists, so nothing is migrated. This plan moves every reference to 
 - OBSERVED: `role` is in 129, `team` in 111, `service` in 99 and `topic` in 93 of them, read at `f780bfa9`.
   - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: role 151, team 111, service 125, topic 96 with one pattern, the same at 12da3afd; the role count of the claim is from a narrower pattern, the cut holds
 - OBSERVED: no file of `audit-notary` or `integration-tests` holds such a reference, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no reference of the four catalogs in audit-notary or integration-tests
+  - verdict: contradicted | checked_at: 3e5820ea121767eea09d325e9b3bc0ff4e74725f | by: configurable-content-implementation/analyze | rescoped: yes | evidence: at 13aaea55 ContentRulesTest.java:67 held owner team:security and DescriptorReader.java:37 required (team or role):id; the run moved both to the path form in #287
 - OBSERVED: the form, the alphabet of its segments and the refusal of the colon form are in the library's `doc/requirements/git-store.adoc`, GDR-STORE-28, and its ADR-0018, read at the library's `3bba92e`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: library 8abcba3, git-store.adoc, GDR-STORE-28, and ADR-0018; the requirement is unchanged since 23bd5ef
+  - verdict: corroborated | checked_at: 3e5820ea121767eea09d325e9b3bc0ff4e74725f | by: configurable-content-implementation/analyze | rescoped: n/a | evidence: the library's git-store.adoc GDR-STORE-28 and its ADR-0018, read in its checkout by the landing analysis
 - HYPOTHESIS: a reader that takes both forms lets the parts land one after the other, because the fixtures of one area are compared with entries of the catalogs by the reader and not as texts; confirm at the pickers and at the tag filter before part 1.
-  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at the pickers and the tag filter
+  - verdict: contradicted | checked_at: 3e5820ea121767eea09d325e9b3bc0ff4e74725f | by: configurable-content-implementation/analyze | rescoped: yes | evidence: references are compared as texts in the pickers and the tag filter; the run bridged the parts with a reading of either form at load, removed in #293
 
 ## Expected Surface
 
