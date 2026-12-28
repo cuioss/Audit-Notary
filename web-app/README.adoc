@@ -10,9 +10,10 @@ resource JAR that the application serves. Specification: `doc/specification/web-
 `doc/concepts/visual-design.adoc` and the project skill `/audit-notary-design`. Structure and visuals follow `pm-web-app` of
 `pm-mcp-clients`.
 
-Every use case that has a screen is built (the lenses below), against the mock server `web-mock` (see its `README.adoc`
-for the profiles); the application serves only the shell requests so far (status, messages, session, events, due and the login),
-so every other request is answered by the mock. Statuses of use cases and specifications are `DRAFT`; what is decided
+Every use case that has a screen is built (the lenses below), against the test server `test-server`: the application
+with a test login, which serves only the shell requests so far (status, messages, session, events and the logout),
+and the scripted answers of `web-mock` for every other request (see `test-server/README.adoc` for the list of who
+answers and `web-mock/README.adoc` for the profiles). Statuses of use cases and specifications are `DRAFT`; what is decided
 without a source is recorded as *decided provisionally* in the register and in the concepts, with the questions for the
 owner.
 
@@ -398,7 +399,7 @@ view or in the form kit.
 
 [source,bash]
 ----
-npm run dev          # Vite dev server in a terminal that blocks, against web-mock (see the root README and doc/development/README.adoc)
+npm run dev          # Vite dev server in a terminal that blocks, against test-server (see the root README and doc/development/README.adoc)
 npm run test:ci      # Vitest
 npm run test:coverage # Vitest with the V8 coverage and its 80 % thresholds
 npm run lint         # ESLint, stylelint, the text-literal lint
@@ -414,7 +415,7 @@ modelled on `web-mock/start.sh` and `web-mock/stop.sh`:
 
 [source,bash]
 ----
-web-app/start.sh                   # background, http://127.0.0.1:5173, proxies /api and /mock to the mock on port 7420
+web-app/start.sh                   # background, http://127.0.0.1:5173, proxies /api and /mock to the test server on port 7420
 web-app/start.sh -p 5200 -m 7421   # dev server on port 5200, proxying to the mock on port 7421
 web-app/start.sh -f                # foreground, as `npm run dev` with the same ports
 web-app/stop.sh                    # stops the dev server on $AUDIT_NOTARY_WEB_PORT or 5173

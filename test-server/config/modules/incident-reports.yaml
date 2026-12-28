@@ -1,0 +1,40 @@
+module: incident-reports
+display:
+  name: {en: Incident reports, de: Vorfallberichte}
+  description: {en: Security incidents and personal data breaches with their deadlines, de: Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen}
+  icon: lens-incidents
+  color: pink
+parts:
+  - {id: incident, state: used, name: {en: Incidents, de: Vorfälle}}
+settings: {}                        # the tailorable sets are module catalogs, below
+catalogs:
+  incident-severity:
+    - {id: low, name: {en: Low, de: Niedrig}, description: {en: Little effect, de: Geringe Auswirkung}, icon: state-dot, color: grey}
+    - {id: medium, name: {en: Medium, de: Mittel}, description: {en: Noticeable effect, de: Spürbare Auswirkung}, icon: state-dot, color: yellow}
+    - {id: high, name: {en: High, de: Hoch}, description: {en: Serious effect, de: Ernste Auswirkung}, icon: state-alert, color: orange}
+    - {id: critical, name: {en: Critical, de: Kritisch}, description: {en: Threatens the business, de: Bedroht den Betrieb}, icon: state-alert, color: pink}
+  response-action:
+    - {id: containment, name: {en: Containment, de: Eindämmung}, description: {en: Stops the spread, de: Stoppt die Ausbreitung}, icon: state-lock, color: orange}
+    - {id: recovery, name: {en: Recovery, de: Wiederherstellung}, description: {en: Restores the service, de: Stellt den Dienst wieder her}, icon: act-refresh, color: green}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other action, de: Jede andere Maßnahme}, icon: state-dot, color: grey}
+  notification-channel:
+    - {id: reporting-portal, name: {en: Reporting portal, de: Meldeportal}, description: {en: The authority's portal, de: Das Portal der Behörde}, icon: act-external, color: blue}
+    - {id: email, name: {en: Email, de: E-Mail}, description: {en: Sent by email, de: Per E-Mail gesendet}, icon: act-external, color: grey}
+    - {id: phone, name: {en: Phone, de: Telefon}, description: {en: Told by phone, de: Telefonisch mitgeteilt}, icon: act-external, color: grey}
+    - {id: post, name: {en: Post, de: Post}, description: {en: Sent by post, de: Per Post gesendet}, icon: act-external, color: grey}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other channel, de: Jeder andere Weg}, icon: act-external, color: grey}
+  root-cause-category:
+    - {id: configuration, name: {en: Configuration, de: Konfiguration}, description: {en: A wrong setting, de: Eine falsche Einstellung}, icon: state-dot, color: grey}
+    - {id: software-defect, name: {en: Software defect, de: Softwarefehler}, description: {en: A fault in software, de: Ein Fehler in Software}, icon: state-dot, color: grey}
+    - {id: process, name: {en: Process, de: Prozess}, description: {en: A gap in a process, de: Eine Lücke im Prozess}, icon: state-dot, color: grey}
+    - {id: access-control, name: {en: Access control, de: Zugriffskontrolle}, description: {en: Wrong access, de: Falscher Zugriff}, icon: state-lock, color: grey}
+    - {id: third-party, name: {en: Third party, de: Dritte}, description: {en: Caused by a supplier, de: Durch einen Lieferanten verursacht}, icon: kind-entity, color: grey}
+    - {id: other, name: {en: Other, de: Sonstiges}, description: {en: Any other cause, de: Jede andere Ursache}, icon: state-dot, color: grey}
+labels:
+  incident.triage.categories:
+    - {id: security-incident, name: {en: Security incident, de: Sicherheitsvorfall}, description: {en: An incident that affects security, de: "Ein Vorfall, der die Sicherheit betrifft"}, icon: state-alert, color: orange}
+    - {id: personal-data-breach, name: {en: Personal data breach, de: Datenschutzverletzung}, description: {en: A breach of the security of personal data, de: Eine Verletzung des Schutzes personenbezogener Daten}, icon: state-person, color: pink}
+  incident.privacy-assessment.risk:
+    - {id: unlikely, name: {en: Unlikely to result in a risk, de: Voraussichtlich kein Risiko}, description: {en: The breach is unlikely to put the persons at risk, de: Die Verletzung gefährdet die Personen voraussichtlich nicht}, icon: state-dot, color: grey}
+    - {id: risk, name: {en: Risk, de: Risiko}, description: {en: The breach puts the persons at risk, de: Die Verletzung gefährdet die Personen}, icon: state-alert, color: yellow}
+    - {id: high-risk, name: {en: High risk, de: Hohes Risiko}, description: {en: The breach puts the persons at high risk, de: Die Verletzung gefährdet die Personen erheblich}, icon: state-alert, color: pink}

@@ -1,4 +1,4 @@
-= ADR-0003: UI tests run against a scenario mock server
+= ADR-0003: UI tests run against the application with a test login and scripted answers
 :toc: left
 :toclevels: 3
 :toc-title: Table of Contents
@@ -6,9 +6,9 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: The web unit tests, the end-to-end suite and manual UI work run against web-mock, a small plain-Java server that answers the web app's /api/v1 requests from scenario files (profiles), emulates session cookie, anti-CSRF header and Origin check, and serves the real message catalogue; the application with identity provider and Git server is exercised only by the integration tests.
+// summary: The end-to-end suite and manual UI work run against test-server, the application with a test login, a fixed clock and fixed data; a request the application does not answer yet is answered by the scenario files of web-mock, and one file lists for every request who answers it. The web unit tests read the same scenario files. The identity provider and the Git server are exercised only by the integration tests.
 // tags: testing, web-app, mock, e2e
-// affects: web-app, web-mock, web-e2e
+// affects: web-app, web-mock, test-server, web-e2e, audit-notary
 // supersedes:
 // end-adr-metadata
 
@@ -23,52 +23,87 @@ work on views. All three need answers to the requests of
 xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9], in well-defined states: a user before the first login, a
 read-only user, a Git server that cannot be reached, a document another user has just saved.
 
-Against the application itself, every such state needs an identity provider with prepared users, Git repositories with
-prepared content, and a way to make the Git server unreachable on demand. The suite would then depend on the start
-time of a native image and of Keycloak, and a view could only be built once its server side exists. A state that is
-hard to reach on purpose, an event arriving at a given moment for example, would need a hook in production code.
+Two ways to get these states are at hand, and each one alone has a cost.
+
+Against the deployed application, every state needs an identity provider with prepared users and a Git server with
+prepared content. The suite then depends on the start time of a native image and of Keycloak, and a view can only be
+built once its server side exists.
+
+Against a mock that scripts every answer, the states are data and a view can be built first. But the mock is a second
+implementation of the API: its session, its cookie and its answers are written by hand beside those of the
+application, and the suite stays green when the two differ.
 
 == Decision
 
-*The web app is tested against a mock server whose test states are data.*
+*The web app is tested against the application itself, started with another login and fixed data. What the
+application does not answer yet is scripted, and a list says which is which.*
 
-* The module `web-mock` is a plain Java server (the JDK's HTTP server and Jackson, no framework). It answers the
-  requests of the web app and is not deployed.
-* A *profile* is one scenario file: a state machine whose states carry the answers, whose links move to the next state
-  when the web app sends the matching request, and whose events are pushed over the event stream. A profile is chosen
-  at start and switched at run time through loopback-only control requests.
-* The mock emulates what the browser sees of the real session: the session cookie, the anti-CSRF header and the
-  `Origin` check (xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]). The web app's handling of them is
-  therefore tested end to end; the mock does not emulate the identity provider.
-* The mock serves the real message catalogue from the `web-app` JAR, so a missing text shows in the end-to-end suite.
+* The module `test-server` is the application of `audit-notary` in JVM mode with three replacements: a test login that
+  opens a session for the user of a scenario without an identity provider, a fixed clock, and a configuration of its
+  own. It is not deployed.
+
+* The session, the session cookie, the anti-CSRF header and the `Origin` check are those of the application
+  (xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8]). A scripted answer is given only to a request that
+  passed them.
+
+* The module `web-mock` holds the scripted answers. A *profile* is one scenario file: a state machine whose states
+  carry the answers, whose links move to the next state when the web app sends the matching request, and whose events
+  are pushed over the event stream. A profile is chosen at start and switched at run time through loopback-only
+  control requests.
+
+* One file of `test-server` lists every request of the web app with who answers it: the application, the application
+  with named additions, or the scenario. A test fails for a request in no row, for a row the application answers that
+  a scenario still scripts, and for a row that names the application for a request it does not answer. A request moves
+  from the scenario to the application by a change of its row, and the list only shrinks on the scripted side.
+
+* Nothing for tests is part of `audit-notary`: no profile, no switch and no route. A seam the test server uses is one
+  production uses as well, such as the injected clock.
+
 * The web unit tests read the same scenario files. Unit tests, end-to-end tests and manual runs see the same data.
 
-The application is tested against Keycloak and a Git repository in the integration tests
+The login against Keycloak and the work on a Git server are tested in the integration tests
 (xref:../specification/testing.adoc[Testing]).
 
 == Consequences
 
 === Positive
 
-* The end-to-end suite starts in seconds and reaches every state by a request, without a hook in production code.
-* A view can be built and reviewed before its server side exists.
-* The scenario files document the wire contract by example.
+* A request the application answers is tested as the application answers it: the session, the message catalogue, the
+  event stream and the logout cannot differ between the suite and production.
+
+* A view can still be built and reviewed before its server side exists, against a scripted row.
+* The list shows how much of the API is scripted, and a test keeps it true.
+* The suite reaches every state by a request, without a hook in production code.
 
 === Negative
 
-* The answers of the mock and of the application can drift apart. The contract is the specification
-  (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]); the integration tests check the application against it,
-  and the mock's own tests check the scenario files.
+* A scripted answer and the answer the application will give can differ until the row moves. The contract is the
+  specification (xref:../specification/web-app.adoc#AUN-WEB-9[AUN-WEB-9]); the mock's own tests check the scenario
+  files against it.
+
+* The test server starts a Quarkus application, which takes seconds; `web-mock` alone starts faster.
+* A row with additions is answered by two sources, and the additions are code of the test server that the application
+  has to take over before the row is the application's alone.
+
 * The login against the identity provider is not part of the end-to-end suite; the integration tests cover it.
 
 === Risks
 
-* A scenario that is never updated keeps a test green that the application would fail. Every change of the contract
-  changes the specification, the scenario files and the integration tests together.
+* A row can stay scripted for good because nothing forces its move. Each step that builds a request in the application
+  moves its row in the same change.
+
+* Once the documents are real, every test needs the fixed data back. The reset of seeded Git repositories is measured
+  by a test of `test-server` (`test-server/README.adoc`, _The Reset Measurement_), so the cost is known before the
+  first row of documents moves.
 
 == Alternatives Considered
 
-=== End-to-end tests against the application with Keycloak and Gitea
+=== A mock server that scripts every answer
+
+*Rejected because* it is a second implementation of the API. Its session and its answers are maintained by hand, and
+the suite cannot see where they differ from the application.
+
+=== End-to-end tests against the deployed application with Keycloak and Gitea
 
 *Rejected because* every state needs prepared users and repositories, an unreachable Git server needs control over
 the network, and the suite waits for a native build and an identity provider. The integration tests take this role for
@@ -80,16 +115,18 @@ the server side.
 states, and manual work on a view would have no server at all. Interception stays available for a single targeted
 answer.
 
-=== A mock built on Quarkus or a third-party mock server
+=== A test profile inside the application
 
-*Rejected because* the mock needs state machines, an event stream and a control interface of its own; a framework adds
-start time and dependencies without providing them. The plain-Java form is the one `pm-mock-runtime` of
-`pm-mcp-clients` proved for `pm-web-app`.
+*Rejected because* a test login or a control route in the artifact that is deployed is one configuration error away
+from production. The test server is a module of its own, and a test proves that none of its classes is on the class
+path of `audit-notary`.
 
 == References
 
 * xref:0001-Authentication_is_delegated_to_Token_Sheriff_with_a_server-side_session_for_the_web_app.adoc[ADR-0001]
-  -- the session the mock emulates
-* xref:../specification/testing.adoc#AUN-TEST-1[Testing, AUN-TEST-1] -- the mock server
-* xref:../specification/web-app.adoc[Web App] -- the requests it answers
-* `pm-mcp-clients/pm-mock-runtime` -- the reference implementation of a scenario mock
+  -- the session the test server uses
+
+* xref:../specification/testing.adoc#AUN-TEST-1[Testing, AUN-TEST-1] -- the test server and the scripted answers
+* xref:../specification/web-app.adoc[Web App] -- the requests that are answered
+* `test-server/README.adoc` -- the list of the answers, the test login and the clock
+* `web-mock/README.adoc` -- the scenario files

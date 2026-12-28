@@ -10,8 +10,6 @@
  */
 package de.cuioss.notary.audit.web;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.service.RepositoryService;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.runtime.StartupEvent;
@@ -22,6 +20,7 @@ import jakarta.ws.rs.sse.SseBroadcaster;
 import jakarta.ws.rs.sse.SseEventSink;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -39,7 +38,7 @@ public class EventStream {
 
     private final RepositoryService repositories;
     private final String version;
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final JsonMapper mapper;
     /** The SSE factory and the broadcaster, created with the first connection. */
     private final AtomicReference<@Nullable Channel> channel = new AtomicReference<>();
     private final AtomicReference<String> lastStatus = new AtomicReference<>("");
@@ -59,11 +58,15 @@ public class EventStream {
     /**
      * @param repositories the repository service
      * @param version      the application version
+     * @param mapper       the JSON mapper of the application, which writes the answer of {@code GET /api/v1/status}
+     *                     as well, so the event carries the body of that request
      */
     public EventStream(RepositoryService repositories,
-            @ConfigProperty(name = "quarkus.application.version", defaultValue = "dev") String version) {
+            @ConfigProperty(name = "quarkus.application.version", defaultValue = "dev") String version,
+            JsonMapper mapper) {
         this.repositories = repositories;
         this.version = version;
+        this.mapper = mapper;
     }
 
     void onStart(@Observes StartupEvent event) {
@@ -123,10 +126,6 @@ public class EventStream {
     }
 
     private String statusJson() {
-        try {
-            return mapper.writeValueAsString(StatusResource.current(repositories, version));
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException(e);
-        }
+        return mapper.writeValueAsString(StatusResource.current(repositories, version));
     }
 }

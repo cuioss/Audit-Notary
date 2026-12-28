@@ -1,0 +1,199 @@
+= Audit Notary Test Server
+:toc: left
+:toclevels: 2
+:toc-title: Table of Contents
+:source-highlighter: highlight.js
+
+The application of `audit-notary` with a test login, a fixed clock and the scripted answers of `web-mock`. The
+end-to-end suite (`web-e2e`) and manual work on views run against it. Each request of the web app is answered by the
+application where the application answers it, and by the scenario of `web-mock` otherwise; the file `answers.txt` says
+which. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
+`doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc`. Development and tests only: the module is not
+deployed, and no command or workflow of the repository builds it as a native image.
+
+A Quarkus application in JVM mode on Java 25 that depends on `audit-notary` and `audit-notary-web-mock`. It listens on
+`127.0.0.1` only.
+
+== Start and Stop
+
+[source,bash]
+----
+test-server/start.sh                        # from a terminal: the scenario menu; otherwise workshop
+test-server/start.sh -s workshop            # background, port 7420; PID and log in test-server/target/
+test-server/start.sh -s first-login -p 7421 -t ordered
+test-server/start.sh -f                     # foreground; from a terminal the menu is shown once before the start
+test-server/stop.sh                         # stops the test server on $AUDIT_NOTARY_MOCK_PORT or 7420
+test-server/stop.sh -p 7421                 # stops the test server on port 7421 only
+----
+
+The options, the scenario menu and the ports are those of `web-mock/start.sh` (`web-mock/README.adoc`, _Start and
+Stop_); the menu is the same script. The test server takes the port of the mock, so the dev server of the web app
+(`web-app/start.sh`) proxies to whichever of the two runs.
+
+[cols="1,1,3"]
+|===
+|Option |Default |Meaning
+
+|`-s <name>` or `<name>#<state>`
+|`workshop`
+|The scenario, and optionally its state
+
+|`-p <port>`
+|`$AUDIT_NOTARY_MOCK_PORT` or `7420`
+|The port
+
+|`-t realistic` or `ordered`
+|`realistic`
+|The timing of the scripted answers (`web-mock/README.adoc`, _Clock, Timing and Recorded Requests_)
+
+|`-f`
+|background
+|Runs in the foreground
+|===
+
+* *Build:* `start.sh` packages the module when `target/quarkus-app/quarkus-run.jar` is missing or older than the
+  sources of `test-server`, `audit-notary` or `web-mock`, the resources of `web-app` or the root `pom.xml`; a build of Maven that has just packaged it is taken as it is.
+
+* *Readiness:* `start.sh` returns when the log holds the line `Listening on: http://`.
+* *PID and log:* `target/test-server-<port>.pid` and `target/test-server-<port>.log`. A PID file whose process is not
+  the test server of this checkout on this port is taken for stale, and `stop.sh` stops only that process.
+
+* *One at a time:* a background start, until the server is ready or has failed, and a stop hold
+  `target/test-server-<port>.lock`, a link that names the PID of the script. A second start or stop of the same port
+  stops with an error while it is held. A lock left over from a script that was killed is not taken over: the message
+  names the file to remove.
+* *A start that does not get ready:* a start that fails, runs into its 60 s or is interrupted stops the server it
+  launched and waits for its end before it removes the PID file.
+
+* *The origin of the web app:* the application checks the `Origin` header against its configured origin. `start.sh`
+  sets it to `http://127.0.0.1:$AUDIT_NOTARY_WEB_PORT` (`5173` by default), the address of the dev server.
+
+* *Data:* `target/data-<port>`.
+
+== The Answers
+
+`src/main/resources/answers.txt` has one row for every request the web app makes:
+
+----
+<METHOD> <path> | <who> [| <member>, <member>, ...]
+----
+
+[cols="1,3"]
+|===
+|Who |Meaning
+
+|`application`
+|The application answers, unchanged
+
+|`application with additions`
+|The application answers, and the test server adds the members the row names: those the application does not carry,
+and those it cannot answer for a scenario
+
+|`scripted`
+|The scenario of `web-mock` answers, behind the session check of the application
+
+|`test login`
+|The test server signs in as the user of the scenario, or answers what the scenario scripts for the login
+|===
+
+The application answers the event stream alone, and the message catalogue, the logout, the session and the status
+with additions. The row decides what is added: for the status and the session the test server adds the members the row
+names and no other, and a row changed to `application` leaves the answer as the application writes it.
+
+[cols="2,3"]
+|===
+|Request |Additions
+
+|`GET /api/v1/status`
+|`degraded`, `repositories`, `loginProvider`, `stepUp`: the members of the scenario's route for the status. A scenario
+without that route gets the status of the application
+
+|`GET /api/v1/messages`
+|The labels of the fixture categories of `web-mock`
+
+|`GET /api/v1/session`
+|`user.name`, `user.pseudonym`, `rights`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario
+
+|`POST /api/v1/auth/logout`
+|`redirect`: the address `/signed-out`
+
+|`GET /api/v1/events`
+|None. An event of a scenario is written to the open streams of the application
+|===
+
+A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`, once the application has let it
+in: without a session it answers `401`. `AnswersTest` fails for
+
+* a request of a scenario or of `doc/specification/rest-api.adoc` that is in no row,
+* a row the application answers, alone or with additions, that a scenario still scripts; the status is the one
+  exception, because its additions are the route of the scenario, and
+* a row that names the application for a request it does not answer.
+
+== The Test Login
+
+`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and answers the page that
+leads to the checked `return` address; no identity provider takes part. For a scenario with local users it redirects
+to the login page of the web app. The form login (`POST /j_security_check`), the wrong password, the
+login that cannot start and the step-up answer as the scenario scripts them. The session, the cookie
+`__Host-audit-notary-session`, the anti-CSRF header and the `Origin` check are those of the application
+(`doc/specification/web-app.adoc`, AUN-WEB-8), and a scripted answer is given only to a request that passed them.
+
+== The Clock
+
+The application takes its time from one injected `java.time.Clock`. The test server replaces it by a fixed clock at
+`2026-11-26T10:00:00Z`, the day of the data of `web-mock`.
+
+== Control Routes
+
+The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served with the same bodies. They act on the
+application: `POST /mock/sessions/clear` ends its sessions, a scripted event goes to its event stream, and a switch
+of the scenario keeps the sessions. The application alone does not have these routes.
+
+Every answer of a control route carries the header `X-Audit-Notary-Test-Server`, the one thing the test server adds to
+these routes; its value is the origin the server was started for. By it the end-to-end suite tells the test server from
+the standalone mock of `web-mock`, whatever the scenario, and sees that the server lets in the requests of this run,
+before it reuses a server it finds on its port.
+
+== Configuration
+
+[cols="2,1,3"]
+|===
+|Key |Default |Meaning
+
+|`audit-notary.test-server.scenario`
+|`workshop`
+|The scenario at start
+
+|`audit-notary.test-server.timing`
+|`realistic`
+|The timing of the scripted answers
+
+|`audit-notary.test-server.origin`
+|`http://127.0.0.1:5173`
+|The origin of the web app, which replaces the origin of `config/audit-notary.yaml`
+|===
+
+`config/` holds the configuration of the application the test server starts: one repository whose remote does not
+exist, and the module files. The scripted answers hold the data.
+
+== Tests
+
+[source,bash]
+----
+./mvnw -pl test-server -am test
+./mvnw -pl test-server -am test -Dtest='de/cuioss/notary/audit/testserver/ResetMeasurementTest' \
+    -Dsurefire.failIfNoSpecifiedTests=false -Daudit-notary.reset-measurement=true
+----
+
+=== The Reset Measurement
+
+`ResetMeasurementTest` measures what it costs to put real Git data back between two tests. It writes 200 documents
+with 3 revisions each into two local bare repositories through `git-store`, changes a document in each by a save,
+moves the branches of the remotes back to the commits of the seed, lets the clones fetch, and reads the documents
+again, 21 times. It writes the seed time and the median, the least and the greatest reset time to
+`target/reset-measurement.txt` and sets no limit. The seed takes about two minutes, so the test runs only with
+`-Daudit-notary.reset-measurement=true`.
+
+== Log Messages
+
+link:doc/LogMessages.adoc[doc/LogMessages.adoc].

@@ -7,7 +7,7 @@ import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
  * outside the shell, the notices of the shell, a session without rights, the replaced and the ended session, and the
  * step-up of a release. The mock stands in for the server and the identity provider (web-mock/README.adoc).
  */
-const SESSION_COOKIE = 'audit-notary-mock-session';
+const SESSION_COOKIE = '__Host-audit-notary-session';
 const LOCAL_NOTICE = 'This installation uses local test accounts';
 const NO_RIGHTS_NOTICE = 'Your organisation has not granted you access yet';
 const RELEASE = '/samm/payments/2026-q4/release';

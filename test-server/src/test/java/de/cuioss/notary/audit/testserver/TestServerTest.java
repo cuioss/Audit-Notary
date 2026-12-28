@@ -1,0 +1,492 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.testserver;
+
+import de.cuioss.notary.audit.web.Cookies;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Predicate;
+
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+@QuarkusTest
+@DisplayName("The test server: the application with the scenario around it (AUN-TEST-1)")
+class TestServerTest {
+
+    private static final String ORIGIN = "http://127.0.0.1:5173";
+    private static final String SESSION = "/api/v1/session";
+    private static final String DUE = "/api/v1/due";
+    private static final String OUTCOME = "outcome";
+    private static final String CSRF_HEADER = "X-CSRF-Token";
+    private static final String CSRF_TOKEN = "csrfToken";
+    private static final String ORIGIN_HEADER = "Origin";
+    private static final String CONFIRMATION = "/api/v1/directory/me/confirmation";
+    private static final String SESSION_REPLACED = "/mock/goto/session-replaced";
+
+    @Inject
+    Clock clock;
+
+    @Inject
+    LiveStreams streams;
+
+    @Inject
+    LiveSessions sessions;
+
+    @BeforeEach
+    void startScenario() {
+        given().contentType("application/json").body(Map.of("scenario", "workshop")).post("/mock/scenario").then()
+                .statusCode(200);
+        given().post("/mock/sessions/clear").then().statusCode(200);
+    }
+
+    /** Signs in through the test login and returns the value of the session cookie. */
+    private static String login() {
+        Response response = given().redirects().follow(false).get("/api/v1/auth/login?return=/");
+        assertEquals(200, response.statusCode());
+        String cookie = response.getCookie(Cookies.SESSION);
+        assertNotNull(cookie, "the test login sets the session cookie of the application");
+        return cookie;
+    }
+
+    private static RequestSpecification with(String cookie) {
+        return given().cookie(Cookies.SESSION, cookie);
+    }
+
+    private static String csrfToken(String cookie) {
+        return with(cookie).get(SESSION).then().statusCode(200).extract().jsonPath().getString(CSRF_TOKEN);
+    }
+
+    @Nested
+    @DisplayName("The answers of the application")
+    class Application {
+
+        @Test
+        @DisplayName("the status carries the version of the application and the members of the scenario")
+        void status() {
+            var body = given().when().get("/api/v1/status").then().statusCode(200).extract().jsonPath();
+            assertNotNull(body.getString("version"));
+            assertEquals("oidc", body.getString("loginProvider"));
+            assertFalse(body.getBoolean("degraded"));
+        }
+
+        @Test
+        @DisplayName("the status follows the state of the scenario")
+        void statusOfTheState() {
+            given().contentType("application/json").body(Map.of("scenario", "degraded")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            assertTrue(given().get("/api/v1/status").then().statusCode(200).extract().jsonPath()
+                    .getBoolean("degraded"));
+        }
+
+        @Test
+        @DisplayName("the messages hold the catalogue of the web app and the labels of the fixture categories")
+        void messages() {
+            Map<String, String> english = given().get("/api/v1/messages").then().statusCode(200).extract().jsonPath()
+                    .getMap("");
+            Map<String, String> german = given().get("/api/v1/messages?lang=de").then().statusCode(200).extract()
+                    .jsonPath().getMap("");
+
+            assertTrue(english.containsKey("settings.theme"), "a key of the web app catalogue");
+            assertTrue(english.keySet().stream().anyMatch(key -> key.contains("test-note")),
+                    "a label of a fixture category");
+            assertNotEquals(english, german);
+            given().get("/api/v1/messages?lang=fr").then().statusCode(400);
+        }
+
+        @Test
+        @DisplayName("the application takes its time from the clock of the test server")
+        void time() {
+            assertEquals(Surroundings.NOW, clock.instant());
+        }
+
+        @Test
+        @DisplayName("a request without a session is refused by the gate of the application")
+        void unauthenticated() {
+            given().get(SESSION).then().statusCode(401);
+            assertEquals("UNAUTHENTICATED", given().get(DUE).then().statusCode(401).extract().jsonPath()
+                    .getString(OUTCOME));
+        }
+    }
+
+    @Nested
+    @DisplayName("The test login")
+    class Login {
+
+        @Test
+        @DisplayName("opens a session of the application for the user of the scenario")
+        void session() {
+            var body = with(login()).get(SESSION).then().statusCode(200).extract().jsonPath();
+
+            assertEquals("Alex Example", body.getString("user.name"));
+            assertNotNull(body.getString("user.pseudonym"));
+            assertNotNull(body.getString(CSRF_TOKEN));
+            assertFalse(body.getList("rights").isEmpty(), "the rights are those of the scenario");
+            assertFalse(body.getBoolean("firstLoginRequired"));
+            assertNotNull(body.get("directoryConfirmationDue"));
+        }
+
+        @Test
+        @DisplayName("returns to the checked address, and to the start page for a foreign one")
+        void returnAddress() {
+            assertTrue(given().get("/api/v1/auth/login?return=/samm").asString().contains("href=\"/samm\""));
+            assertTrue(given().get("/api/v1/auth/login?return=https://evil.example").asString()
+                    .contains("href=\"/\""));
+        }
+
+        @Test
+        @DisplayName("a login the scenario lets fail opens no session")
+        void loginTrouble() {
+            given().contentType("application/json").body(Map.of("scenario", "login-trouble")).post("/mock/scenario")
+                    .then().statusCode(200);
+
+            Response response = given().redirects().follow(false).get("/api/v1/auth/login?return=/");
+
+            assertNotEquals(200, response.statusCode());
+            assertNull(response.getCookie(Cookies.SESSION));
+        }
+
+        @Test
+        @DisplayName("the form login signs in with the password of the scenario and refuses a wrong one")
+        void formLogin() {
+            given().contentType("application/json").body(Map.of("scenario", "local")).post("/mock/scenario").then()
+                    .statusCode(200);
+            var form = given().header(ORIGIN_HEADER, ORIGIN).header("X-Forwarded-Host", "127.0.0.1:5173");
+
+            form.formParam("j_username", "alex").formParam("j_password", "wrong")
+                    .post(TestServerRoutes.SECURITY_CHECK).then().statusCode(401);
+            String cookie = given().header(ORIGIN_HEADER, ORIGIN).header("X-Forwarded-Host", "127.0.0.1:5173")
+                    .formParam("j_username", "alex").formParam("j_password", "local-password")
+                    .post(TestServerRoutes.SECURITY_CHECK).then().statusCode(200).extract()
+                    .cookie(Cookies.SESSION);
+
+            with(cookie).get(SESSION).then().statusCode(200);
+            assertEquals("local", given().get("/api/v1/status").jsonPath().getString("loginProvider"));
+            given().redirects().follow(false).get("/api/v1/auth/login?return=/samm").then().statusCode(302);
+        }
+
+        @Test
+        @DisplayName("the form login refuses a foreign origin")
+        void formLoginForeignOrigin() {
+            given().contentType("application/json").body(Map.of("scenario", "local")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            given().header(ORIGIN_HEADER, "https://evil.example").formParam("j_username", "alex")
+                    .formParam("j_password", "local-password").post(TestServerRoutes.SECURITY_CHECK).then()
+                    .statusCode(403);
+        }
+
+        @Test
+        @DisplayName("the logout of the application ends the session and names the signed-out page")
+        void logout() {
+            String cookie = login();
+
+            var body = with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200).extract().jsonPath();
+
+            assertEquals(Additions.SIGNED_OUT, body.getString("redirect"));
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+    }
+
+    @Nested
+    @DisplayName("The scripted answers")
+    class Scripted {
+
+        @Test
+        @DisplayName("see the session of the application")
+        void behindTheGate() {
+            assertNotNull(with(login()).get(DUE).then().statusCode(200).extract().jsonPath().getList("items"));
+        }
+
+        @Test
+        @DisplayName("a state-changing request needs the anti-CSRF token and the origin of the application")
+        void csrf() {
+            String cookie = login();
+            String token = csrfToken(cookie);
+
+            assertEquals("CSRF_REJECTED", with(cookie).post(CONFIRMATION).then().statusCode(403).extract().jsonPath()
+                    .getString(OUTCOME));
+            with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, "https://evil.example").post(CONFIRMATION)
+                    .then().statusCode(403);
+            assertNotEquals(403, with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, ORIGIN)
+                    .post(CONFIRMATION).statusCode());
+        }
+
+        @Test
+        @DisplayName("a request in no row is answered 404 TEST_SERVER_NO_ROW")
+        void noRow() {
+            assertEquals(TestServerRoutes.NO_ROW, with(login()).get("/api/v1/no-such-request").then().statusCode(404)
+                    .extract().jsonPath().getString(OUTCOME));
+        }
+
+        @Test
+        @DisplayName("a body above the limit of the scenario is answered 413")
+        void bodyTooLarge() {
+            String cookie = login();
+            var body = new byte[12 * 1024 * 1024 + 4096];
+
+            with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
+                    .contentType("application/octet-stream").body(body).post("/api/v1/render/asciidoc").then()
+                    .statusCode(413);
+        }
+    }
+
+    @Nested
+    @DisplayName("The control routes")
+    class Control {
+
+        @Test
+        @DisplayName("name the scenario and its state")
+        void state() {
+            var body = given().get("/mock/state").then().statusCode(200).header(TestServerRoutes.MARK, ORIGIN)
+                    .extract().jsonPath();
+
+            assertEquals("workshop", body.getString("scenario"));
+        }
+
+        @Test
+        @DisplayName("end the sessions of the application")
+        void clearSessions() {
+            String cookie = login();
+
+            given().post("/mock/sessions/clear").then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a state that ends the session ends the one of the application")
+        void sessionEnded() {
+            String cookie = login();
+
+            given().post("/mock/goto/session-ended").then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a state that replaces the session gives the browser a new one with another anti-CSRF token")
+        void sessionReplaced() {
+            String cookie = login();
+            String token = csrfToken(cookie);
+
+            given().post(SESSION_REPLACED).then().statusCode(200);
+            Response response = with(cookie).get(SESSION);
+
+            assertEquals(200, response.statusCode());
+            assertNotEquals(token, response.jsonPath().getString(CSRF_TOKEN));
+            String next = response.getCookie(Cookies.SESSION);
+            assertNotNull(next, "the answer sets the cookie of the new session");
+            assertNotEquals(cookie, next);
+            assertEquals(response.jsonPath().getString(CSRF_TOKEN), csrfToken(next));
+            with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, ORIGIN).post(CONFIRMATION).then()
+                    .statusCode(403);
+        }
+
+        @Test
+        @DisplayName("a session that was replaced twice leads the browser to the newest one")
+        void sessionReplacedTwice() {
+            String cookie = login();
+
+            given().post(SESSION_REPLACED).then().statusCode(200);
+            given().post("/mock/reset").then().statusCode(200);
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(200);
+        }
+
+        @Test
+        @DisplayName("a session that was logged out is not replaced: its cookie stays refused")
+        void loggedOutIsNotReplaced() {
+            String cookie = login();
+            with(cookie).header(CSRF_HEADER, csrfToken(cookie)).header(ORIGIN_HEADER, ORIGIN)
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200);
+
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a logout the application answered for a session replaced in between ends the replacement too")
+        void loggedOutAfterTheReplacement() {
+            String cookie = login();
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            sessions.loggedOut(cookie);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a logout of the newest session leaves no way to it from the cookie it replaced")
+        void replacedThenLoggedOut() {
+            String cookie = login();
+            given().post(SESSION_REPLACED).then().statusCode(200);
+            String next = with(cookie).get(SESSION).then().statusCode(200).extract().cookie(Cookies.SESSION);
+            assertNotNull(next, "the answer sets the cookie of the replacement");
+            with(next).header(CSRF_HEADER, csrfToken(next)).header(ORIGIN_HEADER, ORIGIN)
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200);
+
+            with(next).get(SESSION).then().statusCode(401);
+            with(cookie).get(SESSION).then().statusCode(401);
+            assertTrue(sessions.successor(cookie).isEmpty(), "the logout forgot the way to the session it ended");
+        }
+    }
+
+    @Nested
+    @DisplayName("The event stream of the application")
+    class Events {
+
+        @Test
+        @DisplayName("starts with the status of the scenario, carries a scripted event and ends with the streams")
+        void stream() throws Exception {
+            // The stream is closed before the client: closing the client waits for a stream that is still open.
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
+                        "the first status event carries the members of the scenario");
+                assertEquals(1, streams.count());
+
+                given().contentType("application/json")
+                        .body(Map.of("event", "document-changed", "data", Map.of("id", "R-042")))
+                        .post("/mock/broadcast").then().statusCode(200);
+                assertNotNull(lines.await("event: document-changed"::equals));
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("R-042")));
+
+                given().post("/mock/goto/session-ended").then().statusCode(200);
+                lines.readToEnd();
+                assertEquals(0, streams.count(), "the stream ends with the session");
+            }
+        }
+
+        @Test
+        @DisplayName("a stream opened after the streams were ended carries the next scripted event")
+        void streamAfterTheEnd() throws Exception {
+            try (var client = HttpClient.newHttpClient()) {
+                try (var first = open(client, login())) {
+                    assertNotNull(first.await(line -> line.startsWith("data:")));
+                    given().post("/mock/goto/session-ended").then().statusCode(200);
+                    first.readToEnd();
+                }
+                given().post("/mock/reset").then().statusCode(200);
+
+                // The second stream is still open at the end, so it is closed before the client.
+                try (var second = open(client, login())) {
+                    assertNotNull(second.await(line -> line.startsWith("data:")));
+                    given().contentType("application/json")
+                            .body(Map.of("event", "document-changed", "data", Map.of("id", "R-043")))
+                            .post("/mock/broadcast").then().statusCode(200);
+
+                    assertNotNull(second.await(line -> line.startsWith("data:") && line.contains("R-043")));
+                    assertEquals(1, streams.count());
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("a stream that sends nothing more is given up at the time limit and closed, with a read still waiting")
+        @Timeout(30)
+        void stalledStream() throws Exception {
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:")));
+
+                assertThrows(TimeoutException.class, () -> lines.await("never sent"::equals, 1));
+            }
+        }
+
+        /**
+         * The lines of an event stream. Closing it closes the body of the response and not the reader: a read that
+         * still waits holds the lock of the reader, and closing the body is what ends that read.
+         */
+        private record Lines(InputStream body, BufferedReader reader) implements AutoCloseable {
+
+            /** The first line that matches, read with a time limit of 20 seconds; fails when the stream ends first. */
+            String await(Predicate<String> wanted) throws Exception {
+                return await(wanted, 20);
+            }
+
+            String await(Predicate<String> wanted, int seconds) throws Exception {
+                return CompletableFuture.supplyAsync(() -> {
+                    try {
+                        String line = reader.readLine();
+                        while (line != null && !wanted.test(line)) {
+                            line = reader.readLine();
+                        }
+                        return line;
+                    } catch (IOException _) {
+                        return null;
+                    }
+                }).get(seconds, TimeUnit.SECONDS);
+            }
+
+            /** Reads to the end of the stream; fails with a timeout when it does not end. */
+            void readToEnd() throws Exception {
+                CompletableFuture.runAsync(() -> {
+                    try {
+                        while (reader.readLine() != null) {
+                            // read to the end
+                        }
+                    } catch (IOException _) {
+                        // A connection that was closed is an ended stream too.
+                    }
+                }).get(20, TimeUnit.SECONDS);
+            }
+
+            @Override
+            public void close() throws IOException {
+                body.close();
+            }
+        }
+
+        /** Opens the event stream of the application with a session and returns its lines. */
+        private static Lines open(HttpClient client, String cookie) throws Exception {
+            var request = HttpRequest.newBuilder(URI.create("http://localhost:" + RestAssured.port
+                    + TestServerRoutes.EVENTS_REQUEST)).header("Cookie", Cookies.SESSION + "=" + cookie)
+                    .timeout(Duration.ofSeconds(30)).build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            assertEquals(200, response.statusCode());
+            return new Lines(response.body(), new BufferedReader(new InputStreamReader(response.body(),
+                    StandardCharsets.UTF_8)));
+        }
+    }
+}

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -140,11 +141,29 @@ class QueryStringLogTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    @DisplayName("a client that closes the connection while it sends is no error")
-    void closedByClient(boolean reset) throws Exception {
+    @CsvSource({"true," + FailingRequests.UPLOAD + "," + FailingRequests.REPORTED_TWICE,
+            "false," + FailingRequests.UPLOAD + "," + FailingRequests.REPORTED_TWICE,
+            "true," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED,
+            "false," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED})
+    @DisplayName("a client that closes the connection while it sends is no error and is logged once, also when the failure is reported twice or wrapped by the writer of a JSON answer")
+    void closedByClient(boolean reset, String route, String reported) throws Exception {
+        // A path of its own for each case: the exception handler of a route has been called a second time for one
+        // closed connection, late enough to write its line into the log of the next case.
+        var path = route + (reset ? "/reset" : "/closed");
+        closeWhileSending(path, reset);
+
+        // The route reports the failure and then logs this line with the path: every report of this request is
+        // handled when it is there, once or twice.
+        assertFalse(log.awaitHolding(reported + " " + path).isEmpty());
+        assertEquals(1, log.holding("The client closed the connection of POST " + path).size());
+        assertEquals(List.of(), log.holding(FAILED));
+        assertEquals(List.of(), log.holding(MARKER));
+    }
+
+    /** Sends the head and a part of the body of a POST, waits for {@code 100 Continue} and closes the connection. */
+    private static void closeWhileSending(String path, boolean reset) throws IOException {
         try (var socket = new Socket("localhost", RestAssured.port)) {
-            socket.getOutputStream().write(("POST " + FailingRequests.UPLOAD + QUERY
+            socket.getOutputStream().write(("POST " + path + QUERY
                     + " HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\n\r\nabc").getBytes(StandardCharsets.US_ASCII));
             // Read to the end: bytes left unread would turn the orderly close into a reset.
             var proceed = "HTTP/1.1 100 Continue\r\n\r\n";
@@ -152,10 +171,6 @@ class QueryStringLogTest {
             // A linger time of zero closes with a TCP reset (java.net.Socket#setSoLinger).
             socket.setSoLinger(reset, 0);
         }
-
-        assertEquals(1, log.awaitHolding("The client closed the connection of POST " + FailingRequests.UPLOAD).size());
-        assertEquals(List.of(), log.holding(FAILED));
-        assertEquals(List.of(), log.holding(MARKER));
     }
 
     @Test

@@ -2,7 +2,7 @@
 /**
  * Runs the end-to-end suite as N shard processes of `playwright test --shard=i/N` (README.adoc, Running).
  *
- * Each shard has its own port pair (tests/helpers/ports.js, AUDIT_NOTARY_E2E_SHARD), its own web-mock and Vite dev
+ * Each shard has its own port pair (tests/helpers/ports.js, AUDIT_NOTARY_E2E_SHARD), its own test server and Vite dev
  * server, its own output directory (<base>/shard-<i>) and one worker. The arguments of this script (for example
  * `--project=sweeps`) are passed to every shard.
  *
@@ -17,7 +17,7 @@
  *   runs with `--reporter=list`, which replaces the reporters of the configuration.
  *
  * Shard 1 starts alone and the others follow once its global setup has written its ready marker, so the build of
- * web-mock and the first preparation of the dev server run once. Every output line carries the prefix `[i/N]`; the
+ * the test server and the first preparation of the dev server run once. Every output line carries the prefix `[i/N]`; the
  * script ends with one summary line per shard and exits non-zero when any shard failed or was interrupted.
  */
 import { spawn, spawnSync } from 'node:child_process';
@@ -33,7 +33,7 @@ import { prepareOutput, shardDirectory } from './shard-output.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PLAYWRIGHT_CLI = createRequire(import.meta.url).resolve('@playwright/test/cli');
 const OUTPUT_BASE = path.resolve(ROOT, process.env.PLAYWRIGHT_OUTPUT_DIR ?? 'target');
-const STOP_MOCK = path.resolve(ROOT, '..', 'web-mock', 'stop.sh');
+const STOP_MOCK = path.resolve(ROOT, '..', 'test-server', 'stop.sh');
 
 /** How long the other shards wait for the ready marker of shard 1. */
 const READY_TIMEOUT_MS = 10 * 60 * 1000;
@@ -174,9 +174,9 @@ class Shard {
   }
 
   /**
-   * Stops the shard's own mock after an interrupt: an interrupted Playwright process does not reach the global
-   * teardown that stops it. web-mock/stop.sh stops only the mock of this shard's port, and only a web mock; when the
-   * teardown did run, it says the mock is not running.
+   * Stops the shard's own test server after an interrupt: an interrupted Playwright process does not reach the global
+   * teardown that stops it. test-server/stop.sh stops only the test server of this shard's port, and only a test
+   * server; when the teardown did run, it says that none is running.
    */
   stopMock() {
     const result = spawnSync(STOP_MOCK, ['-p', String(portsFor(this.index).mockPort)], {

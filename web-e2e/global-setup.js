@@ -3,15 +3,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
-import { BASE_URL, MOCK_PORT, MOCK_URL, PORTS_ASSIGNED } from './tests/helpers/ports.js';
+import { BASE_URL, MOCK_PORT, MOCK_URL, PORTS_ASSIGNED, WEB_PORT } from './tests/helpers/ports.js';
 
 /**
- * Starts this run's own web-mock through its own script (web-mock/start.sh, profile workshop, timing ordered, on the
- * mock port of the shard) unless one already answers on the port, warms the Vite dev server up, writes the ready marker
- * that scripts/run-shards.js waits for, and stops the mock again after the suite (web-mock/stop.sh, the same port).
+ * Starts this run's own test server through its own script (test-server/start.sh, scenario workshop, timing ordered,
+ * on the mock port of the shard) unless one already answers on the port, warms the Vite dev server up, writes the ready
+ * marker that scripts/run-shards.js waits for, and stops the test server again after the suite (test-server/stop.sh,
+ * the same port). The test server is the application of audit-notary with a test login and the scripted answers of
+ * web-mock; it checks the Origin of a request against the address of the dev server, so it is told the web port.
  */
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const WEB_MOCK = path.resolve(ROOT, '..', 'web-mock');
+const TEST_SERVER = path.resolve(ROOT, '..', 'test-server');
 
 /**
  * Writes `<output base>/.ready`: the warm-up is done, so the shard runner may start the other shards. The output base
@@ -23,12 +25,22 @@ function writeReadyMarker() {
   fs.writeFileSync(path.join(base, '.ready'), `${new Date().toISOString()}\n`);
 }
 
-async function mockAnswers() {
+/**
+ * The header every answer of a control route of the test server carries (TestServerRoutes.MARK). Its value is the
+ * origin the server was started for: the application refuses a state-changing request of another origin.
+ */
+const TEST_SERVER_MARK = 'x-audit-notary-test-server';
+
+/**
+ * Whether a server answers on the mock port, and whether it is the test server. The control routes alone do not tell,
+ * because the standalone mock of web-mock answers them too; the mark does, whatever scenario the server is in.
+ */
+async function serverOnTheMockPort() {
   try {
     const response = await fetch(`${MOCK_URL}/mock/state`);
-    return response.ok;
+    return { answers: response.ok, origin: response.headers.get(TEST_SERVER_MARK) };
   } catch {
-    return false;
+    return { answers: false, origin: null };
   }
 }
 
@@ -68,25 +80,57 @@ async function warmUpApp(config) {
 const WARM_UP_TIMEOUT = 120_000;
 
 export default async function globalSetup(config) {
-  if (await mockAnswers()) {
+  const server = await serverOnTheMockPort();
+  if (server.answers) {
     if (PORTS_ASSIGNED || process.env.CI) {
       throw new Error(`a server already answers on the assigned mock port ${MOCK_PORT}`);
     }
-    console.info(`web-e2e: reusing the mock server on ${MOCK_URL}`);
+    if (server.origin === null) {
+      throw new Error(
+        `the server on ${MOCK_URL} is not the test server (test-server/start.sh); stop it, the suite runs against the application`,
+      );
+    }
+    if (server.origin !== BASE_URL) {
+      throw new Error(
+        `the test server on ${MOCK_URL} was started for ${server.origin} and this run uses ${BASE_URL}; stop it (test-server/stop.sh -p ${MOCK_PORT}) and let the suite start its own`,
+      );
+    }
+    console.info(`web-e2e: reusing the test server on ${MOCK_URL}`);
     await warmUpApp(config);
     writeReadyMarker();
     return () => {};
   }
-  execFileSync(
-    path.join(WEB_MOCK, 'start.sh'),
+  // The launcher answers with success also when a server of this port got ready between the look above and its own:
+  // its words say so (ALREADY_RUNNING in test-server/start.sh), and such a server is not this run's to stop.
+  const said = execFileSync(
+    path.join(TEST_SERVER, 'start.sh'),
     ['-s', 'workshop', '-p', String(MOCK_PORT), '-t', 'ordered'],
     {
-      stdio: 'inherit',
+      stdio: ['ignore', 'pipe', 'inherit'],
+      encoding: 'utf8',
+      env: { ...process.env, AUDIT_NOTARY_WEB_PORT: String(WEB_PORT) },
     },
   );
+  process.stdout.write(said);
+  const launched = !said.includes('test-server is already running');
+  const stop = () => {
+    execFileSync(path.join(TEST_SERVER, 'stop.sh'), ['-p', String(MOCK_PORT)], {
+      stdio: 'inherit',
+    });
+  };
+  // The rule of the look above holds here too: a run with assigned ports and CI reuse no server. It is not stopped, this
+  // run did not launch it.
+  if (!launched && (PORTS_ASSIGNED || process.env.CI)) {
+    throw new Error(`a server already answers on the assigned mock port ${MOCK_PORT}`);
+  }
+  const started = await serverOnTheMockPort();
+  if (started.origin !== BASE_URL) {
+    if (launched) stop();
+    throw new Error(
+      `the test server on ${MOCK_URL} answers for ${started.origin ?? 'no origin'} and this run uses ${BASE_URL}; stop it (test-server/stop.sh -p ${MOCK_PORT}) and let the suite start its own`,
+    );
+  }
   await warmUpApp(config);
   writeReadyMarker();
-  return () => {
-    execFileSync(path.join(WEB_MOCK, 'stop.sh'), ['-p', String(MOCK_PORT)], { stdio: 'inherit' });
-  };
+  return launched ? stop : () => {};
 }

@@ -32,6 +32,7 @@ import {
   fillNewAssessment,
   newAssessmentAddress,
   patchRead,
+  patchStatus,
   trendPath,
 } from './helpers/samm.js';
 import {
@@ -1484,6 +1485,8 @@ const THREAT_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'threat-model-git-unavailable');
       await page.getByTestId('release-act').click();
       await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
@@ -1969,7 +1972,7 @@ const INCIDENT_STATES = [
     'incident-sheet',
     'document-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -2256,6 +2259,8 @@ const INCIDENT_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'incident-git-unavailable');
       await page.getByTestId('release-act').click();
       await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
@@ -2269,7 +2274,7 @@ const INCIDENT_STATES = [
     'release-view',
     'release-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -2397,7 +2402,7 @@ const INCIDENT_STATES = [
     'incidents-view',
     'create-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({
+      await patchStatus(page, (body) => ({
         ...body,
         loginProvider: 'local',
         stepUp: 'password',
@@ -3077,6 +3082,8 @@ const RISK_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'risk-release-released-meanwhile');
       await page.getByTestId('release-act').click();
       await expect(page.getByTestId('release-view').getByTestId('notice').first()).toBeVisible();
@@ -3641,7 +3648,7 @@ const CATEGORY_STATES = [
     'activation-view',
     'activation-password',
     async (page) => {
-      await patchRead(page, '**/api/v1/status', (body) => ({ ...body, stepUp: 'password' }));
+      await patchStatus(page, (body) => ({ ...body, stepUp: 'password' }));
       await page.reload();
       await expect(page.getByTestId('activation-sheet')).toBeVisible();
       await page.getByTestId('activation-act').click();

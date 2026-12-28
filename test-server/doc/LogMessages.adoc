@@ -1,0 +1,31 @@
+= Test Server: Log Messages
+:toc: left
+:toclevels: 2
+
+The log records of `test-server`, defined in `de.cuioss.notary.audit.testserver.TestServerLogMessages`. Prefix
+`TEST_SERVER`; CUI ranges: INFO 1-99, WARN 100-199, ERROR 200-299. No record carries a session id or an anti-CSRF
+token. The records of the application and of the scripted answers are in `audit-notary/doc/LogMessages.adoc` and
+`web-mock/doc/LogMessages.adoc`.
+
+[cols="1,1,3,2,3"]
+|===
+|Identifier |Level |Template |Parameters |Trigger
+
+|`TEST_SERVER-1`
+|INFO
+|Test server listening with scenario %s, timing %s, for the web app at %s
+|`name#state`, timing, origin of the web app
+|The test server started
+
+|`TEST_SERVER-100`
+|WARN
+|No row of answers.txt for %s %s
+|method, path
+|A request that matches no row of `answers.txt`; answered `404 TEST_SERVER_NO_ROW`
+
+|`TEST_SERVER-200`
+|ERROR
+|The scripted answer of %s %s failed
+|method, path
+|The scripted answer of a request threw an exception
+|===

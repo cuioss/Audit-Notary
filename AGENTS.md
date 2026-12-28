@@ -52,7 +52,8 @@ The modules, the full set of commands and the CI workflows are in
 
 The accessibility and theming sweeps are a target of their own (`./mvnw verify -Pe2e-sweeps -pl web-e2e -am`, or
 `npm run test:sweeps` in `web-e2e`), not part of the default end-to-end run and not part of any pull-request check. CI
-runs them and the default end-to-end target after a merge on `main` that changes the web code
+runs them and the default end-to-end target after a merge on `main` that changes the web code, the application or the
+test server
 (`.github/workflows/e2e-sweeps.yml`), each in its own job: neither gates, a finding of the sweeps turns the run red, and
 a failure of the default target leaves it green. So each job's result file is read, never the colour of the run: the
 latest failures of both targets are handled by the project skill `/e2e-sweep-findings`, a release is made only when
@@ -90,7 +91,12 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
   the shell scripts carry the same text by hand. `inceptionYear` in the root pom must stay set, otherwise every run
   restamps all headers.
 - Every `/api/v1` request is a row of [`doc/specification/rest-api.adoc`](doc/specification/rest-api.adoc), marked
-  `SPECIFIED` or `PROVISIONAL`; add the row before the screen or the mock that uses the request.
+  `SPECIFIED` or `PROVISIONAL`; add the row before the screen or the mock that uses the request, and its row in
+  `test-server/src/main/resources/answers.txt`, which says who answers it in the test server.
+- **Nothing for tests goes into the module `audit-notary`:** no profile, no switch and no route. The end-to-end suite
+  runs against `test-server`, the application with a test login, a fixed clock and the scripted answers of `web-mock`
+  ([ADR-0003](doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc)); a seam it needs in the application is
+  one production uses as well. The application reads the time from the injected `Clock` only.
 - The visual design of the web app is [`doc/concepts/visual-design.adoc`](doc/concepts/visual-design.adoc): read it
   before changing a token, a component or a view.
 - The conventions for code (null safety, logging, results instead of exceptions, tests) are those of the libraries;

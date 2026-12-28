@@ -37,6 +37,8 @@ on:
       - 'web-app/**'
       - 'web-e2e/**'
       - 'web-mock/**'
+      - 'audit-notary/**'
+      - 'test-server/**'
       - '.github/workflows/e2e-sweeps.yml'
   workflow_dispatch:
     inputs:

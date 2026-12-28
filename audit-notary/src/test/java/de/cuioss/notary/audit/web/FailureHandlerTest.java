@@ -30,8 +30,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import tools.jackson.core.exc.JacksonIOException;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Stream;
 
@@ -49,6 +52,7 @@ class FailureHandlerTest {
     private final HttpServerRequest request = EasyMock.createNiceMock(HttpServerRequest.class);
     private final HttpServerResponse response = EasyMock.createMock(HttpServerResponse.class);
     private final FailureHandler handler = new FailureHandler();
+    private final Map<String, Object> data = new HashMap<>();
 
     @BeforeEach
     void openRequest() {
@@ -56,6 +60,12 @@ class FailureHandlerTest {
         expect(context.request()).andStubReturn(request);
         expect(context.response()).andStubReturn(response);
         expect(context.normalizedPath()).andStubReturn("/persons");
+        // The data of the routing context, which holds that a closed connection is logged.
+        expect(context.get(anyString())).andStubAnswer(() -> data.get(EasyMock.<String>getCurrentArgument(0)));
+        expect(context.put(anyString(), EasyMock.anyObject())).andStubAnswer(() -> {
+            data.put(EasyMock.getCurrentArgument(0), EasyMock.getCurrentArgument(1));
+            return context;
+        });
     }
 
     static Stream<Throwable> closed() {
@@ -87,6 +97,37 @@ class FailureHandlerTest {
         LogAsserts.assertNoLogMessagePresent(TestLogLevel.ERROR, FailureHandler.class);
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.DEBUG,
                 "The client closed the connection of GET /persons");
+    }
+
+    @Test
+    @DisplayName("a closed connection that is reported twice is logged once")
+    void closedReportedTwice() {
+        handle(new HttpClosedException("closed"), 500, true, false);
+
+        handler.handle(context);
+
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.DEBUG,
+                "The client closed the connection of GET /persons");
+    }
+
+    @Test
+    @DisplayName("a closed connection is no error when the writer of a JSON answer wraps its exception")
+    void closedBehindTheJsonWriter() {
+        handle(JacksonIOException.construct(new IOException("closed")), 500, true, false);
+
+        LogAsserts.assertNoLogMessagePresent(TestLogLevel.ERROR, FailureHandler.class);
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.DEBUG,
+                "The client closed the connection of GET /persons");
+    }
+
+    @Test
+    @DisplayName("a JSON answer that fails on an open connection stays an error")
+    void jsonWriterFailsOnOpenConnection() {
+        expectAnswer(500);
+
+        handle(JacksonIOException.construct(new IOException("defect")), 500, false, false);
+
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, RECORD);
     }
 
     @Test

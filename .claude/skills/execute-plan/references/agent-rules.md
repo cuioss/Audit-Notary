@@ -28,5 +28,5 @@ Repo: <absolute path of the repository>. Read AGENTS.md, CLAUDE.md and .claude/s
     `./mvnw clean verify` before reporting done
   - e2e: `.claude/skills/execute-plan/scripts/e2e.sh tests/<spec>.js` (one worker, fresh ports, cached headless chromium
     if present); `(cd web-e2e && npm run lint)` before committing e2e changes (it includes Prettier)
-  - the mock reads the message catalogue at start: rebuild and restart it after a catalogue change; restart Vite after
+  - the test server (`test-server/start.sh`) reads the message catalogue at start: rebuild and restart it after a catalogue change; restart Vite after
     switching branches.

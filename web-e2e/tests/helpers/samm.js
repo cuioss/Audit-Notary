@@ -200,6 +200,50 @@ export async function fillNewAssessment(page, title, date = '2026-11-26') {
 }
 
 /**
+ * Patches the status the page reads, so an installation no scenario has can be shown: one that confirms a person by a
+ * password, for example. The application sends its status again as the event `status` whenever the event stream
+ * connects (doc/specification/rest-api.adoc, `GET /api/v1/events`), which would put the unpatched status back, so the
+ * page of this test does not get the `status` events of the stream. Call it before the page is loaded.
+ *
+ * @param page the page
+ * @param patch a function that gets the parsed status and returns the changed one
+ */
+export async function patchStatus(page, patch) {
+  await patchRead(page, '**/api/v1/status', patch);
+  await page.addInitScript(() => {
+    const original = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      const response = await original(input, init);
+      const url = typeof input === 'string' ? input : (input.url ?? String(input));
+      if (!url.includes('/api/v1/events') || !response.ok || !response.body) return response;
+      const decoder = new TextDecoder();
+      const encoder = new TextEncoder();
+      let pending = '';
+      const withoutStatus = new TransformStream({
+        transform(chunk, controller) {
+          pending += decoder.decode(chunk, { stream: true });
+          let end = pending.indexOf('\n\n');
+          while (end !== -1) {
+            const frame = pending.slice(0, end + 2);
+            pending = pending.slice(end + 2);
+            if (!/^event: ?status$/m.test(frame)) controller.enqueue(encoder.encode(frame));
+            end = pending.indexOf('\n\n');
+          }
+        },
+        flush(controller) {
+          if (pending !== '') controller.enqueue(encoder.encode(pending));
+        },
+      });
+      return new Response(response.body.pipeThrough(withoutStatus), {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+    };
+  });
+}
+
+/**
  * Patches the answer of a read, so a state the mock has no profile for can be shown. The real answer is fetched and
  * changed; the test says what it changes.
  *

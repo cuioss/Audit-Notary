@@ -1,0 +1,31 @@
+module: threat-models
+display:
+  name: {en: Threat models, de: Bedrohungsmodelle}
+  description: {en: The threat models of the services, de: Die Bedrohungsmodelle der Dienste}
+  icon: lens-threat-models
+  color: orange
+parts:
+  - {id: threat-model, state: used, name: {en: Threat models, de: Bedrohungsmodelle}}
+  - {id: recipes, state: used, name: {en: Recipes, de: Rezepte}}
+  - {id: risk-transfer, state: used, name: {en: Transfer to the risk register, de: Übernahme ins Risikoregister}}
+settings: {}                        # the module declares no setting
+catalogs: []                        # the module delivers no catalog (AUN-TM-2)
+labels:
+  threat-model.model.threats.categories:
+    - {id: Spoofing, name: {en: Spoofing, de: Spoofing}, description: {en: Pretending to be someone else, de: Vortäuschen einer Identität}, icon: state-alert, color: grey}
+    - {id: Tampering, name: {en: Tampering, de: Manipulation}, description: {en: Changing data or code, de: Verändern von Daten oder Code}, icon: state-alert, color: grey}
+    - {id: Repudiation, name: {en: Repudiation, de: Abstreitbarkeit}, description: {en: Denying an act, de: Abstreiten einer Handlung}, icon: state-alert, color: grey}
+    - {id: Information Disclosure, name: {en: Information disclosure, de: Offenlegung von Informationen}, description: {en: Exposing information, de: Preisgabe von Informationen}, icon: state-alert, color: grey}
+    - {id: Denial of Service, name: {en: Denial of service, de: Dienstverweigerung}, description: {en: Making a service unavailable, de: Einen Dienst unerreichbar machen}, icon: state-alert, color: grey}
+    - {id: Elevation of Privilege, name: {en: Elevation of privilege, de: Rechteausweitung}, description: {en: Gaining rights not granted, de: Nicht gewährte Rechte erlangen}, icon: state-alert, color: grey}
+  threat-model.model.threats.attributes.status:
+    - {id: open, name: {en: Open, de: Offen}, description: {en: Not treated yet, de: Noch nicht behandelt}, icon: state-open, color: grey}
+    - {id: mitigated, name: {en: Mitigated, de: Gemindert}, description: {en: Treated by a countermeasure, de: Durch eine Gegenmaßnahme behandelt}, icon: state-done, color: green}
+    - {id: accepted, name: {en: Accepted, de: Akzeptiert}, description: {en: Accepted as it is, de: So akzeptiert}, icon: state-check, color: yellow}
+  threat-model.model.mitigations.attributes.status:
+    - {id: planned, name: {en: Planned, de: Geplant}, description: {en: Not implemented yet, de: Noch nicht umgesetzt}, icon: state-clock, color: grey}
+    - {id: implemented, name: {en: Implemented, de: Umgesetzt}, description: {en: In place, de: Umgesetzt und in Kraft}, icon: state-done, color: green}
+  threat-model.model.components.type:
+    - {id: external-entity, name: {en: External entity, de: Externe Einheit}, description: {en: Outside the service, de: Außerhalb des Dienstes}, icon: kind-entity, color: grey}
+    - {id: process, name: {en: Process, de: Prozess}, description: {en: A running part, de: Ein laufender Teil}, icon: kind-entity, color: blue}
+    - {id: data-store, name: {en: Data store, de: Datenspeicher}, description: {en: Where data is kept, de: Wo Daten liegen}, icon: kind-entity, color: green}

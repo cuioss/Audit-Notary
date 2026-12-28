@@ -5,9 +5,13 @@
 :source-highlighter: highlight.js
 
 The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of `web-app`, whose `/api`
-and `/mock` go to `web-mock` (`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003). The global
-setup starts the mock through `web-mock/start.sh` (profile `workshop`, timing `ordered`) on the mock port of its shard
-unless one already answers there, and the tests switch profiles through its control routes.
+and `/mock` go to the test server `test-server`: the application with a test login and a fixed clock, which answers
+what the application answers and hands every other request to the scripted answers of `web-mock`
+(`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003; `test-server/README.adoc`). The global
+setup starts it through `test-server/start.sh` (profile `workshop`, timing `ordered`) on the mock port of its shard
+unless a test server started for the address of this run already answers there (another server on the port, the
+standalone mock or a test server started for another web port, stops the run), and the tests switch profiles through its control routes. In this page, _the mock_
+is that server with its scripted answers.
 
 == Running
 
@@ -57,8 +61,8 @@ What the runner does:
   (in the main checkout shard 1 uses 5173 and 7420, shard 2 5174 and 7421, and so on; the bases are those of
   _Ports_ below).
 
-* Every shard has its own mock (its global setup starts `web-mock/start.sh` on the shard's mock port and stops it with
-  `web-mock/stop.sh -p <port>`), its own Vite dev server with its own dependency cache
+* Every shard has its own mock (its global setup starts `test-server/start.sh` on the shard's mock port and stops it with
+  `test-server/stop.sh -p <port>`), its own Vite dev server with its own dependency cache
   (`node_modules/.vite-e2e-<shard>` of `web-app`, `AUDIT_NOTARY_VITE_CACHE_DIR`), and its own output:
   `target/shard-<i>/test-results` and `target/shard-<i>/playwright-report`.
 
@@ -77,7 +81,7 @@ What the runner does:
 
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
-  teardown, so the runner stops that shard's mock itself (`web-mock/stop.sh -p <port>`).
+  teardown, so the runner stops that shard's mock itself (`test-server/stop.sh -p <port>`).
 
 [#a-linux-browser]
 === In the browser CI uses
@@ -139,7 +143,7 @@ to a default base)` or `(no worktree offset)`.
 === The sweeps in CI
 
 The workflow `.github/workflows/e2e-sweeps.yml` (E2E Sweeps) runs after every push to `main` that
-changes `web-app/`, `web-e2e/`, `web-mock/` or the workflow itself, with one job per target: `e2e (sweeps)` runs the
+changes `web-app/`, `web-e2e/`, `web-mock/`, `audit-notary/`, `test-server/` or the workflow itself, with one job per target: `e2e (sweeps)` runs the
 sweep target and `e2e (default)` runs the default target (every test outside the two sweeps). Both run with
 `-Daudit-notary.e2e.maxFailures=0` on a push, so that the result lists every failing test. A manual start
 (`workflow_dispatch`, with the target `default`, `sweeps` or both and an optional shard count) follows
@@ -249,11 +253,11 @@ shows as a failing gate.
 |Path |Content
 
 |`global-setup.js`
-|Starts the run's own `web-mock` on the mock port of its shard (or uses the one that answers there); the Vite dev server
+|Starts the run's own `test-server` on the mock port of its shard (or uses the one that answers there); the Vite dev server
 of `playwright.config.js` is already up by then. It then warms the dev server up: a browser loads `/login` and the shell
 once and waits until each has drawn itself, so the first test of a run does not pay for the first transform of every
 module (see _Cold start_). Then it writes the ready marker `.ready` into the output base, which `scripts/run-shards.js`
-waits for, and after the suite it stops the mock with `web-mock/stop.sh -p <port>`
+waits for, and after the suite it stops the mock with `test-server/stop.sh -p <port>`
 
 |`scripts/run-shards.js`
 |The shard runner of `npm run test:e2e` and `npm run test:sweeps` (see _Running_)
@@ -278,7 +282,7 @@ profile and the state), `expectScenario` (the same check later, for the audit ro
 profile is named, not drawn), `gotoState`, `broadcast` (an event on the stream)
 
 |`tests/helpers/login.js`
-|The login through the mock, which signs in without a form
+|The login through the test login, which signs in without a form
 
 |`tests/helpers/a11y.js`
 |The axe-core audit; it fails on violations of impact `serious` or `critical`
@@ -706,8 +710,8 @@ another day (a deadline the page has overtaken) pins that and reloads.
 A test that depends on the state of the mock says so: `useScenario` checks that the mock answered the profile and the
 state it was asked for, and the audit rows of `theme-readability.spec.js` that read what a state answers check it again
 (`expectScenario`) once the page is up. Every shard has its own mock on its own port, and its one worker runs the
-tests of the shard one after another, so no other process switches that mock; `web-mock/stop.sh -p <port>` stops only
-the mock of that port (PID file `web-mock/target/web-mock-<port>.pid`). Two runs on the same base ports would still
+tests of the shard one after another, so no other process switches that mock; `test-server/stop.sh -p <port>` stops only
+the mock of that port (PID file `test-server/target/test-server-<port>.pid`). Two runs on the same base ports would still
 share their mocks: the checks then show up as a named mismatch or a refused connection, but they are checkpoints and not
 isolation (a check that names only the profile passes while another run has switched the mock to another state of that
 profile). A run in a linked worktree takes base ports of its own (see _Ports_), apart from those of another worktree

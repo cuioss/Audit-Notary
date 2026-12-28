@@ -1,0 +1,126 @@
+# Who answers each request of the web app in the test server (README.adoc, The Answers).
+#
+#   <METHOD> <path> | <who> [| <member>, <member>, ...]
+#
+# The rows are those of doc/specification/rest-api.adoc; a path segment {name} stands for one segment. <who> is one of:
+#
+#   application                 the application of audit-notary answers, unchanged
+#   application with additions  the application answers, and the test server adds the members named: those the
+#                               application does not carry yet, and those it cannot answer for a scenario yet
+#   scripted                    the scenario of web-mock answers
+#   test login                  the test server signs in as the user of the scenario, or answers what the scenario
+#                               scripts for the login
+#
+# A request that matches no row is answered 404 TEST_SERVER_NO_ROW. AnswersTest fails for a request of a scenario or of
+# the specification that is in no row, for a row the application answers that a scenario still scripts, and for a row
+# the application is said to answer and does not.
+
+# Shell
+GET /api/v1/status | application with additions | degraded, repositories, loginProvider, stepUp
+GET /api/v1/messages | application with additions | the labels of the fixture categories
+GET /api/v1/session | application with additions | user.name, user.pseudonym, rights, firstLoginRequired, directoryConfirmationDue
+GET /api/v1/due | scripted
+GET /api/v1/events | application
+GET /api/v1/rail | scripted
+
+# Login
+GET /api/v1/auth/login | test login
+GET /api/v1/auth/callback | test login
+POST /j_security_check | test login
+POST /api/v1/auth/logout | application with additions | redirect
+
+# Everything else
+GET /api/v1/directory/me | scripted
+PUT /api/v1/directory/me | scripted
+POST /api/v1/directory/me/confirmation | scripted
+GET /api/v1/catalogs/{catalog} | scripted
+GET /api/v1/catalogs | scripted
+GET /api/v1/catalogs/{catalog}/schema | scripted
+GET /api/v1/catalogs/{catalog}/{id} | scripted
+POST /api/v1/catalogs/{catalog} | scripted
+PUT /api/v1/catalogs/{catalog}/{id} | scripted
+POST /api/v1/catalogs/{catalog}/{id}/retirement | scripted
+POST /api/v1/catalogs/import/backstage/preview | scripted
+POST /api/v1/catalogs/import/backstage | scripted
+POST /api/v1/directory/persons | scripted
+POST /api/v1/directory/erasures | scripted
+GET /api/v1/directory/persons | scripted
+GET /api/v1/directory/persons/{pseudonym} | scripted
+GET /api/v1/categories | scripted
+GET /api/v1/categories/{category}/schema | scripted
+GET /api/v1/categories/{category}/states | scripted
+GET /api/v1/labels/{element} | scripted
+POST /api/v1/render/asciidoc | scripted
+GET /api/v1/references/resolve | scripted
+GET /api/v1/documents/{repository} | scripted
+GET /api/v1/search | scripted
+POST /api/v1/documents/{repository} | scripted
+GET /api/v1/documents/{repository}/{id} | scripted
+GET /api/v1/documents/{repository}/{id}/revisions | scripted
+GET /api/v1/documents/{repository}/{id}/diff | scripted
+PUT /api/v1/drafts/{repository}/{id} | scripted
+POST /api/v1/documents/{repository}/{id}/save | scripted
+POST /api/v1/documents/{repository}/{id}/transitions/{t} | scripted
+POST /api/v1/releases/{repository}/{id} | scripted
+GET /api/v1/samm/models | scripted
+GET /api/v1/samm/models/{version} | scripted
+GET /api/v1/samm/tailoring | scripted
+PUT /api/v1/admin/modules/samm/tailoring | scripted
+GET /api/v1/samm/scopes | scripted
+POST /api/v1/samm/scopes | scripted
+GET /api/v1/samm/scopes/{scope} | scripted
+POST /api/v1/documents/samm-assessments/{document}/save | scripted
+POST /api/v1/samm/{scope}/assessments | scripted
+GET /api/v1/samm/{scope}/trend | scripted
+GET /api/v1/samm/{scope}/compare | scripted
+GET /api/v1/samm/{scope}/gaps | scripted
+GET /api/v1/documents/samm-assessments/{document} | scripted
+PUT /api/v1/drafts/samm-assessments/{document} | scripted
+GET /api/v1/threat-models/{service} | scripted
+GET /api/v1/threat-models/{service}/{model} | scripted
+POST /api/v1/threat-models/{service} | scripted
+GET /api/v1/documents/threat-models | scripted
+PUT /api/v1/drafts/threat-models/{document} | scripted
+POST /api/v1/documents/threat-models/{document}/transitions/threat-model.submit | scripted
+GET /api/v1/categories/threat-models/schema | scripted
+GET /api/v1/categories/threat-models/recipes | scripted
+GET /api/v1/categories/threat-models/recipes/{recipe} | scripted
+GET /api/v1/threat-models/{service}/drafts/{recipe} | scripted
+PUT /api/v1/threat-models/{service}/drafts/{recipe} | scripted
+GET /api/v1/incidents | scripted
+GET /api/v1/incidents/{year} | scripted
+GET /api/v1/incidents/{year}/{incident} | scripted
+GET /api/v1/incidents/{year}/{incident}/report | scripted
+GET /api/v1/categories/incident-reports/schema | scripted
+POST /api/v1/documents/{repository}/{id}/stages/{stage}/complete | scripted
+POST /api/v1/documents/{repository}/{id}/stages/{stage}/reopen | scripted
+POST /api/v1/documents/{repository}/{id}/transitions/incident.submit | scripted
+GET /api/v1/isms/risks | scripted
+GET /api/v1/isms/register | scripted
+GET /api/v1/categories/isms/schema | scripted
+GET /api/v1/documents/isms-core | scripted
+POST /api/v1/documents/isms-core | scripted
+GET /api/v1/documents/isms-register | scripted
+POST /api/v1/documents/isms-register | scripted
+PUT /api/v1/drafts/isms-register/{id} | scripted
+GET /api/v1/isms/risks/draft | scripted
+GET /api/v1/reports/summary | scripted
+GET /api/v1/reports/samm-trend | scripted
+GET /api/v1/reports/threat-evaluation | scripted
+GET /api/v1/admin/categories | scripted
+GET /api/v1/admin/categories/{category} | scripted
+POST /api/v1/admin/categories | scripted
+PUT /api/v1/admin/categories/{category}/draft | scripted
+POST /api/v1/admin/categories/{category}/preview | scripted
+GET /api/v1/admin/categories/{category}/compatibility | scripted
+GET /api/v1/admin/categories/{category}/diff | scripted
+POST /api/v1/admin/categories/{category}/activation | scripted
+GET /api/v1/admin/configuration | scripted
+GET /api/v1/admin/configuration/history | scripted
+GET /api/v1/admin/configuration/diff | scripted
+PUT /api/v1/admin/configuration | scripted
+GET /api/v1/admin/configuration/content | scripted
+PUT /api/v1/admin/configuration/content | scripted
+GET /api/v1/admin/configuration/content/{element} | scripted
+PUT /api/v1/admin/configuration/content/{element} | scripted
+POST /api/v1/repositories/{alias}/deletion | scripted

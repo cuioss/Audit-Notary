@@ -27,7 +27,7 @@ test('the browser holds the session cookie only, HttpOnly and SameSite=Strict', 
   await page.goto('/');
   await expect(page.getByTestId('due-view')).toBeVisible();
   const cookies = await context.cookies();
-  expect(cookies.map((cookie) => cookie.name)).toEqual(['audit-notary-mock-session']);
+  expect(cookies.map((cookie) => cookie.name)).toEqual(['__Host-audit-notary-session']);
   expect(cookies[0]).toMatchObject({ httpOnly: true, sameSite: 'Strict' });
   expect(await page.evaluate(() => document.cookie)).toBe('');
 });

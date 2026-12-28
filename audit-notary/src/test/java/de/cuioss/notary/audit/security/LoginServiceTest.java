@@ -93,7 +93,7 @@ class LoginServiceTest {
         clientAuthentication = EasyMock.createNiceMock(ClientAuthentication.class);
         tokens = new TokenLifecycleManager(new InMemoryTokenStore(), new RefreshScheduler());
         sessions = new SessionStore(Duration.ofMinutes(30), Duration.ofHours(8), Clock.systemUTC());
-        transactions = new LoginTransactions();
+        transactions = new LoginTransactions(Clock.systemUTC());
         service = service(transactions);
     }
 
