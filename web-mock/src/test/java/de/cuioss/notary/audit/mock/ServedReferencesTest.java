@@ -52,10 +52,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The walk reads every text and every member name of an answer, which holds the fields of the format
  * {@code gdr-link}, the fields of the format {@code gdr-tag} and the members the register of the requests calls a
  * reference, and the examples of the schemas as well. It takes the answers twice: as the scenario files hold them, for
- * every route, link and event of every state, and as the mock sends them, for the session and every {@code GET} route
- * without a placeholder of every state, which covers the answers a handler computes from a list. A route with a
- * placeholder and the answer to a change are read as the file holds them. The catalogs are the ones the scenarios
- * serve.
+ * every route, link and event of every state, and as the mock sends them: in every state the session, the
+ * {@code GET} routes without a placeholder the state declares and those of the scenario a handler computes, and once,
+ * in the start state, the other {@code GET} routes of the scenario, whose answer is the stored text in every state. A
+ * route with a placeholder and the answer to a change are read as the file holds them. The catalogs are the ones the
+ * scenarios serve.
  */
 @DisplayName("The references to catalog entries in every served answer")
 class ServedReferencesTest {
@@ -243,8 +244,9 @@ class ServedReferencesTest {
     }
 
     /**
-     * The requests of one state: its own {@code GET} routes without a placeholder, in the start state those of the
-     * scenario as well, and the session, which is no route of a file.
+     * The requests of one state: its own {@code GET} routes without a placeholder, the routes of the scenario a handler
+     * computes, which a state inherits and may answer differently, in the start state every other route of the scenario
+     * as well, whose answer is the same text in every state, and the session, which is no route of a file.
      *
      * @param scenario the scenario
      * @param state    the state
@@ -256,9 +258,12 @@ class ServedReferencesTest {
         if (!state.sessionEnded()) {
             requests.put(SESSION, 0);
         }
-        if (state.id().equals(scenario.start())) {
-            scenario.routes().forEach((key, route) -> requests.put(key, route.status()));
-        }
+        boolean start = state.id().equals(scenario.start());
+        scenario.routes().forEach((key, route) -> {
+            if (start || route.handler() != null) {
+                requests.put(key, route.status());
+            }
+        });
         state.routes().forEach((key, route) -> requests.put(key, route.status()));
         requests.keySet().removeIf(key -> !key.startsWith(GET) || key.contains("{"));
         if (state.sessionEnded()) {
@@ -268,7 +273,7 @@ class ServedReferencesTest {
     }
 
     @Test
-    @DisplayName("no answer the mock sends to a GET request of any state of any scenario holds the old form")
+    @DisplayName("no answer the mock sends to the GET requests of any state of any scenario holds the old form")
     void shouldServeNoOldForm() {
         SortedSet<String> findings = new TreeSet<>();
         int answers = 0;
