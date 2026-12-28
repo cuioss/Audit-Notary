@@ -139,9 +139,13 @@ The application takes its time from one injected `java.time.Clock`. The test ser
 
 == Control Routes
 
-The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served unchanged. They act on the
+The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served with the same bodies. They act on the
 application: `POST /mock/sessions/clear` ends its sessions, a scripted event goes to its event stream, and a switch
 of the scenario keeps the sessions. The application alone does not have these routes.
+
+Every answer of a control route carries the header `X-Audit-Notary-Test-Server: true`, the one thing the test server
+adds to these routes. By it the end-to-end suite tells the test server from the standalone mock of `web-mock`, whatever
+the scenario, before it reuses a server it finds on its port.
 
 == Configuration
 

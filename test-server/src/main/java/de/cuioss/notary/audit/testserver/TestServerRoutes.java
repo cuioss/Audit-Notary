@@ -22,10 +22,13 @@ import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.BiFunction;
 
 /**
@@ -43,6 +46,12 @@ public class TestServerRoutes {
 
     /** The path of the form login. */
     public static final String SECURITY_CHECK = "/j_security_check";
+
+    /**
+     * The header every answer of a control route carries, by which a client tells the test server from the standalone
+     * mock of web-mock, whatever the scenario.
+     */
+    public static final String MARK = "X-Audit-Notary-Test-Server";
 
     static final String EVENTS_REQUEST = "/api/v1/events";
 
@@ -79,7 +88,10 @@ public class TestServerRoutes {
     void register(@Observes Router router) {
         router.route("/api/v1/*").order(BEFORE_GATE).handler(this::replacedSession);
         router.route("/api/v1/*").order(BEHIND_GATE).handler(this::api);
-        router.route("/mock/*").order(BEHIND_GATE).handler(context -> answer(context, MockEngine::handle));
+        router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
+            context.response().putHeader(MARK, "true");
+            answer(context, MockEngine::handle);
+        });
         router.route(SECURITY_CHECK).order(BEHIND_GATE).handler(this::securityCheck);
     }
 
@@ -89,20 +101,30 @@ public class TestServerRoutes {
      */
     void replacedSession(RoutingContext context) {
         var header = context.request().getHeader(COOKIE);
-        if (header != null) {
+        sessionCookie(header).ifPresent(old -> sessions.successor(old).ifPresent(next -> {
             var prefix = Cookies.SESSION + "=";
-            for (String pair : header.split(";")) {
-                var cookie = pair.strip();
-                if (cookie.startsWith(prefix)) {
-                    var old = cookie.substring(prefix.length());
-                    sessions.successor(old).ifPresent(next -> {
-                        context.request().headers().set(COOKIE, header.replace(prefix + old, prefix + next));
-                        context.response().headers().add("Set-Cookie", Cookies.sessionCookie(next));
-                    });
-                }
-            }
-        }
+            context.request().headers().set(COOKIE, header.replace(prefix + old, prefix + next));
+            context.response().headers().add("Set-Cookie", Cookies.sessionCookie(next));
+        }));
         context.next();
+    }
+
+    private static Optional<String> sessionCookie(@Nullable String header) {
+        if (header == null) {
+            return Optional.empty();
+        }
+        var prefix = Cookies.SESSION + "=";
+        return Arrays.stream(header.split(";")).map(String::strip).filter(cookie -> cookie.startsWith(prefix))
+                .map(cookie -> cookie.substring(prefix.length())).findFirst();
+    }
+
+    /** Tells the sessions of the test login about a logout the application has answered. */
+    private void afterLogout(RoutingContext context) {
+        sessionCookie(context.request().getHeader(COOKIE)).ifPresent(id -> context.addEndHandler(_ -> {
+            if (context.response().getStatusCode() == 200) {
+                sessions.loggedOut(id);
+            }
+        }));
     }
 
     void api(RoutingContext context) {
@@ -119,6 +141,8 @@ public class TestServerRoutes {
             case APPLICATION, APPLICATION_WITH_ADDITIONS -> {
                 if (EVENTS_REQUEST.equals(path)) {
                     streams.track(context.request());
+                } else if (Additions.LOGOUT_REQUEST.equals(path)) {
+                    afterLogout(context);
                 }
                 context.next();
             }

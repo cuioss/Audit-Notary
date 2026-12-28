@@ -62,25 +62,66 @@ STOP_COMMAND="$SCRIPT_DIR/stop.sh -p $PORT"
 
 mkdir -p "$TARGET_DIR"
 
+# Prints the PID of the test server of this checkout on this port, and fails when none runs. A PID file can outlive its
+# server, and the system gives the number to another process: only a process whose command line is this test server on
+# this port counts as running. The JAR is the last argument of the launch.
+running_server() {
+    local pid command
+    [ -f "$PID_FILE" ] || return 1
+    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
+    command="$(ps -p "${pid:-0}" -o command= 2>/dev/null || true)"
+    if [ -n "$pid" ] && [ "${command#*-Dquarkus.http.port="$PORT" }" != "$command" ] \
+        && [ "${command%-jar "$RUN_JAR"}" != "$command" ]; then
+        echo "$pid"
+        return 0
+    fi
+    return 1
+}
+
 # The menu is shown only for a background start: a foreground server cannot show a menu once it runs, so -f asks once.
 SERVER_RUNNING=false
-if [ -f "$PID_FILE" ]; then
-    EXISTING_PID="$(cat "$PID_FILE" 2>/dev/null || true)"
-    # A PID file can outlive its server, and the system gives the number to another process: only a process whose
-    # command line is this test server on this port counts as running. The JAR is the last argument of the launch.
-    EXISTING_COMMAND="$(ps -p "${EXISTING_PID:-0}" -o command= 2>/dev/null || true)"
-    if [ -n "$EXISTING_PID" ] && [ "${EXISTING_COMMAND#*-Dquarkus.http.port="$PORT" }" != "$EXISTING_COMMAND" ] \
-        && [ "${EXISTING_COMMAND%-jar "$RUN_JAR"}" != "$EXISTING_COMMAND" ]; then
-        echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
-        if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
-            SERVER_RUNNING=true
-        else
-            exit 0
-        fi
+if EXISTING_PID="$(running_server)"; then
+    echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
+    if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
+        SERVER_RUNNING=true
     else
-        rm -f "$PID_FILE"
+        exit 0
     fi
 fi
+
+# One background start per port at a time, from the look for a running server to its readiness or its failure: two
+# starts at once would both find the port free, and the one whose server cannot bind would remove the PID file of the
+# other. The lock is a directory, because creating one either succeeds or fails as a whole; it holds the PID of the
+# start, and a lock whose start no longer runs is taken over. A foreground start (-f) writes no PID file and takes no
+# lock.
+LOCK_DIR="$TARGET_DIR/test-server-$PORT.lock"
+
+release_start_lock() {
+    rm -f "$LOCK_DIR/pid"
+    rmdir "$LOCK_DIR" 2>/dev/null || true
+    trap - EXIT
+}
+
+acquire_start_lock() {
+    local holder
+    if ! mkdir "$LOCK_DIR" 2>/dev/null; then
+        # The other start writes its PID right after it made the directory.
+        sleep 1
+        holder="$(cat "$LOCK_DIR/pid" 2>/dev/null || true)"
+        if [ -z "$holder" ] || kill -0 "$holder" 2>/dev/null; then
+            echo "Error: another start of the test server on port $PORT is under way (${holder:-no PID yet}); if none is, remove $LOCK_DIR." >&2
+            exit 1
+        fi
+        rm -f "$LOCK_DIR/pid"
+        rmdir "$LOCK_DIR" 2>/dev/null || true
+        mkdir "$LOCK_DIR" 2>/dev/null || {
+            echo "Error: another start of the test server on port $PORT took the lock $LOCK_DIR." >&2
+            exit 1
+        }
+    fi
+    echo $$ >"$LOCK_DIR/pid"
+    trap release_start_lock EXIT
+}
 
 # Newest modification time below the given paths, for BSD and GNU stat.
 newest_mtime() {
@@ -141,6 +182,12 @@ prepare_launch() {
 # script.
 start_background() {
     prepare_launch
+    acquire_start_lock
+    if running_server >/dev/null; then
+        echo "test-server is already running on port $PORT (PID $(running_server)); stop it with $STOP_COMMAND"
+        release_start_lock
+        return 0
+    fi
 
     if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
         echo "Error: port $PORT is in use; choose another with -p." >&2
@@ -154,6 +201,7 @@ start_background() {
         if grep -q "$READY_LINE" "$LOG_FILE" 2>/dev/null; then
             echo "Test server $(grep -o "Listening on: http://[^ ]*" "$LOG_FILE" | head -n1 | sed 's/\.$//'), scenario $SCENARIO, timing $TIMING"
             echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $STOP_COMMAND"
+            release_start_lock
             return 0
         fi
         if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then

@@ -24,7 +24,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.container.ContainerResponseContext;
 import org.jboss.resteasy.reactive.server.ServerResponseFilter;
+import org.jspecify.annotations.Nullable;
 
+import java.lang.reflect.RecordComponent;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -74,9 +77,9 @@ public class Additions implements JsonMapperBuilderCustomizer {
     public void customize(JsonMapper.Builder builder) {
         var module = new SimpleModule("audit-notary-test-server");
         module.addSerializer(Status.class, new TreeWriter<>(Status.class, status -> extended(answers, GET,
-                StatusResource.PATH, own(status), scripted::status)));
+                StatusResource.PATH, (ObjectNode) tree(status), scripted::status)));
         module.addSerializer(SessionBody.class, new TreeWriter<>(SessionBody.class, session -> extended(answers, GET,
-                SESSION_REQUEST, own(session), scripted::session)));
+                SESSION_REQUEST, (ObjectNode) tree(session), scripted::session)));
         builder.addModule(module);
     }
 
@@ -105,9 +108,9 @@ public class Additions implements JsonMapperBuilderCustomizer {
      * @param path    the path of the request
      * @param body    the answer of the application
      * @param labels  the labels of the fixture categories, asked for only when they are added
-     * @return {@code body} itself when the row names no addition to it
+     * @return the body to send: {@code body} itself when the row names no addition to it
      */
-    static Map<?, ?> withAdditions(List<String> members, String path, Map<?, ?> body,
+    static Object withAdditions(List<String> members, String path, Map<?, ?> body,
             Supplier<Map<String, String>> labels) {
         if (MessagesResource.PATH.equals(path) && members.contains(FIXTURE_LABELS)) {
             Map<Object, Object> messages = new TreeMap<>(body);
@@ -165,24 +168,44 @@ public class Additions implements JsonMapperBuilderCustomizer {
         }
     }
 
-    private static ObjectNode own(Status status) {
-        var own = JsonNodeFactory.instance.objectNode().put("version", status.version())
-                .put("degraded", status.degraded());
-        var repositories = own.putArray("repositories");
-        status.repositories().forEach(repository -> repositories.addObject().put("alias", repository.alias())
-                .put("fetch", repository.fetch()));
-        return own;
+    /**
+     * The tree of a value of an answer of the application: a record as an object of its components, by their names, so
+     * a component the application adds is written without a change here.
+     *
+     * @param value a record, a collection, a text, a truth value or {@code null}
+     * @return the tree
+     * @throws IllegalStateException for a value of another type: the test server does not know how the application
+     *                               writes it
+     */
+    static JsonNode tree(@Nullable Object value) {
+        var nodes = JsonNodeFactory.instance;
+        return switch (value) {
+            case null -> nodes.nullNode();
+            case String text -> nodes.textNode(text);
+            case Boolean flag -> nodes.booleanNode(flag);
+            case Collection<?> items -> {
+                var array = nodes.arrayNode();
+                items.forEach(item -> array.add(tree(item)));
+                yield array;
+            }
+            case Record answer -> {
+                var object = nodes.objectNode();
+                for (RecordComponent component : answer.getClass().getRecordComponents()) {
+                    object.set(component.getName(), tree(read(component, answer)));
+                }
+                yield object;
+            }
+            default -> throw new IllegalStateException("No JSON form is known for " + value.getClass().getName());
+        };
     }
 
-    private static ObjectNode own(SessionBody session) {
-        var own = JsonNodeFactory.instance.objectNode();
-        own.putObject("user").put("pseudonym", session.user().pseudonym()).put("name", session.user().name());
-        var rights = own.putArray("rights");
-        session.rights().forEach(right -> {
-            var actions = rights.addObject().put("repository", right.repository()).putArray("actions");
-            right.actions().forEach(actions::add);
-        });
-        return own.put("csrfToken", session.csrfToken()).put("firstLoginRequired", session.firstLoginRequired());
+    private static @Nullable Object read(RecordComponent component, Record answer) {
+        try {
+            return component.getAccessor().invoke(answer);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read " + component.getName() + " of "
+                    + answer.getClass().getName(), e);
+        }
     }
 
     /**

@@ -94,6 +94,24 @@ public class LiveSessions {
     }
 
     /**
+     * Forgets a session the application has logged out, and ends the session that replaced it: a logout the application
+     * let in for a session that was replaced before the application closed it would otherwise leave the replacement
+     * open, and the browser that still sends the old cookie signed in.
+     *
+     * @param id the id of the session the request of the logout carried
+     */
+    public synchronized void loggedOut(String id) {
+        open.remove(id);
+        successors.values().removeIf(id::equals);
+        var next = successors.remove(id);
+        if (next != null) {
+            store.close(next);
+            open.remove(next);
+            successors.values().removeIf(next::equals);
+        }
+    }
+
+    /**
      * @param id the id of a session
      * @return the id of the session that replaced it, or empty when it was not replaced
      */

@@ -68,6 +68,9 @@ class TestServerTest {
     @Inject
     LiveStreams streams;
 
+    @Inject
+    LiveSessions sessions;
+
     @BeforeEach
     void startScenario() {
         given().contentType("application/json").body(Map.of("scenario", "workshop")).post("/mock/scenario").then()
@@ -275,7 +278,8 @@ class TestServerTest {
         @Test
         @DisplayName("name the scenario and its state")
         void state() {
-            var body = given().get("/mock/state").then().statusCode(200).extract().jsonPath();
+            var body = given().get("/mock/state").then().statusCode(200).header(TestServerRoutes.MARK, "true")
+                    .extract().jsonPath();
 
             assertEquals("workshop", body.getString("scenario"));
         }
@@ -341,6 +345,32 @@ class TestServerTest {
             given().post(SESSION_REPLACED).then().statusCode(200);
 
             with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a logout the application answered for a session replaced in between ends the replacement too")
+        void loggedOutAfterTheReplacement() {
+            String cookie = login();
+            given().post(SESSION_REPLACED).then().statusCode(200);
+
+            sessions.loggedOut(cookie);
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a logout of the newest session leaves no way to it from the cookie it replaced")
+        void replacedThenLoggedOut() {
+            String cookie = login();
+            given().post(SESSION_REPLACED).then().statusCode(200);
+            String next = with(cookie).get(SESSION).then().statusCode(200).extract().cookie(Cookies.SESSION);
+            assertNotNull(next, "the answer sets the cookie of the replacement");
+            with(next).header(CSRF_HEADER, csrfToken(next)).header(ORIGIN_HEADER, ORIGIN)
+                    .post(Additions.LOGOUT_REQUEST).then().statusCode(200);
+
+            with(next).get(SESSION).then().statusCode(401);
+            with(cookie).get(SESSION).then().statusCode(401);
+            assertTrue(sessions.successor(cookie).isEmpty(), "the logout forgot the way to the session it ended");
         }
     }
 

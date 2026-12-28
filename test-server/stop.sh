@@ -44,16 +44,19 @@ if ! kill -0 "$PID" 2>/dev/null; then
     exit 0
 fi
 
-COMMAND="$(ps -p "$PID" -o command= 2>/dev/null || true)"
 # The number of a PID file that outlived its server can belong to another process, also to the test server of another
 # checkout or port: only this test server on this port is stopped. The JAR is the last argument of its launch.
-case "$COMMAND" in
-    *-Dquarkus.http.port="$PORT"\ *-jar\ "$SCRIPT_DIR/target/quarkus-app/quarkus-run.jar") ;;
-    *)
-        echo "Error: PID $PID is not the test server on port $PORT ($COMMAND); not stopping it." >&2
-        exit 1
-        ;;
-esac
+is_this_test_server() {
+    case "$(ps -p "$PID" -o command= 2>/dev/null || true)" in
+        *-Dquarkus.http.port="$PORT"\ *-jar\ "$SCRIPT_DIR/target/quarkus-app/quarkus-run.jar") return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if ! is_this_test_server; then
+    echo "Error: PID $PID is not the test server on port $PORT; not stopping it." >&2
+    exit 1
+fi
 
 kill -TERM "$PID" 2>/dev/null || true
 for _ in $(seq 1 40); do
@@ -64,6 +67,11 @@ for _ in $(seq 1 40); do
     fi
     sleep 0.25
 done
-kill -KILL "$PID" 2>/dev/null || true
+# The server can have ended in the last moment and its number gone to another process: asked once more before the kill.
 rm -f "$PID_FILE"
+if ! is_this_test_server; then
+    echo "Error: PID $PID is no longer the test server on port $PORT; not killing it." >&2
+    exit 1
+fi
+kill -KILL "$PID" 2>/dev/null || true
 echo "test-server killed after 10 s on port $PORT (PID $PID)."

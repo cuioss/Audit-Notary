@@ -25,12 +25,22 @@ function writeReadyMarker() {
   fs.writeFileSync(path.join(base, '.ready'), `${new Date().toISOString()}\n`);
 }
 
-async function mockAnswers() {
+/** The header every answer of a control route of the test server carries (TestServerRoutes.MARK). */
+const TEST_SERVER_MARK = 'x-audit-notary-test-server';
+
+/**
+ * Whether a server answers on the mock port, and whether it is the test server. The control routes alone do not tell,
+ * because the standalone mock of web-mock answers them too; the mark does, whatever scenario the server is in.
+ */
+async function serverOnTheMockPort() {
   try {
     const response = await fetch(`${MOCK_URL}/mock/state`);
-    return response.ok;
+    return {
+      answers: response.ok,
+      isTestServer: response.headers.get(TEST_SERVER_MARK) === 'true',
+    };
   } catch {
-    return false;
+    return { answers: false, isTestServer: false };
   }
 }
 
@@ -69,28 +79,13 @@ async function warmUpApp(config) {
 /** How long the warm-up waits for a page to draw itself: far above a cold start, far below the run's own limit. */
 const WARM_UP_TIMEOUT = 120_000;
 
-/** The session cookie of the application (Cookies.SESSION of audit-notary); the standalone mock sets one of its own. */
-const APPLICATION_COOKIE = '__Host-audit-notary-session=';
-
-/**
- * Whether the server on the mock port is the test server: its test login answers with the session cookie of the
- * application. The control routes alone do not tell, because the standalone mock of web-mock answers them too.
- */
-async function isTestServer() {
-  try {
-    const response = await fetch(`${MOCK_URL}/api/v1/auth/login?return=/`, { redirect: 'manual' });
-    return response.headers.getSetCookie().some((cookie) => cookie.startsWith(APPLICATION_COOKIE));
-  } catch {
-    return false;
-  }
-}
-
 export default async function globalSetup(config) {
-  if (await mockAnswers()) {
+  const server = await serverOnTheMockPort();
+  if (server.answers) {
     if (PORTS_ASSIGNED || process.env.CI) {
       throw new Error(`a server already answers on the assigned mock port ${MOCK_PORT}`);
     }
-    if (!(await isTestServer())) {
+    if (!server.isTestServer) {
       throw new Error(
         `the server on ${MOCK_URL} is not the test server (test-server/start.sh); stop it, the suite runs against the application`,
       );

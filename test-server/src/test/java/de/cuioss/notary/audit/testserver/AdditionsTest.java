@@ -14,12 +14,14 @@ import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 @DisplayName("The additions: a row of the answers decides what the test server adds (AUN-TEST-1)")
@@ -126,6 +128,30 @@ class AdditionsTest {
         assertSame(body, Additions.withAdditions(List.of("other"), Additions.LOGOUT_REQUEST, body, Map::of));
         assertSame(body, Additions.withAdditions(List.of(), Additions.LOGOUT_REQUEST, body, Map::of));
         assertSame(without, Additions.withAdditions(List.of("redirect"), Additions.LOGOUT_REQUEST, without, Map::of));
+    }
+
+    /** A record as an answer of the application has them: a text, a truth value, a list, a record, nothing. */
+    private record Outer(String text, boolean flag, List<Inner> items, List<String> names, @Nullable String nothing) {
+    }
+
+    private record Inner(String name) {
+    }
+
+    @Test
+    @DisplayName("writes a record of the application by its components, so a new component needs no change")
+    void treeOfARecord() {
+        var tree = Additions.tree(new Outer("a", true, List.of(new Inner("b")), List.of("c"), null));
+
+        assertEquals("{\"text\":\"a\",\"flag\":true,\"items\":[{\"name\":\"b\"}],\"names\":[\"c\"],\"nothing\":null}",
+                tree.toString());
+    }
+
+    @Test
+    @DisplayName("refuses a value whose JSON form it does not know, and does not guess one")
+    void treeOfAnUnknownType() {
+        var value = new Object();
+
+        assertThrows(IllegalStateException.class, () -> Additions.tree(value));
     }
 
     @Test
