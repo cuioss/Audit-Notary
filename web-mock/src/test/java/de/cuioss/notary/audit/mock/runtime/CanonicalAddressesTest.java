@@ -10,7 +10,6 @@
  */
 package de.cuioss.notary.audit.mock.runtime;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -281,7 +280,7 @@ class CanonicalAddressesTest {
 
     @Test
     @DisplayName("reads nothing but the listed addresses from a file without the rule, and bounds a return at 512 characters")
-    void shouldReadFileWithoutRule() throws JsonProcessingException {
+    void shouldReadFileWithoutRule() throws Exception {
         var listedOnly = CanonicalAddresses.of(new ObjectMapper().readTree("""
                 {"segment": "[a-z]+", "addresses": [{"pattern": "/"}, {"pattern": "/lens/{name}", "query": ["at"]}],
                  "queries": {"at": "v[0-9]"}}"""));

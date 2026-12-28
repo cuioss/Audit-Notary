@@ -10,7 +10,6 @@
  */
 package de.cuioss.notary.audit.security;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.config.Action;
 import de.cuioss.notary.audit.config.RightSettings;
@@ -211,7 +210,7 @@ class SecurityTest {
 
         @Test
         @DisplayName("accepts nothing but the listed addresses from a file without the rule")
-        void withoutRule() throws JsonProcessingException {
+        void withoutRule() throws Exception {
             var listedOnly = new ReturnAddresses(new ObjectMapper().readTree("""
                     {"segment": "[a-z]+", "addresses": [{"pattern": "/"}, {"pattern": "/lens/{name}", "query": ["at"]}],
                      "queries": {"at": "v[0-9]"}}"""));
