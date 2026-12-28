@@ -1485,6 +1485,8 @@ const THREAT_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'threat-model-git-unavailable');
       await page.getByTestId('release-act').click();
       await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
@@ -2257,6 +2259,8 @@ const INCIDENT_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'incident-git-unavailable');
       await page.getByTestId('release-act').click();
       await expect(page.locator(DANGER_NOTICE)).toContainText('The Git server cannot be reached.');
@@ -3078,6 +3082,8 @@ const RISK_STATES = [
     'release-view',
     'notice',
     async (page, request) => {
+      // The view stands before its document is read: the state changes only once the page shows the document.
+      await expect(page.getByTestId('release-act')).toBeVisible();
       await gotoState(request, 'risk-release-released-meanwhile');
       await page.getByTestId('release-act').click();
       await expect(page.getByTestId('release-view').getByTestId('notice').first()).toBeVisible();

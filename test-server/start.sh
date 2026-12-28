@@ -78,17 +78,6 @@ running_server() {
     return 1
 }
 
-# The menu is shown only for a background start: a foreground server cannot show a menu once it runs, so -f asks once.
-SERVER_RUNNING=false
-if EXISTING_PID="$(running_server)"; then
-    echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
-    if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
-        SERVER_RUNNING=true
-    else
-        exit 0
-    fi
-fi
-
 # One start or stop per port at a time, from the look for a running server to its readiness or its failure
 # (scripts/lifecycle-lock.sh): two starts at once would both find the port free, and the one whose server cannot bind
 # would remove the PID file of the other. A foreground start (-f) writes no PID file and takes no lock.
@@ -96,13 +85,43 @@ fi
 source "$SCRIPT_DIR/scripts/lifecycle-lock.sh"
 
 acquire_start_lock() {
-    lifecycle_lock "$TARGET_DIR/test-server-$PORT.lock" \
+    lifecycle_lock "$START_LOCK" \
         "another start or a stop of the test server on port $PORT is under way" || exit 1
 }
 
 release_start_lock() {
     lifecycle_unlock
 }
+
+# A start holds the lock from before it writes the PID file until its server is ready or has failed. So a PID file read
+# while the lock is held names a server that may not be ready, and may never be: it is no running server yet.
+START_LOCK="$TARGET_DIR/test-server-$PORT.lock"
+ready_server() {
+    local pid
+    pid="$(running_server)" || return 1
+    [ ! -L "$START_LOCK" ] || return 2
+    # The start that wrote the file is done: its server is ready, or it failed and took the file away.
+    [ "$(running_server || true)" = "$pid" ] || return 1
+    echo "$pid"
+}
+
+# The menu is shown only for a background start: a foreground server cannot show a menu once it runs, so -f asks once.
+SERVER_RUNNING=false
+EXISTING_PID="$(ready_server)" && SERVER_FOUND=0 || SERVER_FOUND=$?
+if [ "$SERVER_FOUND" = 2 ]; then
+    # Taking the lock says who holds it, and stops this start; when it was given back at this moment, look once more.
+    acquire_start_lock
+    release_start_lock
+    EXISTING_PID="$(ready_server)" && SERVER_FOUND=0 || SERVER_FOUND=1
+fi
+if [ "$SERVER_FOUND" = 0 ]; then
+    echo "test-server is already running on port $PORT (PID $EXISTING_PID); stop it with $STOP_COMMAND"
+    if [ "$FOREGROUND" = false ] && menu_applies "$SCENARIO_GIVEN"; then
+        SERVER_RUNNING=true
+    else
+        exit 0
+    fi
+fi
 
 # Newest modification time below the given paths, for BSD and GNU stat.
 newest_mtime() {
