@@ -57,9 +57,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Claim Labels
 
 - OBSERVED: the views are `SammCompareView.svelte`, `SammTrendView.svelte` and `GapsSection.svelte`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, views/reports/SammTrendView.svelte, views/samm/GapsSection.svelte
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, SammTrendView.svelte and views/samm/GapsSection.svelte exist
 - OBSERVED: only assessments of different model versions are refused by the comparison (`MODEL_VERSIONS_DIFFER`), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: concepts/category-samm.adoc:215 and :306
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: api/errors.ts:175-176 and SammCompareView.svelte:57-60 know only the refusal for the model version; the mock alone serves the comparison
 
 ## Expected Surface
 

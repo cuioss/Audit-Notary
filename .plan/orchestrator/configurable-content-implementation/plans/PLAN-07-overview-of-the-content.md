@@ -82,14 +82,14 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Claim Labels
 
 - OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: git grep for baseStatus and settings/content over the three trees finds nothing
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no changed line with baseStatus or settings/content in web-app, web-e2e or web-mock/src since fe938f4f
 - OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configuration/editor.svelte.ts and categories/activation.ts, beside client.ts, errors.ts and ActivationView.svelte
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configuration/editor.svelte.ts:236 and categories/activation.ts:64; the code is declared at api/errors.ts:46
 - HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
-  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question the run settles at editor.svelte.ts
+  - verdict: unverifiable | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question: save and reread sit inside the editor today (editor.svelte.ts:158-196), only carryOver (model.ts:117) is apart; the run settles it
 - OBSERVED: 14 codes the server reports have no text in the web app: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`, `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`,
-  `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: each of the 14 codes and the two of PLAN-18 is in audit-notary/src/main and in no messages_en.properties; REFERENCE_NOT_FOUND is found as a control
+  `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`, and the placement map (#286) `PATH_OVERLAP`, `NO_ROLLOVER` and `ROLLOVER_DAY`: 19 in all at `b8dc4c32`.
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the claim is corrected to 19 codes: ViolationCode.java:45, :47, :81, :83, :85 name the five added ones, and no file of web-app/src holds a text for them
 
 ## Expected Surface
 

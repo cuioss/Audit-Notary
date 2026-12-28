@@ -83,15 +83,15 @@ return check of the login and the mock. The links to documents move with it: the
 ## Claim Labels
 
 - OBSERVED: 139 files of `web-mock/src` hold an `address` of a lens, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 117 files hold a member address with a path in one pattern, 105 at 12da3afd with the same one; PLAN-05 added the states of the rail, the size and the cut hold
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 159 files of web-mock/src hold a member address with a path at b8dc4c32 with one pattern; more than the 139 of the claim, the size and the cut by element hold
 - OBSERVED: the three readers are `web-app/src/lib/routes.ts`, `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java` and the mock, over one `canonical-addresses.json`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts, ReturnAddresses.java and the mock CanonicalAddresses.java read canonical-addresses.json; config/SharedNames.java and web-app/src/lib/modules/registry.ts read the addresses as well
-- OBSERVED: the end-to-end tests open an assessment by a slug (`/samm/payments/2026-q4/sm`, `navigation.spec.js:328`), and AUN-WEB-3 and ADR-0008 `:341-346` give the ULIDs of the scope and the assessment.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: navigation.spec.js:18 and :341; ULIDs in web-app.adoc:211-216 and ADR-0008:364
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: routes.ts:8, ReturnAddresses.java:35 and the mock CanonicalAddresses.java:40 read the one canonical-addresses.json; config/SharedNames.java:39 reads it too
+- OBSERVED: the end-to-end tests open an assessment by a slug (`/samm/payments/2026-q4/sm`, `navigation.spec.js:18` and `:343`), and AUN-WEB-3 and ADR-0008 `:369-381` give the ULIDs of the scope and the assessment.
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the line references were wrong and are corrected in the claim: navigation.spec.js:18 and :343, ADR-0008:369-381; the substance held
 - HYPOTHESIS: the grammar of an incident's address below `/incident-reports`, with its year, follows from the specification of the incident reports — confirm there and at `rest-api.adoc`, _The Years_, before the first edit of part 3.
-  - verdict: unverifiable | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no page states a form below /incident-reports; the run settles it first
+  - verdict: unverifiable | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the pages state only /incidents/{year}/{incident}; no page states a form below /incident-reports, the run settles it first
 - OBSERVED: 98 files of `web-mock`, `web-app` and `web-e2e` name a document as `<alias>:<kind>/<id>`, 67 of them data of the mock, counted with one pattern over the aliases at `f780bfa9`.
-  - verdict: corroborated | checked_at: 9cebf7fd5153917ee0dbec2d604acb72772ebc2f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 39 files with a narrower pattern, the same number at 12da3afd, so nothing moved since the claim was last held; the count depends on the pattern
+  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 173 files with a wider pattern over the aliases at b8dc4c32, 152 of them in web-mock; the count depends on the pattern, the links are in every element as the claim says
 
 ## Expected Surface
 
@@ -100,6 +100,9 @@ return check of the login and the mock. The links to documents move with it: the
 - OBSERVED: `web-mock/src/`
 - OBSERVED: `web-mock/README.adoc`
 - OBSERVED: `web-e2e/tests/`
+- OBSERVED: `web-e2e/README.adoc`
+- OBSERVED: `integration-tests/src/test/java/de/cuioss/notary/audit/integration/`
+- OBSERVED: `doc/development/screenshot-critique.adoc`
 - OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/security/ReturnAddresses.java`
 - OBSERVED: `audit-notary/src/test/java/de/cuioss/notary/audit/security/`
 - OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/config/SharedNames.java`
