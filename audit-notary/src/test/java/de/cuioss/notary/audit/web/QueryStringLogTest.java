@@ -146,13 +146,15 @@ class QueryStringLogTest {
             "true," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED,
             "false," + FailingRequests.WRAPPED + "," + FailingRequests.REPORTED_WRAPPED})
     @DisplayName("a client that closes the connection while it sends is no error and is logged once, also when the failure is reported twice or wrapped by the writer of a JSON answer")
-    void closedByClient(boolean reset, String path, String reported) throws Exception {
+    void closedByClient(boolean reset, String route, String reported) throws Exception {
+        // A path of its own for each case: the exception handler of a route has been called a second time for one
+        // closed connection, late enough to write its line into the log of the next case.
+        var path = route + (reset ? "/reset" : "/closed");
         closeWhileSending(path, reset);
 
-        // The route reports the failure and then logs this line: every report is handled when it is there. The
-        // exception handler of the route has itself been called twice for one reset connection in a run of this
-        // test, so the line is there once or twice.
-        assertFalse(log.awaitHolding(reported).isEmpty());
+        // The route reports the failure and then logs this line with the path: every report of this request is
+        // handled when it is there, once or twice.
+        assertFalse(log.awaitHolding(reported + " " + path).isEmpty());
         assertEquals(1, log.holding("The client closed the connection of POST " + path).size());
         assertEquals(List.of(), log.holding(FAILED));
         assertEquals(List.of(), log.holding(MARKER));

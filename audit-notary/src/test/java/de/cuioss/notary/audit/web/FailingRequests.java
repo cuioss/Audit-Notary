@@ -48,14 +48,16 @@ public class FailingRequests {
 
     /**
      * Reads a body and answers {@code 100 Continue} once it does. A failure of the request is reported to the routing
-     * context twice, as two handlers of one closed connection do, and then {@link #REPORTED_TWICE} is logged.
+     * context twice, as two handlers of one closed connection do, and then {@link #REPORTED_TWICE} is logged with the
+     * path of the request. The route answers the path and every path below it, so a test can give each of its requests
+     * a path of its own and tell its line from the line of an earlier request that is reported late.
      */
     void registerUpload(@Observes Router router) {
-        router.route(UPLOAD).order(-300).handler(context -> {
+        router.route(UPLOAD + "*").order(-300).handler(context -> {
             context.request().exceptionHandler(failure -> {
                 context.fail(failure);
                 context.fail(failure);
-                LOGGER.info(REPORTED_TWICE);
+                LOGGER.info(REPORTED_TWICE + " " + context.normalizedPath());
             }).endHandler(_ -> context.end()).resume();
             context.response().writeContinue();
         });
@@ -63,13 +65,14 @@ public class FailingRequests {
 
     /**
      * Fails as a JSON answer does whose connection the client closed while it was written: the writer wraps the
-     * {@link IOException} of the closed connection.
+     * {@link IOException} of the closed connection. The line {@link #REPORTED_WRAPPED} names the path as the upload
+     * does.
      */
     void registerWrapped(@Observes Router router) {
-        router.route(WRAPPED).order(-300).handler(context -> {
+        router.route(WRAPPED + "*").order(-300).handler(context -> {
             context.request().exceptionHandler(failure -> {
                 context.fail(JacksonIOException.construct(new IOException(failure)));
-                LOGGER.info(REPORTED_WRAPPED);
+                LOGGER.info(REPORTED_WRAPPED + " " + context.normalizedPath());
             }).endHandler(_ -> context.end()).resume();
             context.response().writeContinue();
         });
