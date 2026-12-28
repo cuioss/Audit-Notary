@@ -40,8 +40,8 @@
       "requested": false,
       "updatedAt": "2026-06-02T09:30:00Z",
       "tags": [
-        "topic:supplier",
-        "topic:retention"
+        "catalogs/topic/supplier",
+        "catalogs/topic/retention"
       ]
     }
   ],

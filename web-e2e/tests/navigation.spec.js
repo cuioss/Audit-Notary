@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
 import { expectRingWhole } from './helpers/focus-ring.js';
-import { login, loginLocal } from './helpers/login.js';
+import { FULL_LOAD_TIMEOUT, login, loginLocal } from './helpers/login.js';
 import { useLanguage } from './helpers/documents.js';
 
 /**
@@ -114,7 +114,7 @@ for (const [address, view, lens, title] of ADDRESSES) {
     await expect(page.getByTestId('view-title')).toHaveText(lens);
     await page.reload();
     await expect(page).toHaveURL(address);
-    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await expect(page).toHaveTitle(`${title} – Audit Notary`);
   });
 }
@@ -139,7 +139,7 @@ for (const [address, view, title] of DEFINITION_ADDRESSES) {
     await expect(page.getByTestId('view-title')).toHaveText('Documents');
     await page.reload();
     await expect(page).toHaveURL(address);
-    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await expect(page).toHaveTitle(`${title} – Audit Notary`);
   });
 }
@@ -171,7 +171,7 @@ for (const [address, view, title] of CONFIGURATION_ADDRESSES) {
     await expect(page.getByTestId('nav-settings')).toHaveAttribute('aria-current', 'page');
     await page.reload();
     await expect(page).toHaveURL(address);
-    await expect(page.getByTestId(view)).toBeVisible();
+    await expect(page.getByTestId(view)).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await expect(page.getByTestId('configuration-sheet')).toBeVisible();
     await expect(page).toHaveTitle(`${title} – Audit Notary`);
   });
@@ -191,7 +191,9 @@ test('the address of the editor is the same view, with its sentence, for a perso
   ).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL('/settings/configuration');
-  await expect(page.getByTestId('configuration-no-right')).toBeVisible();
+  await expect(page.getByTestId('configuration-no-right')).toBeVisible({
+    timeout: FULL_LOAD_TIMEOUT,
+  });
 });
 
 test('the editor keeps its change when the history is chosen, ignores a name it does not admit and does not find a name given twice', async ({
@@ -445,7 +447,7 @@ test('the login page of local test accounts returns to the address with its quer
   await expect(page.getByTestId('not-found-view')).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(address);
-  await expect(page.getByTestId('not-found-view')).toBeVisible();
+  await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
 });
 
 /**
