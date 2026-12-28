@@ -305,6 +305,141 @@
       "return": "/e/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/t/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/t/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/t/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
       "accepted": false,
       "because": "a path of the form longer than maxLength"
+    },
+    {
+      "return": "/e/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/t/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/t/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/t/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": true,
+      "because": "a path of exactly the longest length, 512 characters"
+    },
+    {
+      "return": "/e/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/t/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/t/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/t/ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": false,
+      "because": "a path one character above the longest length"
+    },
+    {
+      "return": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted": true,
+      "because": "an element of the longest length of a segment"
+    },
+    {
+      "return": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "accepted": false,
+      "because": "an element one character above the longest length of a segment"
+    },
+    {
+      "return": "/test-note/note/x?%61t=v1",
+      "accepted": true,
+      "because": "a query name is read decoded, and the value is returned as it came"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%3Athreat-model%2Fx%23y",
+      "accepted": true,
+      "because": "a query value is read decoded, so an encoded colon, slash and number sign pass"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models:threat-model/x#y",
+      "accepted": false,
+      "because": "a number sign that is not encoded starts a fragment"
+    },
+    {
+      "return": "/test-note/note/x?at=%FF",
+      "accepted": false,
+      "because": "an escape that is no UTF-8"
+    },
+    {
+      "return": "/test-note/note/x?at=%C0%AF",
+      "accepted": false,
+      "because": "an overlong UTF-8 escape"
+    },
+    {
+      "return": "/test-note/note/x?at=%4",
+      "accepted": false,
+      "because": "an incomplete escape"
+    },
+    {
+      "return": "/test-note/note/x?at=v1%",
+      "accepted": false,
+      "because": "a percent sign with nothing after it"
+    },
+    {
+      "return": "/test-note/note/x?at=v1%00",
+      "accepted": false,
+      "because": "an encoded control character in a value"
+    },
+    {
+      "return": "/test-note/note/x?at=v1+",
+      "accepted": false,
+      "because": "a plus sign in a value"
+    },
+    {
+      "return": "/test-note/note/x?at=v1&",
+      "accepted": false,
+      "because": "an empty pair after a value"
+    },
+    {
+      "return": "/test-note/note/x?&at=v1",
+      "accepted": false,
+      "because": "an empty pair before a value"
+    },
+    {
+      "return": "/test-note/note/x?at=v1?x",
+      "accepted": false,
+      "because": "a second question mark"
+    },
+    {
+      "return": "/?at=v1",
+      "accepted": false,
+      "because": "the start page admits no query"
+    },
+    {
+      "return": "/test-note/\u0000x",
+      "accepted": false,
+      "because": "the control character U+0000"
+    },
+    {
+      "return": "/test-note/x\u007f",
+      "accepted": false,
+      "because": "the control character U+007F"
+    },
+    {
+      "return": "/test-note/x\u0085",
+      "accepted": false,
+      "because": "the control character U+0085"
+    },
+    {
+      "return": "/test-note/x\u009f",
+      "accepted": false,
+      "because": "the control character U+009F"
+    },
+    {
+      "return": "/test-note/x\u2028y",
+      "accepted": false,
+      "because": "the line separator U+2028"
+    },
+    {
+      "return": "/t\u00e9st",
+      "accepted": false,
+      "because": "a letter outside ASCII"
+    },
+    {
+      "return": "/a/../b",
+      "accepted": false,
+      "because": "a dot segment"
+    },
+    {
+      "return": "/./a",
+      "accepted": false,
+      "because": "a dot as the element"
+    },
+    {
+      "return": "/samm/",
+      "accepted": false,
+      "because": "a trailing slash after a listed address"
+    },
+    {
+      "return": "/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+      "accepted": false,
+      "because": "an id directly after the element, where a type or the last single segment stands"
     }
   ]
 }

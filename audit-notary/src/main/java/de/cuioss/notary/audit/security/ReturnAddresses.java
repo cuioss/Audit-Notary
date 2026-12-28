@@ -51,6 +51,8 @@ public class ReturnAddresses {
     private static final int DEFAULT_MAX_LENGTH = 512;
     /** The longest query string of an address (doc/specification/rest-api.adoc, Allowed Queries of an Address). */
     private static final int MAX_QUERY_LENGTH = 256;
+    /** A pattern that matches nothing. */
+    private static final String NOTHING = "(?!)";
     private static final String PATTERN = "pattern";
     private static final String QUERY = "query";
 
@@ -120,9 +122,9 @@ public class ReturnAddresses {
         this.maxLength = definition.path("maxLength").asInt(DEFAULT_MAX_LENGTH);
         this.listed = List.copyOf(compiled);
         this.queries = Map.copyOf(values);
-        // A file without the rule has no address beside the listed ones: the pattern (?!) matches nothing.
-        this.form = new Form(Pattern.compile(rule.isMissingNode() ? "(?!)" : segment),
-                Pattern.compile(rule.path("type").asText("(?!)")), Pattern.compile(rule.path("id").asText("(?!)")),
+        // A file without the rule has no address beside the listed ones.
+        this.form = new Form(Pattern.compile(rule.isMissingNode() ? NOTHING : segment),
+                Pattern.compile(rule.path("type").asText(NOTHING)), Pattern.compile(rule.path("id").asText(NOTHING)),
                 rule.path("nesting").asInt(0), Set.copyOf(taken), names(rule.path(QUERY)));
     }
 

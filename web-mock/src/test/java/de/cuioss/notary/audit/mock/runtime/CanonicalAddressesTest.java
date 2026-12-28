@@ -35,8 +35,12 @@ class CanonicalAddressesTest {
             "/incidents/2026/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
-            "/samm/new", "/samm/payments/new", "/samm/payments/2026-q4/release"})
-    @DisplayName("keeps a canonical return address")
+            "/samm/new", "/samm/payments/new", "/samm/payments/2026-q4/release",
+            // The one form, with a query the rule admits: the check knows no content element and no type.
+            "/unknown", "/test-note", "/test-note/new", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release",
+            "/a/b/c/d/e/f/g/h/i/j", "/nothing/here/at-all"})
+    @DisplayName("keeps a canonical return address, a listed one and one of the one form")
     void shouldKeepCanonical(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
@@ -44,7 +48,11 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d",
-            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/A", "/samm/x?y=1", "/samm/x#y", "/samm/\u0007", "/samm/../x"})
+            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/A", "/samm/x?y=1", "/samm/x#y", "/samm/\u0007", "/samm/../x",
+            // Outside the one form: a bad segment, too deep, a reserved first segment, a query the rule does not admit.
+            "/test-note/Note/x", "/Test-note", "/test-note//x", "/test-note/", "/a/b/c/d/e/f/g/h/i/j/k",
+            "/persons/person/p-4c1a9e", "/due", "/login/type/id", "/settings/type/id/x", "/test-note/note/x?kind=note",
+            "/test-note/note/x?at=latest", "/test-note/note/x?at=v1&at=v2"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -269,24 +277,6 @@ class CanonicalAddressesTest {
         assertFalse(addresses.isCanonical("/samm/payments/"));
         assertFalse(addresses.isCanonical("/x/samm/"));
         assertFalse(addresses.isCanonical("x/samm"));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/unknown", "/test-note", "/test-note/new", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release",
-            "/a/b/c/d/e/f/g/h/i/j", "/nothing/here/at-all"})
-    @DisplayName("keeps a return address of the one form, with a query the rule admits: the check knows no element and no type")
-    void shouldKeepTheOneForm(String address) {
-        assertEquals(address, addresses.checkReturn(address));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/test-note/Note/x", "/Test-note", "/test-note//x", "/test-note/", "/a/b/c/d/e/f/g/h/i/j/k",
-            "/api/v1/session", "/persons/person/p-4c1a9e", "/due", "/login/type/id", "/settings/type/id/x",
-            "/test-note/note/x?kind=note", "/test-note/note/x?at=latest", "/test-note/note/x?at=v1&at=v2"})
-    @DisplayName("replaces a path outside the one form, a reserved first segment and a query the rule does not admit by /")
-    void shouldReplaceWhatIsOutsideTheForm(String candidate) {
-        assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
     }
 
     @Test

@@ -29,10 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Walks every answer the mock serves and fails for a web address the parser of the addresses does not accept
+ * Walks every answer the mock serves and fails for a web address the check of the form does not accept
  * (doc/specification/web-app.adoc, AUN-WEB-3): every member {@code address} of an answer, of a Due item, a search
  * result, a list entry and an event, is an address of a fixed lens or has the one form
- * {@code /<element>/<type>/<id>}, with a query the address admits.
+ * {@code /<element>/<type>/<id>}, with a query the address admits. The check is the one of a login's return, which
+ * knows no content element and no type; whether a grammar reads an address is the web app's to say.
  * <p>
  * The answers are taken twice, as the scenario files hold them and as the mock sends them ({@link ServedAnswers}).
  */
@@ -54,7 +55,7 @@ class ServedAddressesTest {
 
     /**
      * @param address a served address, a path with an optional query
-     * @return whether the parser accepts it
+     * @return whether the check of the form accepts it
      */
     private static boolean isAccepted(String address) {
         return address.equals(ADDRESSES.checkReturn(address));

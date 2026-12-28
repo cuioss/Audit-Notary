@@ -47,7 +47,7 @@ public final class CanonicalAddresses {
     /** The longest query string an address may carry (doc/specification/rest-api.adoc, Allowed Queries of an Address). */
     public static final int MAX_QUERY_LENGTH = 256;
 
-    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z]+)}");
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{([a-z][a-z0-9]*)}");
     private static final int DEFAULT_MAX_LENGTH = 512;
     private static final String PATTERN = "pattern";
     private static final String QUERY = "query";

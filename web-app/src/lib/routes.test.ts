@@ -1345,17 +1345,28 @@ describe('the one form of an address', () => {
     const [list, fresh, thing] = compileGrammar(canonical, [
       { route: 'el', pattern: '/{element}' },
       { route: 'el.new', pattern: '/{element}/{type}/new' },
-      { route: 'el.thing', pattern: '/{element}/{type}/{thing}/a.b', query: ['at'] },
+      { route: 'el.thing', pattern: '/{element}/{type}/{thing}/a-b/v1.0', query: ['at'] },
     ]);
     expect(list.regex.test('/some.element')).toBe(true);
     expect(list.names).toEqual(['element']);
     expect(fresh.regex.test('/el/note/new')).toBe(true);
     expect(fresh.regex.test('/el/Note/new')).toBe(false);
-    expect(thing.regex.exec(`/el/note/${ULID}/a.b`)?.slice(1)).toEqual(['el', 'note', ULID]);
+    expect(thing.regex.exec(`/el/note/${ULID}/a-b/v1.0`)?.slice(1)).toEqual(['el', 'note', ULID]);
     // A word is matched as it stands: its dot is no wildcard.
-    expect(thing.regex.test(`/el/note/${ULID}/aXb`)).toBe(false);
+    expect(thing.regex.test(`/el/note/${ULID}/a-b/v1X0`)).toBe(false);
     expect(thing.query).toEqual(['at']);
     expect(fresh.query).toEqual([]);
+  });
+
+  it.each([
+    ['a word as the element', '/samm/{type}/{thing}'],
+    ['a word at the place of a type that is no type', '/{element}/a.b'],
+    ['a word at the place of an id that is no id', '/{element}/{type}/a~b'],
+    ['an id placeholder at the place of a type', '/{element}/{thing}'],
+    ['the type placeholder at the place of an id', '/{element}/{type}/{type}'],
+    ['a segment that is half a placeholder', '/{element}/{type}/x{thing}'],
+  ])('refuses a grammar the parser of the form could never reach: %s', (_, pattern) => {
+    expect(() => compileGrammar(canonical, [{ route: 'el', pattern }])).toThrow(/of el /);
   });
 
   it('lists the routes of the document categories, and reads no address by a grammar while there is none', () => {
@@ -1396,12 +1407,10 @@ describe('checkReturn and the one form', () => {
 
   it('bounds a return at the length the file names', () => {
     expect(MAX_RETURN_LENGTH).toBe(canonical.maxLength);
-    const longest = `/e/t/${'a'.repeat(MAX_RETURN_LENGTH - 5)}`.slice(0, MAX_RETURN_LENGTH);
-    const fits = `/e/t/${'a'.repeat(128)}/t/${'b'.repeat(128)}/t/${'c'.repeat(128)}/t/${'d'.repeat(113)}`;
-    expect(longest).toHaveLength(MAX_RETURN_LENGTH);
-    expect(fits).toHaveLength(MAX_RETURN_LENGTH - 1);
+    const fits = `/e/t/${'a'.repeat(128)}/t/${'b'.repeat(128)}/t/${'c'.repeat(128)}/t/${'d'.repeat(114)}`;
+    expect(fits).toHaveLength(MAX_RETURN_LENGTH);
     expect(checkReturn(fits)).toBe(fits);
-    expect(checkReturn(`${fits}dd`)).toBe('/');
+    expect(checkReturn(`${fits}d`)).toBe('/');
   });
 });
 
