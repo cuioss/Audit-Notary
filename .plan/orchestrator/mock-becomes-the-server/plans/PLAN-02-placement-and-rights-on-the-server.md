@@ -14,16 +14,16 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 
 ## Deliverables
 
-1. **The rights.** `rights` maps a group to `{element, actions}`, for a content element, `configuration` or `catalogs`; `RightsMapper` answers by element. One service method says whether a user may read an element, and every later reading path uses it.
+1. **The rights.** `rights` maps a group to `{element, actions}`, for a content element, `configuration` or `catalogs`; `RightsMapper` answers by element. One service method says whether a user may read an element, and every later reading path uses it. `administer-categories`, which only `configuration` takes, joins the enum `Action` (`configuration.adoc`, the key `rights`); `administer-configuration` does not, because it comes from the service level.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-dev-java:java-security
    - Persona: implementer
-2. **The session.** `GET /api/v1/session` carries the rights per content element, as its row then states. The scripted lenses still derive their rights from a repository's alias: until its area moves, the test server adds the old member, computed from the map, and the list of the ratchet names it.
+2. **The session.** `GET /api/v1/session` carries the rights per content element, as its row then states. The scripted lenses still derive their rights from a repository's alias (`web-app/src/lib/documents/categories.ts`, `lib/samm/rights.ts`, `lib/catalogs/catalogs.ts` and others read `session.rights`). The test server already takes the member `rights` from the scenario, per repository (`ScriptedAnswers.session`, and the row of the session in `answers.txt`): that stays until the areas move, and the rights per element the application answers are not hidden by it.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-dev-java:java-quarkus
    - Persona: implementer
-3. **The seed's configuration.** The test server's configuration places every element explicitly in the repositories the scripted answers name, so that they stay true; each area moves to the default layout with its own step. The configurations of the integration tests use the default layout.
+3. **The seed's configuration.** The test server's configuration, which PLAN-01 left with every element in `samm-assessments` as the least the application accepts, places every element explicitly in the repositories the scripted answers name, so that they stay true, and grants its groups their rights per element; each area moves to the default layout with its own step. The configurations of the integration tests use the default layout.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-4. **The tests and the pages.** A user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built. The passages that still call the map "not built" after PLAN-04 are corrected with them (`landings/PLAN-04.md`, L2-2 to L2-6): `data-protection.adoc` (_Not built yet_), `directory.adoc` (the `persons` entry), `rest-api.adoc` ("until `placement` is built", three places), and in ADR-0008 the dated entry that part 6 still lists although part 1 built it, R7 called unanswered although the library has GDR-STORE-30 and GDR-STORE-31, and the open point that names "the part that builds the placement map".
+4. **The tests and the pages.** A user with one element of a shared repository who is refused the other. `configuration.adoc`, `authentication.adoc` (AUN-AUTH-2), `data-protection.adoc`, `rest-api.adoc` and ADR-0008 say what is built. The passages that still call the map "not built" after PLAN-04 are corrected with them (`landings/PLAN-04.md`, L2-2 to L2-6): `data-protection.adoc` (_Not built yet_), `directory.adoc` (the `persons` entry), `rest-api.adoc` ("until `placement` is built" and "until the placement map is built", four places; the first also says that a server refuses an unknown key, which it ignores), and in ADR-0008 the dated entry that part 6 still lists although part 1 built it, and the open point that names "the part that builds the placement map".
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
 
@@ -39,6 +39,7 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - The configuration area is still read from the mounted directory; its place in a repository comes with the step that saves it.
+- After the merge the run of `e2e-sweeps.yml` at the merge commit is read, both results, and named in the landing message, also when no file under `web-app`, `web-e2e` or `web-mock` changed: the suite runs against the application (`landings/PLAN-01.md`, L2-2).
 - **Size:** about 40 files.
 
 ## Owner's Choices
@@ -57,10 +58,11 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 ## Claim Labels
 
 - OBSERVED: `RightSettings` holds a repository alias, and `RightsMapper` answers per alias, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/RightSettings.java:21 is record RightSettings(String repository, Set<Action> actions); security/RightsMapper.java:52-71 answers per repository alias
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/RightSettings.java:21 record RightSettings(String repository, Set<Action> actions); RightsMapper answers per alias; unchanged since f0a9b47e
 - OBSERVED: `RightsMapper` stays the application's after Token Sheriff's session layer (ADR-0004, _Decision_), so changing it does not wait for that layer.
-  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/adr/0004:59 — after adoption Audit Notary keeps RightsMapper as its own
-- HYPOTHESIS: the web app can ignore the new member of the session until its areas move; compare `web-app/src/lib/api/`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/adr/0004:59 keeps RightsMapper as the application's own; unchanged since f0a9b47e
+- HYPOTHESIS: the web app can ignore the rights per element until its areas move; compare `web-app/src/lib/api/types.ts` and the readers of `session.rights`.
+- HYPOTHESIS: the groups of the scenario's user, which the test login puts into the session (`test-server/.../LiveSessions.java`), suffice to grant the rights per element from the test server's configuration.
 
 ## Expected Surface
 
@@ -71,7 +73,9 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 - OBSERVED: `audit-notary/src/test/`
 - OBSERVED: `integration-tests/src/`
 - OBSERVED: `integration-tests/scripts/seed-remotes.sh`
-- HYPOTHESIS: `test-server/src/` (built by PLAN-01)
+- OBSERVED: `test-server/src/`
+- OBSERVED: `test-server/config/`
+- OBSERVED: `test-server/README.adoc`
 - OBSERVED: `doc/specification/configuration.adoc`
 - OBSERVED: `doc/specification/authentication.adoc`
 - OBSERVED: `doc/specification/data-protection.adoc`

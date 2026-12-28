@@ -67,13 +67,21 @@ because every later step rests on that.
 ## Claim Labels
 
 - OBSERVED: the application answers `status`, `messages`, `session`, `events`, `due` and the login endpoints, and nothing else; `DueResource` answers an empty list, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: resource paths under audit-notary/src/main at the merge: due, events, session, auth and the status and message constants; DueResource.java:34 answers an empty list
 - OBSERVED: `SessionStore.open(LoginIdentity)` is public and opens a session without a token; `LoginService.logout` answers the own origin for a session without tokens, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: SessionStore.java:82 open is public; LoginService.logout returns the own origin when no tokens are held
 - OBSERVED: `RequestGate` runs before every resource as a route of order -150, so a handler behind it sees a checked session, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: RequestGate.java:75 order -150
 - OBSERVED: `RepositoryService` takes `file:` remotes, and `RemotePolicy.localOnly()` serves them, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: RepositoryService.java:166 localOnly
 - HYPOTHESIS: a Quarkus application can take another one as a dependency: its beans are found by an index (`quarkus.index-dependency`), its `application.properties` does not win over the one of `test-server`, and its main class is not in the way. Try this first; the way out is a library module that both applications use, and that is a question to the owner.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: test-server/pom.xml and quarkus.index-dependency in application.properties; the suite passed on it at b8dc4c32
 - HYPOTHESIS: the session cookie `__Host-audit-notary-session` with `Secure` is stored by the browsers of the suite over plain HTTP on a loopback address behind the Vite dev server. The mock uses a cookie without `Secure` for this reason. The way out is TLS on the dev server, never a second cookie name in the application.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: the suite asserts the application's cookie in access.spec.js and passed at b8dc4c32
 - HYPOTHESIS: `MockEngine` can answer one request without its HTTP server and take the user from outside.
+  - verdict: contradicted | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: no | evidence: half true: MockEngine answered without its server, but took the user from its own session map; the seam MockEngine.behind with EngineEffects was added
 - HYPOTHESIS: the framework calls the failure handler twice when a client resets a connection (landings/PLAN-18.md of `configurable-content-implementation`, L3-1; read, not reproduced).
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: the lane reproduced the second report intermittently; FailureHandler.java:79-84 guards it; the run was not repeated
 
 ## Expected Surface
 
