@@ -58,7 +58,7 @@ async function open(
   const onnavigate = vi.fn();
   render(DocumentsView, {
     route: 'categories.document',
-    params: { category: 'test-note', document: id },
+    params: { category: 'test-note', type: 'note', document: id },
     query: at ? { at } : {},
     onnavigate,
   });
@@ -162,7 +162,7 @@ describe('reading a document', () => {
     await useProfile('workshop', 'en', { [`GET /api/v1/documents/${REPOSITORY}/${N1}`]: frozen });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N1 },
+      params: { category: 'test-note', type: 'note', document: N1 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
@@ -404,7 +404,12 @@ describe('the draft and the save', () => {
 describe('the save key (Cmd+S or Ctrl+S)', () => {
   /** Presses the save key where the focus stands, in the summary field: a modified key acts in a text field too. */
   function pressSave(init: KeyboardEventInit = { ctrlKey: true }): KeyboardEvent {
-    const event = new KeyboardEvent('keydown', { key: 's', bubbles: true, cancelable: true, ...init });
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
     summary().dispatchEvent(event);
     return event;
   }
@@ -614,7 +619,7 @@ describe('what others do meanwhile', () => {
     const kit = await useProfile('workshop', 'en', answers);
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N3 },
+      params: { category: 'test-note', type: 'note', document: N3 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
@@ -636,7 +641,7 @@ describe('what others do meanwhile', () => {
     await useProfile('workshop#note-released-meanwhile', 'en', answers);
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
@@ -718,7 +723,7 @@ describe('the steps of the workflow', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N9 },
+      params: { category: 'test-note', type: 'note', document: N9 },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -746,7 +751,7 @@ describe('the steps of the workflow', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N9 },
+      params: { category: 'test-note', type: 'note', document: N9 },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -832,7 +837,7 @@ describe('the steps of the workflow', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
@@ -987,7 +992,7 @@ describe('the earlier states', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
       query: { at: 'v1' },
       onnavigate: vi.fn(),
     });
@@ -1006,7 +1011,7 @@ describe('the earlier states', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');

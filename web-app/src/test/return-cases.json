@@ -1,0 +1,330 @@
+{
+  "description": "The cases of the check of a login's return (AUN-AUTH-1), read by the tests of its three readers: checkReturn of the web app (web-app/src/lib/returnCases.test.ts), ReturnAddresses of the server (audit-notary, ReturnCasesTest) and CanonicalAddresses of the mock (web-mock, ReturnCasesTest). An accepted return is answered unchanged, a refused one as /. The check is one of the form /<element>/<type>/<id> and of the addresses canonical-addresses.json lists: it knows no content element and no type.",
+  "cases": [
+    {
+      "return": "/",
+      "accepted": true,
+      "because": "the start page"
+    },
+    {
+      "return": "/welcome",
+      "accepted": true,
+      "because": "a fixed address"
+    },
+    {
+      "return": "/catalogs/team/alice",
+      "accepted": true,
+      "because": "an address of a fixed lens with placeholders"
+    },
+    {
+      "return": "/settings/configuration?at=d41c7a9",
+      "accepted": true,
+      "because": "a fixed address with the query it admits"
+    },
+    {
+      "return": "/reports/samm-compare?scope=payments&from=2026-q2&to=2026-q4",
+      "accepted": true,
+      "because": "a report with its three names"
+    },
+    {
+      "return": "/categories",
+      "accepted": true,
+      "because": "the list of the document categories and their definitions"
+    },
+    {
+      "return": "/categories/test-note/edit?file=note%2Fschema.json",
+      "accepted": true,
+      "because": "the editor of a definition, a path percent-encoded"
+    },
+    {
+      "return": "/categories/test-note/activate",
+      "accepted": true,
+      "because": "the review of an activation"
+    },
+    {
+      "return": "/test-note",
+      "accepted": true,
+      "because": "a content element alone"
+    },
+    {
+      "return": "/test-note/new",
+      "accepted": true,
+      "because": "an element and one further segment"
+    },
+    {
+      "return": "/test-note/note/new",
+      "accepted": true,
+      "because": "a pair whose id is the word new"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+      "accepted": true,
+      "because": "a pair of a type and an id, the id in upper case"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1",
+      "accepted": true,
+      "because": "a version as the query at"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=4be0c3a",
+      "accepted": true,
+      "because": "a commit as the query at"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release",
+      "accepted": true,
+      "because": "a pair and one further segment"
+    },
+    {
+      "return": "/supplier-assessment/assessment/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+      "accepted": true,
+      "because": "another document category"
+    },
+    {
+      "return": "/isms-x/risk/R-042/compare?from=v1&to=v2",
+      "accepted": true,
+      "because": "two names of the rule"
+    },
+    {
+      "return": "/a/b/c/d/e/f/g/h/i",
+      "accepted": true,
+      "because": "four pairs, the most the rule nests"
+    },
+    {
+      "return": "/a/b/c/d/e/f/g/h/i/j",
+      "accepted": true,
+      "because": "four pairs and one further segment"
+    },
+    {
+      "return": "/nothing/here/at-all",
+      "accepted": true,
+      "because": "the form alone decides: the check knows no content element and no type, and the web app answers this address as an unknown one"
+    },
+    {
+      "return": "/1note/2type/x",
+      "accepted": true,
+      "because": "an element and a type may start with a digit"
+    },
+    {
+      "return": "",
+      "accepted": false,
+      "because": "empty"
+    },
+    {
+      "return": "samm",
+      "accepted": false,
+      "because": "no leading slash"
+    },
+    {
+      "return": "//evil.example/x",
+      "accepted": false,
+      "because": "a scheme-relative address"
+    },
+    {
+      "return": "https://evil.example",
+      "accepted": false,
+      "because": "another origin"
+    },
+    {
+      "return": "/\\evil",
+      "accepted": false,
+      "because": "a backslash"
+    },
+    {
+      "return": "/test-note\\note",
+      "accepted": false,
+      "because": "a backslash inside"
+    },
+    {
+      "return": "/%2F%2Fevil",
+      "accepted": false,
+      "because": "an escape in the path"
+    },
+    {
+      "return": "/test-note\n",
+      "accepted": false,
+      "because": "a control character"
+    },
+    {
+      "return": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+      "accepted": false,
+      "because": "the form of a document's address that is no longer used: /categories lists its addresses, and this is none"
+    },
+    {
+      "return": "/categories/test-note",
+      "accepted": false,
+      "because": "the form of a category's address that is no longer used"
+    },
+    {
+      "return": "/categories/test-note/new",
+      "accepted": false,
+      "because": "the form of a new document's address that is no longer used"
+    },
+    {
+      "return": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release",
+      "accepted": false,
+      "because": "the form of a release's address that is no longer used"
+    },
+    {
+      "return": "/api/v1/auth/login",
+      "accepted": false,
+      "because": "api is no content element"
+    },
+    {
+      "return": "/api",
+      "accepted": false,
+      "because": "api is no content element"
+    },
+    {
+      "return": "/persons/person/p-4c1a9e",
+      "accepted": false,
+      "because": "persons is the first segment of a link, never of an address"
+    },
+    {
+      "return": "/due",
+      "accepted": false,
+      "because": "due is a route id, its address is /"
+    },
+    {
+      "return": "/login",
+      "accepted": false,
+      "because": "an address outside the shell"
+    },
+    {
+      "return": "/signed-out",
+      "accepted": false,
+      "because": "an address outside the shell"
+    },
+    {
+      "return": "/login-problem",
+      "accepted": false,
+      "because": "an address outside the shell"
+    },
+    {
+      "return": "/login/type/id",
+      "accepted": false,
+      "because": "the first segment of an address outside the shell is no content element"
+    },
+    {
+      "return": "/settings/configuration/x/y",
+      "accepted": false,
+      "because": "the first segment of a fixed lens is no content element"
+    },
+    {
+      "return": "/welcome/type/id",
+      "accepted": false,
+      "because": "the first segment of a fixed address is no content element"
+    },
+    {
+      "return": "/test-note/",
+      "accepted": false,
+      "because": "a trailing slash"
+    },
+    {
+      "return": "/test-note//x",
+      "accepted": false,
+      "because": "an empty segment"
+    },
+    {
+      "return": "/Test-note",
+      "accepted": false,
+      "because": "an element in upper case"
+    },
+    {
+      "return": "/test-note/Note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+      "accepted": false,
+      "because": "a type in upper case"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/Release",
+      "accepted": false,
+      "because": "a further segment in upper case"
+    },
+    {
+      "return": "/test-note/note/a b",
+      "accepted": false,
+      "because": "a space in an id"
+    },
+    {
+      "return": "/test-note/note/.hidden",
+      "accepted": false,
+      "because": "an id that starts with a dot"
+    },
+    {
+      "return": "/a/b/c/d/e/f/g/h/i/j/k",
+      "accepted": false,
+      "because": "five pairs"
+    },
+    {
+      "return": "/test-note#top",
+      "accepted": false,
+      "because": "a fragment"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1#x",
+      "accepted": false,
+      "because": "a fragment after the query"
+    },
+    {
+      "return": "/test-note?",
+      "accepted": false,
+      "because": "an empty query"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?kind=note",
+      "accepted": false,
+      "because": "a name the rule does not admit"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?utm_source=mail",
+      "accepted": false,
+      "because": "a name no address admits"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=latest",
+      "accepted": false,
+      "because": "a value its pattern refuses"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1&at=v2",
+      "accepted": false,
+      "because": "a name twice"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at",
+      "accepted": false,
+      "because": "a name without a value"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?=v1",
+      "accepted": false,
+      "because": "a value without a name"
+    },
+    {
+      "return": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=%ZZ",
+      "accepted": false,
+      "because": "a malformed escape"
+    },
+    {
+      "return": "/welcome?at=v1",
+      "accepted": false,
+      "because": "a fixed address admits its own names only, not those of the rule"
+    },
+    {
+      "return": "/categories/test-note/edit?file=..%2Fx",
+      "accepted": false,
+      "because": "a file path that leaves the category"
+    },
+    {
+      "return": "/reports/samm-compare?scope=ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss&from=ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff&to=tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "accepted": false,
+      "because": "a query longer than 256 characters, every value by its pattern"
+    },
+    {
+      "return": "/e/t/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/t/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/t/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/t/dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "accepted": false,
+      "because": "a path of the form longer than maxLength"
+    }
+  ]
+}

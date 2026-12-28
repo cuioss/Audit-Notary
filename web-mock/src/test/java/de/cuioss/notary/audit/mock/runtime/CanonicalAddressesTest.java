@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.mock.runtime;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d",
-            "/incidents/26/x", "/unknown", "/samm/A", "/samm/x?y=1", "/samm/x#y", "/samm/\u0007", "/samm/../x"})
+            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/A", "/samm/x?y=1", "/samm/x#y", "/samm/\u0007", "/samm/../x"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -56,8 +57,9 @@ class CanonicalAddressesTest {
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?%61t=v1",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=0123456789abcdef0123456789abcdef01234567",
             "/test-note/new", "/test-note/note/new",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release"})
-    @DisplayName("keeps a return address of the generic documents lens, with its allowed query")
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release", "/test-note/new?at=v1", "/test-note?at=v1",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release?at=v1", "/unknown"})
+    @DisplayName("keeps a return address of the one form, with a query the rule admits: the check knows no element and no type")
     void shouldKeepDocumentAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
@@ -80,9 +82,8 @@ class CanonicalAddressesTest {
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%ff",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%zz",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G#x",
-            "/test-note/new?at=v1", "/test-note/new?kind=NOTE", "/test-note/new?kind=a&kind=b",
-            "/test-note/new#x", "/test-note?at=v1", "/categories?kind=note",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release?at=v1", "/samm/payments?at=v1"})
+            "/test-note/new?kind=NOTE", "/test-note/new?kind=a&kind=b",
+            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/payments?at=v1"})
     @DisplayName("replaces a return address with a name the address does not admit, a bad or repeated value or a fragment by /")
     void shouldReplaceDocumentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -258,7 +259,13 @@ class CanonicalAddressesTest {
                 () -> assertTrue(addresses.isCanonical("/test-note/new")),
                 () -> assertTrue(addresses.isCanonical("/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G")),
                 () -> assertFalse(addresses.isCanonical("/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1")),
-                () -> assertFalse(addresses.isCanonical("/test-note/note/a/b/c")));
+                () -> assertTrue(addresses.isCanonical("/test-note/note/a/b/c"), "two pairs and a further segment"),
+                () -> assertFalse(addresses.isCanonical("/test-note/note/a/B/c"), "a type in upper case"),
+                () -> assertFalse(addresses.isCanonical("/a/b/c/d/e/f/g/h/i/j/k"), "five pairs"),
+                () -> assertFalse(addresses.isCanonical("/api/v1/session"), "a reserved first segment"),
+                () -> assertFalse(addresses.isCanonical("/login/type/id"), "the segment of an address outside the shell"),
+                () -> assertFalse(addresses.isCanonical("/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G"),
+                        "the first segment of a listed address is no content element"));
     }
 
     @Test
@@ -266,6 +273,24 @@ class CanonicalAddressesTest {
     void shouldAnchorWholePath() {
         assertTrue(addresses.isCanonical("/samm/payments"));
         assertFalse(addresses.isCanonical("/samm/payments/"));
-        assertFalse(addresses.isCanonical("/x/samm"));
+        assertFalse(addresses.isCanonical("/x/samm/"));
+        assertFalse(addresses.isCanonical("x/samm"));
+    }
+
+    @Test
+    @DisplayName("reads nothing but the listed addresses from a file without the rule, and bounds a return at 512 characters")
+    void shouldReadFileWithoutRule() throws JsonProcessingException {
+        var listedOnly = CanonicalAddresses.of(new ObjectMapper().readTree("""
+                {"segment": "[a-z]+", "addresses": [{"pattern": "/"}, {"pattern": "/lens/{name}", "query": ["at"]}],
+                 "queries": {"at": "v[0-9]"}}"""));
+        String longest = "/lens/" + "a".repeat(506);
+
+        assertAll(
+                () -> assertTrue(listedOnly.isCanonical("/lens/x")),
+                () -> assertFalse(listedOnly.isCanonical("/other/type/id")),
+                () -> assertFalse(listedOnly.isCanonical("/other")),
+                () -> assertEquals("/lens/x?at=v1", listedOnly.checkReturn("/lens/x?at=v1")),
+                () -> assertEquals(longest, listedOnly.checkReturn(longest)),
+                () -> assertEquals(CanonicalAddresses.FALLBACK, listedOnly.checkReturn(longest + "a")));
     }
 }

@@ -18,7 +18,7 @@
   import { errorMessageKey, isApiError } from '../../api/errors';
   import { CATEGORY_ID, editAddress } from '../../categories/model';
   import { t } from '../../i18n';
-  import { checkReturn } from '../../routes';
+  import { isAppAddress } from '../../routes';
 
   /**
    * The act that starts a category (UC-KND-2, UC-KND-3): a blank one, or a copy of another, delivered or custom, under a new id.
@@ -109,8 +109,7 @@
       open = false;
       reset();
       // The server names the address of the editor; it is followed only when it is an address of the app.
-      const named = checkReturn(created.address);
-      onnavigate(named === '/' ? editAddress(created.id) : named);
+      onnavigate(isAppAddress(created.address) ? created.address : editAddress(created.id));
     } catch (error) {
       if (mine !== attempt) return;
       if (isApiError(error) && error.outcome === 'ID_TAKEN') {

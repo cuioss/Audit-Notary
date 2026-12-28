@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
+import { unseenElement } from '../../shell/place';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { railRead } from '../../stores/rail';
 import { railOf } from '../../../test/rail-fixture';
@@ -204,7 +205,7 @@ describe('a category that is switched on while the lens is open', () => {
     const { emit, requests } = await useProfile('workshop', 'en', answers);
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     const sheet = await screen.findByTestId('document-sheet');
@@ -367,7 +368,7 @@ describe('the document list', () => {
     const edit = render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     expect(await screen.findByTestId('new-document')).toHaveAttribute(
       'href',
-      '/test-note/new',
+      '/test-note/note/new',
     );
     edit.unmount();
     resetKit();
@@ -1007,13 +1008,17 @@ describe('addresses that are no address of the lens', () => {
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     // An address that leads nowhere has no chain: the crumb does not stay at "Loading…".
     expect(get(breadcrumb)).toEqual([]);
+    // The shell is told, so that the title and the rail answer as for an unknown address; a view that is gone tells nothing.
+    expect(get(unseenElement)).toBe('delivered');
     first.unmount();
+    expect(get(unseenElement)).toBeNull();
     render(DocumentsView, {
       route: 'categories.category',
       params: { category: 'nothing-like-it' },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(get(unseenElement)).toBe('nothing-like-it');
   });
 
   it('shows the not-found view for a document the category does not hold', async () => {
@@ -1025,17 +1030,29 @@ describe('addresses that are no address of the lens', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: '01JZ00000000000000000000XX' },
+      params: { category: 'test-note', type: 'note', document: '01JZ00000000000000000000XX' },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+  });
+
+  it('shows the not-found view for a document of another type than the one the address names', async () => {
+    const kit = await useProfile();
+    render(DocumentsView, {
+      route: 'categories.document',
+      params: { category: 'test-note', type: 'memo', document: N6 },
+      onnavigate: vi.fn(),
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(kit.requests).toContain(`GET /api/v1/documents/${REPOSITORY}/${N6}`);
+    expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
 
   it('shows the not-found view for a revision that does not exist, and for one of a wrong shape', async () => {
     await useProfile();
     const unknown = render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
       query: { at: 'deadbee' },
       onnavigate: vi.fn(),
     });
@@ -1043,7 +1060,7 @@ describe('addresses that are no address of the lens', () => {
     unknown.unmount();
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
       query: { at: 'zzz' },
       onnavigate: vi.fn(),
     });
@@ -1054,8 +1071,7 @@ describe('addresses that are no address of the lens', () => {
     await useProfile();
     render(DocumentsView, {
       route: 'categories.new',
-      params: { category: 'test-note' },
-      query: { kind: 'unknown' },
+      params: { category: 'test-note', type: 'unknown' },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
@@ -1084,8 +1100,16 @@ describe('a switched-off category that still holds documents', () => {
 
   it('has no new document', async () => {
     await useProfile('workshop', 'en', { 'GET /api/v1/categories': OFF });
-    render(DocumentsView, {
+    const named = render(DocumentsView, {
       route: 'categories.new',
+      params: { category: 'test-note', type: 'note' },
+      onnavigate: vi.fn(),
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    named.unmount();
+    // The address without a document type has none either.
+    render(DocumentsView, {
+      route: 'categories.choose',
       params: { category: 'test-note' },
       onnavigate: vi.fn(),
     });
@@ -1096,7 +1120,7 @@ describe('a switched-off category that still holds documents', () => {
     await useProfile('workshop', 'en', { 'GET /api/v1/categories': OFF });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
@@ -1126,12 +1150,12 @@ describe('the document of an address', () => {
     await screen.findByTestId('document-list');
     await view.rerender({
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
     });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N2} opened`]));
     await view.rerender({
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
     });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${N6} opened`]));
     clearAnnouncements();
@@ -1143,7 +1167,7 @@ describe('the document of an address', () => {
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     const view = render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     await vi.waitFor(() =>
@@ -1153,7 +1177,7 @@ describe('the document of an address', () => {
       ]),
     );
     clearAnnouncements();
-    await view.rerender({ params: { category: 'test-note', document: N6 } });
+    await view.rerender({ params: { category: 'test-note', type: 'note', document: N6 } });
     await vi.waitFor(() =>
       expect(announcements.assertive).toEqual([
         `The document “${N6}” could not be read.`,
@@ -1167,7 +1191,7 @@ describe('the document of an address', () => {
     await useProfile();
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
@@ -1188,7 +1212,7 @@ describe('the document of an address', () => {
     });
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
@@ -1198,7 +1222,7 @@ describe('the document of an address', () => {
     const kit = await useProfile();
     render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
@@ -1220,13 +1244,13 @@ describe('moving between addresses without leaving the lens', () => {
     });
     const view = render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-sheet');
     await view.rerender({
       route: 'categories.document',
-      params: { category: 'other-note', document: N2 },
+      params: { category: 'other-note', type: 'note', document: N2 },
     });
     await vi.waitFor(() =>
       expect(kit.requests).toContain('GET /api/v1/categories/other-note/schema'),
@@ -1251,7 +1275,7 @@ describe('moving between addresses without leaving the lens', () => {
     const timer = setInterval(read, ANNOUNCE_DELAY_MS / 10);
     await view.rerender({
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
     });
     const sheet = await screen.findByTestId('document-sheet');
     const title = within(sheet).getByRole('heading', { level: 1 }).textContent;
@@ -1270,7 +1294,7 @@ describe('moving between addresses without leaving the lens', () => {
 
     const DOCUMENT = {
       route: 'categories.document',
-      params: { category: 'test-note', document: N6 },
+      params: { category: 'test-note', type: 'note', document: N6 },
     } as const;
 
     /** @returns the heading of the drawn sheet */
@@ -1325,7 +1349,7 @@ describe('moving between addresses without leaving the lens', () => {
     });
     const view = render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');
@@ -1344,7 +1368,7 @@ describe('the failure of the schema', () => {
     });
     const view = render(DocumentsView, {
       route: 'categories.document',
-      params: { category: 'test-note', document: N2 },
+      params: { category: 'test-note', type: 'note', document: N2 },
       onnavigate: vi.fn(),
     });
     expect(await findAlert()).toHaveTextContent('The Git server cannot be reached');

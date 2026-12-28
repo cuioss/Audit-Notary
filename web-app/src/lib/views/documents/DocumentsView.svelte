@@ -26,6 +26,7 @@
   import { t } from '../../i18n';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
   import { formatAddress } from '../../routes';
+  import { unseenElement } from '../../shell/place';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { elementName, railNav } from '../../stores/rail';
@@ -177,6 +178,11 @@
   );
   let notFound = $derived(unknownCategory || badNew || missing);
 
+  // The shell answers the address of an element the person cannot see as an unknown one, as this view does.
+  $effect(() => {
+    unseenElement.set(unknownCategory && params.category ? params.category : null);
+  });
+
   let ofCategory = $derived.by(() => {
     if (!category) return null;
     const repositories = repositoriesOf(category);
@@ -198,6 +204,7 @@
   let destroyed = false;
   onDestroy(() => {
     destroyed = true;
+    unseenElement.set(null);
   });
 
   /** The number of the latest read of the categories; the answer of an older read is dropped. */
@@ -578,9 +585,7 @@
     );
   });
 
-  let objectMin = $derived(
-    route === 'categories.document' || isNew ? 780 : undefined,
-  );
+  let objectMin = $derived(route === 'categories.document' || isNew ? 780 : undefined);
   /** The key of a sheet: another document or another earlier state is another sheet, never an edited one. */
   let sheetKey = $derived(`${params.document}@${query.at ?? ''}`);
 </script>

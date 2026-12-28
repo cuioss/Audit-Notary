@@ -315,6 +315,7 @@ export const SHELL_VIEWS = [
     'document-list',
     filterNotesByGip,
   ],
+  ['categories.choose', 'categories.choose', 'workshop', '/test-note/new', 'documents-view'],
   [
     'categories.new',
     'categories.new',

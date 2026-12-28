@@ -9,7 +9,9 @@
  * generic one of a document category.
  */
 import canonical from '../main/resources/META-INF/audit-notary/canonical-addresses.json';
-import { MODULE_GRAMMARS, type ElementAddress } from './modules/grammar';
+import { CATEGORY_GRAMMAR, MODULE_GRAMMARS, type ElementAddress } from './modules/grammar';
+
+export { CATEGORY_GRAMMAR };
 
 /**
  * The fixed lenses, which every installation has, in rail order; the {@link Lens} type derives from it. The modules and the
@@ -153,7 +155,9 @@ export function compileForm(file: CanonicalFile): FormReader {
   /* eslint-enable security/detect-non-literal-regexp */
   const taken = new Set([
     ...rule.reserved,
-    ...[...file.addresses, ...(file.outsideShell ?? [])].map(({ pattern }) => firstSegment(pattern)),
+    ...[...file.addresses, ...(file.outsideShell ?? [])].map(({ pattern }) =>
+      firstSegment(pattern),
+    ),
   ]);
   return {
     query: rule.query,
@@ -176,18 +180,6 @@ export function compileForm(file: CanonicalFile): FormReader {
     },
   };
 }
-
-/**
- * The grammar of a document category below its id: the generic one of the documents view. A category has no entry of the
- * module registry, so every content element that is no module is read by it.
- */
-export const CATEGORY_GRAMMAR: readonly ElementAddress[] = [
-  { route: 'categories.category', pattern: '/{category}' },
-  { route: 'categories.choose', pattern: '/{category}/new' },
-  { route: 'categories.new', pattern: '/{category}/{type}/new' },
-  { route: 'categories.document', pattern: '/{category}/{type}/{document}', query: ['at'] },
-  { route: 'categories.release', pattern: '/{category}/{type}/{document}/release' },
-];
 
 /**
  * Compiles the grammar of a content element: every segment of a pattern is a word of the grammar or a placeholder, which
@@ -263,9 +255,9 @@ export const MAX_QUERY_LENGTH = 256;
  * The route ids of every canonical address: those of the fixed lenses, of the modules' grammars and of a document
  * category; the addresses outside the shell are not among them.
  */
-export const ROUTES: readonly string[] = WRITTEN.filter((address) => !OUTSIDE.includes(address)).map(
-  (address) => address.route,
-);
+export const ROUTES: readonly string[] = WRITTEN.filter(
+  (address) => !OUTSIDE.includes(address),
+).map((address) => address.route);
 
 /**
  * @param segment the first segment of an address path, such as `catalogs`
@@ -532,6 +524,18 @@ export function checkReturn(candidate: string | null | undefined): string {
     return RETURN_FALLBACK;
   }
   return queryPasses(admitted, search) ? candidate : RETURN_FALLBACK;
+}
+
+/**
+ * Whether a served address is one the app has a view for. An address is the server's and no more than data until it has
+ * passed this check: the check of a `return` says that it is a plain same-origin path of the form, and the parser that a
+ * grammar reads it, which the check of the form alone does not say.
+ *
+ * @param address an address as served
+ * @returns whether the app may offer it as a link
+ */
+export function isAppAddress(address: string | null | undefined): address is string {
+  return !!address && checkReturn(address) === address && parseHref(address) !== null;
 }
 
 /**

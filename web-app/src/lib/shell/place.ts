@@ -4,7 +4,7 @@
  * has no entry, and its addresses answer as an unknown address does
  * (doc/specification/web-app.adoc, AUN-WEB-3), so an address reveals nothing about content the user cannot see.
  */
-import { derived, type Readable } from 'svelte/store';
+import { derived, writable, type Readable } from 'svelte/store';
 import { hasNoRights } from '../access/access';
 import { t } from '../i18n';
 import { MODULES, moduleOfRoute } from '../modules/registry';
@@ -37,6 +37,14 @@ export interface Place {
   root: { name: string; href: string } | null;
 }
 
+/**
+ * The first segment of the address that the documents view found to name no content element the person can see: one that
+ * does not exist, one that is switched off and holds no documents, or one the person may not read. The parser knows no
+ * content element, so the view says it once it has read the categories; the address then answers as an unknown one, in
+ * the title and the rail as well, and the three cases cannot be told apart. `null` for none.
+ */
+export const unseenElement = writable<string | null>(null);
+
 /** The start address of the document categories. */
 const CATEGORIES_ADDRESS = '/categories';
 
@@ -60,8 +68,8 @@ export const answerOf: Readable<(route: string) => PlaceAnswer> = derived(
 
 /** The place of an address, in the language of the page; `null` is an address that names no view. */
 export const placeOf: Readable<(address: Address | null) => Place> = derived(
-  [answerOf, elementName, session, t],
-  ([answer, nameOf, current, translate]) =>
+  [answerOf, elementName, session, t, unseenElement],
+  ([answer, nameOf, current, translate, unseen]) =>
     (address: Address | null) => {
       const unknown: Place = {
         answer: 'unknown',
@@ -93,6 +101,7 @@ export const placeOf: Readable<(address: Address | null) => Place> = derived(
       }
       const title = translate(routeTitleKey(route));
       if (CATEGORY_ROUTES.includes(route)) {
+        if (params.category !== undefined && params.category === unseen) return unknown;
         const root = { name: translate('lens.categories'), href: CATEGORIES_ADDRESS };
         return { answer: how, entry: params.category ?? null, title, root };
       }

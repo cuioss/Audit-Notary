@@ -18,7 +18,7 @@ import type {
 } from '../api/types';
 import { enumValues } from '../choices/choices';
 import type { SaveStateKind } from '../components/SaveState.svelte';
-import { checkReturn, formatAddress } from '../routes';
+import { isAppAddress, formatAddress } from '../routes';
 
 /** The repository of the threat models. */
 export const THREAT_REPOSITORY = 'threat-models';
@@ -146,7 +146,7 @@ export function riskOf(reference: string | undefined): { id: string; href: strin
   const id = reference ? RISK_REFERENCE.exec(reference)?.[1] : undefined;
   if (!id) return null;
   const href = `/isms/risks/${id.toLowerCase()}`;
-  return { id, href: checkReturn(href) === href ? href : null };
+  return { id, href: isAppAddress(href) ? href : null };
 }
 
 /**

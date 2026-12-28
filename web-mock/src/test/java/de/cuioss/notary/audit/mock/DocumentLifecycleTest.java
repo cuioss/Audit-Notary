@@ -241,7 +241,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("notes/" + N6 + "/v2", byId.get(N6).path("release").path("tag").asText()),
                         () -> assertEquals("notes/" + N7 + "/v2", byId.get(N7).path("release").path("tag").asText()),
                         () -> assertTrue(byId.get(N2).path("release").isNull()),
-                        () -> assertEquals("/test-note/" + N4, byId.get(N4).path("address").asText()),
+                        () -> assertEquals("/test-note/note/" + N4, byId.get(N4).path("address").asText()),
                         () -> assertEquals("note", byId.get(N4).path("kind").asText()));
             }
         }
@@ -677,9 +677,9 @@ class DocumentLifecycleTest {
                         dates.add(item.path("due").asText());
                     }
                 });
-                var review = byAddress.get("/test-note/" + N4 + "/release");
-                var requested = byAddress.get("/test-note/" + N5 + "/release");
-                var release = byAddress.get("/test-note/" + N2);
+                var review = byAddress.get("/test-note/note/" + N4 + "/release");
+                var requested = byAddress.get("/test-note/note/" + N5 + "/release");
+                var release = byAddress.get("/test-note/note/" + N2);
                 assertAll(
                         () -> assertEquals(13, items.size()),
                         () -> assertEquals("2026-11-22", dates.stream().sorted().findFirst().orElseThrow()),
@@ -739,7 +739,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("test-note", hit.path("category").asText()),
                         () -> assertEquals("note", hit.path("kind").asText()),
                         () -> assertEquals("released", hit.path("state").asText()),
-                        () -> assertEquals("/test-note/" + N1, hit.path("address").asText()));
+                        () -> assertEquals("/test-note/note/" + N1, hit.path("address").asText()));
             }
         }
 
@@ -849,7 +849,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("CREATED", created.path("outcome").asText()),
                         () -> assertEquals(N10, created.path("id").asText()),
                         () -> assertEquals("test-notes", created.path("repository").asText()),
-                        () -> assertEquals("/test-note/" + N10, created.path("address").asText()),
+                        () -> assertEquals("/test-note/note/" + N10, created.path("address").asText()),
                         () -> assertEquals("draft", created.path("state").asText()),
                         () -> assertEquals(1, created.path("version").asInt()),
                         () -> assertEquals("e51a7d3", created.path("parts").path("data").path("blob").asText()),
@@ -1779,7 +1779,7 @@ class DocumentLifecycleTest {
                         () -> assertFalse(categories.get(1).has("enabled")),
                         () -> assertEquals("meeting-minutes", categories.get(1).path("kinds").get(0).path("repository").asText()),
                         () -> assertEquals(2, list.path("documents").size()),
-                        () -> assertEquals("/meeting-minutes/" + M1,
+                        () -> assertEquals("/meeting-minutes/minutes/" + M1,
                                 list.path("documents").get(0).path("address").asText()),
                         () -> assertEquals("draft", draftNote.path("state").asText()),
                         () -> assertEquals("meeting-minutes.submit", draftNote.path("transitions").get(0).path("id").asText()),
@@ -1790,7 +1790,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals(List.of("title", "held"),
                                 texts(schema.path("kinds").get(0).path("schema").path("required"))),
                         () -> assertEquals(1, found.size()),
-                        () -> assertEquals("/meeting-minutes/" + M1, found.get(0).path("address").asText()),
+                        () -> assertEquals("/meeting-minutes/minutes/" + M1, found.get(0).path("address").asText()),
                         () -> assertEquals("TRANSITIONED", json(client.change("POST", minutesSubmit(M1), "{}"))
                                 .path("outcome").asText()),
                         () -> assertEquals("DRAFT_SAVED", json(client.change("PUT",

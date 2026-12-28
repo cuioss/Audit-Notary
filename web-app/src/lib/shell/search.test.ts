@@ -196,7 +196,7 @@ describe('the documents group', () => {
             kind: 'k',
             title: 'Somewhere else',
             state: 'draft',
-            address: '/nowhere/at/all/here/x',
+            address: '/Nowhere/at/all/here/x',
           },
         ],
       },

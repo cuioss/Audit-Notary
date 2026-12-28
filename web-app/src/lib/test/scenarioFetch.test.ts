@@ -661,10 +661,10 @@ describe('scenarioFetch', () => {
       // a key without query answers any query: the default diff of a category with a pair of names
       const categories = scenarioFetch('category-admin');
       const pair = await categories.fetch(
-        `${ADMIN}/test-note/diff?from=active&to=draft`,
+        `${ADMIN}/categories/test-note/diff?from=active&to=draft`,
       );
       expect((await pair.json()).sections).toHaveLength(3);
-      expect((await categories.fetch(`${ADMIN}/test-note`)).status).toBe(200);
+      expect((await categories.fetch(`${ADMIN}/categories/test-note`)).status).toBe(200);
       expect((await categories.fetch(`${ADMIN}/categories/nope`)).status).toBe(404);
       // the right belongs to the profile: the other administrator and the workshop are refused
       expect((await categories.fetch(`${ADMIN}/configuration`)).status).toBe(403);

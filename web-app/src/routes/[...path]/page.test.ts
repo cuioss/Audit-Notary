@@ -10,8 +10,7 @@ import Page from './+page.svelte';
 const stub = vi.hoisted(() => ({
   goto: vi.fn(() => Promise.resolve()),
   onnavigate: undefined as
-    | ((href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void)
-    | undefined,
+    ((href: string, options?: { replace?: boolean; keepFocus?: boolean }) => void) | undefined,
   pathname: undefined as string | undefined,
   search: undefined as string | undefined,
 }));
