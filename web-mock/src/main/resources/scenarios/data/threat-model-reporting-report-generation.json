@@ -23,8 +23,8 @@
         "role": "Security Champion"
       },
       "value": {
-        "service": "service:reporting",
-        "owner": "role:service-owner",
+        "service": "catalogs/service/reporting",
+        "owner": "catalogs/role/service-owner",
         "last-review": "2025-03-10",
         "recipe": "quick-start"
       }

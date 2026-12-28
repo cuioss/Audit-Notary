@@ -23,8 +23,8 @@
         "role": "Security Champion"
       },
       "value": {
-        "service": "service:customer-db",
-        "owner": "role:service-owner",
+        "service": "catalogs/service/customer-db",
+        "owner": "catalogs/role/service-owner",
         "last-review": "2026-09-29",
         "recipe": "quick-start"
       }

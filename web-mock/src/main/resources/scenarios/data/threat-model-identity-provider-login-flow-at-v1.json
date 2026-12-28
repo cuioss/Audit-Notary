@@ -23,8 +23,8 @@
         "role": "Security Champion"
       },
       "value": {
-        "service": "service:identity-provider",
-        "owner": "role:service-owner",
+        "service": "catalogs/service/identity-provider",
+        "owner": "catalogs/role/service-owner",
         "last-review": "2025-10-07",
         "recipe": "stride"
       }

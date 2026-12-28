@@ -23,13 +23,13 @@
         "role": "Security Champion"
       },
       "value": {
-        "service": "service:payment-api",
-        "owner": "role:service-owner",
+        "service": "catalogs/service/payment-api",
+        "owner": "catalogs/role/service-owner",
         "last-review": "2026-06-01",
         "recipe": "stride",
         "tags": [
-          "topic:supplier",
-          "topic:retention"
+          "catalogs/topic/supplier",
+          "catalogs/topic/retention"
         ]
       }
     },

@@ -23,8 +23,8 @@
         "role": "Security Champion"
       },
       "value": {
-        "service": "service:report-scheduler",
-        "owner": "role:service-owner",
+        "service": "catalogs/service/report-scheduler",
+        "owner": "catalogs/role/service-owner",
         "last-review": "2026-11-26",
         "recipe": "quick-start"
       }

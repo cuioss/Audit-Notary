@@ -116,7 +116,7 @@ public final class ScenarioLoader {
     public Scenario parse(String source, String text) {
         JsonNode root;
         try {
-            root = mapper.readTree(ColonReferences.inPathForm(text));
+            root = mapper.readTree(text);
         } catch (JsonProcessingException e) {
             throw new ScenarioValidationException(source, "$", "not valid JSON: " + e.getOriginalMessage());
         }
