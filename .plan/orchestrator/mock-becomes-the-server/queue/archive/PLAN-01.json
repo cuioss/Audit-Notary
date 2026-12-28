@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-01",
+  "slug": "test-server",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "01-test-server",
+  "pr": "#289",
+  "landing": "landings/PLAN-01.md",
+  "seq": 1
+}

@@ -29,7 +29,7 @@ tests get their data: from answers recorded from the test server.
 5. **The mock without the rail.** `Rail.java`, the handler `rail`, its data and the `rail-*` states go. The cases of `RailTest` that state a rule move to the application's test.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-6. **The pages.** `rest-api.adoc`, `configuration.adoc`, `testing.adoc` and the READMEs; `testing.adoc` describes how an area moves, as the pattern the later steps follow.
+6. **The pages.** `rest-api.adoc`, `configuration.adoc`, `testing.adoc` and the READMEs; `testing.adoc` describes how an area moves, as the pattern the later steps follow. What still describes the suite before the test server is corrected with them (`landings/PLAN-01.md`, L1-1 and L2-3 to L2-8): ADR-0003, whose _Positive_ consequence says that the session, the message catalogue, the event stream and the logout cannot differ from production, although the test server adds to them and replaces members the application answers, and whose "a test keeps it true" claims more than `AnswersTest` checks; `web-mock/README.adoc` and `doc/development/README.adoc`, where the suite starts and stops the mock; the comments in `web-e2e/pom.xml` and `web-e2e/playwright.config.js`; `doc/UseCases.adoc`; and the Javadoc of `MockEngine.restricted`, which stands above `unauthenticated`.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 
@@ -44,6 +44,7 @@ tests get their data: from answers recorded from the test server.
 - Nothing for tests goes into the module `audit-notary`: no profile, no switch, no route. A seam it gets is one production needs as well (a clock, a service interface).
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
+- After the merge the run of `e2e-sweeps.yml` at the merge commit is read, both results, and named in the landing message, also when no file under `web-app`, `web-e2e` or `web-mock` changed: the suite runs against the application (`landings/PLAN-01.md`, L2-2).
 - **Size:** about 60 files.
 
 ## Owner's Choices
@@ -62,13 +63,14 @@ tests get their data: from answers recorded from the test server.
 
 ## Claim Labels
 
-- OBSERVED: `Rail.java` computes the answer from the configuration, the descriptors and the rights, and `scenarioFetch.ts:1166` computes it a second time, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: web-mock/.../runtime/Rail.java exists; web-app/src/lib/test/scenarioFetch.ts:1142 railAnswer computes the answer a second time (the line moved from 1166)
+- OBSERVED: `Rail.java` computes the answer from the configuration, the descriptors and the rights, and `railAnswer` in `scenarioFetch.ts` computes it a second time, read at `dae3ab74`.
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: runtime/Rail.java exists; scenarioFetch.ts:1125 railAnswer computes the answer a second time
 - OBSERVED: `ContentSettings` holds no display descriptor; `DescriptorReader` validates them, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/ContentSettings.java has no display or descriptor member; config/DescriptorReader.java exists
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: config/ContentSettings.java has no display or descriptor member; config/DescriptorReader.java exists
 - OBSERVED: the row of `GET /api/v1/rail` says "answered by the mock, not by the application", read at `dae3ab74`.
-  - verdict: corroborated | checked_at: f0a9b47e | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:180-203 — the row of GET /api/v1/rail is PROVISIONAL; answered by the mock, not by the application
+  - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:181-204: PROVISIONAL; answered by the mock, not by the application
 - HYPOTHESIS: the display descriptor of a document category can be read from `category.yaml`; when nothing holds it yet, the rail of the application has modules only, and the landing message says so.
+- HYPOTHESIS: the running test server can take another configuration between two tests. Today it reads one at its start (`test-server/.../Surroundings.java`, a `@Singleton` producer), and a scenario switch changes the scripted answers only. Deliverable 3 needs the way to it first; a restart per configuration costs 4 to 5.4 s, as PLAN-01 measured it.
 
 ## Expected Surface
 
@@ -76,7 +78,9 @@ tests get their data: from answers recorded from the test server.
 - OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/service/`
 - OBSERVED: `audit-notary/src/main/java/de/cuioss/notary/audit/web/`
 - OBSERVED: `audit-notary/src/test/`
-- HYPOTHESIS: `test-server/src/` (built by PLAN-01)
+- OBSERVED: `test-server/src/`
+- OBSERVED: `test-server/config/`
+- OBSERVED: `test-server/README.adoc`
 - OBSERVED: `web-mock/src/`
 - OBSERVED: `web-mock/README.adoc`
 - OBSERVED: `web-app/src/lib/test/`
@@ -86,6 +90,11 @@ tests get their data: from answers recorded from the test server.
 - OBSERVED: `doc/specification/rest-api.adoc`
 - OBSERVED: `doc/specification/configuration.adoc`
 - OBSERVED: `doc/specification/testing.adoc`
+- OBSERVED: `doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc`
+- OBSERVED: `doc/development/README.adoc`
+- OBSERVED: `doc/UseCases.adoc`
+- OBSERVED: `web-e2e/pom.xml`
+- OBSERVED: `web-e2e/playwright.config.js`
 
 ## Dependencies and Sequencing
 
