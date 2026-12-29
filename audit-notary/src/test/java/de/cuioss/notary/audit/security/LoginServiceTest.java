@@ -138,11 +138,11 @@ class LoginServiceTest {
                 .andReturn(new AuthorizationCodeFlow.AuthorizationRedirect("https://idp/auth?x", context)).times(2);
         replay(discovery, flow, metadata);
 
-        var first = service.start("/samm/payments");
+        var first = service.start("/samm/scope/payments");
         service.start("//evil.example");
 
         assertEquals("https://idp/auth?x", first.authorizationUrl());
-        assertEquals("/samm/payments", transactions.take(first.transactionReference()).orElseThrow().returnAddress());
+        assertEquals("/samm/scope/payments", transactions.take(first.transactionReference()).orElseThrow().returnAddress());
         verify(discovery, flow);
     }
 
@@ -217,7 +217,7 @@ class LoginServiceTest {
     @DisplayName("completes a login into a session with the identity values and keeps the tokens server-side")
     void complete() {
         var context = FlowContext.create(CALLBACK);
-        var reference = transactions.begin(context, "/incidents").orElseThrow();
+        var reference = transactions.begin(context, "/incident-reports").orElseThrow();
         expect(discovery.resolve()).andReturn(metadata).anyTimes();
         expect(flow.exchange(eq(metadata), eq(context), anyObject(CallbackParameters.class), eq(clientAuthentication)))
                 .andReturn(new AuthorizationCodeFlow.AuthenticationResult(accessToken(), idToken(), "refresh-token"));
@@ -226,7 +226,7 @@ class LoginServiceTest {
         var completed = service.complete(reference, "code=abc&state=" + context.state()).orElseThrow();
 
         var session = completed.session();
-        assertEquals("/incidents", completed.returnAddress());
+        assertEquals("/incident-reports", completed.returnAddress());
         assertEquals(ISSUER, session.issuer());
         assertEquals("sub-7", session.subject());
         assertEquals("Alex Example", session.name());

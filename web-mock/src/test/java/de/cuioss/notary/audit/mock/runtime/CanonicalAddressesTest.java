@@ -112,7 +112,7 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/incidents", "/incident-reports/year/2026", "/incident-reports/year/2026/new",
+    @ValueSource(strings = {"/incident-reports", "/incident-reports/year/2026", "/incident-reports/year/2026/new",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1&stage=review",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=4be0c3a",
@@ -127,7 +127,7 @@ class CanonicalAddressesTest {
     @ValueSource(strings = {"/incident-reports/year/2026/new#x",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=Review",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=a&stage=b",
-            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz", "/incidents?at=v1"})
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz", "/incident-reports?at=zzz"})
     @DisplayName("replaces a return address of the incidents with a bad or repeated value or a fragment by /")
     void shouldReplaceIncidentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -137,7 +137,8 @@ class CanonicalAddressesTest {
     @ValueSource(strings = {"/incident-reports/year/2026/new?stage=review", "/incident-reports/year/2026/new/release",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
-            "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
+            "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incident-reports?at=v1",
+            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
     @DisplayName("keeps a return address in the form that the grammar of the incident reports does not read: the check knows the form only")
     void shouldKeepAnAddressOfTheFormTheGrammarDoesNotRead(String address) {
         assertEquals(address, addresses.checkReturn(address));

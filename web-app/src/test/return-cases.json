@@ -463,8 +463,8 @@
     },
     {
       "return": "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E",
-      "accepted": false,
-      "because": "the first segment is the one of a listed address, which has no address below it"
+      "accepted": true,
+      "because": "the form only: no content element has this id, and the web app shows the not-found view for it"
     },
     {
       "return": "/samm/payments/2026-q4",

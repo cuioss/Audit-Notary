@@ -33,7 +33,7 @@ export const DATA_PART = 'data';
 export const SUBMIT_TRANSITION = 'incident.submit';
 
 /** The address of the years, the first column of the lens. */
-export const INCIDENTS_ADDRESS = '/incidents';
+export const INCIDENTS_ADDRESS = '/incident-reports';
 
 /**
  * The repository a new incident is written in: the one of the entry in force today, which the server names in the row of

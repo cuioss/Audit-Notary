@@ -48,8 +48,8 @@ class QueryStringMetricsTest {
     @Test
     @DisplayName("a page of the web app answered with 200")
     void page() throws Exception {
-        assertCountedWithoutQuery("/samm/payments", "200", "marker-page",
-                () -> given().get("/samm/payments/?q=marker-page").then().statusCode(200));
+        assertCountedWithoutQuery("/samm/scope/payments", "200", "marker-page",
+                () -> given().get("/samm/scope/payments/?q=marker-page").then().statusCode(200));
     }
 
     @Test

@@ -56,7 +56,7 @@ describe('the list of the rail', () => {
     expect(get(railNav).items[3]).toEqual({
       id: 'incident-reports',
       source: 'module',
-      href: '/incidents',
+      href: '/incident-reports',
       name: 'Incident reports',
       description: 'Security incidents and personal data breaches with their deadlines',
       icon: 'lens.incidents',
