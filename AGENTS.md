@@ -63,7 +63,14 @@ test server
 (`.github/workflows/e2e-sweeps.yml`), each in its own job: neither gates, a finding of the sweeps turns the run red, and
 a failure of the default target leaves it green. So each job's result file is read, never the colour of the run: the
 latest failures of both targets are handled by the project skill `/e2e-sweep-findings`, a release is made only when
-both results say `passed` (the release runbook checks it), and a `/land-spec` run reads both at its merge commit.
+both results say `passed` and the native integration tests passed (the release runbook checks both), and a `/land-spec`
+run reads both end-to-end results at its merge commit.
+
+The native integration tests (`./mvnw verify -Pintegration-tests -pl integration-tests -am`) run in the merge queue and
+on `main` (`.github/workflows/integration-tests.yml`), on no pull request, and their check is not required: a failure
+holds no merge back. So the job `integration-tests / test` is read, never the colour of the run, which is green when a
+change of documents skipped the tests: a `/land-spec` run reads it at its merge commit, and a release is made only when
+the newest run that ran the tests says `success` there and nothing but documents changed after its commit.
 
 Always build and test through Maven and JUnit; do not call `javac` directly and do not add ad-hoc debug or
 verification classes outside JUnit. The target is Java 25; CI builds on Java 25 and 27

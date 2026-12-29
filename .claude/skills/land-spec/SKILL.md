@@ -60,8 +60,8 @@ although every step succeeded, and the command after it is then not run: read th
   an older copy deletes. `ci pr view` gives the body as a block of indented lines below `body: |`, not on one line. Read
   the answer of the consuming verb before the next step: an update that failed, with the enqueue issued after it
   unchecked, has merged a pull request with a stale body.
-- The one read `ci` cannot do is a workflow run that is not a pull-request check (the Release run, the run of
-  `e2e-sweeps.yml` after the merge): read it with `gh run list`, `gh run view`, `gh run watch` and
+- The one read `ci` cannot do is a workflow run that is not a pull-request check (the Release run, and the runs of
+  `e2e-sweeps.yml` and of `integration-tests.yml` after the merge): read it with `gh run list`, `gh run view`, `gh run watch` and
   `gh run download`, which change nothing at the provider.
 - Builds: only as under _Builds_, never `./mvnw`. Never `install`: a compile check uses `compile`, so `~/.m2` receives
   no SNAPSHOT of this branch.

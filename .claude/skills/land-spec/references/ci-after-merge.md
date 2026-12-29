@@ -50,10 +50,32 @@ a pull request whose tests failed in the queue is merged all the same.
   `integration-tests / config` did not succeed (the `if` of the job `test` in
   `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1): read the conclusion of
   that job in the same way, and when it is not `success`, name it in the landing and handle it as a failure.
-  `failure` is handled as below. Any other answer, an empty one or `cancelled` among them, is a result that is
-  missing.
+  `failure` is handled as below.
+- `cancelled` is no result that is missing: the run exists and the job did not end. Read why, in the
+  times of the job and of its steps: `gh run view <id> --repo cuioss/Audit-Notary --json jobs --jq
+  '.jobs[] | select(.name == "integration-tests / test") | {startedAt, completedAt, steps: [.steps[] | {name,
+  conclusion, startedAt, completedAt}]}'`. A job that ran for the 45 minutes of `timeout-minutes` in
+  `.github/workflows/integration-tests.yml` was cancelled at its time limit, where GitHub cancels a job
+  ([GitHub Docs: workflow syntax, `jobs.<job_id>.timeout-minutes`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  A job without steps was cancelled before the tests started: the landing reports the tests as not run. A job that
+  ended earlier was cancelled for another reason, which the landing names as far as the run shows it. For the time limit, the landing names the step that was running and asks whether the change caused it: a test
+  that hangs or a build that became slower is a failure the change caused and is handled as below; a download or a
+  container that stalled is a failure outside the tests (next point). In both cases the landing reports the tests as
+  not completed, never as passed and never as a run that is missing.
+- A failure outside the tests has no test to name: a download, a container that did not start, a step before Maven
+  ran the `*IT` classes, or the job `integration-tests / config`. The landing names the job, the step and the error:
+  the step from the list above, read with the name of the job that failed (`integration-tests / config` in place of
+  `integration-tests / test`), the error from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. For a
+  cancelled job, no step of which need have failed, read the whole log of the job instead: its id with `gh run view
+  <id> --repo cuioss/Audit-Notary --json jobs --jq '.jobs[] | select(.name == "integration-tests / test") |
+  .databaseId'`, then `gh run view --repo cuioss/Audit-Notary --job <job id> --log`. Ask whether
+  the change caused it, as for the time limit: a container that does not become healthy with the change, or a
+  configuration the change broke, is a failure the change caused and is fixed as below. Only a failure the change did
+  not cause is handled as a failure with another cause, with what shows that.
+- Any other answer, an empty one or a run without the job among them, is a result that is missing, and the landing
+  says so.
 - Name the result in the Findings of the landing: the run id, its commit and the conclusion of the job.
 - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
   then read the run at that merge commit as well. A failure with another cause is named in the landing with its
-  evidence: the test, its error, and what shows that the change did not cause it. No test or assertion is removed or
-  weakened for it.
+  evidence: the test and its error, or for a failure outside the tests the job, the step and the error, and what shows
+  that the change did not cause it. No test or assertion is removed or weakened for it.
