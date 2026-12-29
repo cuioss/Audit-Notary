@@ -650,6 +650,28 @@ describe('addresses that are no release', () => {
     expect(screen.queryByTestId('release-view')).toBeNull();
   });
 
+  it('is the not-found view for a document of another type also when the read of its changes fails', async () => {
+    await useProfile('workshop');
+    const getDiff = vi
+      .spyOn(apiClient, 'getDiff')
+      .mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503, [], {}));
+    render(DocumentReleaseView, { params: { category: 'test-note', type: 'memo', document: N4 } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    // The type is decided before the further reads: the changes of a document of another type are not asked for.
+    expect(getDiff).not.toHaveBeenCalled();
+    getDiff.mockRestore();
+  });
+
+  it('tells the shell nothing when the categories answer after the view is gone', async () => {
+    await useProfile('workshop');
+    const view = render(DocumentReleaseView, {
+      params: { category: 'nothing-like-it', type: 'note', document: N4 },
+    });
+    view.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(get(unseenElement)).toBeNull();
+  });
+
   it('is the not-found view for a document type whose schema the server does not serve', async () => {
     await useProfile('workshop', 'en', {
       'GET /api/v1/categories/test-note/schema': { category: 'test-note', kinds: [] },

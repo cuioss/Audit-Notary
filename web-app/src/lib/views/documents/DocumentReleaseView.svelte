@@ -106,6 +106,13 @@
     const read = ++latest;
     try {
       const loaded = await findDocument(apiClient, current, documentId);
+      if (read !== latest) return;
+      // A document of another type than the one the generic address names is no address of this lens: that is decided
+      // before the further reads, so that a failure of one of them does not stand in its place.
+      if (!lens && loaded.kind !== params.type) {
+        missing = true;
+        return;
+      }
       const [loadedSchemas, loadedDiff] = await Promise.all([
         schemas?.category === current.id ? schemas : apiClient.getCategorySchema(current.id),
         // A released document has nothing to release: its record is the release it was made from, unchanged.
@@ -120,12 +127,8 @@
           : apiClient.getDiff(loaded.repository, loaded.id),
       ]);
       if (read !== latest) return;
-      // A document type whose schema the server does not serve is not an address of this lens, and neither is a document
-      // of another type than the one the generic address names.
-      if (
-        !loadedSchemas.kinds.some((entry) => entry.id === loaded.kind) ||
-        (!lens && loaded.kind !== params.type)
-      ) {
+      // A document type whose schema the server does not serve is not an address of this lens.
+      if (!loadedSchemas.kinds.some((entry) => entry.id === loaded.kind)) {
         missing = true;
         return;
       }
@@ -153,8 +156,12 @@
       await readRecord(lens.category);
       return;
     }
+    latest += 1;
+    const read = latest;
     try {
       const list = await apiClient.listCategories();
+      // An answer for a view that is gone, or for an address that is no longer the one shown, tells the shell nothing.
+      if (read !== latest) return;
       const found = list.categories.find((entry) => entry.id === params.category);
       // A category that is not generic is no address of this lens. The shell answers such an address as an unknown
       // one, as it does below the documents view: the title and the rail tell no element the person cannot see apart.

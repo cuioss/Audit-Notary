@@ -19,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
 import java.util.SortedSet;
@@ -42,8 +45,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ServedAddressesTest {
 
     private static final String ADDRESS = "address";
-    /** The modules: their addresses follow a grammar of their own, not the generic one of a document category. */
-    private static final Set<String> MODULES = Set.of("samm", "threat-models", "incident-reports", "isms");
+    /** The grammars of the content elements, which name the modules whose addresses have the one form. */
+    private static final Path GRAMMARS = Path.of("../web-app/src/lib/modules/grammars.json");
+
+    /**
+     * The first segments that are no document category: those of the listed addresses, a module whose addresses are
+     * listed among them, and the modules with a grammar of their own.
+     */
+    private static Set<String> modules = Set.of();
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
@@ -54,6 +63,7 @@ class ServedAddressesTest {
     @BeforeAll
     static void loadScenarios() {
         scenarios = ServedAnswers.scenarios();
+        modules = notCategories();
     }
 
     /**
@@ -75,12 +85,31 @@ class ServedAddressesTest {
     private static boolean namesItsType(JsonNode entry, String address) {
         JsonNode category = entry.path("category");
         JsonNode kind = entry.path("kind");
-        if (!category.isTextual() || !kind.isTextual() || MODULES.contains(category.asText())
+        if (!category.isTextual() || !kind.isTextual() || modules.contains(category.asText())
                 || !address.startsWith("/" + category.asText() + "/")) {
             return true;
         }
         String[] segments = address.split("[/?]");
         return segments.length < 4 || segments[2].equals(kind.asText());
+    }
+
+    /**
+     * @return the first segments of the listed addresses and the ids of the modules that have a grammar
+     */
+    private static Set<String> notCategories() {
+        Set<String> found = new TreeSet<>();
+        try (var listed = ServedAddressesTest.class.getClassLoader().getResourceAsStream(CanonicalAddresses.RESOURCE)) {
+            for (JsonNode entry : MockClient.MAPPER.readTree(listed).path("addresses")) {
+                String[] segments = entry.path("pattern").asText().split("/");
+                if (segments.length > 1) {
+                    found.add(segments[1]);
+                }
+            }
+            MockClient.MAPPER.readTree(GRAMMARS.toFile()).path("modules").fieldNames().forEachRemaining(found::add);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return found;
     }
 
     private static void collect(String where, JsonNode node, SortedSet<String> findings) {
