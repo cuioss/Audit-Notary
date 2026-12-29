@@ -82,11 +82,11 @@ const ADDRESSES = [
   [`/isms/documents/${POLICY}/release`, 'release-view', 'ISMS', 'Release'],
   // The generic documents lens (rest-api.adoc, The Generic Documents Lens). `/categories` is no entry here: with one
   // category the lens opens it in place of this address (the test below).
-  ['/categories/test-note', 'documents-view', 'Documents', 'Documents'],
-  ['/categories/test-note/new?kind=note', 'documents-view', 'Documents', 'Documents'],
-  [`/categories/test-note/${NOTE}`, 'documents-view', 'Documents', 'Documents'],
-  [`/categories/test-note/${NOTE}?at=v1`, 'documents-view', 'Documents', 'Documents'],
-  [`/categories/test-note/${NOTE}/release`, 'release-view', 'Documents', 'Release'],
+  ['/test-note', 'documents-view', 'Documents', 'Documents'],
+  ['/test-note/note/new', 'documents-view', 'Documents', 'Documents'],
+  [`/test-note/note/${NOTE}`, 'documents-view', 'Documents', 'Documents'],
+  [`/test-note/note/${NOTE}?at=v1`, 'documents-view', 'Documents', 'Documents'],
+  [`/test-note/note/${NOTE}/release`, 'release-view', 'Documents', 'Release'],
   ['/catalogs/team/payments', 'catalogs-view', 'Catalogs', 'Catalogs'],
   // The lens Reports: the dashboard and the four reports; the generic `/reports/{report}` is no report (below).
   ['/reports', 'reports-view', 'Reports', 'Reports'],
@@ -239,7 +239,7 @@ test('a name the editor does not admit is ignored, and a name given twice is not
 
 test('the documents lens opens its only category in place of /categories', async ({ page }) => {
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/categories')}`);
-  await expect(page).toHaveURL('/categories/test-note');
+  await expect(page).toHaveURL('/test-note');
   await expect(page.getByTestId('document-list')).toBeVisible();
 });
 
@@ -409,18 +409,18 @@ test('a name an address does not admit is ignored, a bad value of one it admits 
   page,
 }) => {
   await login(page, '/');
-  await page.goto(`/categories/test-note/${NOTE}?at=v1&utm_source=mail`);
+  await page.goto(`/test-note/note/${NOTE}?at=v1&utm_source=mail`);
   await expect(page.getByTestId('document-sheet')).toBeVisible();
-  await page.goto(`/categories/test-note/${NOTE}?at=latest`);
+  await page.goto(`/test-note/note/${NOTE}?at=latest`);
   await expect(page.getByTestId('not-found-view')).toBeVisible();
-  await page.goto(`/categories/test-note/${NOTE}?at=v1&at=v2`);
+  await page.goto(`/test-note/note/${NOTE}?at=v1&at=v2`);
   await expect(page.getByTestId('not-found-view')).toBeVisible();
 });
 
 test('a login with the identity provider returns to the address with its query', async ({
   page,
 }) => {
-  const address = `/categories/test-note/${NOTE}?at=v1`;
+  const address = `/test-note/note/${NOTE}?at=v1`;
   await page.goto(`/api/v1/auth/login?return=${encodeURIComponent(address)}`);
   await expect(page).toHaveURL(address);
   await expect(page.getByTestId('document-sheet')).toBeVisible();
@@ -430,7 +430,7 @@ test('a login with a query the address does not admit returns to the start page'
   page,
 }) => {
   await page.goto(
-    `/api/v1/auth/login?return=${encodeURIComponent(`/categories/test-note/${NOTE}?at=v1&x=1`)}`,
+    `/api/v1/auth/login?return=${encodeURIComponent(`/test-note/note/${NOTE}?at=v1&x=1`)}`,
   );
   await expect(page).toHaveURL('/');
   await expect(page.getByTestId('due-view')).toBeVisible();
@@ -441,7 +441,7 @@ test('the login page of local test accounts returns to the address with its quer
   request,
 }) => {
   await useScenario(request, 'local');
-  const address = `/categories/test-note/${NOTE}?at=4be0c3a`;
+  const address = `/test-note/note/${NOTE}?at=4be0c3a`;
   await loginLocal(page, address);
   // The profile `local` has no category, so the address is kept and the lens says it is not found.
   await expect(page.getByTestId('not-found-view')).toBeVisible();

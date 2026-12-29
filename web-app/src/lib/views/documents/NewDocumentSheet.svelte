@@ -18,7 +18,6 @@
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
-  import { formatAddress } from '../../routes';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { stillReading } from '../../reads/failures.svelte';
@@ -188,7 +187,7 @@
   <Sheet testId="new-document-sheet">
     <EmptyState icon="state.lock" title={noRight ?? $t('documents.list.new.no-right')}>
       {#snippet actions()}
-        <Link href={backAddress ?? `/categories/${category.id}`}>
+        <Link href={backAddress ?? `/${category.id}`}>
           {$t('documents.new.back')}
         </Link>
       {/snippet}
@@ -211,13 +210,7 @@
       {#each category.kinds as option (option.id)}
         <li>
           <Link
-            href={newAddress
-              ? newAddress(option.id)
-              : formatAddress({
-                  route: 'categories.new',
-                  params: { category: category.id },
-                  query: { kind: option.id },
-                })}
+            href={newAddress ? newAddress(option.id) : `/${category.id}/${option.id}/new`}
             look="secondary"
             data-testid="choose-{option.id}"
           >

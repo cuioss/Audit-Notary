@@ -73,7 +73,7 @@ describe('the documents group', () => {
     expect(screen.getByRole('heading', { name: 'Documents' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Views' })).toBeInTheDocument();
     const hit = screen.getByTestId(`search-document-${N1}`);
-    expect(hit).toHaveAttribute('href', `/categories/test-note/${N1}`);
+    expect(hit).toHaveAttribute('href', `/test-note/note/${N1}`);
     expect(hit).toHaveTextContent('Key rotation, decision of 24 November');
     expect(hit).toHaveTextContent('Test notes');
     expect(hit).toHaveTextContent('Released');
@@ -187,7 +187,7 @@ describe('the documents group', () => {
             kind: 'note',
             title: 'Key rotation, decision of 24 November',
             state: 'released',
-            address: `/categories/test-note/${N1}`,
+            address: `/test-note/note/${N1}`,
           },
           {
             repository: 'x',
@@ -222,11 +222,11 @@ describe('the documents group', () => {
         query: 'rotation',
         truncated: false,
         results: [
-          hit('good', `/categories/test-note/${N1}`),
-          hit('fragment', `/categories/test-note/${N1}#top`),
-          hit('outside', '//example.org/categories/test-note/x'),
-          hit('scheme', 'https://example.org/categories/test-note/x'),
-          hit('backslash', '/categories/test-note/a\\b'),
+          hit('good', `/test-note/note/${N1}`),
+          hit('fragment', `/test-note/note/${N1}#top`),
+          hit('outside', '//example.org/test-note/note/x'),
+          hit('scheme', 'https://example.org/test-note/note/x'),
+          hit('backslash', '/test-note/note/a\\b'),
           hit('login', '/login'),
         ],
       },
@@ -249,7 +249,7 @@ describe('the documents group', () => {
             kind: 'note',
             title: 'A note',
             state: 'in-review',
-            address: `/categories/test-note/${N4}`,
+            address: `/test-note/note/${N4}`,
           },
         ],
       },
@@ -488,7 +488,7 @@ describe('the keyboard', () => {
   it('opens the first document on Enter when no view matches', async () => {
     const { onnavigate } = await open('rotation');
     await fireEvent.keyDown(screen.getByTestId('search-input'), { key: 'Enter' });
-    expect(onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N1}`);
+    expect(onnavigate).toHaveBeenCalledWith(`/test-note/note/${N1}`);
   });
 
   it('opens the first view on Enter before any document', async () => {
@@ -533,7 +533,7 @@ describe('the keyboard', () => {
             kind: 'note',
             title: 'First',
             state: 'released',
-            address: `/categories/test-note/${N1}`,
+            address: `/test-note/note/${N1}`,
           },
           {
             repository: 'test-notes',
@@ -542,7 +542,7 @@ describe('the keyboard', () => {
             kind: 'note',
             title: 'Second',
             state: 'in-review',
-            address: `/categories/test-note/${N4}`,
+            address: `/test-note/note/${N4}`,
           },
         ],
       },
@@ -568,7 +568,7 @@ describe('the keyboard', () => {
     await fireEvent.click(hit, { button: 1 });
     expect(onnavigate).not.toHaveBeenCalled();
     await fireEvent.click(hit);
-    expect(onnavigate).toHaveBeenCalledWith(`/categories/test-note/${N1}`);
+    expect(onnavigate).toHaveBeenCalledWith(`/test-note/note/${N1}`);
   });
 
   it('forgets what was typed when it is opened again', async () => {

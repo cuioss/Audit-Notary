@@ -15,7 +15,7 @@ const READY = [
   ['threat-models', 'Threat models', '/threat-models'],
   ['incident-reports', 'Incident reports', '/incidents'],
   ['isms', 'ISMS', '/isms'],
-  ['test-note', 'Test notes', '/categories/test-note'],
+  ['test-note', 'Test notes', '/test-note'],
   ['catalogs', 'Catalogs', '/catalogs'],
   ['reports', 'Reports', '/reports'],
   ['settings', 'Settings', '/settings'],

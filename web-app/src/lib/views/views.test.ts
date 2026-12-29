@@ -235,11 +235,12 @@ describe('AppRouter', () => {
     ['/threat-models/payment-api/checkout-flow?at=v1', 'threat-models-view'],
     ['/threat-models/payment-api/checkout-flow/release', 'release-view'],
     ['/categories', 'documents-view'],
-    ['/categories/test-note', 'documents-view'],
-    ['/categories/test-note/new?kind=note', 'documents-view'],
-    ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B', 'documents-view'],
-    ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1', 'documents-view'],
-    ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release', 'release-view'],
+    ['/test-note', 'documents-view'],
+    ['/test-note/new', 'documents-view'],
+    ['/test-note/note/new', 'documents-view'],
+    ['/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B', 'documents-view'],
+    ['/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1', 'documents-view'],
+    ['/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release', 'release-view'],
     ['/isms', 'isms-view'],
     ['/isms/documents', 'isms-view'],
     ['/isms/documents?kind=policy', 'isms-view'],
@@ -277,6 +278,10 @@ describe('AppRouter', () => {
     ['/reports/trends', 'not-found-view'],
     ['/reports/samm-trend?scope=a&scope=b', 'not-found-view'],
     ['/nowhere/at/all/here/x', 'not-found-view'],
+    // The address a document had under /categories is no address, and leads nowhere.
+    ['/categories/test-note', 'not-found-view'],
+    ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B', 'not-found-view'],
+    ['/categories/test-note/new?kind=note', 'not-found-view'],
   ])('renders %s as %s', async (pathname, testId) => {
     vi.spyOn(apiClient, 'listCategories').mockReturnValue(new Promise(() => {}));
     vi.spyOn(apiClient, 'getDue').mockResolvedValue({ items: [] });

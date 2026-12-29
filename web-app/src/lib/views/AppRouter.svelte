@@ -1,6 +1,6 @@
 <script lang="ts">
   import { hasNoRights } from '../access/access';
-  import { VIEWLESS, lensOf, parseAddress, routesUnder } from '../routes';
+  import { CATEGORY_ROUTES, VIEWLESS, lensOf, parseAddress, routesUnder } from '../routes';
   import { moduleOfRoute } from '../modules/registry';
   import { answerOf, placeOf } from '../shell/place';
   import { t } from '../i18n';
@@ -52,8 +52,6 @@
    * canonical addresses. The pages of the directory (`/directory/...`) belong to the lens too and have views of their own.
    */
   const CATALOG_ROUTES = routesUnder('catalogs');
-  /** The routes of the document categories and their definitions. */
-  const CATEGORY_ROUTES = routesUnder('categories');
 
   let address = $derived(parseAddress(pathname, search));
   let route = $derived(address?.route ?? null);
@@ -92,7 +90,7 @@
 {:else if lensOf(route) === 'settings'}
   <SettingsView />
 {:else if route === 'categories.release' && address}
-  {#key `${address.params.category}/${address.params.document}`}
+  {#key `${address.params.category}/${address.params.type}/${address.params.document}`}
     <DocumentReleaseView params={address.params} />
   {/key}
 {:else if route === 'categories.edit' && address}

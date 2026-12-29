@@ -24,7 +24,7 @@ import { noticeText } from './helpers/notices.js';
  * form kit through the sheet, the draft and the save, the conflict, every refusal, the steps of the workflow, the
  * earlier states and the read-only paths. The release flow and the search are the later stage's.
  */
-const LENS = '/categories/test-note';
+const LENS = '/test-note';
 
 /** @returns the polite region of the shell's announcer, which says the end state of a step */
 function announcement(page) {
@@ -101,9 +101,9 @@ test.describe('find the documents (UC-DOC-1)', () => {
   test('a category the lens does not show is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await login(page, '/');
-    await page.goto('/categories/no-such-category');
+    await page.goto('/no-such-category');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto('/categories/no-such-category/new');
+    await page.goto('/no-such-category/new');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
@@ -911,7 +911,7 @@ test.describe('a new document (UC-DOC-3)', () => {
     await clearActs(request);
     await login(page, LENS);
     await page.getByTestId('new-document').click();
-    await expect(page).toHaveURL(`${LENS}/new`);
+    await expect(page).toHaveURL(`${LENS}/note/new`);
     await expect(page.getByTestId('new-document-sheet')).toBeVisible();
     await expect(page.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('save-state')).toContainText('Not saved yet');

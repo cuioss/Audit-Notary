@@ -12,7 +12,7 @@ import { login } from './helpers/login.js';
  * a field is filled and an act is pressed through the keyboard of the page. The integration lane is not targeted: the UI
  * is tested against the scenario mock by decision (ADR-0003).
  */
-const LENS = '/categories/test-note';
+const LENS = '/test-note';
 
 test('the keyboard alone opens the help and the search, goes to a lens, creates a document and saves it', async ({
   page,
@@ -54,7 +54,7 @@ test('the keyboard alone opens the help and the search, goes to a lens, creates 
 
   // N starts a new document of the only document type.
   await page.keyboard.press('n');
-  await expect(page).toHaveURL(`${LENS}/new`);
+  await expect(page).toHaveURL(`${LENS}/note/new`);
   await expect(page.getByTestId('new-document-sheet')).toBeVisible();
   await field(page, '/title').getByRole('textbox').fill('Keyboard drill notes');
   await field(page, '/noted').locator('input').fill('2026-11-26T09:30:00');

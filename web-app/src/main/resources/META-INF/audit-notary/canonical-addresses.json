@@ -4,7 +4,6 @@
   "segment": "[a-z0-9][a-z0-9._-]{0,127}",
   "params": {
     "year": "[0-9]{4}",
-    "document": "[0-9A-Za-z][0-9A-Za-z._-]{0,127}",
     "model": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
     "incident": "(?!new(?![0-9A-Za-z._-]))[0-9A-Za-z][0-9A-Za-z._-]{0,127}",
     "entry": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
@@ -74,16 +73,8 @@
     },
     { "route": "isms.document.release", "pattern": "/isms/documents/{ismsdocument}/release" },
     { "route": "categories", "pattern": "/categories" },
-    { "route": "categories.category", "pattern": "/categories/{category}" },
-    { "route": "categories.new", "pattern": "/categories/{category}/new", "query": ["kind"] },
     { "route": "categories.edit", "pattern": "/categories/{category}/edit", "query": ["file"] },
     { "route": "categories.activate", "pattern": "/categories/{category}/activate" },
-    {
-      "route": "categories.document",
-      "pattern": "/categories/{category}/{document}",
-      "query": ["at"]
-    },
-    { "route": "categories.release", "pattern": "/categories/{category}/{document}/release" },
     { "route": "catalogs", "pattern": "/catalogs" },
     { "route": "catalogs.catalog", "pattern": "/catalogs/{catalog}" },
     { "route": "catalogs.new", "pattern": "/catalogs/{catalog}/new" },

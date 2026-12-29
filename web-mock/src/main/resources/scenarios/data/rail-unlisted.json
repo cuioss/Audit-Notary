@@ -136,7 +136,7 @@
     {
       "element": "test-note",
       "source": "category",
-      "address": "/categories/test-note",
+      "address": "/test-note",
       "repositories": [
         "test-notes"
       ],
@@ -156,7 +156,7 @@
     {
       "element": "meeting-minutes",
       "source": "category",
-      "address": "/categories/meeting-minutes",
+      "address": "/meeting-minutes",
       "repositories": [
         "meeting-minutes"
       ],
@@ -176,7 +176,7 @@
     {
       "element": "supplier-assessment",
       "source": "category",
-      "address": "/categories/supplier-assessment",
+      "address": "/supplier-assessment",
       "repositories": [
         "supplier-assessments"
       ],

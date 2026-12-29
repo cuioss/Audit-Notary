@@ -18,7 +18,8 @@ import { useScenario } from './helpers/mock.js';
 import { OUTSIDE_VIEWS, SHELL_VIEWS, controlOf } from './helpers/sweep-views.js';
 
 /**
- * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address of `canonical-addresses.json`, in the states of
+ * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address, those `canonical-addresses.json` lists and
+ * those of the grammars of the content elements (`web-app/src/lib/modules/grammars.json`), in the states of
  * `helpers/sweep-views.js`, goes through the same five passes, driven by one table:
  *
  * - axe (WCAG 2.1 A and AA) in the light and the dark theme, in English and in German,
@@ -47,6 +48,52 @@ const CANONICAL = JSON.parse(
   ),
 );
 
+/** The address grammars of the content elements: those of the modules and the generic one of a document category. */
+const GRAMMARS = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('../../web-app/src/lib/modules/grammars.json', import.meta.url)),
+    'utf8',
+  ),
+);
+
+/** The route ids the grammars name, those of every module and of a document category. */
+const GRAMMAR_ROUTES = [...Object.values(GRAMMARS.modules).flat(), ...GRAMMARS.category].map(
+  ({ route }) => route,
+);
+
+/**
+ * @returns the route id of an address of the one form `/<element>/<type>/<id>`, read as the router reads it: the first
+ * segment is no segment of a listed address and none the rule reserves, and the first pattern of the element's grammar
+ * that matches names the route; null for a path outside the form or one no pattern matches
+ */
+function routeOfForm(path) {
+  const rule = CANONICAL.rule;
+  const element = path.split('/')[1] ?? '';
+  const taken = new Set([
+    ...rule.reserved,
+    ...[...CANONICAL.addresses, ...CANONICAL.outsideShell].map(
+      ({ pattern }) => pattern.split('/')[1] ?? '',
+    ),
+  ]);
+  if (taken.has(element)) return null;
+  const grammar = GRAMMARS.modules[element] ?? GRAMMARS.category;
+  for (const { route, pattern } of grammar) {
+    const source = pattern
+      .split('/')
+      .slice(1)
+      .map((segment, index) => {
+        if (!segment.startsWith('{')) return `/${segment}`;
+        if (index === 0) return `/(?:${CANONICAL.segment})`;
+        return segment === '{type}' ? `/(?:${rule.type})` : `/(?:${rule.id})`;
+      })
+      .join('');
+    // The patterns come from the bundled files, not from input.
+    // eslint-disable-next-line security/detect-non-literal-regexp
+    if (new RegExp(`^${source}$`).test(path)) return route;
+  }
+  return null;
+}
+
 /** @returns the route ids of a section of the file with the expression of their pattern, in file order */
 function compile(section) {
   return CANONICAL[section].map(({ route, pattern }) => {
@@ -63,7 +110,8 @@ function compile(section) {
 /** @returns the route id the address belongs to, the first match of the file as the router has it, or null */
 function routeOf(address, section = 'addresses') {
   const path = address.split('?')[0];
-  return compile(section).find(({ expression }) => expression.test(path))?.route ?? null;
+  const listed = compile(section).find(({ expression }) => expression.test(path))?.route ?? null;
+  return listed === null && section === 'addresses' ? routeOfForm(path) : listed;
 }
 
 /** The rows of the table with their section: the shell and the pages outside it. */
@@ -118,9 +166,9 @@ async function choose(page, view, ready, theme, language, reveal) {
 test.describe('the table', () => {
   test('names a row for every canonical address, and each row is at its route', () => {
     const covered = new Set(ROWS.filter(({ outside }) => !outside).map(({ row }) => row[1]));
-    const missing = CANONICAL.addresses
-      .map(({ route }) => route)
-      .filter((route) => !covered.has(route));
+    const missing = [...CANONICAL.addresses.map(({ route }) => route), ...GRAMMAR_ROUTES].filter(
+      (route) => !covered.has(route),
+    );
     expect(missing, 'canonical routes without a row in helpers/sweep-views.js').toEqual([]);
     const coveredOutside = new Set(ROWS.filter(({ outside }) => outside).map(({ row }) => row[1]));
     expect(

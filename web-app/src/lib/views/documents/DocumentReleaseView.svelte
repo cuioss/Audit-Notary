@@ -47,6 +47,7 @@
   import { formatDate, formatDateTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
+  import { unseenElement } from '../../shell/place';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { elementName } from '../../stores/rail';
@@ -62,7 +63,7 @@
 
   /**
    * The review and release of a document of the generic lens (UC-DOC-7, UC-DOC-8; AUN-WEB-6): the address
-   * `/categories/{category}/{document}/release`, for every category without a lens of its own. It reads the document, its
+   * `/{category}/{type}/{document}/release`, for every category without a lens of its own. It reads the document, its
    * schema and the structured diff against the last release, hands them to the generic `ReleaseFlow`, and draws what
    * belongs to a document of this lens: the facts of the document and the request of the agent that asked for the release
    * as the stage, the seal of the release once it is made, the values of the diff as the form reads them.
@@ -71,7 +72,7 @@
    * switched-off category stays readable and offers no release.
    */
   interface Props {
-    /** The values of the address: `category` and `document`. */
+    /** The values of the address: `category`, `type` and `document`. */
     params: Record<string, string>;
     /** What a lens with addresses of its own hands in; without it the address names the category and the document. */
     lens?: DocumentLens;
@@ -105,6 +106,13 @@
     const read = ++latest;
     try {
       const loaded = await findDocument(apiClient, current, documentId);
+      if (read !== latest) return;
+      // A document of another type than the one the generic address names is no address of this lens: that is decided
+      // before the further reads, so that a failure of one of them does not stand in its place.
+      if (!lens && loaded.kind !== params.type) {
+        missing = true;
+        return;
+      }
       const [loadedSchemas, loadedDiff] = await Promise.all([
         schemas?.category === current.id ? schemas : apiClient.getCategorySchema(current.id),
         // A released document has nothing to release: its record is the release it was made from, unchanged.
@@ -148,14 +156,21 @@
       await readRecord(lens.category);
       return;
     }
+    latest += 1;
+    const read = latest;
     try {
       const list = await apiClient.listCategories();
+      // An answer for a view that is gone, or for an address that is no longer the one shown, tells the shell nothing.
+      if (read !== latest) return;
       const found = list.categories.find((entry) => entry.id === params.category);
-      // A category that is not generic is no address of this lens.
+      // A category that is not generic is no address of this lens. The shell answers such an address as an unknown
+      // one, as it does below the documents view: the title and the rail tell no element the person cannot see apart.
       if (!found || !found.generic) {
         missing = true;
+        unseenElement.set(params.category ?? null);
         return;
       }
+      unseenElement.set(null);
       category = found;
       await readRecord(found);
     } catch (error) {
@@ -183,6 +198,7 @@
 
   onDestroy(() => {
     latest += 1;
+    if (!lens) unseenElement.set(null);
     breadcrumb.set([]);
   });
 
@@ -190,14 +206,14 @@
     lens?.documentAddress ??
       formatAddress({
         route: 'categories.document',
-        params: { category: params.category, document: params.document },
+        params: { category: params.category, type: params.type, document: params.document },
       }),
   );
   let releaseAddress = $derived(
     lens?.releaseAddress ??
       formatAddress({
         route: 'categories.release',
-        params: { category: params.category, document: params.document },
+        params: { category: params.category, type: params.type, document: params.document },
       }),
   );
 
@@ -208,7 +224,7 @@
             ...(lens?.crumbs ?? [
               {
                 label: $elementName(category.id),
-                href: `/categories/${category.id}`,
+                href: `/${category.id}`,
               },
             ]),
             { label: doc.title, href: documentAddress },

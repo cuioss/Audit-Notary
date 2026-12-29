@@ -15,7 +15,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/categories/meeting-minutes/01JZ9B6K8N0Q2S4V6X8Z0B2D4F"
+      "address": "/meeting-minutes/minutes/01JZ9B6K8N0Q2S4V6X8Z0B2D4F"
     },
     {
       "id": "01JZ9C9M1P3R5T7W9Y1A3C5E7G",
@@ -37,7 +37,7 @@
         }
       },
       "requested": false,
-      "address": "/categories/meeting-minutes/01JZ9C9M1P3R5T7W9Y1A3C5E7G"
+      "address": "/meeting-minutes/minutes/01JZ9C9M1P3R5T7W9Y1A3C5E7G"
     }
   ]
 }

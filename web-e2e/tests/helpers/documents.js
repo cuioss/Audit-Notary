@@ -30,7 +30,7 @@ export const NOTES = {
 
 /** @returns the canonical address of a note */
 export function noteAddress(id, query = '') {
-  return `/categories/test-note/${id}${query}`;
+  return `/test-note/note/${id}${query}`;
 }
 
 /** @returns the path of the save of a note at the mock */

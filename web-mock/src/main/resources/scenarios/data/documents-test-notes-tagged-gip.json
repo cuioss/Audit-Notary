@@ -17,7 +17,7 @@
         "at": "2026-11-24T10:05:00Z"
       },
       "requested": false,
-      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+      "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
       "tags": [
         "catalogs/topic/key-management",
         "catalogs/company/gip"

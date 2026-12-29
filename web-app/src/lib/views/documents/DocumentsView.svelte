@@ -25,6 +25,8 @@
   import { openingByPage } from '../../focus';
   import { t } from '../../i18n';
   import { provideReads, ReadFailures } from '../../reads/failures.svelte';
+  import { formatAddress } from '../../routes';
+  import { unseenElement } from '../../shell/place';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { elementName, railNav } from '../../stores/rail';
@@ -50,11 +52,11 @@
    * empty list.
    */
   interface Props {
-    /** The route id: `categories`, `categories.category`, `categories.new` or `categories.document`. */
+    /** The route id: `categories`, `categories.category`, `categories.choose`, `categories.new` or `categories.document`. */
     route: string;
-    /** The values of the address: `category`, `document`. */
+    /** The values of the address: `category`, `type`, `document`. */
     params: Record<string, string>;
-    /** The admitted query of the address: `kind` of a new document, `at` of an earlier state. */
+    /** The admitted query of the address: `at` of an earlier state. */
     query?: Record<string, string>;
     /**
      * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
@@ -152,23 +154,30 @@
     categories !== null && !!params.category && !categoryUnread && !category?.generic,
   );
   let switchedOff = $derived(category?.enabled === false);
-  let kind = $derived(
-    query.kind ?? (category && category.kinds.length === 1 ? category.kinds[0].id : null),
-  );
+  /** Whether the address is the form of a new document, of a named document type or with the choice of one. */
+  let isNew = $derived(route === 'categories.new' || route === 'categories.choose');
+  /** The only document type of a category, which the address without a type opens; `null` where there is a choice. */
+  let onlyKind = $derived(category?.kinds.length === 1 ? category.kinds[0].id : null);
+  let kind = $derived(route === 'categories.new' ? params.type : onlyKind);
   let kindEntry = $derived(category?.kinds.find((entry) => entry.id === kind) ?? null);
   let newSchema = $derived(
     kindEntry ? (schemas?.kinds.find((entry) => entry.id === kindEntry.id)?.schema ?? null) : null,
   );
   /** `new` of a switched-off category, or of a document type the category does not have. */
   let badNew = $derived(
-    route === 'categories.new' &&
+    isNew &&
       category !== null &&
       (switchedOff ||
-        (query.kind !== undefined && kindEntry === null) ||
+        (route === 'categories.new' && kindEntry === null) ||
         // A document type whose schema the server does not serve has no form to show.
         (kindEntry !== null && schemas !== null && newSchema === null)),
   );
   let notFound = $derived(unknownCategory || badNew || missing);
+
+  // The shell answers the address of an element the person cannot see as an unknown one, as this view does.
+  $effect(() => {
+    unseenElement.set(unknownCategory && params.category ? params.category : null);
+  });
 
   let ofCategory = $derived.by(() => {
     if (!category) return null;
@@ -191,6 +200,7 @@
   let destroyed = false;
   onDestroy(() => {
     destroyed = true;
+    unseenElement.set(null);
   });
 
   /** The number of the latest read of the categories; the answer of an older read is dropped. */
@@ -210,8 +220,8 @@
       reads.succeed('categories');
       const only = list.categories.filter(isShown);
       if (route === 'categories' && only.length === 1 && !canAdminister(get(session))) {
-        openingByPage(`/categories/${only[0].id}`);
-        onnavigate(`/categories/${only[0].id}`, { replace: true });
+        openingByPage(`/${only[0].id}`);
+        onnavigate(`/${only[0].id}`, { replace: true });
       }
     } catch (error) {
       if (read === latestCategories) reads.fail('categories', error);
@@ -399,7 +409,7 @@
 
   /** The number of the latest read of the schema; the answer of an older read, or of an address left, is dropped. */
   let latestSchema = 0;
-  let wantsSchema = $derived(route === 'categories.document' || route === 'categories.new');
+  let wantsSchema = $derived(route === 'categories.document' || isNew);
 
   async function readSchema(current: Category) {
     const read = ++latestSchema;
@@ -435,6 +445,11 @@
     try {
       const loaded = await findDocument(apiClient, current, id, at);
       if (read !== latestRead) return;
+      // The address names the document type: a document of another type is not at this address.
+      if (loaded.kind !== params.type) {
+        missing = true;
+        return;
+      }
       doc = loaded;
       docKey = `${id}@${at ?? ''}`;
       reads.succeed('document');
@@ -529,16 +544,16 @@
             ? params.category
             : loading,
         pending: !category && !reads.has('categories'),
-        href: `/categories/${params.category}`,
+        href: `/${params.category}`,
       });
     }
-    if (route === 'categories.new') {
+    if (isNew) {
       chain.push({
         key: 'new',
         kind: 'document',
         kindLabel: $t('kind.document'),
         title: $t('documents.new'),
-        href: `/categories/${params.category}/new`,
+        href: formatAddress({ route, params }),
       });
     }
     if (params.document) {
@@ -549,7 +564,7 @@
         // A document whose read failed is named by its id: the page says that it was chosen, never "Loading…".
         title: doc?.title ?? (documentUnread ? params.document : loading),
         pending: !doc && !documentUnread,
-        href: `/categories/${params.category}/${params.document}`,
+        href: formatAddress({ route: 'categories.document', params }),
       });
     }
     return chain;
@@ -566,9 +581,7 @@
     );
   });
 
-  let objectMin = $derived(
-    route === 'categories.document' || route === 'categories.new' ? 780 : undefined,
-  );
+  let objectMin = $derived(route === 'categories.document' || isNew ? 780 : undefined);
   /** The key of a sheet: another document or another earlier state is another sheet, never an edited one. */
   let sheetKey = $derived(`${params.document}@${query.at ?? ''}`);
 </script>

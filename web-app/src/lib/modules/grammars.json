@@ -1,5 +1,27 @@
 {
-  "description": "The address grammars below the first segment of an address /<element>/<type>/<id> (doc/specification/web-app.adoc, AUN-WEB-3): modules holds the grammar of each module of the registry (lib/modules/registry.ts) by the module's id, category the generic one of a document category, which is empty while the addresses of the document categories are listed in canonical-addresses.json. An address is read by the first pattern that matches, so a pattern with a word stands before the one with a placeholder at its place. Every segment of a pattern is a word or a {name} placeholder: the first one matches the element by the segment pattern of canonical-addresses.json, {type} a type and every other one an id, by the patterns of its rule.",
+  "description": "The address grammars below the first segment of an address /<element>/<type>/<id> (doc/specification/web-app.adoc, AUN-WEB-3): modules holds the grammar of each module of the registry (lib/modules/registry.ts) by the module's id, category the generic one of a document category. An address is read by the first pattern that matches, so a pattern with a word stands before the one with a placeholder at its place. Every segment of a pattern is a word or a {name} placeholder: the first one matches the element by the segment pattern of canonical-addresses.json, {type} a type and every other one an id, by the patterns of its rule.",
   "modules": {},
-  "category": []
+  "category": [
+    {
+      "route": "categories.category",
+      "pattern": "/{category}"
+    },
+    {
+      "route": "categories.choose",
+      "pattern": "/{category}/new"
+    },
+    {
+      "route": "categories.new",
+      "pattern": "/{category}/{type}/new"
+    },
+    {
+      "route": "categories.document",
+      "pattern": "/{category}/{type}/{document}",
+      "query": ["at"]
+    },
+    {
+      "route": "categories.release",
+      "pattern": "/{category}/{type}/{document}/release"
+    }
+  ]
 }

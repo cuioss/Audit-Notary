@@ -152,8 +152,8 @@ describe('requests', () => {
       'a query name it does not admit',
     ],
     [
-      '/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?x=1&at=v2',
-      '/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v2',
+      '/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?x=1&at=v2',
+      '/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v2',
       'an admitted name beside another',
     ],
     ['/No/such/address?x=1', '/No/such/address?x=1', 'an address the router does not read'],
