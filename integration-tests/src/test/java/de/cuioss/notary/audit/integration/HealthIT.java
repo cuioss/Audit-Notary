@@ -27,7 +27,7 @@ class HealthIT {
         var ready = Stack.request().get(Stack.MANAGEMENT + "/q/health/ready");
         assertEquals(200, ready.statusCode(), ready.asString());
         assertEquals("UP", ready.jsonPath().getString("checks.find { it.name == 'repositories' }.status"));
-        assertEquals("UP", ready.jsonPath().getString("checks.find { it.name == 'repositories' }.data.directory"));
+        assertEquals("UP", ready.jsonPath().getString("checks.find { it.name == 'repositories' }.data.persons"));
     }
 
     @Test

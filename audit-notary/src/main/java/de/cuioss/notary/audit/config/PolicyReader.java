@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Period;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,6 +46,16 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
     private static final List<String> REFERENCE_FORMS = List.of("file:");
     private static final String HTTPS = "https://";
+    private static final String ACTION_NAMES = Arrays.stream(Action.values()).map(Action::wireName)
+            .collect(Collectors.joining(", "));
+    private static final String ELEMENT = "element";
+    private static final String ACTIONS = "actions";
+    private static final Set<String> RIGHT_KEYS = Set.of(ELEMENT, ACTIONS);
+    /** What takes a right beside the content elements; the person entries take none. */
+    private static final Set<String> RIGHT_SUBJECTS = Set.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS);
+    /** The actions that one element only takes (doc/specification/configuration.adoc, the key rights). */
+    private static final Map<Action, String> ONLY_ON = Map.of(Action.ADMINISTER_CATALOGS, PlacementMap.CATALOGS,
+            Action.ADMINISTER_CATEGORIES, PlacementMap.CONFIGURATION);
 
     List<RepositorySettings> repositories() {
         var found = new ArrayList<Violation>();
@@ -165,15 +176,18 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
                 .collect(Collectors.toUnmodifiableSet()));
     }
 
-    Map<String, List<RightSettings>> rights() {
-        var aliases = aliases().orElse(null);
+    /**
+     * @param elements the ids of the content elements; {@code null} when {@code categories} cannot be read, so that
+     *                 no entry is refused for an element that list may hold
+     */
+    Map<String, List<RightSettings>> rights(@Nullable Set<String> elements) {
         var rights = root.child("rights");
         var result = new LinkedHashMap<String, List<RightSettings>>();
         for (String group : rights.keys()) {
             var entries = new ArrayList<RightSettings>();
             for (YamlNode entry : rights.child(group).entries()) {
                 if (isMapping(entry)) {
-                    right(entry, aliases).ifPresent(entries::add);
+                    right(entry, elements).ifPresent(entries::add);
                 }
             }
             result.put(group, entries);
@@ -181,17 +195,40 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
         return result;
     }
 
-    private static Optional<RightSettings> right(YamlNode entry, @Nullable Set<String> aliases) {
-        var repository = entry.child("repository").text();
-        repository.filter(alias -> aliases != null && !aliases.contains(alias)).ifPresent(_ -> entry.child("repository")
-                .report(ViolationCode.REFERENCE_NOT_FOUND, "names no configured repository"));
-        var actions = EnumSet.noneOf(Action.class);
-        for (YamlNode node : filledList(entry.child("actions"))) {
-            // The name counts as it is written: a grant is never read from a text that only resembles it.
-            node.text().ifPresent(_ -> Action.fromWireName(String.valueOf(node.value())).ifPresentOrElse(actions::add,
-                    () -> node.report(ViolationCode.ENUM, "must be read, edit, approve or administer-catalogs")));
+    private static Optional<RightSettings> right(YamlNode entry, @Nullable Set<String> elements) {
+        // A repository grants no right, so the key repository is refused like any unknown key.
+        entry.allowKeys(RIGHT_KEYS);
+        var subject = entry.child(ELEMENT);
+        var element = subject.text();
+        if (element.filter(id -> !RIGHT_SUBJECTS.contains(id) && elements != null && !elements.contains(id))
+                .isPresent()) {
+            subject.report(ViolationCode.UNKNOWN_CATEGORY,
+                    "names no content element of categories, nor configuration or catalogs");
         }
-        return repository.map(alias -> new RightSettings(alias, actions));
+        var actions = EnumSet.noneOf(Action.class);
+        for (YamlNode node : filledList(entry.child(ACTIONS))) {
+            if (node.text().isPresent()) {
+                grant(node, element.orElse(null), actions);
+            }
+        }
+        return element.map(id -> new RightSettings(id, actions));
+    }
+
+    /**
+     * Adds the action a node names, unless it names none or one that another element takes; without an element
+     * nothing is known of the second. The name counts as it is written: a grant is never read from a text that only
+     * resembles it.
+     */
+    private static void grant(YamlNode node, @Nullable String element, Set<Action> actions) {
+        var action = Action.fromWireName(String.valueOf(node.value()));
+        var only = action.map(ONLY_ON::get).orElse(null);
+        if (action.isEmpty()) {
+            node.report(ViolationCode.ENUM, "must be one of " + ACTION_NAMES);
+        } else if (only != null && element != null && !only.equals(element)) {
+            node.report(ViolationCode.ENUM, "is an action of the element " + only + " only");
+        } else {
+            actions.add(action.get());
+        }
     }
 
     Optional<OidcSettings> oidc() {

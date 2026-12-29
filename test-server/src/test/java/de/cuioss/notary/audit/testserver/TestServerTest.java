@@ -33,7 +33,9 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -160,9 +162,32 @@ class TestServerTest {
             assertEquals("Alex Example", body.getString("user.name"));
             assertNotNull(body.getString("user.pseudonym"));
             assertNotNull(body.getString(CSRF_TOKEN));
-            assertFalse(body.getList("rights").isEmpty(), "the rights are those of the scenario");
+            assertEquals(List.of("incident-reports", "isms", "samm", "threat-models"),
+                    body.getList("rights.element").stream().filter(Objects::nonNull).toList(),
+                    "the rights per content element are those the configuration grants the groups of the user");
+            assertEquals(List.of("read", "edit"), body.getList("rights.find { it.element == 'samm' }.actions"));
+            assertTrue(body.getList("rights.repository").contains("samm-assessments"),
+                    "the rights per repository of the scenario stay beside them");
             assertFalse(body.getBoolean("firstLoginRequired"));
             assertNotNull(body.get("directoryConfirmationDue"));
+        }
+
+        @Test
+        @DisplayName("a session that a switch of the scenario keeps answers the rights of the user of the new scenario")
+        void rightsAfterSwitch() {
+            var cookie = login();
+            given().contentType("application/json").body(Map.of("scenario", "no-rights")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            var kept = with(cookie).get(SESSION).then().statusCode(200).extract().jsonPath();
+            assertEquals("Sam Outsider", kept.getString("user.name"));
+            assertEquals(List.of(), kept.getList("rights"), "the group of the user of no-rights maps no right");
+
+            given().contentType("application/json").body(Map.of("scenario", "read-only")).post("/mock/scenario").then()
+                    .statusCode(200);
+            var reader = with(cookie).get(SESSION).then().statusCode(200).extract().jsonPath();
+            assertEquals(List.of("read"), reader.getList("rights.find { it.element == 'isms' }.actions"),
+                    "the rights per content element are those of the groups of the user of the scenario");
         }
 
         @Test

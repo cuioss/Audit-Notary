@@ -1,24 +1,78 @@
-# audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the one repository is here
-# because the file must name one and the placement map must place every content element in one, and its remote does not exist, so the application never fetches a document. The identity provider is never contacted: the login is the test login. The origin is replaced at the
-# start by audit-notary.test-server.origin, the address of the dev server (http on a loopback address), which the
-# rules of this file would refuse.
+# audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the repositories are those
+# the scripted answers name for what the file places, each content element is placed in the one its scripted answers name, and no remote exists,
+# so the application never fetches a document. The rights are granted per content element to the groups of the users
+# of the scenarios; the group visitors of the scenario no-rights has none. The identity provider is never contacted:
+# the login is the test login. The origin is replaced at the start by audit-notary.test-server.origin, the address of
+# the dev server (http on a loopback address), which the rules of this file would refuse.
 repositories:
+  - alias: configuration
+    remote: file:target/remotes/configuration.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: directory
+    remote: file:target/remotes/directory.git
+    confidentiality: strongly-restricted
+    retention: unlimited
   - alias: samm-assessments
     remote: file:target/remotes/samm-assessments.git
     confidentiality: restricted
     retention: unlimited
-rights:
-  assessors:
-    - repository: samm-assessments
-      actions: [read]
+  - alias: threat-models
+    remote: file:target/remotes/threat-models.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: isms-core
+    remote: file:target/remotes/isms-core.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: isms-register
+    remote: file:target/remotes/isms-register.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: isms-incidents-2025
+    remote: file:target/remotes/isms-incidents-2025.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: isms-incidents-2026
+    remote: file:target/remotes/isms-incidents-2026.git
+    confidentiality: restricted
+    retention: unlimited
 placement:
-  configuration:    { repository: samm-assessments, path: configuration }
-  catalogs:         { repository: samm-assessments, path: catalogs }
-  persons:          { repository: samm-assessments }
+  configuration:    { repository: configuration, path: configuration }
+  catalogs:         { repository: directory, path: catalogs }
+  persons:          { repository: directory }
   samm:             { repository: samm-assessments, path: samm }
-  threat-models:    { repository: samm-assessments, path: threat-models }
-  incident-reports: { repository: samm-assessments, path: incident-reports }
-  isms:             { repository: samm-assessments, path: isms }
+  threat-models:    { repository: threat-models, path: threat-models }
+  incident-reports:
+    - { repository: isms-incidents-2025, path: incident-reports }
+    - { repository: isms-incidents-2026, path: incident-reports, from: 2026-01-01 }
+  isms:             { repository: isms-core, path: isms }
+  isms/risk:        { repository: isms-register, path: isms/risk }
+rights:
+  security-office:
+    - { element: samm, actions: [read, edit, approve] }
+    - { element: threat-models, actions: [read, edit, approve] }
+    - { element: incident-reports, actions: [read, edit, approve] }
+    - { element: isms, actions: [read, edit, approve] }
+    - { element: catalogs, actions: [read, edit, approve, administer-catalogs] }
+  category-admins:
+    - { element: configuration, actions: [administer-categories] }
+  samm-assessors:
+    - { element: samm, actions: [read, edit] }
+  samm-approvers:
+    - { element: samm, actions: [read, edit, approve] }
+  threat-modelers:
+    - { element: threat-models, actions: [read, edit, approve] }
+  isms-readers:
+    - { element: isms, actions: [read] }
+    - { element: incident-reports, actions: [read] }
+  payments-developers:
+    - { element: samm, actions: [read, edit] }
+  readers:
+    - { element: samm, actions: [read] }
+    - { element: threat-models, actions: [read] }
+    - { element: incident-reports, actions: [read] }
+    - { element: isms, actions: [read] }
 oidc:
   issuer: https://idp.invalid/realms/audit-notary
   client-id: audit-notary-web

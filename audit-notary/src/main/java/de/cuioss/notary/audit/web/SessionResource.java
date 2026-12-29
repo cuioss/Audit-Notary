@@ -57,7 +57,7 @@ public class SessionResource {
      * The body of the session.
      *
      * @param user               the user
-     * @param rights             the rights per repository
+     * @param rights             the rights per element
      * @param csrfToken          the anti-CSRF token
      * @param firstLoginRequired whether the own directory entry must be saved first
      */
@@ -74,11 +74,11 @@ public class SessionResource {
     }
 
     /**
-     * The actions on one repository.
+     * The actions on one element.
      *
-     * @param repository the alias
-     * @param actions    the actions
+     * @param element the id of a content element, {@code configuration} or {@code catalogs}
+     * @param actions the actions
      */
-    public record RightBody(String repository, List<String> actions) {
+    public record RightBody(String element, List<String> actions) {
     }
 }

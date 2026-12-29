@@ -98,7 +98,6 @@ public class ConfigurationLoader {
                 .map(Violation::pointer).collect(Collectors.toUnmodifiableSet());
         var policy = new PolicyReader(root, repositoryRules, unresolved);
         var repositories = policy.repositories();
-        var rights = policy.rights();
         var oidc = policy.oidc();
         var web = policy.web();
         var fetchInterval = policy.fetchInterval();
@@ -106,6 +105,7 @@ public class ConfigurationLoader {
         var content = contentReader.read();
         var elements = root.child("categories").isList() ? content.elements().stream().map(ContentSettings.Element::id)
                 .collect(Collectors.toUnmodifiableSet()) : null;
+        var rights = policy.rights(elements);
         var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
                 contentReader::documentTypes, unresolved).read();
 

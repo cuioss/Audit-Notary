@@ -18,11 +18,10 @@ Accepted
 
 == Context
 
-Of the decision below, part 1 of <<_implementation_order>> is built. The layout the application is built on cuts its data into a `configuration`
+Of the decision below, part 1 of <<_implementation_order>> and the rights per content element of its part 2 are built. The layout the scripted answers of `web-mock` are built on cuts its data into a `configuration`
 repository, a `directory` repository with the person entries and the catalogs
 (xref:../specification/directory.adoc#AUN-DIR-4[AUN-DIR-4]) and six document repositories by confidentiality and
-retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository
-(xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); the requirements state the target of this record and
+retention (xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), with rights granted per repository; the requirements state the target of this record and
 mark where the code does not follow them. Every installation pays for that cut, also one whose risk register and SAMM
 answers are read by the same people: six anchoring chains, six fetches, and a new incident repository every year.
 
@@ -84,7 +83,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
 Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`: in the web
 app, in the mock and in the check of an owner in the configuration. It has not built the links to documents in the path
-form, the web addresses in that form and the rollover. The parts of this record that are not built say so.
+form, the web addresses in that form and the rollover, of which it reads and validates the dated entries of the
+placement map. The parts of this record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
@@ -290,8 +290,8 @@ xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (the in
 |xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]: reported as not found
 |===
 
-The rule itself is stated in AUN-AUTH-2. Those requirements still name the repository
-(<<_pages_left_to_later_plans>>).
+The rule itself is stated in xref:../specification/authentication.adoc#AUN-AUTH-2[AUN-AUTH-2], by the content
+element. The requirements of the reading paths still name the repository (<<_pages_left_to_later_plans>>).
 
 [#_the_path_scoped_human_signer_and_the_frozen_repository]
 === The Path-Scoped Human Signer and the Frozen Repository
@@ -488,8 +488,7 @@ xref:../use-cases/04-samm.adoc[UC-SAMM], xref:../use-cases/05-threat-models.adoc
 xref:../use-cases/07-isms.adoc[UC-ISMS]
 |The links and addresses for their reference forms; the server's repository handling for the repository each names
 
-|xref:../concepts/authentication-and-identity.adoc[Authentication and Identity],
-xref:../specification/authentication.adoc[Authentication] (AUN-AUTH-2), and the reading paths of
+|xref:../concepts/authentication-and-identity.adoc[Authentication and Identity] and the reading paths of
 <<_rights_per_content_element>>
 |The rights
 
@@ -560,8 +559,8 @@ catalogs' entry.
   and Signing, Paths of a Signing Key]).
 
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
-  the placement map is built, and the first map is checked only against the record of deleted repositories. The part
-  that builds the placement map settles, with its preconditions: how the record of deleted repositories
+  the placement map is applied, and the first map is checked only against the record of deleted repositories. The part
+  that builds the server's repository handling (<<_implementation_order>>, part 2) settles, with its preconditions: how the record of deleted repositories
   (`repository-deletions.yaml`) and the catalog files are carried to the new place, and by whom, because the application
   copies nothing, only the technical user may push to `main` of a repository that holds no configuration area
   (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]), and a commit that a configuration
@@ -621,7 +620,7 @@ builds it.
 `persons`, an entry of its own for a document type, and a further entry from a day on. The validation runs the rules
 that need only the file; the form of a path, the overlap of two paths and the days of a rollover it asks of the Git
 library. The applied configuration answers the repository and the path of an element, or of one of its document
-types, at an instant. Nothing is served from the map yet, and `rights` stays per repository. This part is built
+types, at an instant. Nothing is served from the map yet. This part is built
 |xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`placement` and the rules on it that
 xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap] names as run)
 
@@ -631,15 +630,16 @@ rules on the map that part 1 leaves out (the alias of a deleted repository, the 
 `configuration` entry), `persons` and the organisation catalogs at their entries, the index that records the element and the
 repository of each document, and `repository-deletions.yaml` under the catalogs' path. Then the rights per content
 element and the filter by element on every reading path of <<_rights_per_content_element>>, with the pages that plan
-the rights in <<_pages_left_to_later_plans>>. The rights per content element are open: the application grants per
-repository until this part is built. The scripted answers of `web-mock` follow the application area by area, each with
-the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. If the two parts together exceed 100 files, the repository handling is
-staged first and the rights second; the layout in which elements share a repository then stays out of use until the
-filter by element is in, because rights per repository would show one element's documents to a user who may read
-another element of the same repository. The layout in which the configuration area shares a repository with documents
+the rights in <<_pages_left_to_later_plans>>. Built are the rights per content element: an entry of `rights` names an
+element and never a repository, the session lists the rights per element, and the application answers in one place
+whether a user may read an element. Open are the repository handling and the reading paths, each of which asks that
+answer when it is built. The scripted answers of `web-mock` follow the application area by area, each with
+the part that builds the area in the application, and with them the mock's pages of <<_pages_left_to_later_plans>>. A reading path is
+built with its filter by element, never before it: without the filter, a path that reads a repository would show one
+element's documents to a user who may read another element of the same repository. The layout in which the configuration area shares a repository with documents
 carries the first risk of <<_risks>> until part 4 is built
-|AUN-CONF-1 (`rights` per element), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
-without rights), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
+|AUN-CONF-1 (`rights` per element, built), xref:../specification/configuration.adoc#AUN-CONF-2[AUN-CONF-2] (a repository
+without rights, built), xref:../specification/configuration.adoc#AUN-CONF-3[AUN-CONF-3] (the remote and the path),
 xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] and
 xref:../specification/configuration.adoc#AUN-CONF-5[AUN-CONF-5] for the configuration area's path, without the frozen
 repository; xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3]; xref:../specification/directory.adoc#AUN-DIR-1[AUN-DIR-1] and
@@ -673,12 +673,12 @@ it (<<_the_move>>), as an operations use case of xref:../use-cases/10-operations
 |AUN-CONF-1 (`placement`), AUN-DP-1
 
 |6. The rollover
-|A placement entry that names a further repository and path from a date on, the index that finds each document's
+|The use of a placement entry from a date on, which part 1 reads and validates: the index that finds each document's
 repository, and the retention counted from the end of the placement (<<_the_rollover>>). It rests on the
 rollover of an alias the library offers
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31])
 and may join the part of the move
-|AUN-CONF-1 (`placement`, the entry from a date on), AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
+|AUN-CONF-2 (the retention from a rollover), AUN-DP-4 (the rollover
 and the list of expired repositories)
 |===
 

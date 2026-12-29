@@ -58,7 +58,8 @@ class WebLoginIT {
                 .jsonPath();
 
         assertEquals(name, session.getString("user.name"));
-        assertEquals("samm-assessments", session.getString("rights[0].repository"));
+        assertEquals(List.of("samm"), session.getList("rights.element"),
+                "the right on one element grants none on the others of its repository");
         assertEquals(List.of(actions.split(",")), session.getList("rights[0].actions"));
     }
 
@@ -67,9 +68,9 @@ class WebLoginIT {
     void denyByDefault() {
         var login = Stack.login("cara-catalog", "/");
         var rights = Stack.request().cookie(Stack.SESSION_COOKIE, login.sessionId()).get(Stack.BASE + "/api/v1/session")
-                .jsonPath().getList("rights.repository");
+                .jsonPath().getList("rights.element");
 
-        assertEquals(List.of("directory"), rights, "a mapped group grants only its own repository");
+        assertEquals(List.of("catalogs"), rights, "a mapped group grants only its own element");
 
         var outsider = Stack.login("otto-outsider", "/");
         var none = Stack.request().cookie(Stack.SESSION_COOKIE, outsider.sessionId())
