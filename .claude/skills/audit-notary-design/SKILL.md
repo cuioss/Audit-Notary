@@ -470,7 +470,8 @@ Give a run its own base ports when anything else may use the default ones (`-Dau
 process, the sweeps included, for about an hour; name the specs. The full functional suite
 (`./mvnw verify -Pe2e -pl web-e2e -am`) is left to CI (`web-e2e/README.adoc`), unless the runbook you follow builds it as
 a gate (`/land-spec`). The sweeps also run in CI after every merge on
-`main` that touches the web code (`.github/workflows/e2e-sweeps.yml`); it gates nothing, but a finding turns the run red,
+`main` that changes `web-app`, `web-e2e`, `web-mock`, `audit-notary`, `test-server` or the workflow itself
+(`.github/workflows/e2e-sweeps.yml`); it gates nothing, but a finding turns the run red,
 and the latest findings are handled by the project skill `/e2e-sweep-findings`.
 
 A new view also gets:

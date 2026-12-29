@@ -1,14 +1,15 @@
 ---
 name: e2e-sweep-findings
-description: Check and fix what the latest run of the workflow e2e-sweeps.yml found on main - the accessibility and theming sweeps and the default end-to-end target, which it runs after every merge that touches the web code. Use when that run found problems on main, before a release (the release runbook calls it and reads its verdict line), or when the user asks to check or fix the accessibility, theming or end-to-end findings. Covers finding the run, reading the sweep-result.json of both targets, classifying each failure, fixing the cause (a look or an interaction through /audit-notary-design), verifying locally and shipping through a pull request.
+description: Check and fix what the latest run of the workflow e2e-sweeps.yml found on main - the accessibility and theming sweeps and the default end-to-end target, which it runs after every merge that changes web-app, web-e2e, web-mock, audit-notary, test-server or the workflow itself. Use when that run found problems on main, before a release (the release runbook calls it and reads its verdict line), or when the user asks to check or fix the accessibility, theming or end-to-end findings. Covers finding the run, reading the sweep-result.json of both targets, classifying each failure, fixing the cause (a look or an interaction through /audit-notary-design), verifying locally and shipping through a pull request.
 user-invocable: true
 allowed-tools: Bash, Read, Edit, Write, Skill, AskUserQuestion
 ---
 
 # E2E Sweep Findings Skill
 
-Two targets run in CI after every merge on `main` that touches `web-app`, `web-e2e` or `web-mock`
-(`.github/workflows/e2e-sweeps.yml`), each in its own job: the two sweeps over every view (`a11y-sweep.spec.js`, the
+Two targets run in CI after every merge on `main` that changes `web-app`, `web-e2e`, `web-mock`, `audit-notary`,
+`test-server` or the workflow itself (`.github/workflows/e2e-sweeps.yml`; the suite runs against the application and the
+test server), each in its own job: the two sweeps over every view (`a11y-sweep.spec.js`, the
 accessibility sweep, and `theme-readability.spec.js`, the readability of both themes; the Playwright project `sweeps`,
 `-Pe2e-sweeps`) and the default end-to-end target (every other spec, `-Pe2e`). The run gates nothing. A finding of the
 sweeps turns it red; a failure of the default target does not, so the colour of the run says nothing about that target.
@@ -58,8 +59,9 @@ Take the newest run whose `status` is `completed`. Then:
   that passes does not pass over them. Then dispatch a new run for both targets with the command above, wait for it
   and read it from Step 2.
 - **The run's `headSha` is older than `origin/main`**: list what it does not cover,
-  `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock`. Empty: the run covers the web code of
-  `main`. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
+  `git log --oneline <headSha>..origin/main -- web-app web-e2e web-mock audit-notary test-server
+  .github/workflows/e2e-sweeps.yml`. Empty: the run covers `main`, since none of the paths the workflow starts for
+  changed after it. Not empty: name those commits and ask the user (`AskUserQuestion`) whether to dispatch a new run first.
 
 ### A Broken Run
 
@@ -163,7 +165,8 @@ Report:
 When the release runbook calls this skill, end with exactly one of these lines; the release reads it:
 
 - `sweeps: clean on <sha>` — both results of the latest run on `main`, `e2e-sweeps-sweeps` and `e2e-sweeps-default`,
-  are `passed`, and the run covers the web code of `<sha>`. One target that passed is not enough for this line;
+  are `passed`, and the run covers `<sha>`: none of the paths the workflow starts for changed between the run's commit
+  and `<sha>`. One target that passed is not enough for this line;
 - `sweeps: findings fixed in PR #<n>, re-check after merge` — the fixes wait for their merge and a new run;
 - `sweeps: BLOCKED - <reason>` — a broken run whose replacement is broken as well (_A Broken Run_, Step 1), a run for
   both targets that cannot be had, or a failure of either target that is not fixed.

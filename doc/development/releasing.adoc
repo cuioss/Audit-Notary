@@ -28,8 +28,9 @@ Every other `project.yml` edit reaches the release workflow too and is refused b
   checks.
 * Before every release, the first release included, the latest run of `.github/workflows/e2e-sweeps.yml` on `main`
   must be clean for both of its targets, the accessibility and theming sweeps and the default end-to-end target: the
-  `sweep-result.json` of each says `passed`, and no change to `web-app`, `web-e2e` or `web-mock` landed after the commit
-  the run tested (Step 0 of the runbook). A test that passed on its retry is counted as flaky and leaves the result at
+  `sweep-result.json` of each says `passed`, and no change to `web-app`, `web-e2e`, `web-mock`, `audit-notary`,
+  `test-server` or the workflow file landed after the commit the run tested (Step 0 of the runbook): the suite runs
+  against the application and the test server, and these are the paths the workflow starts for. A test that passed on its retry is counted as flaky and leaves the result at
   `passed`. Otherwise the failures are fixed first with the project skill `/e2e-sweep-findings`
   (`.claude/skills/e2e-sweep-findings/SKILL.md`).
 * Do not rewrite the `cuioss/cui-java-module-template` literal in `.github/workflows/release.yml`; it only excludes the
