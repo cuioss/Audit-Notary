@@ -101,11 +101,9 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/threat-models/service/payment-api/model/new?recipe=", "/threat-models/service/payment-api/model/new?recipe=Stride",
-            "/threat-models/service/payment-api/model/new?recipe=a&recipe=b", "/threat-models/service/payment-api/model/new?at=v1",
-            "/threat-models/service/payment-api/model/new#x", "/threat-models/service/payment-api/model/checkout-flow?recipe=stride-light",
-            "/threat-models/service/payment-api/model/checkout-flow?at=zzz", "/threat-models/service/payment-api/model/checkout-flow/release?at=v1",
-            "/threat-models/service/payment-api?recipe=stride-light", "/threat-models?at=v1",
-            "/threat-models/service/payment-api/model/new/release"})
+            "/threat-models/service/payment-api/model/new?recipe=a&recipe=b",
+            "/threat-models/service/payment-api/model/new#x", "/threat-models/service/payment-api/model/checkout-flow?at=zzz",
+            "/threat-models/Service/payment-api"})
     @DisplayName("replaces a return address of the threat models with a name it does not admit or a bad value by /")
     void shouldReplaceThreatModelAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -138,7 +136,11 @@ class CanonicalAddressesTest {
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
             "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incident-reports?at=v1",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
+            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/threat-models/service/payment-api/model/new?at=v1",
+            "/threat-models/service/payment-api/model/checkout-flow?recipe=stride-light",
+            "/threat-models/service/payment-api/model/checkout-flow/release?at=v1",
+            "/threat-models/service/payment-api?recipe=stride-light", "/threat-models?at=v1",
+            "/threat-models/service/payment-api/model/new/release", "/threat-models/payment-api/checkout-flow"})
     @DisplayName("keeps a return address of the form that no grammar reads, or with a query name of the rule its address does not admit")
     void shouldKeepAnAddressOfTheFormTheGrammarDoesNotRead(String address) {
         assertEquals(address, addresses.checkReturn(address));

@@ -1276,8 +1276,8 @@ class ReportsLensTest {
                 for (var item : data(due).path("items")) {
                     if ("threat-models".equals(item.path("lens").asText())) {
                         var parts = item.path("address").asText().split("/");
-                        assertTrue(services.containsKey(parts[2]), due + ": " + item.path("address").asText());
-                        assertEquals(services.get(parts[2]) + ": checkout flow", item.path("title").asText());
+                        assertTrue(services.containsKey(parts[3]), due + ": " + item.path("address").asText());
+                        assertEquals(services.get(parts[3]) + ": checkout flow", item.path("title").asText());
                         assertEquals("2026-12-01", item.path("due").asText());
                         assertCanonical(item.path("address").asText());
                     }
