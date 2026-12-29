@@ -49,8 +49,8 @@
   import NotFoundView from '../NotFoundView.svelte';
 
   /**
-   * The review and release of an incident (UC-IR-3, AUN-WEB-6): the address `/incidents/{year}/{incident}/release`. It reads
-   * the incident, its schema and the structured diff against the last release, hands them to the generic `ReleaseFlow`, and
+   * The review and release of an incident (UC-IR-3, AUN-WEB-6): the address
+   * `/incident-reports/year/{year}/incident/{incident}/release`. It reads the incident, its schema and the structured diff against the last release, hands them to the generic `ReleaseFlow`, and
    * draws what belongs to an incident: the facts of the incident as the stage, the changes by stage (the diff's parts), the
    * deadlines that are still open before the person confirms, the seal once the release is made, and the clock that stops.
    * The act reads "Release"; that the person confirms their identity once more is the flow's line in the margin.

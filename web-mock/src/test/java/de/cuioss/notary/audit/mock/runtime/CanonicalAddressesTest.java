@@ -31,7 +31,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/scope/payments", "/samm/scope/payments/assessment/2026-q4",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/payment-gateway/checkout-flow",
-            "/incidents/2026/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
+            "/incident-reports/year/2026/incident/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
             "/samm/scope/new", "/samm/scope/payments/assessment/new", "/samm/scope/payments/assessment/2026-q4/release"})
@@ -43,7 +43,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d/e/f/g/h/i/j/k",
-            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
+            "/incident-reports/Year/2026", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -112,27 +112,35 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/incidents", "/incidents/2026", "/incidents/2026/new",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1&stage=review",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=4be0c3a",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E/release", "/incidents/2026/new-2", "/incidents/2026/new-2/release",
-            "/incidents/2026/NEW"})
+    @ValueSource(strings = {"/incidents", "/incident-reports/year/2026", "/incident-reports/year/2026/new",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=v1&stage=review",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=4be0c3a",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release", "/incident-reports/year/2026/incident/new-2", "/incident-reports/year/2026/incident/new-2/release",
+            "/incident-reports/year/2026/incident/NEW"})
     @DisplayName("keeps a return address of the incidents, with its allowed query")
     void shouldKeepIncidentAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/incidents/2026/new?stage=review", "/incidents/2026/new#x", "/incidents/2026/new/release",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=Review",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=a&stage=b",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz",
-            "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incidents/2026?stage=review",
-            "/incidents?at=v1"})
-    @DisplayName("replaces a return address of the incidents with a name it does not admit or a bad value by /")
+    @ValueSource(strings = {"/incident-reports/year/2026/new#x",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=Review",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=a&stage=b",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz", "/incidents?at=v1"})
+    @DisplayName("replaces a return address of the incidents with a bad or repeated value or a fragment by /")
     void shouldReplaceIncidentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/incident-reports/year/2026/new?stage=review", "/incident-reports/year/2026/new/release",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
+            "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
+    @DisplayName("keeps a return address in the form that the grammar of the incident reports does not read: the check knows the form only")
+    void shouldKeepAnAddressOfTheFormTheGrammarDoesNotRead(String address) {
+        assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest

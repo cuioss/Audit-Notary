@@ -212,7 +212,7 @@ describe('the review', () => {
     const kit = await open('workshop#incident-submitted');
     expect(screen.getByTestId('release-back')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}`,
+      `/incident-reports/year/2026/incident/${STUFFING}`,
     );
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(0);
   });
@@ -243,7 +243,7 @@ describe('the deadlines that are still open', () => {
     expect(screen.getByText('2 deadlines are still open')).toBeInTheDocument();
     expect(screen.getByTestId('release-record-notice')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}?stage=notifications`,
+      `/incident-reports/year/2026/incident/${STUFFING}?stage=notifications`,
     );
   });
 
@@ -312,7 +312,7 @@ describe('the release', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent(`incidents/${STUFFING}/v1`);
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}`,
+      `/incident-reports/year/2026/incident/${STUFFING}`,
     );
     expect(screen.queryByTestId('release-act')).toBeNull();
     expect(screen.queryByTestId('release-deadlines')).toBeNull();
@@ -399,12 +399,12 @@ describe('the release', () => {
     expect(refusal).toHaveTextContent('Nothing was released.');
     expect(screen.getByTestId('release-refusal-response')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}?stage=response`,
+      `/incident-reports/year/2026/incident/${STUFFING}?stage=response`,
     );
     expect(screen.getByTestId('release-refusal-review')).toHaveTextContent('Open Review');
     expect(screen.getByTestId('release-refusal-review')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}?stage=review`,
+      `/incident-reports/year/2026/incident/${STUFFING}?stage=review`,
     );
     expect(screen.queryByTestId('release-done')).toBeNull();
     // What the person reviews may have changed with the stages: the incident is read again.
@@ -421,7 +421,7 @@ describe('the release', () => {
     );
     expect(screen.getByTestId('release-refusal-review')).toHaveAttribute(
       'href',
-      `/incidents/2026/${STUFFING}?stage=review`,
+      `/incident-reports/year/2026/incident/${STUFFING}?stage=review`,
     );
     expect(kit.scenario.state()).toBe('incident-release-stages-open-refused');
     // The page reads the incident again, and the review reads as the refusal says: open, not completed.

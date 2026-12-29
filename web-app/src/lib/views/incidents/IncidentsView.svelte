@@ -42,7 +42,8 @@
    * The lens Incidents (UC-IR-1, UC-IR-2, UC-IR-3): the chain years › year › incident as columns (`TriagePage`). The years the
    * person may read are always the first level, a year lists its incidents with the status of every stage and its
    * deadlines, and the incident is the sheet with the stages as tabs. The address `?stage=` chooses the tab and `?at=` an
-   * earlier state. The address `/incidents/{year}/new` is the form of a new incident, a sheet in the place of the incident.
+   * earlier state. The address `/incident-reports/year/{year}/new` is the form of a new incident, a sheet in the place of
+   * the incident.
    * The release of an incident is a page of its own (`IncidentReleaseView`).
    *
    * Data is read per address and again when the event stream names a document of a repository that the years, the

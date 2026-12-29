@@ -48,7 +48,7 @@ const OLDER_YEAR = {
     ...yearsOfMock,
     years: [
       ...yearsOfMock.years,
-      { ...yearsOfMock.years[1], year: 2024, address: '/incidents/2024' },
+      { ...yearsOfMock.years[1], year: 2024, address: '/incident-reports/year/2024' },
     ],
   },
   'GET /api/v1/incidents/2024': { ...yearOfMock, year: 2024 },
@@ -108,7 +108,10 @@ describe('the create', () => {
     });
     await fireEvent.click(screen.getByTestId('create-incident'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(`/incidents/2026/${NEW_ID}`, { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(
+        `/incident-reports/year/2026/incident/${NEW_ID}`,
+        { replace: true },
+      ),
     );
     const sent = kit.bodies.find((entry) => entry.request === CREATE)?.body as {
       kind: string;
@@ -139,9 +142,12 @@ describe('the create', () => {
     await typeTitle("Sign-ins with a revoked account on New Year's Eve");
     await fireEvent.click(screen.getByTestId('create-incident'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/incidents/2025/01JZA9G1J3M5P7R9T1V3X5Z7B9', {
-        replace: true,
-      }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(
+        '/incident-reports/year/2025/incident/01JZA9G1J3M5P7R9T1V3X5Z7B9',
+        {
+          replace: true,
+        },
+      ),
     );
     expect(kit.bodies.find((entry) => entry.request === CREATE)?.body).toMatchObject({
       kind: 'incident',
@@ -236,7 +242,7 @@ describe('the create', () => {
         outcome: 'CREATED',
         id: NEW_ID,
         repository: 'isms-incidents-2026',
-        address: `/incidents/2026/${NEW_ID}`,
+        address: `/incident-reports/year/2026/incident/${NEW_ID}`,
         state: 'draft',
         version: 1,
         at: '2026-11-26T09:41:00Z',
@@ -254,7 +260,10 @@ describe('the create', () => {
     await fireEvent.input(password, { target: { value: 'secret' } });
     await fireEvent.click(screen.getByTestId('create-confirm'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(`/incidents/2026/${NEW_ID}`, { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(
+        `/incident-reports/year/2026/incident/${NEW_ID}`,
+        { replace: true },
+      ),
     );
     // Two requests with the same data: the password is the only thing the second adds.
     expect(create).toHaveBeenCalledTimes(2);
@@ -296,7 +305,7 @@ describe('the create', () => {
       outcome: 'CREATED',
       id: NEW_ID,
       repository: 'isms-incidents-2026',
-      address: `/incidents/2026/${NEW_ID}`,
+      address: `/incident-reports/year/2026/incident/${NEW_ID}`,
       state: 'draft',
       version: 1,
       at: '2026-11-26T09:41:00Z',
@@ -314,7 +323,10 @@ describe('when a new incident cannot be made', () => {
     expect(await screen.findByTestId('new-incident-blocked')).toHaveTextContent(
       'Creating an incident needs the right to edit the incident reports of the current year',
     );
-    expect(screen.getByTestId('new-incident-back')).toHaveAttribute('href', '/incidents/2026');
+    expect(screen.getByTestId('new-incident-back')).toHaveAttribute(
+      'href',
+      '/incident-reports/year/2026',
+    );
     expect(screen.queryByTestId('create-incident')).toBeNull();
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(0);
   });
@@ -337,7 +349,10 @@ describe('when a new incident cannot be made', () => {
     expect(await screen.findByTestId('new-incident-blocked')).toHaveTextContent(
       'A new incident needs the repository of the current year, and it is not set up',
     );
-    expect(screen.getByTestId('new-incident-back')).toHaveAttribute('href', '/incidents/2025');
+    expect(screen.getByTestId('new-incident-back')).toHaveAttribute(
+      'href',
+      '/incident-reports/year/2025',
+    );
   });
 
   it('tells a refusal that is known although the schema could not be read, and does not wait for it', async () => {

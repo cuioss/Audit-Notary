@@ -6,11 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { status } from '../../stores/app';
 import type { IncidentStage } from '../../api/types';
 import { currentLocale, messagesStore } from '../../i18n';
@@ -186,10 +182,13 @@ describe('the head and the tabs', () => {
   it('asks the address to follow when the person chooses another tab, without a new place in the history', async () => {
     const kit = await open('workshop', CARD);
     await goTo('review', kit);
-    expect(kit.onnavigate).toHaveBeenLastCalledWith(`/incidents/2026/${CARD}?stage=review`, {
-      replace: true,
-      keepFocus: true,
-    });
+    expect(kit.onnavigate).toHaveBeenLastCalledWith(
+      `/incident-reports/year/2026/incident/${CARD}?stage=review`,
+      {
+        replace: true,
+        keepFocus: true,
+      },
+    );
   });
 
   it('asks the address to follow a tab with the focus kept on the tab, so it does not fall to the page (UA-001)', async () => {
@@ -392,9 +391,7 @@ describe('the notices sent', () => {
     const warning = screen.getByTestId('notification-nis2-early-warning');
     expect(warning).toHaveTextContent('NIS2 early warning');
     // The recipient and the channel are entries of the served catalogs, read after the incident.
-    await vi.waitFor(() =>
-      expect(warning).toHaveTextContent('Joint reporting office BSI and BBK'),
-    );
+    await vi.waitFor(() => expect(warning).toHaveTextContent('Joint reporting office BSI and BBK'));
     expect(warning).toHaveTextContent('Reporting portal');
     expect(warning).toHaveTextContent('Reference BSI-2026-4417');
     expect(warning).toHaveTextContent('Met');
@@ -1046,7 +1043,10 @@ describe('submitting the incident', () => {
     );
     const release = await screen.findByTestId('transition-incident.release');
     expect(release).toHaveTextContent('Release');
-    expect(release).toHaveAttribute('href', `/incidents/2026/${STUFFING}/release`);
+    expect(release).toHaveAttribute(
+      'href',
+      `/incident-reports/year/2026/incident/${STUFFING}/release`,
+    );
   });
 
   it('asks to save first when the person has changes, then submits', async () => {
@@ -1251,7 +1251,7 @@ describe('an earlier state', () => {
     // The way back keeps the tab the sheet opened on (UA-069): the notice is the only link back.
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/incidents/2026/${OUTAGE}?stage=triage`,
+      `/incident-reports/year/2026/incident/${OUTAGE}?stage=triage`,
     );
   });
 
@@ -1259,7 +1259,7 @@ describe('an earlier state', () => {
     await open('workshop', OUTAGE, { at: 'v1', stage: 'review' });
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/incidents/2026/${OUTAGE}?stage=review`,
+      `/incident-reports/year/2026/incident/${OUTAGE}?stage=review`,
     );
   });
 

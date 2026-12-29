@@ -539,13 +539,13 @@ test.describe('where the release is not offered (UC-IR-3)', () => {
     await page.route(`**/api/v1/incidents/2026/01JZZZZZZZZZZZZZZZZZZZZZZZ`, (route) =>
       route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
     );
-    await page.goto('/incidents/2026/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
+    await page.goto('/incident-reports/year/2026/incident/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await expect(page.getByTestId('release-view')).toHaveCount(0);
     await page.route(`**/api/v1/incidents/2024/${CREDENTIAL_STUFFING.id}`, (route) =>
       route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
     );
-    await page.goto(`/incidents/2024/${CREDENTIAL_STUFFING.id}/release`);
+    await page.goto(`/incident-reports/year/2024/incident/${CREDENTIAL_STUFFING.id}/release`);
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 

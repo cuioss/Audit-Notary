@@ -25,6 +25,7 @@ import {
   routesUnder,
   splitForm,
 } from './routes';
+import { MODULE_GRAMMARS } from './modules/grammar';
 import { moduleOfRoute } from './modules/registry';
 
 describe('parseAddress', () => {
@@ -53,7 +54,11 @@ describe('parseAddress', () => {
       'threat-models.model',
       { service: 'gateway', model: 'checkout' },
     ],
-    ['/incidents/2026/inc-0007', 'incidents.incident', { year: '2026', incident: 'inc-0007' }],
+    [
+      '/incident-reports/year/2026/incident/inc-0007',
+      'incidents.incident',
+      { year: '2026', incident: 'inc-0007' },
+    ],
     ['/isms/risks/r-012', 'isms.risk', { entry: 'r-012' }],
     ['/isms/documents/policy-1', 'isms.document', { ismsdocument: 'policy-1' }],
     ['/catalogs/team/payments', 'catalogs.entry', { catalog: 'team', id: 'payments' }],
@@ -67,12 +72,16 @@ describe('parseAddress', () => {
     expect(parseAddress('/samm/')).toEqual({ route: 'samm', params: {} });
   });
 
-  it.each(['/Unknown', '/incidents/26/x', '/samm/Scope/payments', '/samm/a/b/c/d', '//evil'])(
-    'answers null for %s',
-    (path) => {
-      expect(parseAddress(path)).toBeNull();
-    },
-  );
+  it.each([
+    '/Unknown',
+    '/incident-reports/year/2026/incident',
+    '/incident-reports/Year/2026',
+    '/samm/Scope/payments',
+    '/samm/a/b/c/d',
+    '//evil',
+  ])('answers null for %s', (path) => {
+    expect(parseAddress(path)).toBeNull();
+  });
 
   it.each([
     '/samm/payments',
@@ -110,7 +119,7 @@ describe('formatAddress', () => {
     const samples = [
       '/',
       '/samm/scope/payments/assessment/2026-q4/practice/sm',
-      '/incidents/2026/inc-0007/release',
+      '/incident-reports/year/2026/incident/inc-0007/release',
       '/catalogs/role',
     ];
     for (const path of samples) {
@@ -123,7 +132,7 @@ describe('formatAddress', () => {
   it('refuses an unknown route, a missing value and a value the pattern does not admit', () => {
     expect(() => formatAddress({ route: 'nope', params: {} })).toThrow('unknown route');
     expect(() => formatAddress({ route: 'samm.scope', params: {} })).toThrow('missing value');
-    expect(() => formatAddress({ route: 'incidents.year', params: { year: 'abc' } })).toThrow(
+    expect(() => formatAddress({ route: 'incidents.year', params: { year: '20/26' } })).toThrow(
       'value refused',
     );
   });
@@ -208,7 +217,7 @@ describe('checkReturn', () => {
     '/',
     '/samm/scope/payments/assessment/2026-q4',
     '/settings/appearance',
-    '/incidents/2026/inc-0007',
+    '/incident-reports/year/2026/incident/inc-0007',
   ])('lets the canonical address %s pass', (address) => {
     expect(checkReturn(address)).toBe(address);
   });
@@ -487,31 +496,31 @@ describe('the incidents', () => {
 
   it.each([
     ['/incidents', '', 'incidents', {}, undefined],
-    ['/incidents/2026', '', 'incidents.year', { year: '2026' }, undefined],
-    ['/incidents/2026/new', '', 'incidents.new', { year: '2026' }, undefined],
+    ['/incident-reports/year/2026', '', 'incidents.year', { year: '2026' }, undefined],
+    ['/incident-reports/year/2026/new', '', 'incidents.new', { year: '2026' }, undefined],
     [
-      `/incidents/2026/${ULID}`,
+      `/incident-reports/year/2026/incident/${ULID}`,
       '',
       'incidents.incident',
       { year: '2026', incident: ULID },
       undefined,
     ],
     [
-      `/incidents/2026/${ULID}`,
+      `/incident-reports/year/2026/incident/${ULID}`,
       '?stage=notifications',
       'incidents.incident',
       { year: '2026', incident: ULID },
       { stage: 'notifications' },
     ],
     [
-      `/incidents/2026/${ULID}`,
+      `/incident-reports/year/2026/incident/${ULID}`,
       '?at=v1&stage=review',
       'incidents.incident',
       { year: '2026', incident: ULID },
       { at: 'v1', stage: 'review' },
     ],
     [
-      `/incidents/2026/${ULID}/release`,
+      `/incident-reports/year/2026/incident/${ULID}/release`,
       '',
       'incidents.release',
       { year: '2026', incident: ULID },
@@ -528,26 +537,35 @@ describe('the incidents', () => {
     }
   });
 
-  it('reads the new page before the incident, so that new is never an incident', () => {
-    expect(ROUTES.indexOf('incidents.new')).toBeLessThan(ROUTES.indexOf('incidents.incident'));
-    expect(parseAddress('/incidents/2026/new')?.route).toBe('incidents.new');
-    expect(parseAddress('/incidents/2026/new/release')).toBeNull();
-    expect(parseAddress('/incidents/2026/new-2')?.params).toEqual({
+  it('reads the new page of a year and an incident at places of their own, so that neither is taken for the other', () => {
+    expect(parseAddress('/incident-reports/year/2026/new')?.route).toBe('incidents.new');
+    for (const [path, route] of [
+      ['/incident-reports/year/2026/incident/new', 'incidents.incident'],
+      ['/incident-reports/year/2026/incident/new/release', 'incidents.release'],
+    ]) {
+      const address = parseAddress(path);
+      expect(address, path).toEqual({ route, params: { year: '2026', incident: 'new' } });
+      expect(formatAddress(address!)).toBe(path);
+    }
+    expect(parseAddress('/incident-reports/year/2026/new/release')).toBeNull();
+    expect(parseAddress('/incident-reports/year/2026/incident/new-2')?.params).toEqual({
       year: '2026',
       incident: 'new-2',
     });
-    expect(parseAddress('/incidents/2026/new-2/release')?.route).toBe('incidents.release');
-    expect(parseAddress('/incidents/2026/NEW')?.route).toBe('incidents.incident');
-    expect(moduleOfRoute('incidents.new')?.id).toBe('incident-reports');
-    expect(routesUnder('incidents')).toEqual(
-      expect.arrayContaining([
-        'incidents',
-        'incidents.year',
-        'incidents.new',
-        'incidents.incident',
-        'incidents.release',
-      ]),
+    expect(parseAddress('/incident-reports/year/2026/incident/new-2/release')?.route).toBe(
+      'incidents.release',
     );
+    expect(parseAddress('/incident-reports/year/2026/incident/NEW')?.route).toBe(
+      'incidents.incident',
+    );
+    expect(moduleOfRoute('incidents.new')?.id).toBe('incident-reports');
+    expect(routesUnder('incident-reports')).toEqual(
+      MODULE_GRAMMARS['incident-reports'].map(({ route }) => route),
+    );
+    expect(routesUnder('incident-reports')).toContain('incidents.release');
+    for (const route of ['incidents', ...routesUnder('incident-reports')]) {
+      expect(moduleOfRoute(route)?.id, route).toBe('incident-reports');
+    }
   });
 
   it('writes the admitted names in the order of the file and refuses a bad value', () => {
@@ -557,9 +575,9 @@ describe('the incidents', () => {
         params: { year: '2026', incident: ULID },
         query: { stage: 'review', at: 'v1' },
       }),
-    ).toBe(`/incidents/2026/${ULID}?at=v1&stage=review`);
+    ).toBe(`/incident-reports/year/2026/incident/${ULID}?at=v1&stage=review`);
     expect(formatAddress({ route: 'incidents.new', params: { year: '2026' } })).toBe(
-      '/incidents/2026/new',
+      '/incident-reports/year/2026/new',
     );
     expect(() =>
       formatAddress({
@@ -571,14 +589,18 @@ describe('the incidents', () => {
   });
 
   it('ignores a name the address does not admit and refuses a bad or repeated value', () => {
-    expect(parseAddress('/incidents/2026/new', '?stage=review')).toEqual({
+    expect(parseAddress('/incident-reports/year/2026/new', '?stage=review')).toEqual({
       route: 'incidents.new',
       params: { year: '2026' },
     });
-    expect(parseAddress(`/incidents/2026/${ULID}`, '?stage=Review')).toBeNull();
-    expect(parseAddress(`/incidents/2026/${ULID}`, '?stage=a&stage=b')).toBeNull();
-    expect(parseAddress(`/incidents/2026/${ULID}`, '?at=zzz')).toBeNull();
-    expect(parseAddress('/incidents/2026', '?stage=review')).toEqual({
+    expect(
+      parseAddress(`/incident-reports/year/2026/incident/${ULID}`, '?stage=Review'),
+    ).toBeNull();
+    expect(
+      parseAddress(`/incident-reports/year/2026/incident/${ULID}`, '?stage=a&stage=b'),
+    ).toBeNull();
+    expect(parseAddress(`/incident-reports/year/2026/incident/${ULID}`, '?at=zzz')).toBeNull();
+    expect(parseAddress('/incident-reports/year/2026', '?stage=review')).toEqual({
       route: 'incidents.year',
       params: { year: '2026' },
     });
@@ -586,32 +608,72 @@ describe('the incidents', () => {
 
   it.each([
     '/incidents',
-    '/incidents/2026',
-    '/incidents/2026/new',
-    `/incidents/2026/${ULID}`,
-    `/incidents/2026/${ULID}?stage=notifications`,
-    `/incidents/2026/${ULID}?at=v1`,
-    `/incidents/2026/${ULID}?stage=review&at=4be0c3a`,
-    `/incidents/2026/${ULID}/release`,
-    '/incidents/2026/inc-0007',
+    '/incident-reports/year/2026',
+    '/incident-reports/year/2026/new',
+    `/incident-reports/year/2026/incident/${ULID}`,
+    `/incident-reports/year/2026/incident/${ULID}?stage=notifications`,
+    `/incident-reports/year/2026/incident/${ULID}?at=v1`,
+    `/incident-reports/year/2026/incident/${ULID}?stage=review&at=4be0c3a`,
+    `/incident-reports/year/2026/incident/${ULID}/release`,
+    '/incident-reports/year/2026/incident/inc-0007',
   ])('lets %s pass as a return', (address) => {
     expect(checkReturn(address)).toBe(address);
   });
 
   it.each([
-    '/incidents/2026/new?stage=review',
-    '/incidents/2026/new#x',
-    '/incidents/2026/new/release',
-    `/incidents/2026/${ULID}?stage=`,
-    `/incidents/2026/${ULID}?stage=Review`,
-    `/incidents/2026/${ULID}?stage=a&stage=b`,
-    `/incidents/2026/${ULID}?recipe=stride`,
-    `/incidents/2026/${ULID}?at=zzz`,
-    `/incidents/2026/${ULID}/release?stage=review`,
-    '/incidents/2026?stage=review',
+    '/incident-reports/year/2026/new#x',
+    `/incident-reports/year/2026/incident/${ULID}?stage=`,
+    `/incident-reports/year/2026/incident/${ULID}?stage=Review`,
+    `/incident-reports/year/2026/incident/${ULID}?stage=a&stage=b`,
+    `/incident-reports/year/2026/incident/${ULID}?at=zzz`,
+    '/incident-reports/Year/2026',
     '/incidents?at=v1',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
+  });
+
+  // The return check knows the form and no grammar: a query name of the rule passes on every address of the form.
+  it.each([
+    ['/incident-reports/year/2026/new?stage=review', '/incident-reports/year/2026/new'],
+    [
+      `/incident-reports/year/2026/incident/${ULID}?recipe=stride`,
+      `/incident-reports/year/2026/incident/${ULID}`,
+    ],
+    [
+      `/incident-reports/year/2026/incident/${ULID}/release?stage=review`,
+      `/incident-reports/year/2026/incident/${ULID}/release`,
+    ],
+    ['/incident-reports/year/2026?stage=review', '/incident-reports/year/2026'],
+  ])(
+    'lets %s pass as a return, and the router reads it without the query',
+    (candidate, written) => {
+      expect(checkReturn(candidate)).toBe(candidate);
+      const [path, search] = candidate.split('?');
+      const address = parseAddress(path, `?${search}`);
+      expect(address).not.toBeNull();
+      expect(address).not.toHaveProperty('query');
+      expect(formatAddress(address!)).toBe(written);
+    },
+  );
+
+  it.each([
+    '/incident-reports/year/2026/new/release',
+    '/incident-reports',
+    '/incidents/2026',
+    '/incidents/2026/new',
+    `/incidents/2026/${ULID}`,
+    `/incidents/2026/${ULID}/release`,
+    '/incident-reports/2026',
+    `/incident-reports/2026/${ULID}`,
+    `/incident-reports/year/2026/${ULID}`,
+    '/incident-reports/year/2026/inc-0007',
+    '/incident-reports/year',
+    '/incident-reports/year/2026/incident',
+    `/incident-reports/year/2026/incident/${ULID}/stage/review`,
+    `/incident-reports/incident/${ULID}`,
+  ])('reads no address of the incident reports outside the grammar: %s', (path) => {
+    expect(parseAddress(path)).toBeNull();
+    expect(isAppAddress(path)).toBe(false);
   });
 });
 

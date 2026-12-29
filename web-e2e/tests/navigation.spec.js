@@ -37,27 +37,27 @@ const ADDRESSES = [
   ],
   ['/threat-models/payment-api/checkout-flow/release', 'release-view', 'Threat models', 'Release'],
   ['/incidents', 'incidents-view', 'Incident reports', 'Incident reports'],
-  ['/incidents/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports/year/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
   [
-    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   [
-    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K?stage=notifications',
+    '/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K?stage=notifications',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   [
-    '/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
+    '/incident-reports/year/2026/incident/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   // The form of a new incident.
-  ['/incidents/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports/year/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
   // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
   // release and the comparison of two releases.
   ['/isms/risks', 'risks-view', 'ISMS', 'ISMS'],
@@ -399,11 +399,16 @@ test('an unknown address answers with the not-found view', async ({ page }) => {
   await expect(page.getByTestId('due-view')).toBeVisible();
 });
 
-test('an address of SAMM outside its grammar is not found, and nothing redirects', async ({
+test('an address outside the grammar of its module is not found, and nothing redirects', async ({
   page,
 }) => {
   await login(page, '/samm');
   for (const address of [
+    '/incidents/2026',
+    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incident-reports/2026',
+    '/incident-reports/year/abc',
+    '/incident-reports/year/20261/new',
     '/samm/payments/2026-q4',
     '/samm/payments',
     '/samm/scope/payments/target/sm',
@@ -479,7 +484,7 @@ for (const [width, height] of [
     test.use({ viewport: { width, height } });
 
     for (const [lens, address] of [
-      ['the years of the incidents', '/incidents/2026'],
+      ['the years of the incidents', '/incident-reports/year/2026'],
       ['the registers of the ISMS', '/isms/risks'],
       ['the catalogs', '/catalogs/service'],
     ]) {

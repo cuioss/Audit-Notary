@@ -16,18 +16,21 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
 /** The canonical address of the first column of the lens. */
 export const LENS_ADDRESS = '/incidents';
 
+/** The first segment of the addresses below the lens: the id of the module. */
+const MODULE_ADDRESS = '/incident-reports';
+
 /** The instant the mock reads at: `asOf` of the base state, which the page of a test is pinned to. */
 export const NOW = '2026-11-26T10:00:00Z';
 
 /** @returns the address of a year */
 export function yearAddress(year) {
-  return `${LENS_ADDRESS}/${year}`;
+  return `${MODULE_ADDRESS}/year/${year}`;
 }
 
 /** @returns the address of an incident, with the stage and an earlier state when they are named */
 export function incidentAddress(incident, { stage, at } = {}) {
   const query = [at ? `at=${at}` : null, stage ? `stage=${stage}` : null].filter(Boolean);
-  return `${yearAddress(incident.year)}/${incident.id}${query.length > 0 ? `?${query.join('&')}` : ''}`;
+  return `${yearAddress(incident.year)}/incident/${incident.id}${query.length > 0 ? `?${query.join('&')}` : ''}`;
 }
 
 /** @returns the address of the release page of an incident */

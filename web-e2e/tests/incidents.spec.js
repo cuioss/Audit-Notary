@@ -358,9 +358,9 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await loginToIncidents(page, yearAddress(2026));
     const link = page.getByTestId('new-incident-link');
     await expect(link).toHaveText('New incident');
-    await expect(link).toHaveAttribute('href', '/incidents/2026/new');
+    await expect(link).toHaveAttribute('href', '/incident-reports/year/2026/new');
     await link.click();
-    await expect(page).toHaveURL('/incidents/2026/new');
+    await expect(page).toHaveURL('/incident-reports/year/2026/new');
     await expect(page.getByTestId('new-incident-sheet')).toBeVisible();
   });
 
@@ -505,7 +505,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
     await loginToIncidents(page, LENS_ADDRESS);
     await page.goto(incidentAddress(CARD_DATA));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto('/incidents/2024');
+    await page.goto('/incident-reports/year/2024');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await page.goto(incidentAddress(OUTAGE, { at: 'v9' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
@@ -1560,7 +1560,7 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     await expect(release).toHaveText('Release');
     await expect(release).toHaveAttribute(
       'href',
-      `/incidents/2026/${CREDENTIAL_STUFFING.id}/release`,
+      `/incident-reports/year/2026/incident/${CREDENTIAL_STUFFING.id}/release`,
     );
     await expect(page.getByTestId('step-up-note')).toHaveText(
       'You confirm your identity once more before the release.',
@@ -1568,7 +1568,9 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     await expect(page.getByTestId('transition-incident.submit')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'incident: in review');
     await release.click();
-    await expect(page).toHaveURL(`/incidents/2026/${CREDENTIAL_STUFFING.id}/release`);
+    await expect(page).toHaveURL(
+      `/incident-reports/year/2026/incident/${CREDENTIAL_STUFFING.id}/release`,
+    );
     await expect(page.getByTestId('release-view')).toBeVisible();
   });
 

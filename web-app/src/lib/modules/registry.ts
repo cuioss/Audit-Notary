@@ -44,7 +44,7 @@ export interface WebModule {
   /** Its start address. */
   address: string;
   /**
-   * Its address grammar below its segment (`grammar.ts`); `null` for a module whose addresses are still listed in
+   * Its address grammar below its segment (`grammar.ts`); `null` for a module whose addresses are all listed in
    * `canonical-addresses.json`.
    */
   grammar: readonly ElementAddress[] | null;
@@ -82,7 +82,7 @@ function moduleOf(
     lens,
     address: formatAddress({ route: lens, params: {} }),
     grammar: MODULE_GRAMMARS[id] ?? null,
-    routes: routesUnder(lens),
+    routes: [...new Set([...routesUnder(id), ...routesUnder(lens)])],
     view,
     parts,
     settings,
@@ -111,7 +111,8 @@ export const MODULES: readonly WebModule[] = [
     functionPart('recipes', 'threat-model'),
     functionPart('risk-transfer', 'threat-model', 'isms/risk'),
   ]),
-  // The addresses of the incident reports stand under `/incidents`.
+  // The lens of the incident reports is the listed address `/incidents`; the addresses below it are the grammar of the
+  // module and start with its id.
   moduleOf('incident-reports', 'incidents', IncidentReportsModule, [documentType('incident')]),
   moduleOf('isms', 'isms', IsmsModule, [
     documentType('policy'),

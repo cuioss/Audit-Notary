@@ -25,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class WebAppServingIT {
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/samm/payments/2026-q4/sm", "/incidents/2026/inc-0007/release", "/no/such/view/x"})
+    @ValueSource(strings = {"/", "/samm/payments/2026-q4/sm", "/incident-reports/year/2026/incident/inc-0007/release", "/no/such/view/x"})
     @DisplayName("every address answers the start page with the page security headers")
     void appPage(String address) {
         var page = Stack.request().accept("text/html").get(Stack.BASE + address);
