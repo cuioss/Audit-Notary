@@ -92,13 +92,16 @@ class ServedAddressesTest {
     }
 
     /**
-     * @param address a served address
-     * @return whether its first segment is one the scenarios know: the one of a listed address, the id of a module or the
-     *         id of a document category; the form alone admits every other first segment as well
+     * @param entry   an entry of an answer that holds an address
+     * @param address its address
+     * @return whether the first segment of the address is one the scenarios know: the one of a listed address, the id
+     *         of a module, the id of a document category that has a schema, or the document category the entry itself
+     *         names as its element, as an entry of the rail does; the form alone admits every other first segment as well
      */
-    private static boolean isOfAKnownElement(String address) {
+    private static boolean isOfAKnownElement(JsonNode entry, String address) {
         String[] segments = address.split("[/?]");
-        return segments.length < 2 || modules.contains(segments[1]) || categories.contains(segments[1]);
+        return segments.length < 2 || modules.contains(segments[1]) || categories.contains(segments[1])
+                || "category".equals(entry.path("source").asText()) && segments[1].equals(entry.path("element").asText());
     }
 
     /**
@@ -194,7 +197,7 @@ class ServedAddressesTest {
                 JsonNode value = member.getValue();
                 if (ADDRESS.equals(member.getKey()) && value.isTextual()
                         && !(isAccepted(value.asText()) && namesItsType(node, value.asText())
-                        && isReadByItsGrammar(value.asText()) && isOfAKnownElement(value.asText()))) {
+                        && isReadByItsGrammar(value.asText()) && isOfAKnownElement(node, value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -249,16 +252,26 @@ class ServedAddressesTest {
     @DisplayName("the walk finds an address that has the form and whose first segment names nothing the scenarios know")
     @ValueSource(strings = {"/incidents", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/no-such-category/note/x"})
     void shouldFindAnAddressOfNoKnownElement(String address) {
+        var ofAModule = MockClient.MAPPER.createObjectNode().put("source", "module").put("element", "incident-reports");
         assertTrue(isAccepted(address), address);
-        assertFalse(isOfAKnownElement(address), address);
+        assertFalse(isOfAKnownElement(MockClient.MAPPER.createObjectNode(), address), address);
+        assertFalse(isOfAKnownElement(ofAModule, address), address);
     }
 
     @ParameterizedTest(name = "{0}")
     @DisplayName("the walk takes the first segment of a listed address, of a module and of a document category")
-    @ValueSource(strings = {"/", "/due", "/settings/appearance", "/samm/scope/payments", "/incident-reports/year/2026",
+    @ValueSource(strings = {"/", "/settings/appearance", "/samm/scope/payments", "/incident-reports/year/2026",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1"})
     void shouldTakeAnAddressOfAKnownElement(String address) {
-        assertTrue(isOfAKnownElement(address), address);
+        assertTrue(isOfAKnownElement(MockClient.MAPPER.createObjectNode(), address), address);
+    }
+
+    @Test
+    @DisplayName("the walk takes the address of an entry that names a document category as its element, and no other one")
+    void shouldTakeTheCategoryAnEntryNames() {
+        var entry = MockClient.MAPPER.createObjectNode().put("source", "category").put("element", "supplier-assessment");
+        assertTrue(isOfAKnownElement(entry, "/supplier-assessment"));
+        assertFalse(isOfAKnownElement(entry, "/incidents"));
     }
 
     @ParameterizedTest(name = "{0}")
