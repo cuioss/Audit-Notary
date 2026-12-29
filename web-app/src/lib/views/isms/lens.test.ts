@@ -85,9 +85,9 @@ describe('the types, the first column', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByTestId('type-all')).toHaveTextContent('All documents');
     expect(screen.getByTestId('type-all')).toHaveTextContent('8 documents');
-    expect(screen.getByTestId('type-all')).toHaveAttribute('href', '/isms/documents');
+    expect(screen.getByTestId('type-all')).toHaveAttribute('href', ismsModel.documentsAddress());
     const policy = screen.getByTestId('type-policy');
-    expect(policy).toHaveAttribute('href', '/isms/documents?kind=policy');
+    expect(policy).toHaveAttribute('href', ismsModel.documentsAddress('policy'));
     expect(policy).toHaveTextContent('Policy');
     expect(policy).toHaveTextContent('3 documents');
     expect(policy).toHaveTextContent('1 in review');
@@ -162,7 +162,7 @@ describe('the documents of a type, the second column', () => {
         .map((row) => row.getAttribute('data-testid')),
     ).toEqual([`document-${SECURE_DEVELOPMENT}`, `document-${POLICY}`, `document-${ACCESS}`]);
     const released = screen.getByTestId(`document-${POLICY}`);
-    expect(released).toHaveAttribute('href', `/isms/documents/${POLICY}`);
+    expect(released).toHaveAttribute('href', documentAddress('policy', POLICY));
     expect(released).toHaveTextContent('Information security policy');
     expect(released).toHaveTextContent('Released as v3');
     expect(released).toHaveTextContent('Last release v3, May 20, 2026');
@@ -239,7 +239,7 @@ describe('the documents of a type, the second column', () => {
     expect(screen.getByTestId('type-audit-report')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('type-policy')).not.toHaveAttribute('aria-current');
     expect(get(breadcrumb).map((crumb) => crumb.label)).toEqual(['Audit report']);
-    expect(get(breadcrumb)[0].href).toBe('/isms/documents?kind=audit-report');
+    expect(get(breadcrumb)[0].href).toBe(ismsModel.documentsAddress('audit-report'));
   });
 
   it('lists nothing for a type the category does not have', async () => {
@@ -261,7 +261,7 @@ describe('the documents of a type, the second column', () => {
   it('offers a new document of the type to a person who may edit', async () => {
     await open('workshop', 'isms.documents', { kind: 'policy' });
     const act = await screen.findByTestId('new-document');
-    expect(act).toHaveAttribute('href', '/isms/documents/new?kind=policy');
+    expect(act).toHaveAttribute('href', ismsModel.newDocumentAddress('policy'));
     expect(act).toHaveTextContent('New document');
   });
 
@@ -269,7 +269,7 @@ describe('the documents of a type, the second column', () => {
     await open('workshop', 'isms.documents');
     expect(await screen.findByTestId('new-document')).toHaveAttribute(
       'href',
-      '/isms/documents/new',
+      ismsModel.newDocumentAddress(),
     );
   });
 
@@ -341,11 +341,20 @@ describe('the documents of a type, the second column', () => {
 
 describe('the document in the chain', () => {
   it('opens the document of the list as the last column and selects it', async () => {
-    await open('workshop', 'isms.document', {}, { ismsdocument: POLICY });
+    await open(
+      'workshop',
+      'isms.document',
+      { kind: 'policy' },
+      { type: 'policy', ismsdocument: POLICY },
+    );
     expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
-    // The chain is types, the type of the document, the document: the type is known from the list before the read answers.
+    // The chain is types, the type of the document, the document: the type is the one the address names, known
+    // before the read answers.
     await vi.waitFor(() =>
-      expect(get(breadcrumb)[0]).toEqual({ label: 'Policy', href: '/isms/documents?kind=policy' }),
+      expect(get(breadcrumb)[0]).toEqual({
+        label: 'Policy',
+        href: ismsModel.documentsAddress('policy'),
+      }),
     );
     expect(get(breadcrumb).map((crumb) => crumb.label)).toEqual([
       'Policy',
@@ -354,7 +363,12 @@ describe('the document in the chain', () => {
   });
 
   it('is the not-found view for a document that does not exist', async () => {
-    await open('workshop', 'isms.document', {}, { ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' });
+    await open(
+      'workshop',
+      'isms.document',
+      { kind: 'policy' },
+      { type: 'policy', ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
+    );
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
@@ -366,8 +380,8 @@ describe('the document in the chain', () => {
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     await fireEvent.click(await screen.findByTestId('reads-retry'));
@@ -377,7 +391,12 @@ describe('the document in the chain', () => {
   });
 
   it('refuses the document to a person who may not read the repository', async () => {
-    await open('release', 'isms.document', {}, { ismsdocument: POLICY });
+    await open(
+      'release',
+      'isms.document',
+      { kind: 'policy' },
+      { type: 'policy', ismsdocument: POLICY },
+    );
     expect((await screen.findAllByTestId('isms-forbidden')).length).toBeGreaterThan(0);
     expect(screen.queryByTestId('document-sheet')).toBeNull();
   });
@@ -388,8 +407,8 @@ describe('the document in the chain', () => {
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     const view = render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('reads-retry');
@@ -401,7 +420,7 @@ describe('the document in the chain', () => {
     );
     clearAnnouncements();
     // The next document fails the same way: its failure is its own, and is said for it.
-    await view.rerender({ params: { ismsdocument: ACCESS } });
+    await view.rerender({ params: { type: 'policy', ismsdocument: ACCESS } });
     await screen.findByTestId('reads-retry');
     await vi.waitFor(() =>
       expect(announcements.assertive).toEqual([
@@ -423,9 +442,17 @@ describe('the document in the chain', () => {
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-list');
-    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    await view.rerender({
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${POLICY} opened`]));
-    await view.rerender({ route: 'isms.document', params: { ismsdocument: ACCESS }, query: {} });
+    await view.rerender({
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: ACCESS },
+      query: { kind: 'policy' },
+    });
     await vi.waitFor(() => expect(announcements.polite).toEqual([`Document ${ACCESS} opened`]));
     clearAnnouncements();
   });
@@ -437,8 +464,8 @@ describe('the document in the chain', () => {
       .mockRejectedValue(new ApiError('FORBIDDEN', 403));
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     const retry = await screen.findByTestId('reads-retry');
@@ -466,8 +493,8 @@ describe('the document in the chain', () => {
     );
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     const retry = await screen.findByTestId('reads-retry');
@@ -489,7 +516,11 @@ describe('the document in the chain', () => {
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('document-list');
-    await view.rerender({ route: 'isms.document', params: { ismsdocument: POLICY }, query: {} });
+    await view.rerender({
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
+    });
     expect(await screen.findByTestId('isms-forbidden')).toBeInTheDocument();
     // The announcement waits while the level is `pending`: that the id is said shows that it is not.
     await vi.waitFor(() => {
@@ -515,18 +546,18 @@ describe('the document in the chain', () => {
       const onnavigate = vi.fn();
       const view = render(IsmsView, {
         route: 'isms.document',
-        params: { ismsdocument: POLICY },
-        query: {},
+        params: { type: 'policy', ismsdocument: POLICY },
+        query: { kind: 'policy' },
         onnavigate,
       });
       await screen.findByTestId('document-sheet');
       const ref = await chooseEarlierState();
       expect(onnavigate).toHaveBeenCalledTimes(1);
-      expect(onnavigate).toHaveBeenLastCalledWith(documentAddress(POLICY, ref), {
+      expect(onnavigate).toHaveBeenLastCalledWith(documentAddress('policy', POLICY, ref), {
         keepFocus: true,
       });
       // The router moves to the address: the document of the current state is never drawn under it.
-      await view.rerender({ query: { at: ref } });
+      await view.rerender({ query: { kind: 'policy', at: ref } });
       const stale = screen.queryByTestId('document-sheet');
       if (stale) expect(within(stale).getByTestId('revision-notice')).toBeInTheDocument();
       await vi.waitFor(() => expect(screen.getByTestId('revision-notice')).toBeInTheDocument());

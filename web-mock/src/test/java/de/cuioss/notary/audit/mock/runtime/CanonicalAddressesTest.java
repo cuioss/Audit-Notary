@@ -31,7 +31,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/scope/payments", "/samm/scope/payments/assessment/2026-q4",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/service/payment-gateway/model/checkout-flow",
-            "/incident-reports/year/2026/incident/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
+            "/incident-reports/year/2026/incident/inc-0007", "/isms/risks/r-012", "/isms/policy/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
             "/samm/scope/new", "/samm/scope/payments/assessment/new", "/samm/scope/payments/assessment/2026-q4/release"})
@@ -151,33 +151,43 @@ class CanonicalAddressesTest {
             "/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
             "/isms/risks/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
             "/isms/risks/r-043", "/isms/risks/r-004?at=v3", "/isms/risks/r-018/release", "/isms/risks/new-2",
-            "/isms/risks/new-2/release", "/isms/documents", "/isms/documents?kind=management-review",
-            "/isms/documents/new?kind=policy", "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v2", "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=4be0c3a",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v2&to=v3",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release", "/isms/documents/NEW", "/isms/documents/new-2"})
+            "/isms/risks/new-2/release", "/isms/documents", "/isms/management-review", "/isms/new",
+            "/isms/policy/new", "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v2", "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=4be0c3a",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v2&to=v3",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/release", "/isms/policy/NEW", "/isms/policy/new-2"})
     @DisplayName("keeps a return address of the ISMS lens, with its allowed query")
     void shouldKeepIsmsAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/isms/risks/new#x", "/isms/risks/new/release", "/isms/risks/new?kind=policy",
+    @ValueSource(strings = {"/isms/risks/new#x", "/isms/risks/new?kind=policy",
             "/isms/risks/new?origin=", "/isms/risks/new?origin=catalogs%2Fservice%2Fpayment-api",
             "/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
-            "/isms/risks?at=v1", "/isms/risks/r-004?at=zzz", "/isms/risks/r-004?origin=x",
-            "/isms/risks/r-018/release?at=v1", "/isms/documents?kind=Policy", "/isms/documents?at=v1",
-            "/isms/documents/new/release", "/isms/documents/new/compare",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?kind=policy",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?from=v1",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?at=v1",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=V1",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&from=v2",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release?from=v1"})
-    @DisplayName("replaces a return address of the ISMS lens with a name it does not admit or a bad value by /")
+            "/isms/risks/r-004?at=zzz", "/isms/risks/r-004?origin=x",
+            "/isms/documents?kind=policy", "/isms/documents?kind=Policy", "/isms/documents/new?kind=policy",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?kind=policy",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=V1",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&from=v2"})
+    @DisplayName("replaces a return address of the ISMS lens with a name outside the rule, a bad or repeated value or a fragment by /")
     void shouldReplaceIsmsAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/isms/risks/new/release", "/isms/risks?at=v1", "/isms/risks/r-018/release?at=v1",
+            "/isms/risks/r-012/release?at=v2",
+            "/isms/documents?at=v1", "/isms/policy/new/release", "/isms/policy/new/compare",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?from=v1",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?at=v1",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/release?from=v1",
+            "/isms/nonsense", "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release", "/isms/documents/new"})
+    @DisplayName("keeps a return address of the ISMS lens that has the form, whatever its grammar reads and admits")
+    void shouldKeepAnIsmsAddressOfTheForm(String address) {
+        assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest
@@ -200,7 +210,7 @@ class CanonicalAddressesTest {
             "/reports/risk-register?scope=payments", "/reports/risk-register?as-of=",
             "/reports/risk-register?as-of=%2Fetc", "/reports/risk-register?as-of=a&as-of=b",
             "/reports/risk-register?as-of=2026-03-01#x", "/reports?as-of=2026-03-01",
-            "/isms/risks/r-012?at=zzz", "/isms/risks/r-012?as-of=2026-03-01", "/isms/risks/r-012/release?at=v2"})
+            "/isms/risks/r-012?at=zzz", "/isms/risks/r-012?as-of=2026-03-01"})
     @DisplayName("replaces a return address of the Reports lens with a name it does not admit or a bad value by /")
     void shouldReplaceReportAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));

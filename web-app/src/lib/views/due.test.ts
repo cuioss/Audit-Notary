@@ -279,15 +279,18 @@ describe('the reviews of the ISMS', () => {
     await useProfile('workshop');
     render(DueView);
     await screen.findByTestId('due-list');
-    for (const [title, id] of [
-      ['Scope of the ISMS', SCOPE],
-      ['Access control policy', ACCESS],
+    for (const [title, id, kind] of [
+      ['Scope of the ISMS', SCOPE, 'isms-scope'],
+      ['Access control policy', ACCESS, 'policy'],
     ]) {
       const entry = entryOf(title);
       expect(entry).toHaveAttribute('data-kind', 'review');
       expect(entry).toHaveAttribute('data-lens', 'isms');
-      expect(within(entry).getByRole('link')).toHaveAttribute('href', `/isms/documents/${id}`);
-      expect(parseHref(`/isms/documents/${id}`)?.route).toBe('isms.document');
+      expect(within(entry).getByRole('link')).toHaveAttribute('href', `/isms/${kind}/${id}`);
+      expect(parseHref(`/isms/${kind}/${id}`)).toEqual({
+        route: 'isms.document',
+        params: { type: kind, ismsdocument: id },
+      });
     }
     expect(entryOf('Scope of the ISMS')).toHaveTextContent('Review in ISMS');
   });

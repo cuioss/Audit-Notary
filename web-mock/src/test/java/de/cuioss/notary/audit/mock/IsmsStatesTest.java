@@ -582,7 +582,7 @@ class IsmsStatesTest {
                     () -> assertEquals(NEW_DOCUMENT, row.path("id").asText()),
                     () -> assertEquals(created.path("history").get(0).path("at"), row.path("updatedAt")),
                     () -> assertEquals(created.path("state"), row.path("state")),
-                    () -> assertEquals("/isms/documents/" + NEW_DOCUMENT, row.path("address").asText()),
+                    () -> assertEquals("/isms/policy/" + NEW_DOCUMENT, row.path("address").asText()),
                     () -> assertEquals(base, createdList.subList(1, 9)),
                     () -> assertEquals(1, data("isms-doc-incident-communication-policy-revisions.json").path("revisions").size()),
                     () -> assertEquals("policies/" + SDP + "/v2", released.path("release").path("tag").asText()),
@@ -1164,7 +1164,7 @@ class IsmsStatesTest {
                 assertAll(
                         () -> assertEquals("isms-document-created", stateOf(client)),
                         () -> assertEquals(NEW_DOCUMENT, created.path("id").asText()),
-                        () -> assertEquals("/isms/documents/" + NEW_DOCUMENT, created.path("address").asText()),
+                        () -> assertEquals("/isms/policy/" + NEW_DOCUMENT, created.path("address").asText()),
                         () -> assertEquals("2026-11-26T09:41:00Z", created.path("at").asText()),
                         () -> assertEquals(read.path("parts").path("data").path("blob"), created.path("parts").path("data").path("blob")),
                         () -> assertEquals("draft", read.path("state").asText()),
@@ -1506,14 +1506,14 @@ class IsmsStatesTest {
                 "isms-doc-incident-communication-policy.json")) {
             var read = data(name);
             addresses.add("isms-register".equals(read.path("repository").asText()) ? "/isms/risks/" + read.path("id").asText().toLowerCase()
-                    : "/isms/documents/" + read.path("id").asText());
+                    : "/isms/" + read.path("kind").asText() + "/" + read.path("id").asText());
         }
         for (String reference : List.of(GAP, THREAT)) {
             addresses.add("/isms/risks/new?origin=" + URLEncoder.encode(reference, StandardCharsets.UTF_8));
         }
-        addresses.addAll(List.of("/isms/documents/" + POLICY + "/compare?from=v1&to=v3", "/isms/documents/" + SCOPE + "/compare?from=v1&to=v2",
+        addresses.addAll(List.of("/isms/policy/" + POLICY + "/compare?from=v1&to=v3", "/isms/isms-scope/" + SCOPE + "/compare?from=v1&to=v2",
                 "/isms/risks/r-004/compare?from=v2&to=v3",
-                "/isms/risks/r-018?at=v2", "/isms/documents/" + SDP + "?at=v2", "/isms/risks/r-043/release"));
+                "/isms/risks/r-018?at=v2", "/isms/policy/" + SDP + "?at=v2", "/isms/risks/r-043/release"));
         assertTrue(addresses.size() >= 12, addresses.toString());
         addresses.forEach(address -> assertEquals(address, ADDRESSES.checkReturn(address), address));
     }

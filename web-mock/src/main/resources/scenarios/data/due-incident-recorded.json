@@ -54,14 +54,14 @@
       "kind": "review",
       "lens": "isms",
       "title": "Scope of the ISMS",
-      "address": "/isms/documents/01JZB4F6H8K0N2Q4S6V8X0Z2C5",
+      "address": "/isms/isms-scope/01JZB4F6H8K0N2Q4S6V8X0Z2C5",
       "due": "2026-11-20"
     },
     {
       "kind": "review",
       "lens": "isms",
       "title": "Access control policy",
-      "address": "/isms/documents/01JZB2D4F6H8K0N2Q4S6V8X0Z3",
+      "address": "/isms/policy/01JZB2D4F6H8K0N2Q4S6V8X0Z3",
       "due": "2026-12-08"
     },
     {

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
+import { compareAddress, documentAddress, documentsAddress } from '../../isms/model';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -23,6 +25,24 @@ const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const SCOPE = '01JZB4F6H8K0N2Q4S6V8X0Z2C5';
 const AUDIT_2025 = '01JZB5G7J9M1P3R5T7W9Y1B3D6';
 
+/** The document type of each document, which its address names. */
+const KIND: Record<string, string> = {
+  [POLICY]: 'policy',
+  [SCOPE]: 'isms-scope',
+  [AUDIT_2025]: 'audit-report',
+};
+
+/**
+ * @param id a document of the fixtures
+ * @returns its document type
+ * @throws Error for a document the table does not name, so that no address is written without a type
+ */
+function kindOf(id: string): string {
+  const kind = KIND[id];
+  if (!kind) throw new Error(`no document type known for ${id}`);
+  return kind;
+}
+
 /**
  * @param id the document
  * @param query the admitted query of the address: `from` and `to`
@@ -37,7 +57,7 @@ async function open(
   answers: Record<string, unknown> = {},
 ): Promise<Kit> {
   const kit = await useProfile('workshop', lang, answers);
-  render(DocumentCompareView, { params: { ismsdocument: id }, query });
+  render(DocumentCompareView, { params: { type: kindOf(id), ismsdocument: id }, query });
   await screen.findByTestId('document-compare-view');
   return kit;
 }
@@ -77,11 +97,14 @@ describe('the changes between two releases', () => {
     expect(from).toHaveTextContent('v1, Mar 10, 2025, Noor Haddad');
     expect(within(from).getByRole('link')).toHaveAttribute(
       'href',
-      `/isms/documents/${POLICY}?at=v1`,
+      documentAddress('policy', POLICY, 'v1'),
     );
     const to = screen.getByTestId('compare-side-to');
     expect(to).toHaveTextContent('v3, May 20, 2026, Noor Haddad');
-    expect(within(to).getByRole('link')).toHaveAttribute('href', `/isms/documents/${POLICY}?at=v3`);
+    expect(within(to).getByRole('link')).toHaveAttribute(
+      'href',
+      documentAddress('policy', POLICY, 'v3'),
+    );
   });
 
   it('compares the scope of the ISMS, the table of its exclusions row by row', async () => {
@@ -95,9 +118,9 @@ describe('the changes between two releases', () => {
     await open(POLICY, { from: 'v2', to: 'v3' });
     await screen.findByTestId('compare-result');
     expect(get(breadcrumb)).toEqual([
-      { label: 'Policy', href: '/isms/documents?kind=policy' },
-      { label: 'Information security policy', href: `/isms/documents/${POLICY}` },
-      { label: 'Compare', href: `/isms/documents/${POLICY}/compare` },
+      { label: 'Policy', href: documentsAddress('policy') },
+      { label: 'Information security policy', href: documentAddress('policy', POLICY) },
+      { label: 'Compare', href: compareAddress('policy', POLICY) },
     ]);
   });
 
@@ -166,8 +189,8 @@ describe('the pickers and the pairs', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([
-      `/isms/documents/${POLICY}/compare?from=v2&to=v3`,
-      `/isms/documents/${POLICY}/compare?from=v1&to=v2`,
+      compareAddress('policy', POLICY, 'v2', 'v3'),
+      compareAddress('policy', POLICY, 'v1', 'v2'),
     ]);
     expect(pairs).toHaveTextContent('v2 and v3, released May 20, 2026');
     expect(pairs).toHaveTextContent('v1 and v2, released Nov 18, 2025');
@@ -184,12 +207,12 @@ describe('the pickers and the pairs', () => {
     await fireEvent.change(screen.getByTestId('compare-from'), { target: { value: 'v1' } });
     expect(screen.getByTestId('compare-show')).toHaveAttribute(
       'href',
-      `/isms/documents/${POLICY}/compare?from=v1`,
+      compareAddress('policy', POLICY, 'v1'),
     );
     await fireEvent.change(screen.getByTestId('compare-to'), { target: { value: 'v3' } });
     expect(screen.getByTestId('compare-show')).toHaveAttribute(
       'href',
-      `/isms/documents/${POLICY}/compare?from=v1&to=v3`,
+      compareAddress('policy', POLICY, 'v1', 'v3'),
     );
     await fireEvent.change(screen.getByTestId('compare-from'), { target: { value: 'v3' } });
     expect(screen.getByTestId('compare-show')).toHaveAttribute('aria-disabled', 'true');
@@ -199,21 +222,24 @@ describe('the pickers and the pairs', () => {
   it('shows in both pickers the pair the address names when only its other side changed', async () => {
     await useProfile('workshop');
     const view = render(DocumentCompareView, {
-      params: { ismsdocument: POLICY },
+      params: { type: 'policy', ismsdocument: POLICY },
       query: { from: 'v1', to: 'v2' },
     });
     await screen.findByTestId('compare-result');
     // The person picks another earlier version and does not show it; a link then changes only the later side.
     await fireEvent.change(screen.getByTestId('compare-from'), { target: { value: 'v2' } });
     expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe('v2');
-    await view.rerender({ params: { ismsdocument: POLICY }, query: { from: 'v1', to: 'v3' } });
+    await view.rerender({
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { from: 'v1', to: 'v3' },
+    });
     await vi.waitFor(() =>
       expect((screen.getByTestId('compare-to') as HTMLSelectElement).value).toBe('v3'),
     );
     expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe('v1');
     expect(screen.getByTestId('compare-show')).toHaveAttribute(
       'href',
-      `/isms/documents/${POLICY}/compare?from=v1&to=v3`,
+      compareAddress('policy', POLICY, 'v1', 'v3'),
     );
   });
 
@@ -269,7 +295,7 @@ describe('what cannot be compared', () => {
         { status: 503, headers: { 'Content-Type': 'application/json' } },
       ),
     });
-    render(DocumentCompareView, { params: { ismsdocument: POLICY }, query: {} });
+    render(DocumentCompareView, { params: { type: 'policy', ismsdocument: POLICY }, query: {} });
     expect(await findAlert()).toBeInTheDocument();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
@@ -277,16 +303,45 @@ describe('what cannot be compared', () => {
   it('is the not-found view for a document that does not exist', async () => {
     await useProfile('workshop');
     render(DocumentCompareView, {
-      params: { ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
+      params: { type: 'policy', ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
       query: {},
     });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
 
+  it.each([
+    [POLICY, 'audit-report'],
+    [SCOPE, 'policy'],
+  ])(
+    'is the not-found view for a document under another type than its own: %s as %s',
+    async (id, type) => {
+      await useProfile('workshop');
+      render(DocumentCompareView, {
+        params: { type, ismsdocument: id },
+        query: { from: 'v1', to: 'v2' },
+      });
+      expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('document-compare-view')).toBeNull();
+      expect(get(breadcrumb)).toEqual([]);
+      expect(screen.queryByTestId('compare-result')).toBeNull();
+    },
+  );
+
+  it('is the not-found view for a document under another type also when its revisions cannot be read', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'listRevisions').mockRejectedValue(new Error('offline'));
+    render(DocumentCompareView, {
+      params: { type: 'audit-report', ismsdocument: POLICY },
+      query: {},
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('document-compare-view')).toBeNull();
+  });
+
   it('refuses a person who may not read the repository with the words of the server', async () => {
     await useProfile('release');
-    render(DocumentCompareView, { params: { ismsdocument: POLICY }, query: {} });
+    render(DocumentCompareView, { params: { type: 'policy', ismsdocument: POLICY }, query: {} });
     expect(await findAlert()).toBeInTheDocument();
   });
 });

@@ -15,6 +15,12 @@ vi.mock('$app/navigation', () => ({
 }));
 
 import { get } from 'svelte/store';
+import {
+  DOCUMENT_KINDS,
+  documentAddress,
+  documentsAddress,
+  newDocumentAddress,
+} from '../../isms/model';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
@@ -25,7 +31,7 @@ import IsmsView from './IsmsView.svelte';
  * value held in the page, the first save, its refusals, the choice among the four types, and the question before the page is
  * left.
  */
-const CREATED = '/isms/documents/01JZB9M1P3R5T7W9Y1B3D5F7H0';
+const CREATED = documentAddress('policy', '01JZB9M1P3R5T7W9Y1B3D5F7H0');
 
 beforeEach(() => {
   navigation.callback = null;
@@ -64,8 +70,8 @@ describe('the form of a new document', () => {
     await open();
     await screen.findByTestId('new-document-sheet');
     expect(get(breadcrumb)).toEqual([
-      { label: 'Policy', href: '/isms/documents?kind=policy' },
-      { label: 'New document', href: '/isms/documents/new?kind=policy' },
+      { label: 'Policy', href: documentsAddress('policy') },
+      { label: 'New document', href: newDocumentAddress('policy') },
     ]);
   });
 
@@ -148,11 +154,12 @@ describe('the choice of a type', () => {
     const choice = await screen.findByTestId('new-document-choice');
     const links = within(choice).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/isms/documents/new?kind=policy',
-      '/isms/documents/new?kind=isms-scope',
-      '/isms/documents/new?kind=audit-report',
-      '/isms/documents/new?kind=management-review',
+      newDocumentAddress('policy'),
+      newDocumentAddress('isms-scope'),
+      newDocumentAddress('audit-report'),
+      newDocumentAddress('management-review'),
     ]);
+    expect(DOCUMENT_KINDS).toHaveLength(links.length);
     expect(links.map((link) => link.textContent?.trim())).toEqual([
       'Policy',
       'Scope of the ISMS',

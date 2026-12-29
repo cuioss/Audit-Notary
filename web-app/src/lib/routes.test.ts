@@ -60,7 +60,7 @@ describe('parseAddress', () => {
       { year: '2026', incident: 'inc-0007' },
     ],
     ['/isms/risks/r-012', 'isms.risk', { entry: 'r-012' }],
-    ['/isms/documents/policy-1', 'isms.document', { ismsdocument: 'policy-1' }],
+    ['/isms/policy/policy-1', 'isms.document', { type: 'policy', ismsdocument: 'policy-1' }],
     ['/catalogs/team/payments', 'catalogs.entry', { catalog: 'team', id: 'payments' }],
     ['/reports/trends', 'reports.report', { report: 'trends' }],
     ['/settings/appearance', 'settings.section', { section: 'appearance' }],
@@ -769,34 +769,43 @@ describe('the ISMS lens', () => {
       { from: 'v2', to: 'v3' },
     ],
     ['/isms/documents', '', 'isms.documents', {}, undefined],
-    ['/isms/documents', '?kind=policy', 'isms.documents', {}, { kind: 'policy' }],
+    ['/isms/new', '', 'isms.documents.new', {}, undefined],
+    ['/isms/policy', '', 'isms.documents.type', { type: 'policy' }, undefined],
+    ['/isms/isms-scope', '', 'isms.documents.type', { type: 'isms-scope' }, undefined],
+    ['/isms/audit-report/new', '', 'isms.documents.type.new', { type: 'audit-report' }, undefined],
     [
-      '/isms/documents/new',
-      '?kind=audit-report',
-      'isms.documents.new',
-      {},
-      { kind: 'audit-report' },
+      `/isms/policy/${DOCUMENT}`,
+      '',
+      'isms.document',
+      { type: 'policy', ismsdocument: DOCUMENT },
+      undefined,
     ],
-    [`/isms/documents/${DOCUMENT}`, '', 'isms.document', { ismsdocument: DOCUMENT }, undefined],
     [
-      `/isms/documents/${DOCUMENT}`,
+      `/isms/policy/${DOCUMENT}`,
       '?at=v2',
       'isms.document',
-      { ismsdocument: DOCUMENT },
+      { type: 'policy', ismsdocument: DOCUMENT },
       { at: 'v2' },
     ],
     [
-      `/isms/documents/${DOCUMENT}/compare`,
+      `/isms/management-review/${DOCUMENT}/compare`,
+      '',
+      'isms.document.compare',
+      { type: 'management-review', ismsdocument: DOCUMENT },
+      undefined,
+    ],
+    [
+      `/isms/policy/${DOCUMENT}/compare`,
       '?from=v1&to=v3',
       'isms.document.compare',
-      { ismsdocument: DOCUMENT },
+      { type: 'policy', ismsdocument: DOCUMENT },
       { from: 'v1', to: 'v3' },
     ],
     [
-      `/isms/documents/${DOCUMENT}/release`,
+      `/isms/policy/${DOCUMENT}/release`,
       '',
       'isms.document.release',
-      { ismsdocument: DOCUMENT },
+      { type: 'policy', ismsdocument: DOCUMENT },
       undefined,
     ],
   ])('reads %s%s as %s', (path, search, route, params, query) => {
@@ -813,16 +822,54 @@ describe('the ISMS lens', () => {
   it('reads the new pages before the entry and the document, so that new is never one', () => {
     expect(ROUTES.indexOf('isms.risks.new')).toBeLessThan(ROUTES.indexOf('isms.risk'));
     expect(ROUTES.indexOf('isms.documents.new')).toBeLessThan(ROUTES.indexOf('isms.document'));
+    // The register, the list of every type and the choice of a type are read before a type, so that none is one.
+    expect(ROUTES.indexOf('isms.risks')).toBeLessThan(ROUTES.indexOf('isms.documents.type'));
+    expect(ROUTES.indexOf('isms.documents')).toBeLessThan(ROUTES.indexOf('isms.documents.type'));
+    expect(ROUTES.indexOf('isms.documents.new')).toBeLessThan(
+      ROUTES.indexOf('isms.documents.type'),
+    );
+    expect(ROUTES.indexOf('isms.documents.type.new')).toBeLessThan(ROUTES.indexOf('isms.document'));
     expect(parseAddress('/isms/risks/new')?.route).toBe('isms.risks.new');
-    expect(parseAddress('/isms/risks/new/release')).toBeNull();
-    expect(parseAddress('/isms/risks/new/compare')).toBeNull();
+    // Below the place of the new page, `new` is an id like any other: the release and the comparison of an entry of
+    // that id are read.
+    expect(parseAddress('/isms/risks/new/release')).toEqual({
+      route: 'isms.risk.release',
+      params: { entry: 'new' },
+    });
+    expect(parseAddress('/isms/risks/new/compare')).toEqual({
+      route: 'isms.risk.compare',
+      params: { entry: 'new' },
+    });
     expect(parseAddress('/isms/risks/new-2')?.params).toEqual({ entry: 'new-2' });
     expect(parseAddress('/isms/risks/new-2/release')?.route).toBe('isms.risk.release');
-    expect(parseAddress('/isms/documents/new')?.route).toBe('isms.documents.new');
-    expect(parseAddress('/isms/documents/new/release')).toBeNull();
-    expect(parseAddress('/isms/documents/new/compare')).toBeNull();
-    expect(parseAddress('/isms/documents/new-2')?.params).toEqual({ ismsdocument: 'new-2' });
-    expect(parseAddress('/isms/documents/NEW')?.route).toBe('isms.document');
+    expect(parseAddress('/isms/new')?.route).toBe('isms.documents.new');
+    expect(parseAddress('/isms/policy/new')).toEqual({
+      route: 'isms.documents.type.new',
+      params: { type: 'policy' },
+    });
+    // The same below a type: the module ISMS answers a document `new` with the not-found view.
+    expect(parseAddress('/isms/policy/new/release')).toEqual({
+      route: 'isms.document.release',
+      params: { type: 'policy', ismsdocument: 'new' },
+    });
+    expect(parseAddress('/isms/policy/new/compare')).toEqual({
+      route: 'isms.document.compare',
+      params: { type: 'policy', ismsdocument: 'new' },
+    });
+    expect(parseAddress('/isms/policy/new-2')?.params).toEqual({
+      type: 'policy',
+      ismsdocument: 'new-2',
+    });
+    expect(parseAddress('/isms/policy/NEW')?.route).toBe('isms.document');
+    // `new` at the place of a type is a type by its form, which the ISMS does not have.
+    expect(parseAddress('/isms/new/new')).toEqual({
+      route: 'isms.documents.type.new',
+      params: { type: 'new' },
+    });
+    expect(parseAddress('/isms/new/release')).toEqual({
+      route: 'isms.document',
+      params: { type: 'new', ismsdocument: 'release' },
+    });
     expect(moduleOfRoute('isms.risks.new')?.id).toBe('isms');
     expect(moduleOfRoute('isms.document.compare')?.id).toBe('isms');
     expect(routeTitleKey('isms.document.release')).toBe('lens.release');
@@ -836,11 +883,95 @@ describe('the ISMS lens', () => {
         'isms.risk.compare',
         'isms.documents',
         'isms.documents.new',
+        'isms.documents.type',
+        'isms.documents.type.new',
         'isms.document',
         'isms.document.compare',
         'isms.document.release',
       ]),
     );
+    expect(routesUnder('isms')).toEqual(MODULE_GRAMMARS.isms.map(({ route }) => route));
+    for (const route of routesUnder('isms')) {
+      expect(moduleOfRoute(route)?.id, route).toBe('isms');
+    }
+  });
+
+  it('reads an id of the ISMS in upper case, as the pattern of an id admits it, and a type in lower case only', () => {
+    expect(parseAddress('/isms/risks/R-004')).toEqual({
+      route: 'isms.risk',
+      params: { entry: 'R-004' },
+    });
+    expect(parseAddress('/isms/risks/NEW')).toEqual({
+      route: 'isms.risk',
+      params: { entry: 'NEW' },
+    });
+    expect(parseAddress('/isms/Policy')).toBeNull();
+    expect(parseAddress(`/isms/Policy/${DOCUMENT}`)).toBeNull();
+    expect(checkReturn('/isms/Policy')).toBe('/');
+  });
+
+  // The grammar reads a type by its form and does not know the four of the ISMS: the module answers another one with
+  // the not-found view. The earlier form of the addresses of the documents is read that way, as the type `documents`.
+  it.each([
+    ['/isms/foo', 'isms.documents.type', { type: 'foo' }],
+    [`/isms/foo/${DOCUMENT}`, 'isms.document', { type: 'foo', ismsdocument: DOCUMENT }],
+    ['/isms/documents/new', 'isms.documents.type.new', { type: 'documents' }],
+    [`/isms/documents/${DOCUMENT}`, 'isms.document', { type: 'documents', ismsdocument: DOCUMENT }],
+    [
+      `/isms/documents/${DOCUMENT}/compare`,
+      'isms.document.compare',
+      { type: 'documents', ismsdocument: DOCUMENT },
+    ],
+    [
+      `/isms/documents/${DOCUMENT}/release`,
+      'isms.document.release',
+      { type: 'documents', ismsdocument: DOCUMENT },
+    ],
+    [
+      '/isms/documents/new/release',
+      'isms.document.release',
+      { type: 'documents', ismsdocument: 'new' },
+    ],
+    [
+      '/isms/documents/new/compare',
+      'isms.document.compare',
+      { type: 'documents', ismsdocument: 'new' },
+    ],
+  ])(
+    'reads %s, a type the ISMS does not have or the earlier form, as %s',
+    (path, route, params) => {
+      expect(parseAddress(path)).toEqual({ route, params });
+      expect(moduleOfRoute(route)?.id).toBe('isms');
+      // It has the form, and the check of a return knows nothing else.
+      expect(checkReturn(path)).toBe(path);
+    },
+  );
+
+  it('reads the earlier form of a document with its query, and the list of the earlier form without one', () => {
+    expect(parseAddress(`/isms/documents/${DOCUMENT}`, '?at=v2')).toEqual({
+      route: 'isms.document',
+      params: { type: 'documents', ismsdocument: DOCUMENT },
+      query: { at: 'v2' },
+    });
+    // `kind` is no name of an address of the ISMS any more: the list of every type is read without it.
+    expect(parseAddress('/isms/documents', '?kind=policy')).toEqual({
+      route: 'isms.documents',
+      params: {},
+    });
+    expect(parseAddress('/isms/documents/new', '?kind=policy')).toEqual({
+      route: 'isms.documents.type.new',
+      params: { type: 'documents' },
+    });
+  });
+
+  it.each([
+    `/isms/policy/${DOCUMENT}/release/x`,
+    `/isms/policy/${DOCUMENT}/compare/x`,
+    `/isms/policy/${DOCUMENT}/x`,
+    '/isms/risks/r-004/x',
+  ])('reads no address of the ISMS outside the grammar: %s', (path) => {
+    expect(parseAddress(path)).toBeNull();
+    expect(isAppAddress(path)).toBe(false);
   });
 
   it('keeps an origin of a gap or a threat as a query value, written percent-encoded', () => {
@@ -865,17 +996,34 @@ describe('the ISMS lens', () => {
     expect(
       formatAddress({
         route: 'isms.document.compare',
-        params: { ismsdocument: DOCUMENT },
+        params: { type: 'policy', ismsdocument: DOCUMENT },
         query: { to: 'v3', from: 'v1' },
       }),
-    ).toBe(`/isms/documents/${DOCUMENT}/compare?from=v1&to=v3`);
+    ).toBe(`/isms/policy/${DOCUMENT}/compare?from=v1&to=v3`);
     expect(() =>
       formatAddress({
-        route: 'isms.documents',
-        params: {},
-        query: { kind: 'Policy' },
+        route: 'isms.document',
+        params: { type: 'policy', ismsdocument: DOCUMENT },
+        query: { at: 'Latest' },
       }),
     ).toThrow('query value refused');
+    // The type is a part of the path: `kind` is no name of an address of the ISMS and is not written.
+    expect(formatAddress({ route: 'isms.documents', params: {}, query: { kind: 'Policy' } })).toBe(
+      '/isms/documents',
+    );
+    expect(
+      formatAddress({
+        route: 'isms.documents.type',
+        params: { type: 'policy' },
+        query: { kind: 'x' },
+      }),
+    ).toBe('/isms/policy');
+    expect(() =>
+      formatAddress({ route: 'isms.documents.type', params: { type: 'Policy' } }),
+    ).toThrow();
+    expect(() =>
+      formatAddress({ route: 'isms.document', params: { ismsdocument: DOCUMENT } }),
+    ).toThrow('missing value of type');
   });
 
   it('ignores a name the address does not admit and refuses a bad or repeated value', () => {
@@ -887,10 +1035,24 @@ describe('the ISMS lens', () => {
       route: 'isms.documents',
       params: {},
     });
-    expect(parseAddress('/isms/documents', '?kind=Policy')).toBeNull();
-    expect(parseAddress('/isms/documents', '?kind=a&kind=b')).toBeNull();
+    // `kind` is admitted by no address of the ISMS, so that its value is not looked at.
+    expect(parseAddress('/isms/policy', '?kind=Policy')).toEqual({
+      route: 'isms.documents.type',
+      params: { type: 'policy' },
+    });
+    expect(parseAddress('/isms/policy', '?kind=a&kind=b')).toEqual({
+      route: 'isms.documents.type',
+      params: { type: 'policy' },
+    });
+    expect(parseAddress(`/isms/policy/${DOCUMENT}`, '?from=v1')).toEqual({
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: DOCUMENT },
+    });
     expect(parseAddress('/isms/risks/new', '?origin=catalogs%2Fservice%2Fpayment-api')).toBeNull();
-    expect(parseAddress(`/isms/documents/${DOCUMENT}`, '?at=zzz')).toBeNull();
+    expect(parseAddress(`/isms/policy/${DOCUMENT}`, '?at=zzz')).toBeNull();
+    expect(parseAddress(`/isms/policy/${DOCUMENT}`, '?at=v1&at=v2')).toBeNull();
+    expect(parseAddress(`/isms/policy/${DOCUMENT}/compare`, '?from=V1')).toBeNull();
+    expect(parseAddress(`/isms/policy/${DOCUMENT}/compare`, '?from=v1&from=v2')).toBeNull();
   });
 
   it.each([
@@ -903,40 +1065,76 @@ describe('the ISMS lens', () => {
     '/isms/risks/r-004?at=v3',
     '/isms/risks/r-018/release',
     '/isms/documents',
-    '/isms/documents?kind=management-review',
-    '/isms/documents/new?kind=policy',
-    `/isms/documents/${DOCUMENT}`,
-    `/isms/documents/${DOCUMENT}?at=4be0c3a`,
-    `/isms/documents/${DOCUMENT}/compare`,
-    `/isms/documents/${DOCUMENT}/compare?from=v2&to=v3`,
-    `/isms/documents/${DOCUMENT}/release`,
+    '/isms/new',
+    '/isms/management-review',
+    '/isms/policy/new',
+    `/isms/policy/${DOCUMENT}`,
+    `/isms/policy/${DOCUMENT}?at=4be0c3a`,
+    `/isms/policy/${DOCUMENT}/compare`,
+    `/isms/policy/${DOCUMENT}/compare?from=v2&to=v3`,
+    `/isms/policy/${DOCUMENT}/release`,
   ])('lets %s pass as a return', (address) => {
     expect(checkReturn(address)).toBe(address);
+    const [path, search] = address.split('?');
+    expect(formatAddress(parseAddress(path, search ? `?${search}` : '')!)).toBe(address);
   });
 
   it.each([
     '/isms/risks/new#x',
-    '/isms/risks/new/release',
     '/isms/risks/new?kind=policy',
     '/isms/risks/new?origin=',
     '/isms/risks/new?origin=catalogs%2Fservice%2Fpayment-api',
     `/isms/risks/new?origin=${encodeURIComponent(GAP)}&origin=${encodeURIComponent(GAP)}`,
-    '/isms/risks?at=v1',
     '/isms/risks/r-004?at=zzz',
     '/isms/risks/r-004?origin=x',
-    '/isms/risks/r-018/release?at=v1',
+    '/isms/risks?kind=policy',
     '/isms/documents?kind=Policy',
-    '/isms/documents?at=v1',
-    '/isms/documents/new/release',
-    '/isms/documents/new/compare',
+    '/isms/documents?kind=policy',
+    '/isms/documents?kind=management-review',
+    '/isms/documents/new?kind=policy',
+    '/isms/policy?kind=policy',
+    '/isms/policy/new?kind=policy',
     `/isms/documents/${DOCUMENT}?kind=policy`,
-    `/isms/documents/${DOCUMENT}?from=v1`,
-    `/isms/documents/${DOCUMENT}/compare?at=v1`,
-    `/isms/documents/${DOCUMENT}/compare?from=V1`,
-    `/isms/documents/${DOCUMENT}/compare?from=v1&from=v2`,
-    `/isms/documents/${DOCUMENT}/release?from=v1`,
+    `/isms/policy/${DOCUMENT}?kind=policy`,
+    `/isms/policy/${DOCUMENT}?at=zzz`,
+    `/isms/policy/${DOCUMENT}/compare?from=V1`,
+    `/isms/policy/${DOCUMENT}/compare?from=v1&from=v2`,
+    '/isms/Policy',
+    `/isms/policy/${DOCUMENT}/release#x`,
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
+  });
+
+  // The return check knows the form and no grammar: a query name of the rule passes on every address of the form.
+  it.each([
+    ['/isms/risks?at=v1', '/isms/risks'],
+    ['/isms/risks/r-018/release?at=v1', '/isms/risks/r-018/release'],
+    ['/isms/documents?at=v1', '/isms/documents'],
+    ['/isms/policy?at=v1', '/isms/policy'],
+    ['/isms/policy/new?at=v1', '/isms/policy/new'],
+    [`/isms/policy/${DOCUMENT}?from=v1`, `/isms/policy/${DOCUMENT}`],
+    [`/isms/policy/${DOCUMENT}/compare?at=v1`, `/isms/policy/${DOCUMENT}/compare`],
+    [`/isms/policy/${DOCUMENT}/release?from=v1`, `/isms/policy/${DOCUMENT}/release`],
+  ])(
+    'lets %s pass as a return, and the router reads it without the query',
+    (candidate, written) => {
+      expect(checkReturn(candidate)).toBe(candidate);
+      const [path, search] = candidate.split('?');
+      const address = parseAddress(path, `?${search}`);
+      expect(address).not.toBeNull();
+      expect(address).not.toHaveProperty('query');
+      expect(formatAddress(address!)).toBe(written);
+    },
+  );
+
+  // `new` below a risk or a document is an id by the form; the module answers it, the return check lets it pass.
+  it.each([
+    ['/isms/risks/new/release', 'isms.risk.release'],
+    ['/isms/policy/new/release', 'isms.document.release'],
+    ['/isms/policy/new/compare', 'isms.document.compare'],
+  ])('lets %s pass as a return, which the router reads as %s', (candidate, route) => {
+    expect(checkReturn(candidate)).toBe(candidate);
+    expect(parseAddress(candidate)?.route).toBe(route);
   });
 });
 
@@ -1099,7 +1297,12 @@ describe('the Reports lens', () => {
     expect(checkReturn('/isms/risks/r-012?at=v2')).toBe('/isms/risks/r-012?at=v2');
     expect(checkReturn('/isms/risks/r-012?at=zzz')).toBe('/');
     expect(checkReturn('/isms/risks/r-012?as-of=2026-03-01')).toBe('/');
-    expect(checkReturn('/isms/risks/r-012/release?at=v2')).toBe('/');
+    // The return check knows the form and no grammar: `at` is a name of the rule, also where the release page has none.
+    expect(checkReturn('/isms/risks/r-012/release?at=v2')).toBe('/isms/risks/r-012/release?at=v2');
+    expect(parseAddress('/isms/risks/r-012/release', '?at=v2')).toEqual({
+      route: 'isms.risk.release',
+      params: { entry: 'r-012' },
+    });
     expect(checkReturn('/isms/risks/r-012')).toBe('/isms/risks/r-012');
   });
 });
@@ -1548,7 +1751,9 @@ describe('the query of an address', () => {
     for (const [path, search] of [
       [document, '?at=0123456789abcdef0123456789abcdef01234567'],
       ['/test-note/note/new', ''],
-      ['/isms/documents/new', '?kind=policy'],
+      ['/isms/policy/new', ''],
+      [`/isms/policy/${N1}`, '?at=v2'],
+      [`/isms/policy/${N1}/compare`, '?from=v1&to=v2'],
     ]) {
       const address = parseAddress(path, search);
       expect(address).not.toBeNull();
@@ -1707,7 +1912,13 @@ describe('parseHref', () => {
       route: 'categories.new',
       params: { category: 'test-note', type: 'note' },
     });
-    expect(parseHref('/isms/documents/new?kind=policy#top')?.query).toEqual({ kind: 'policy' });
+    expect(parseHref('/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v2#top')?.query).toEqual({
+      at: 'v2',
+    });
+    expect(parseHref('/isms/policy/new#top')).toEqual({
+      route: 'isms.documents.type.new',
+      params: { type: 'policy' },
+    });
     expect(parseHref('/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=zzz')).toBeNull();
     expect(parseHref('/Nowhere')).toBeNull();
     expect(parseHref('/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G')).toBeNull();

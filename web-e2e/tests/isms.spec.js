@@ -329,7 +329,7 @@ test.describe('the sheet of an ISMS document (UC-ISMS-1)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, ISMS_ADDRESS);
-    await page.goto('/isms/documents/01JZZZZZZZZZZZZZZZZZZZZZZZ');
+    await page.goto('/isms/policy/01JZZZZZZZZZZZZZZZZZZZZZZZ');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await page.goto(documentAddress(POLICY, 'v9'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
@@ -568,7 +568,7 @@ test.describe('the comparison of two releases (UC-ISMS-1)', () => {
   test('an address of a document that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, ISMS_ADDRESS);
-    await page.goto('/isms/documents/01JZZZZZZZZZZZZZZZZZZZZZZZ/compare');
+    await page.goto('/isms/policy/01JZZZZZZZZZZZZZZZZZZZZZZZ/compare');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
@@ -895,7 +895,7 @@ test.describe('the review and release of an ISMS document (UC-ISMS-1, AUN-WEB-6)
   test('an address of a document that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, ISMS_ADDRESS);
-    await page.goto('/isms/documents/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
+    await page.goto('/isms/policy/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 });
