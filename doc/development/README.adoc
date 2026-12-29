@@ -283,8 +283,8 @@ reusable workflow in place of these properties is proposed with lever (d),
 https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It publishes no report pages.
 Its check is not required, so a failure holds no merge back: `/land-spec` reads the job `integration-tests / test` of
 the run at the merge commit of every pull request it merged and names the result in its landing. A `skipped` job means
-that the tests did not run, as for a change of documents only, although the job `integration-tests / conclusion` and
-the run are green then.
+that the tests did not run; for a change of documents only, the job `integration-tests / conclusion` and the run are
+green all the same.
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]

@@ -67,10 +67,11 @@ its first release, which is a Path B dispatch.
 
 ### Step 0 — Check the sweeps (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
 
-The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml` after
-every merge on `main` that changes a path the workflow names, each in its own job: `web-app`, `web-e2e`, `web-mock`,
-`audit-notary`, `test-server` or the workflow file itself. The suite runs against the application and the test server, so
-a change of either after the run is as much a change the run did not test as one of the web app. Each leaves `sweep-result.json` in an artifact of
+The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml`, each
+in its own job, after every merge on `main` that changes a path the workflow starts for: `web-app`, `web-e2e`,
+`web-mock`, `audit-notary`, `test-server` or the workflow file itself. The suite runs against the application and the
+test server, so a change of either after the run is as much a change the run did not test as one of the web app. Each
+leaves `sweep-result.json` in an artifact of
 its own, `e2e-sweeps-sweeps` and `e2e-sweeps-default`; the contract is written in
 `.claude/skills/e2e-sweep-findings/SKILL.md`. Read both results, not the colour of the run: a failed default target
 leaves the run green.
