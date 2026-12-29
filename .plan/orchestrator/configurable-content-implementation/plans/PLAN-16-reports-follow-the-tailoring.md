@@ -38,6 +38,7 @@ Two assessments may have been taken with different tailorings. They are compared
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs (PLAN-06, #301). Links are written with `formatAddress`, and the end-to-end tests take addresses from `web-e2e/tests/helpers/samm.js`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 40 files.
@@ -80,8 +81,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-15
+- Waits for: step 7 of the epic `mock-becomes-the-server`, as PLAN-15 does
 - Overlaps with: PLAN-14 and PLAN-15 in the catalogue and the pages.
-- Adjacent to: the scores on the server (`ScoreCalculator`), which are not built; the mock serves them.
+- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of `mock-becomes-the-server` builds.
 
 ## Hand-Off Command
 

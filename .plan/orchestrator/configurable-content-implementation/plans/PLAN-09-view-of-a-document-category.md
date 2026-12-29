@@ -50,6 +50,8 @@ document types have one source, the descriptor, and no longer the message files.
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. `administer-categories` is granted on `configuration` only and permits changes under `categories/`; the view reads it there.
+- A document stands at `/<category>/<type>/<id>`, so the id of a document type is a segment of an address: the view shows it and does not change it, and a renamed `display` moves no address. The definition stays at `/categories/<category>/edit`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 80 files. Above 100: deliverable 3 as a part of its own.
@@ -70,15 +72,15 @@ document types have one source, the descriptor, and no longer the message files.
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json:999-1021 has HEAD_NOT_APPLIED; no file of web-app/src names it
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: category-admin.json:1006 has it, no file of web-app/src does
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
   - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:741-744 says so, and documents/categories.ts:82-94 reads the message keys
 - OBSERVED: the root `pom.xml:73-77` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
   - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the root pom lists no module categories at b8dc4c32; its comment says the module is added when built
 - OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:520-522` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the line reference is corrected in the claim to 09-categories.adoc:520-522; CategoryDefinitionReader.java:28 names the key and reads nothing of it
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: 09-categories.adoc:520-522 and CategoryDefinitionReader.java:28 are as stated
 - OBSERVED: the `category.yaml` the mock serves says `requires: {}` (`admin-category-samm.json:30`), while the same answer gives the document type `assessment` the requirement `scope` in a member of its own (`:17-19`), read at `b8dc4c32`: the requirement is not derived from the served file yet. Deliverable 5 puts it there; settle the place in the register before the edit.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the hypothesis was refuted and is restated as an observation: admin-category-samm.json:30 serves requires as an empty map, :17-19 hold the requirement in a member of its own
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: admin-category-samm.json:30 serves an empty map, the member requires stands apart at :17
 
 ## Expected Surface
 
@@ -107,7 +109,8 @@ document types have one source, the descriptor, and no longer the message files.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-08
-- Overlaps with: PLAN-10 in the mock's configuration.
+- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
+- Overlaps with: nothing that is staged beside it.
 - Adjacent to: the editor of the definitions, which changes only for the two name keys.
 
 ## Hand-Off Command

@@ -22,7 +22,7 @@ which follow this one; until then SAMM's view shows it read-only.
    - Persona: implementer
 2. **The frame of an element's view.** The page with the crumb below *Content*, the names of the files it writes, their history and differences by reuse of the
    configuration page's, the owner, the warnings, the sentence on the second writer, and the save of PLAN-07. A module without a file yet, one that is off and
-   an unknown element each have their answer.
+   an unknown element each have their answer. `/settings/content/<element>` is listed in `canonical-addresses.json`, with a case in `return-cases.json` (AUN-WEB-3, _The Rule of the Form_).
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 3. **The generic view of a module.** Generated from the registry: the display descriptor, each part with the states `used`, `shown` and `off`, the settings and the
@@ -30,7 +30,7 @@ which follow this one; until then SAMM's view shows it read-only.
    removed. SAMM's view shows the pinned versions, their language variants and the tailoring read-only.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
-4. **The link of the Catalogs lens.** A module catalog links to its module's view (`EntryListColumn.svelte:127-135`), for a user who may open it; for another user the text
+4. **The link of the Catalogs lens.** A module catalog links to its module's view (`EntryListColumn.svelte`, `CONFIGURATION_ADDRESS`, which leads to the configuration page today), for a user who may open it; for another user the text
    says who sets it.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
@@ -58,13 +58,14 @@ which follow this one; until then SAMM's view shows it read-only.
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. The views and their links ask `canConfigure` of PLAN-07, and the Catalogs lens asks for `administer-catalogs` on `catalogs`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 95 files, the critiques included. Above 100: the mock with its rows and the frame first, then the module views with the critiques.
 
 ## Owner's Choices
 
-1. SAMM's tailoring is shown read-only here; its switches are PLAN-14. The save of this view is the request PLAN-13 extends, so `settings.tailoring` is part of `value` and is listed in
+1. SAMM's tailoring is shown read-only here; its switches are PLAN-14. The save of this view is the request that step 7 of `mock-becomes-the-server` extends (PLAN-13, transferred), so `settings.tailoring` is part of `value` and is listed in
    `readOnly` until then.
 2. The review intervals of a threat model are no setting (concept, _Open Questions_).
 
@@ -81,7 +82,7 @@ which follow this one; until then SAMM's view shows it read-only.
 ## Claim Labels
 
 - OBSERVED: the mock answers `history?element=` and `diff?…&element=` for `samm` and `test-note` only (`admin-configuration-history-element-*.json`), read at `fe938f4f`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: ProfilesTest asserts the elements samm and test-note and 404 for an unknown one; data holds history and diff fixtures for those two only
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: history fixtures exist for samm and test-note only
 - OBSERVED: the four `module-*.json` of the mock hold the content of the module files.
   - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: data/module-samm, -threat-models, -incident-reports and -isms.json hold display, parts, settings and catalogs; LabelsTest.java:43-46
 - HYPOTHESIS: the schema form of the web app draws the parts and the catalog entries without a new kind of field — confirm at `web-app/src/lib/forms/schema.ts`.
@@ -100,6 +101,9 @@ which follow this one; until then SAMM's view shows it read-only.
 - OBSERVED: `web-app/src/lib/configuration/`
 - OBSERVED: `web-app/src/lib/views/catalogs/EntryListColumn.svelte`
 - OBSERVED: `web-app/src/lib/api/`
+- OBSERVED: `web-app/src/lib/routes.ts`
+- OBSERVED: `web-app/src/lib/views/AppRouter.svelte`
+- OBSERVED: `web-app/src/test/return-cases.json`
 - HYPOTHESIS: `web-app/src/lib/forms/` (only for a defect the critique finds)
 - OBSERVED: `web-app/src/main/resources/`
 - OBSERVED: `web-e2e/tests/`
@@ -112,6 +116,7 @@ which follow this one; until then SAMM's view shows it read-only.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-07
+- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
 - Overlaps with: PLAN-09, which uses the frame.
 - Adjacent to: SAMM's tailoring section (WS-05).
 

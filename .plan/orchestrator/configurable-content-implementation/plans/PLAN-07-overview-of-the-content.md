@@ -22,7 +22,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
    - Persona: implementer
 2. **The save the views share.** One module of the web app that holds `base` and `baseStatus`, sends them, and on `409 OVERTAKEN` reads the view again, says the status
    of the new head and offers the person's value on the new state. It says before the save that the head is not applied. The configuration page
-   uses the parts that are the same.
+   uses the parts that are the same. The question who may open the views has one answer for all of them: `canConfigure` and `canAdminister` read the right on the element `configuration`, in the form the application answers.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 3. **The overview.** A `DashboardPage` with one sheet as the wireframe `admin-content-overview.svg` draws it: the row of an element with display, kind, state in
@@ -31,7 +31,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 4. **The boundary.** `/settings/configuration` holds neither the switches nor the rail nor the list of categories below its form (`CategoryOverview.svelte`); it links the overview.
-   Its request still carries both sections, unchanged.
+   Its request still carries both sections, unchanged. `/settings/content` is an address of a fixed lens: it is listed in `canonical-addresses.json` before `settings.section`, and `return-cases.json` has a case for it (AUN-WEB-3, _The Rule of the Form_).
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
 5. **The tests and the pages.** Unit tests of the shared save for every state above; end-to-end tests of a switch, an order change, an overtaken save and a head that is not
@@ -58,6 +58,8 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. Nothing this plan builds reads `right.repository`.
+- An element's row links to the address of its content in the one form, `/<element>`; the definition of a category stays at `/categories/<category>/edit`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 85 files. Above 100: the mock with its rows first, then the web app.
@@ -82,14 +84,17 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 ## Claim Labels
 
 - OBSERVED: no file of `web-app/src`, `web-mock/src` or `web-e2e/tests` names `baseStatus` or `settings/content`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: no changed line with baseStatus or settings/content in web-app, web-e2e or web-mock/src since fe938f4f
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: no file of web-app/src, web-mock/src or web-e2e/tests names baseStatus or settings/content
 - OBSERVED: `OVERTAKEN` is handled in `configuration/editor.svelte.ts` and `categories/activation.ts` today.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configuration/editor.svelte.ts:236 and categories/activation.ts:64; the code is declared at api/errors.ts:46
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: configuration/editor.svelte.ts:236 and categories/activation.ts:64 handle it
 - HYPOTHESIS: the editor of the configuration page can share its overtaken handling with the views — confirm at `web-app/src/lib/configuration/editor.svelte.ts`.
   - verdict: unverifiable | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: a design question: save and reread sit inside the editor today (editor.svelte.ts:158-196), only carryOver (model.ts:117) is apart; the run settles it
 - OBSERVED: 14 codes the server reports have no text in the web app: `UNKNOWN_PROPERTY`, `SYNTAX`, `CATEGORY_MISSING`, `UNKNOWN_MODULE`, `ID_PATTERN`, `RESERVED_ID`, `UNKNOWN_PART`, `PART_MISSING`, `PART_REQUIRED`, `ENTRY_MISSING`, `DUPLICATE_ENTRY`, `DUPLICATE_GROUP`,
-  `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`, and the placement map (#286) `PATH_OVERLAP`, `NO_ROLLOVER` and `ROLLOVER_DAY`: 19 in all at `b8dc4c32`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: the claim is corrected to 19 codes: ViolationCode.java:45, :47, :81, :83, :85 name the five added ones, and no file of web-app/src holds a text for them
+  `ICON_UNKNOWN`, `FUNCTION_EMPTY` (landing of PLAN-04, read at `fd41d6e1`); PLAN-18 adds `DUPLICATE_REMOTE` and `REMOTE_ORIGIN`, and the placement map (#286) `PATH_OVERLAP`, `NO_ROLLOVER` and `ROLLOVER_DAY`; the register names `TEXT_NOT_TRANSLATED` and `UNUSED_MESSAGE` besides: 21 in all at `1af61934`.
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: the codes of ViolationCode.java and of the register were compared with the form.error keys of the message files: 21 have none
+- OBSERVED: `canConfigure` (`configuration/model.ts`) and `canAdminister` (`categories/model.ts`) read `right.repository`, while the application answers `{element, actions}` (`SessionResource.RightBody`), read at `1af61934`.
+  - verdict: corroborated | checked_at: 1af61934bf7f4738b8b4927abcabd38c495dda28 | by: configurable-content-implementation/next | rescoped: n/a | evidence: both functions compare right.repository with CONFIGURATION_ALIAS; SessionResource.java:82 is RightBody(element, actions)
+- HYPOTHESIS: the session of the application says who is a configuration administrator. At `1af61934` it does not: the right comes from `audit-notary.configuration.administrators`, `Action` has no such member, and the row of `GET /api/v1/session` names it for the scripted answers only, while _The Empty Installation_ still shows it per repository. Settle the member in the register before the edit of deliverable 2.
 
 ## Expected Surface
 
@@ -112,12 +117,15 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 - OBSERVED: `doc/development/screenshot-critique.adoc`
 - OBSERVED: `web-app/src/lib/views/AppRouter.svelte`
 - OBSERVED: `web-app/src/lib/documents/LeaveGuard.svelte`
+- OBSERVED: `web-app/src/lib/categories/model.ts`
+- OBSERVED: `web-app/src/test/return-cases.json`
 
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-05, PLAN-06
 - Overlaps with: PLAN-08 and PLAN-09, which build on its save.
-- Adjacent to: the views of the single elements: PLAN-08 and PLAN-09.
+- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
+- Adjacent to: the views of the single elements: PLAN-08 and PLAN-09; the rows of `rights` in the configuration editor, which become `{group, element, actions}` when the application serves the editor (`configuration.adoc`).
 
 ## Hand-Off Command
 
