@@ -34,7 +34,7 @@
       "releasedAt": "2026-05-12T10:00:00Z",
       "reviewDue": "2026-11-12",
       "reference": null,
-      "address": "/isms/risks/r-004?at=v2"
+      "address": "/isms/risk/R-004?at=v2"
     },
     {
       "id": "R-007",
@@ -51,7 +51,7 @@
       "releasedAt": "2026-02-18T11:20:00Z",
       "reviewDue": "2026-11-18",
       "reference": null,
-      "address": "/isms/risks/r-007?at=v1"
+      "address": "/isms/risk/R-007?at=v1"
     },
     {
       "id": "R-009",
@@ -72,7 +72,7 @@
         "title": "Payment API, checkout flow: T-07",
         "address": "/threat-models/service/payment-api/model/checkout-flow"
       },
-      "address": "/isms/risks/r-009?at=v1"
+      "address": "/isms/risk/R-009?at=v1"
     },
     {
       "id": "R-012",
@@ -89,7 +89,7 @@
       "releasedAt": "2025-12-09T09:30:00Z",
       "reviewDue": "2026-06-09",
       "reference": null,
-      "address": "/isms/risks/r-012?at=v1"
+      "address": "/isms/risk/R-012?at=v1"
     }
   ]
 }

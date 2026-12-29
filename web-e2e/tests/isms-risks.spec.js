@@ -462,7 +462,7 @@ test.describe('the sheet of a risk (UC-ISMS-2)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToRegister(page);
-    await page.goto(riskAddresses.riskAddress({ entry: 'r-999' }));
+    await page.goto(riskAddresses.riskAddress({ id: 'R-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await page.goto(riskAddress(COMPARED, 'v9'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
@@ -760,7 +760,7 @@ test.describe('the review and release of a risk (UC-ISMS-2, AUN-WEB-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#risk-release-transfer-pending');
-    await loginToIsms(page, riskAddresses.riskReleaseAddress({ entry: 'r-043' }), 'release-view');
+    await loginToIsms(page, riskAddresses.riskReleaseAddress({ id: 'R-043' }), 'release-view');
     await expect(page.getByTestId('release-record')).toBeVisible();
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-view')).toContainText(
@@ -805,7 +805,7 @@ test.describe('the review and release of a risk (UC-ISMS-2, AUN-WEB-6)', () => {
   test('an address of a risk that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
-    await page.goto(riskAddresses.riskReleaseAddress({ entry: 'r-999' }));
+    await page.goto(riskAddresses.riskReleaseAddress({ id: 'R-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
@@ -969,7 +969,7 @@ test.describe('the comparison of two releases of a risk (UC-ISMS-2)', () => {
   test('an address of a risk that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
-    await page.goto(riskAddresses.riskCompareAddress({ entry: 'r-999' }));
+    await page.goto(riskAddresses.riskCompareAddress({ id: 'R-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
@@ -1066,7 +1066,7 @@ test.describe('a new risk (UC-ISMS-2)', () => {
     await loginToNewRisk(page);
     await fillNewRisk(page);
     await page.getByTestId('save-everyone').click();
-    await expect(page).toHaveURL(riskAddress({ entry: 'r-044' }));
+    await expect(page).toHaveURL(riskAddress({ id: 'R-044' }));
     // The risk of the person is R-044; R-043 is the one that the other person recorded first, and the register lists both.
     await expect(page.getByTestId('document-sheet')).toContainText(
       'Signing keys of the release pipeline are not rotated',
@@ -1113,7 +1113,7 @@ test.describe('a new risk (UC-ISMS-2)', () => {
     await loginToNewRisk(page);
     await fillNewRisk(page);
     await page.getByTestId('save-everyone').click();
-    await expect(page).toHaveURL(riskAddress({ entry: 'r-001' }));
+    await expect(page).toHaveURL(riskAddress({ id: 'R-001' }));
     await expect(page.getByTestId('document-sheet')).toContainText(
       'Signing keys of the release pipeline are not rotated',
     );

@@ -145,7 +145,7 @@ const RISK_REFERENCE = /^isms-register:risk\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/
 export function riskOf(reference: string | undefined): { id: string; href: string | null } | null {
   const id = reference ? RISK_REFERENCE.exec(reference)?.[1] : undefined;
   if (!id) return null;
-  const href = `/isms/risks/${id.toLowerCase()}`;
+  const href = `/isms/risk/${id}`;
   return { id, href: isAppAddress(href) ? href : null };
 }
 

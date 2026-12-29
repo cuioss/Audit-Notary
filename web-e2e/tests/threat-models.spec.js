@@ -589,7 +589,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     await expect(mark).toHaveText('Transferred to risk R-009');
     await expect(mark.getByRole('link', { name: 'R-009' })).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress({ entry: 'r-009' }),
+      riskAddresses.riskAddress({ id: 'R-009' }),
     );
     // Only T-07 carries it, and the dialog that changes a threat has no field for it.
     await expect(page.locator('[data-testid^="threat-transferred-"]')).toHaveCount(1);

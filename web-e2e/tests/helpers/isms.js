@@ -15,7 +15,7 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
 export const ISMS_ADDRESS = '/isms';
 
 /** The address of the risk register (`helpers/isms-risks.js` and `isms-risks.spec.js`). */
-export const REGISTER_ADDRESS = '/isms/risks';
+export const REGISTER_ADDRESS = '/isms/risk';
 
 /** The repository of the documents. */
 export const REPOSITORY = 'isms-core';

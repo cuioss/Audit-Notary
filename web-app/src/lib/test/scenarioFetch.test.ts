@@ -473,7 +473,7 @@ describe('scenarioFetch', () => {
         id: 'R-015',
         entry: 'r-015',
         title: 'Testing',
-        address: riskAddresses.riskAddress('r-015'),
+        address: riskAddresses.riskAddress('R-015'),
       };
       const gap = await handle('samm-assessments:assessment/a-1#st', {
         '/api/v1/samm/a/gaps': {
@@ -503,7 +503,7 @@ describe('scenarioFetch', () => {
             id: 'R-009',
             entry: 'r-009',
             title: 'Replay',
-            address: riskAddresses.riskAddress('r-009'),
+            address: riskAddresses.riskAddress('R-009'),
           },
         },
       });

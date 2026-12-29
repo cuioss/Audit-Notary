@@ -4563,7 +4563,7 @@
           "id": "R-015",
           "entry": "r-015",
           "title": "Security Testing of the payments scope is below its target",
-          "address": "/isms/risks/r-015"
+          "address": "/isms/risk/R-015"
         }
       },
       "requires": {
@@ -4579,7 +4579,7 @@
           "id": "R-009",
           "entry": "r-009",
           "title": "Replay of payment authorisations in the checkout flow",
-          "address": "/isms/risks/r-009"
+          "address": "/isms/risk/R-009"
         }
       },
       "requires": {
@@ -5625,7 +5625,7 @@
             "outcome": "CREATED",
             "id": "R-043",
             "repository": "isms-register",
-            "address": "/isms/risks/r-043",
+            "address": "/isms/risk/R-043",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",
@@ -13635,7 +13635,7 @@
             "outcome": "CREATED",
             "id": "R-043",
             "repository": "isms-register",
-            "address": "/isms/risks/r-043",
+            "address": "/isms/risk/R-043",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",
@@ -13704,7 +13704,7 @@
               "id": "R-043",
               "entry": "r-043",
               "title": "Strategy and Metrics of the Payments scope is below its target",
-              "address": "/isms/risks/r-043"
+              "address": "/isms/risk/R-043"
             }
           },
           "requires": {
@@ -13771,7 +13771,7 @@
             "outcome": "CREATED",
             "id": "R-043",
             "repository": "isms-register",
-            "address": "/isms/risks/r-043",
+            "address": "/isms/risk/R-043",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",
@@ -13808,7 +13808,7 @@
               "id": "R-043",
               "entry": "r-043",
               "title": "Account takeover by credential stuffing at checkout",
-              "address": "/isms/risks/r-043"
+              "address": "/isms/risk/R-043"
             }
           },
           "requires": {
@@ -14063,7 +14063,7 @@
             "outcome": "CREATED",
             "id": "R-043",
             "repository": "isms-register",
-            "address": "/isms/risks/r-043",
+            "address": "/isms/risk/R-043",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",
@@ -14100,7 +14100,7 @@
               "id": "R-043",
               "entry": "r-043",
               "title": "Account takeover by credential stuffing at checkout",
-              "address": "/isms/risks/r-043"
+              "address": "/isms/risk/R-043"
             }
           },
           "requires": {
@@ -14249,7 +14249,7 @@
             "outcome": "CREATED",
             "id": "R-044",
             "repository": "isms-register",
-            "address": "/isms/risks/r-044",
+            "address": "/isms/risk/R-044",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:43:00Z",

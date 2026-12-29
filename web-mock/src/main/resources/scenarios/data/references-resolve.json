@@ -18,7 +18,7 @@
       "ref": "isms-register:risk/R-042",
       "found": true,
       "title": "Unpatched build agents",
-      "address": "/isms/risks/r-042",
+      "address": "/isms/risk/R-042",
       "retired": false
     },
     {
@@ -81,14 +81,14 @@
       "ref": "isms-register:risk/R-009",
       "found": true,
       "title": "Replay of payment authorisations in the checkout flow",
-      "address": "/isms/risks/r-009",
+      "address": "/isms/risk/R-009",
       "retired": false
     },
     {
       "ref": "isms-register:risk/R-015",
       "found": true,
       "title": "Security Testing of the payments scope is below its target",
-      "address": "/isms/risks/r-015",
+      "address": "/isms/risk/R-015",
       "retired": false
     },
     {

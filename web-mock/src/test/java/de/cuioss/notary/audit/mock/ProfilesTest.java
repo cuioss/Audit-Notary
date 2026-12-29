@@ -1664,7 +1664,7 @@ class ProfilesTest {
                         () -> assertEquals(aliases.indexOf("isms-register") + 1, aliases.indexOf("isms-core")),
                         () -> assertEquals(3, json(client.get("/api/v1/search?q=policy")).path("results").size()),
                         () -> assertEquals(1, json(client.get("/api/v1/search?q=R-009")).path("results").size()),
-                        () -> assertEquals("/isms/risks/r-009", json(client.get("/api/v1/search?q=R-009")).path("results").get(0).path("address").asText()),
+                        () -> assertEquals("/isms/risk/R-009", json(client.get("/api/v1/search?q=R-009")).path("results").get(0).path("address").asText()),
                         () -> assertEquals("isms", json(client.get("/api/v1/search?q=R-009")).path("results").get(0).path("category").asText()));
                 List<String> due = new ArrayList<>();
                 json(client.get("/api/v1/due")).path("items").forEach(item -> {
@@ -1680,7 +1680,7 @@ class ProfilesTest {
                 assertAll(
                         () -> assertTrue(byRef.get("isms-register:risk/R-009").path("found").asBoolean()),
                         () -> assertFalse(byRef.get("isms-register:risk/R-043").path("found").asBoolean()),
-                        () -> assertEquals("/isms/risks/r-042", byRef.get("isms-register:risk/R-042").path("address").asText()));
+                        () -> assertEquals("/isms/risk/R-042", byRef.get("isms-register:risk/R-042").path("address").asText()));
             }
         }
 

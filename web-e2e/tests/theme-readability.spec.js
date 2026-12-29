@@ -3073,7 +3073,7 @@ const RISK_STATES = [
   [
     'a release of a risk whose threat model does not name it',
     'workshop#risk-release-transfer-pending',
-    riskAddresses.riskReleaseAddress({ entry: 'r-043' }),
+    riskAddresses.riskReleaseAddress({ id: 'R-043' }),
     'release-view',
     'release-record',
     async (page) => {

@@ -139,7 +139,7 @@ const LENSES: Lens[] = [
     name: 'Risks',
     profile: 'workshop',
     view: lens(RisksView),
-    props: { route: 'isms.risk', params: { entry: 'r-018' } },
+    props: { route: 'isms.risk', params: { entry: 'R-018' } },
     first: {
       read: 'getRiskList',
       en: 'The risk register could not be read.',
@@ -306,7 +306,7 @@ const ISMS_POLICY = {
   params: { type: 'policy', ismsdocument: POLICY },
   query: { kind: 'policy' },
 };
-const RISK = { route: 'isms.risk', params: { entry: 'r-018' } };
+const RISK = { route: 'isms.risk', params: { entry: 'R-018' } };
 const MODEL = {
   route: 'threat-models.model',
   params: { service: 'payment-api', model: 'checkout-flow' },
@@ -621,7 +621,7 @@ describe('a failure of an address that was left', () => {
       'another risk',
       RisksView,
       RISK,
-      { route: 'isms.risk', params: { entry: 'r-004' } },
+      { route: 'isms.risk', params: { entry: 'R-004' } },
       'getDocument',
     ],
     [

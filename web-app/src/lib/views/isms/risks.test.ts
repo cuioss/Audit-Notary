@@ -4,7 +4,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import { idOf, riskAddress } from '../../isms/risks';
+import { riskAddress } from '../../isms/risks';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import {
@@ -64,7 +64,7 @@ describe('the register as a list', () => {
       'risk-r-042',
     ]);
     const released = screen.getByTestId('risk-r-004');
-    expect(released).toHaveAttribute('href', riskAddresses.riskAddress('r-004'));
+    expect(released).toHaveAttribute('href', riskAddresses.riskAddress('R-004'));
     expect(released).toHaveTextContent('Build agents run unpatched images');
     expect(released).toHaveTextContent('R-004');
     expect(screen.getByTestId('risk-rating-r-004')).toHaveTextContent('High');
@@ -134,7 +134,7 @@ describe('the register as a list', () => {
     const { risks } = (await (await fetch('/api/v1/isms/register')).json()) as {
       risks: RegisterRisk[];
     };
-    render(RiskListColumn, { risks, selected: 'r-018', canCreate: true });
+    render(RiskListColumn, { risks, selected: 'R-018', canCreate: true });
     expect(screen.getByTestId('risk-r-018')).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('risk-r-004')).not.toHaveAttribute('aria-current');
   });
@@ -452,9 +452,9 @@ describe('a risk that is refused to the person who chose it', () => {
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('risk-list');
-    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    await view.rerender({ route: 'isms.risk', params: { entry: 'R-004' } });
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-004 opened']));
-    await view.rerender({ route: 'isms.risk', params: { entry: 'r-007' } });
+    await view.rerender({ route: 'isms.risk', params: { entry: 'R-007' } });
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Risk R-007 opened']));
     clearAnnouncements();
   });
@@ -464,7 +464,7 @@ describe('a risk that is refused to the person who chose it', () => {
     vi.spyOn(apiClient, 'getDocument').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     const view = render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-004' },
+      params: { entry: 'R-004' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -475,7 +475,7 @@ describe('a risk that is refused to the person who chose it', () => {
       ]),
     );
     clearAnnouncements();
-    await view.rerender({ params: { entry: 'r-007' } });
+    await view.rerender({ params: { entry: 'R-007' } });
     await vi.waitFor(() =>
       expect(announcements.assertive).toEqual([
         'The risk “R-007” could not be read.',
@@ -491,7 +491,7 @@ describe('a risk that is refused to the person who chose it', () => {
       .mockRejectedValue(new ApiError('FORBIDDEN', 403));
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-004' },
+      params: { entry: 'R-004' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -520,7 +520,7 @@ describe('a risk that is refused to the person who chose it', () => {
     );
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-004' },
+      params: { entry: 'R-004' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -542,7 +542,7 @@ describe('a risk that is refused to the person who chose it', () => {
       onnavigate: vi.fn(),
     });
     await screen.findByTestId('risk-list');
-    await view.rerender({ route: 'isms.risk', params: { entry: 'r-004' } });
+    await view.rerender({ route: 'isms.risk', params: { entry: 'R-004' } });
     expect(await screen.findByTestId('risks-forbidden')).toBeInTheDocument();
     // The announcement waits while the level is `pending`: that the id is said shows that it is not.
     await vi.waitFor(() => {
@@ -568,14 +568,14 @@ describe('a choice of an earlier release of a risk', () => {
     const onnavigate = vi.fn();
     const view = render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-004' },
+      params: { entry: 'R-004' },
       query: {},
       onnavigate,
     });
     await screen.findByTestId('document-sheet');
     const ref = await chooseEarlierState();
     expect(onnavigate).toHaveBeenCalledTimes(1);
-    expect(onnavigate).toHaveBeenLastCalledWith(riskAddress(idOf('r-004'), ref), {
+    expect(onnavigate).toHaveBeenLastCalledWith(riskAddress('R-004', ref), {
       keepFocus: true,
     });
     // The router moves to the address: the risk of the current state is never drawn under it.

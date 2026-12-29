@@ -25,7 +25,7 @@
         "id": "R-043",
         "entry": "r-043",
         "title": "Strategy and Metrics of the Payments scope is below its target",
-        "address": "/isms/risks/r-043"
+        "address": "/isms/risk/R-043"
       }
     },
     {
@@ -140,7 +140,7 @@
         "id": "R-015",
         "entry": "r-015",
         "title": "Security Testing of the payments scope is below its target",
-        "address": "/isms/risks/r-015"
+        "address": "/isms/risk/R-015"
       }
     },
     {

@@ -1126,7 +1126,7 @@
             "outcome": "CREATED",
             "id": "R-001",
             "repository": "isms-register",
-            "address": "/isms/risks/r-001",
+            "address": "/isms/risk/R-001",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",

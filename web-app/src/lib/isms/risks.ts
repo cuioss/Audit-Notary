@@ -82,14 +82,14 @@ export function tryNewRiskAddress(origin: string): string | null {
 }
 
 /**
- * @param id the number of a risk, `R-<n>`; the address segment (`r-<n>`) is taken as it is
+ * @param id the number of a risk, `R-<n>`, which is its address segment
  * @param at a release (`v<n>`) or a commit id for the risk as it was then; the current state without one
  * @returns the address of the risk
  */
 export function riskAddress(id: string, at?: string | null): string {
   return formatAddress({
     route: 'isms.risk',
-    params: { entry: entryOf(id) },
+    params: { entry: id },
     ...(at ? { query: { at } } : {}),
   });
 }
@@ -99,7 +99,7 @@ export function riskAddress(id: string, at?: string | null): string {
  * @returns the address of its review and release
  */
 export function riskReleaseAddress(id: string): string {
-  return formatAddress({ route: 'isms.risk.release', params: { entry: entryOf(id) } });
+  return formatAddress({ route: 'isms.risk.release', params: { entry: id } });
 }
 
 /**
@@ -114,25 +114,9 @@ export function riskCompareAddress(id: string, from?: string | null, to?: string
   if (to) query.to = to;
   return formatAddress({
     route: 'isms.risk.compare',
-    params: { entry: entryOf(id) },
+    params: { entry: id },
     ...(Object.keys(query).length > 0 ? { query } : {}),
   });
-}
-
-/**
- * @param id the number of a risk, `R-018`, or the address segment `r-018`
- * @returns the address segment: the number in lower case
- */
-export function entryOf(id: string): string {
-  return id.toLowerCase();
-}
-
-/**
- * @param entry the address segment of a risk, `r-018`
- * @returns the number of the risk, which every request names: the segment in upper case
- */
-export function idOf(entry: string): string {
-  return entry.toUpperCase();
 }
 
 /** The filters of the register; an empty value lets everything pass. */

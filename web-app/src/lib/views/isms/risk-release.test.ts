@@ -42,7 +42,7 @@ async function open(profile: string, entry: string, lang: 'en' | 'de' = 'en'): P
 
 describe('the review', () => {
   it('shows what is released: the risk, the changes since the last release and the checks', async () => {
-    await open('workshop', 'r-018');
+    await open('workshop', 'R-018');
     await screen.findByTestId('release-record');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Release No tested restore of the customer database',
@@ -64,25 +64,25 @@ describe('the review', () => {
   });
 
   it('draws the register in the breadcrumb and leads back to the risk of the register', async () => {
-    await open('workshop', 'r-018');
+    await open('workshop', 'R-018');
     await screen.findByTestId('release-record');
     expect(get(breadcrumb)).toEqual([
       { label: 'Risk register', href: ismsModel.REGISTER_ADDRESS },
       {
         label: 'No tested restore of the customer database',
-        href: riskAddresses.riskAddress('r-018'),
+        href: riskAddresses.riskAddress('R-018'),
       },
-      { label: 'Release', href: riskAddresses.riskReleaseAddress('r-018') },
+      { label: 'Release', href: riskAddresses.riskReleaseAddress('R-018') },
     ]);
     expect(screen.getByTestId('release-back')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-018'),
+      riskAddresses.riskAddress('R-018'),
     );
     expect(screen.getByTestId('release-back')).toHaveTextContent('Back to the risk');
   });
 
   it('reads a draft that was never released from nothing, and says to submit it first', async () => {
-    await open('workshop', 'r-042');
+    await open('workshop', 'R-042');
     await screen.findByTestId('release-record');
     expect(screen.getByText(/The first release: everything in the document/)).toBeInTheDocument();
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
@@ -90,7 +90,7 @@ describe('the review', () => {
   });
 
   it('says that a released risk has nothing to release, and promises no seal', async () => {
-    await open('workshop', 'r-004');
+    await open('workshop', 'R-004');
     await screen.findByTestId('release-record');
     expect(screen.getByText('Nothing changed since v3.')).toBeInTheDocument();
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
@@ -101,14 +101,14 @@ describe('the review', () => {
   });
 
   it('says why a person without the right approve cannot release', async () => {
-    await open('read-only', 'r-018');
+    await open('read-only', 'R-018');
     await screen.findByTestId('release-record');
     expect(screen.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText(/approve/)).toBeInTheDocument();
   });
 
   it('is read in German with the words of the domain only', async () => {
-    await open('workshop', 'r-018', 'de');
+    await open('workshop', 'R-018', 'de');
     await screen.findByTestId('release-record');
     expect(screen.getByTestId('release-act')).toHaveTextContent(/^Freigeben$/);
     expect(screen.getByText('Änderungen seit v1.')).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('the review', () => {
 
 describe('the release', () => {
   it('releases once and presses the seal of the new version, which opens the released risk', async () => {
-    const kit = await open('workshop', 'r-018');
+    const kit = await open('workshop', 'R-018');
     await screen.findByTestId('release-record');
     vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     await fireEvent.click(screen.getByTestId('release-act'));
@@ -135,7 +135,7 @@ describe('the release', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('risks/R-018/v2');
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-018'),
+      riskAddresses.riskAddress('R-018'),
     );
     expect(screen.getByTestId('release-open')).toHaveTextContent('Open the released risk');
     expect(screen.queryByTestId('release-act')).toBeNull();
@@ -145,7 +145,7 @@ describe('the release', () => {
   });
 
   it('steps up with the identity provider first, then releases', async () => {
-    const kit = await open('workshop#risk-release-step-up', 'r-018');
+    const kit = await open('workshop#risk-release-step-up', 'R-018');
     await screen.findByTestId('release-record');
     const stepUp = vi.spyOn(apiClient, 'stepUp').mockImplementation(() => {});
     await fireEvent.click(screen.getByTestId('release-act'));
@@ -157,7 +157,7 @@ describe('the release', () => {
   });
 
   it('tells a change saved after the review, reads the record again, and releases what was then reviewed', async () => {
-    const kit = await open('workshop#risk-release-changed', 'r-018');
+    const kit = await open('workshop#risk-release-changed', 'R-018');
     await screen.findByTestId('release-record');
     expect(screen.queryByTestId('record-issues')).toHaveTextContent('OPS-212');
     await fireEvent.click(screen.getByTestId('release-act'));
@@ -176,7 +176,7 @@ describe('the release', () => {
   });
 
   it('tells that somebody released first, in the words of the register, and reads the risk again', async () => {
-    const kit = await open('workshop', 'r-018');
+    const kit = await open('workshop', 'R-018');
     await screen.findByTestId('release-record');
     // The review was opened while the risk was in review; somebody releases it before the person does.
     kit.scenario.goto('risk-release-released-meanwhile');
@@ -196,7 +196,7 @@ describe('the release', () => {
   });
 
   it('refuses the release of a risk whose transfer into its threat model is not written, in the words of the register, as often as it is tried', async () => {
-    await open('workshop#risk-release-transfer-pending', 'r-043');
+    await open('workshop#risk-release-transfer-pending', 'R-043');
     await screen.findByTestId('release-record');
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(
@@ -214,7 +214,7 @@ describe('the release', () => {
   });
 
   it('says that the Git server cannot be reached, and releases nothing', async () => {
-    await open('workshop#isms-git-unavailable', 'r-018');
+    await open('workshop#isms-git-unavailable', 'R-018');
     await screen.findByTestId('release-record');
     await fireEvent.click(screen.getByTestId('release-act'));
     expect(await findAlert()).toHaveTextContent(
@@ -227,7 +227,7 @@ describe('the release', () => {
 describe('the addresses that are no release', () => {
   it('is the not-found view for a risk that does not exist', async () => {
     await useProfile('workshop');
-    render(IsmsRiskReleaseView, { params: { entry: 'r-999' } });
+    render(IsmsRiskReleaseView, { params: { entry: 'R-999' } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
@@ -241,7 +241,7 @@ describe('the comparison of two releases', () => {
     answers: Record<string, unknown> = {},
   ): Promise<Kit> {
     const kit = await useProfile('workshop', lang, answers);
-    render(RiskCompareView, { params: { entry: 'r-004' }, query });
+    render(RiskCompareView, { params: { entry: 'R-004' }, query });
     await screen.findByTestId('document-compare-view');
     return kit;
   }
@@ -269,11 +269,11 @@ describe('the comparison of two releases', () => {
     );
     expect(within(screen.getByTestId('compare-side-from')).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-004', 'v1'),
+      riskAddresses.riskAddress('R-004', 'v1'),
     );
     expect(within(screen.getByTestId('compare-side-to')).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-004', 'v3'),
+      riskAddresses.riskAddress('R-004', 'v3'),
     );
   });
 
@@ -292,7 +292,7 @@ describe('the comparison of two releases', () => {
     await screen.findByTestId('compare-result');
     expect(within(screen.getByTestId('compare-side-to')).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-004'),
+      riskAddresses.riskAddress('R-004'),
     );
     expect(screen.getByTestId('record-rating')).toHaveTextContent('Critical');
   });
@@ -302,8 +302,8 @@ describe('the comparison of two releases', () => {
     await screen.findByTestId('compare-result');
     expect(get(breadcrumb)).toEqual([
       { label: 'Risk register', href: ismsModel.REGISTER_ADDRESS },
-      { label: 'Build agents run unpatched images', href: riskAddresses.riskAddress('r-004') },
-      { label: 'Compare', href: riskAddresses.riskCompareAddress('r-004') },
+      { label: 'Build agents run unpatched images', href: riskAddresses.riskAddress('R-004') },
+      { label: 'Compare', href: riskAddresses.riskCompareAddress('R-004') },
     ]);
   });
 
@@ -315,8 +315,8 @@ describe('the comparison of two releases', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([
-      riskAddresses.riskCompareAddress('r-004', 'v2', 'v3'),
-      riskAddresses.riskCompareAddress('r-004', 'v1', 'v2'),
+      riskAddresses.riskCompareAddress('R-004', 'v2', 'v3'),
+      riskAddresses.riskCompareAddress('R-004', 'v1', 'v2'),
     ]);
   });
 
@@ -335,13 +335,13 @@ describe('the comparison of two releases', () => {
 
   it('says that a risk with one release cannot be compared yet', async () => {
     await useProfile('workshop');
-    render(RiskCompareView, { params: { entry: 'r-018' }, query: {} });
+    render(RiskCompareView, { params: { entry: 'R-018' }, query: {} });
     expect(await screen.findByTestId('compare-too-few')).toBeInTheDocument();
   });
 
   it('is the not-found view for a risk that does not exist', async () => {
     await useProfile('workshop');
-    render(RiskCompareView, { params: { entry: 'r-999' }, query: {} });
+    render(RiskCompareView, { params: { entry: 'R-999' }, query: {} });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
   });
 

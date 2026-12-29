@@ -259,7 +259,7 @@ test.describe('the fixtures of this spec', () => {
         value,
       ).toEqual(
         expected.risks.map(([entry, , version]) =>
-          riskAddresses.riskAddress({ entry }, `v${version}`),
+          riskAddresses.riskAddress({ id: entry.toUpperCase() }, `v${version}`),
         ),
       );
     }
@@ -1350,7 +1350,7 @@ test.describe('the risk register', () => {
       await expect(page.getByTestId(`risk-row-${entry}`)).toContainText(rating);
       await expect(page.getByTestId(`risk-link-${entry}`)).toHaveAttribute(
         'href',
-        riskAddresses.riskAddress({ entry }, `v${version}`),
+        riskAddresses.riskAddress({ id: entry.toUpperCase() }, `v${version}`),
       );
     }
     // The commit read is the last one before the day: the page says so, and keeps the value in the field.
@@ -1360,7 +1360,7 @@ test.describe('the risk register', () => {
     await expect(page.getByTestId('risk-asof')).toHaveValue('2026-03-01');
     // A risk of that day opens as it was then.
     await page.getByTestId('risk-link-r-004').click();
-    await expect(page).toHaveURL(riskAddresses.riskAddress({ entry: 'r-004' }, 'v1'));
+    await expect(page).toHaveURL(riskAddresses.riskAddress({ id: 'R-004' }, 'v1'));
   });
 
   test('the register of a day is only read: no review is flagged', async ({ page, request }) => {

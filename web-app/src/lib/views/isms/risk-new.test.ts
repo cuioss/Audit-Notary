@@ -122,7 +122,7 @@ describe('the form of a risk of no origin', () => {
     });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-043'), {
         replace: true,
       }),
     );
@@ -146,7 +146,7 @@ describe('the form of a risk of no origin', () => {
     await fireEvent.input(title(), { target: { value: 'Quarterly access review is documented' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-044'), {
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-044'), {
         replace: true,
       }),
     );
@@ -251,7 +251,7 @@ describe('the form that starts from a gap', () => {
     await prepared('Strategy and Metrics');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-043'), {
         replace: true,
       }),
     );
@@ -309,7 +309,7 @@ describe('the form that starts from a threat', () => {
     await prepared('Account takeover');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-043'), {
         replace: true,
       }),
     );
@@ -322,7 +322,7 @@ describe('the form that starts from a threat', () => {
     await prepared('Account takeover');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-043'), {
         replace: true,
       }),
     );
@@ -330,7 +330,7 @@ describe('the form that starts from a threat', () => {
     document.body.innerHTML = '';
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-043' },
+      params: { entry: 'R-043' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -348,7 +348,7 @@ describe('an origin that cannot be made into a risk', () => {
     expect(refused).toHaveTextContent('The risk R-015 is made from it.');
     expect(screen.getByTestId('origin-open-risk')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-015'),
+      riskAddresses.riskAddress('R-015'),
     );
     expect(screen.getByTestId('origin-back')).toHaveAttribute('href', ismsModel.REGISTER_ADDRESS);
     expect(screen.queryByTestId('new-document-sheet')).toBeNull();
@@ -361,7 +361,7 @@ describe('an origin that cannot be made into a risk', () => {
     );
     expect(screen.getByTestId('origin-open-risk')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-009'),
+      riskAddresses.riskAddress('R-009'),
     );
   });
 

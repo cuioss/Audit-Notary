@@ -58,7 +58,7 @@
       "kind": "review",
       "lens": "isms",
       "title": "Risk R-007: Signing keys held by a single administrator",
-      "address": "/isms/risks/r-007",
+      "address": "/isms/risk/R-007",
       "due": "2026-11-18"
     },
     {
@@ -79,7 +79,7 @@
       "kind": "review",
       "lens": "isms",
       "title": "Risk R-012: Supplier access to production",
-      "address": "/isms/risks/r-012",
+      "address": "/isms/risk/R-012",
       "due": "2026-12-15"
     },
     {
