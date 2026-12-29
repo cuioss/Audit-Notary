@@ -18,6 +18,8 @@ import {
 import type { RegisterRisk } from '../../api/types';
 import RiskListColumn from './RiskListColumn.svelte';
 import RisksView from './RisksView.svelte';
+import * as riskAddresses from '../../isms/risks';
+import * as ismsModel from '../../isms/model';
 
 /**
  * The risk register of the lens ISMS (UC-ISMS-2), its list, against the profiles of the mock (AUN-TEST-1): every entry in every
@@ -62,7 +64,7 @@ describe('the register as a list', () => {
       'risk-r-042',
     ]);
     const released = screen.getByTestId('risk-r-004');
-    expect(released).toHaveAttribute('href', '/isms/risks/r-004');
+    expect(released).toHaveAttribute('href', riskAddresses.riskAddress('r-004'));
     expect(released).toHaveTextContent('Build agents run unpatched images');
     expect(released).toHaveTextContent('R-004');
     expect(screen.getByTestId('risk-rating-r-004')).toHaveTextContent('High');
@@ -124,7 +126,7 @@ describe('the register as a list', () => {
   it('puts the register in the chain of the lens, so the way back is the first column', async () => {
     await open();
     await screen.findByTestId('risk-list');
-    expect(get(breadcrumb)).toEqual([{ label: 'Risk register', href: '/isms/risks' }]);
+    expect(get(breadcrumb)).toEqual([{ label: 'Risk register', href: ismsModel.REGISTER_ADDRESS }]);
   });
 
   it('marks the open risk in the list', async () => {
@@ -140,7 +142,7 @@ describe('the register as a list', () => {
   it('offers a person with the edit right the act New risk, as a link to the form', async () => {
     await open();
     const act = await screen.findByTestId('new-risk');
-    expect(act).toHaveAttribute('href', '/isms/risks/new');
+    expect(act).toHaveAttribute('href', riskAddresses.newRiskAddress());
     expect(act).toHaveTextContent('New risk');
   });
 

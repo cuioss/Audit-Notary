@@ -21,6 +21,9 @@ import { unrecorded } from '../../isms/pending';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import RisksView from './RisksView.svelte';
+import * as threatAddresses from '../../threats/model';
+import * as ismsModel from '../../isms/model';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * A new risk (UC-ISMS-2, UC-SAMM-6, UC-TM-3) against the `risk-*` states of the `workshop` profile and against `read-only`
@@ -97,8 +100,8 @@ describe('the form of a risk of no origin', () => {
     await screen.findByTestId('new-document-sheet');
     expect(breadcrumb).toBeDefined();
     expect(get(breadcrumb)).toEqual([
-      { label: 'Risk register', href: '/isms/risks' },
-      { label: 'New risk', href: '/isms/risks/new' },
+      { label: 'Risk register', href: ismsModel.REGISTER_ADDRESS },
+      { label: 'New risk', href: riskAddresses.newRiskAddress() },
     ]);
   });
 
@@ -119,7 +122,9 @@ describe('the form of a risk of no origin', () => {
     });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-043', { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+        replace: true,
+      }),
     );
     expect(creates(kit)).toEqual([
       {
@@ -141,7 +146,9 @@ describe('the form of a risk of no origin', () => {
     await fireEvent.input(title(), { target: { value: 'Quarterly access review is documented' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-044', { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-044'), {
+        replace: true,
+      }),
     );
   });
 
@@ -244,7 +251,9 @@ describe('the form that starts from a gap', () => {
     await prepared('Strategy and Metrics');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-043', { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+        replace: true,
+      }),
     );
     const [create] = creates(kit);
     expect(create.body).toMatchObject({
@@ -286,7 +295,7 @@ describe('the form that starts from a threat', () => {
     );
     expect(screen.getByTestId('new-risk-origin-open')).toHaveAttribute(
       'href',
-      '/threat-models/payment-api/checkout-flow',
+      threatAddresses.modelAddress('payment-api', 'checkout-flow'),
     );
   });
 
@@ -300,7 +309,9 @@ describe('the form that starts from a threat', () => {
     await prepared('Account takeover');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-043', { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+        replace: true,
+      }),
     );
     expect(creates(kit)[0].body).toMatchObject({ origin: THREAT_T02 });
     expect(get(unrecorded).has('R-043')).toBe(false);
@@ -311,7 +322,9 @@ describe('the form that starts from a threat', () => {
     await prepared('Account takeover');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
-      expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-043', { replace: true }),
+      expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-043'), {
+        replace: true,
+      }),
     );
     expect(get(unrecorded).has('R-043')).toBe(true);
     document.body.innerHTML = '';
@@ -333,8 +346,11 @@ describe('an origin that cannot be made into a risk', () => {
     const refused = await screen.findByTestId('risk-origin-refused');
     expect(refused).toHaveTextContent('This origin is a risk already');
     expect(refused).toHaveTextContent('The risk R-015 is made from it.');
-    expect(screen.getByTestId('origin-open-risk')).toHaveAttribute('href', '/isms/risks/r-015');
-    expect(screen.getByTestId('origin-back')).toHaveAttribute('href', '/isms/risks');
+    expect(screen.getByTestId('origin-open-risk')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-015'),
+    );
+    expect(screen.getByTestId('origin-back')).toHaveAttribute('href', ismsModel.REGISTER_ADDRESS);
     expect(screen.queryByTestId('new-document-sheet')).toBeNull();
   });
 
@@ -343,7 +359,10 @@ describe('an origin that cannot be made into a risk', () => {
     expect(await screen.findByTestId('risk-origin-refused')).toHaveTextContent(
       'The risk R-009 is made from it.',
     );
-    expect(screen.getByTestId('origin-open-risk')).toHaveAttribute('href', '/isms/risks/r-009');
+    expect(screen.getByTestId('origin-open-risk')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-009'),
+    );
   });
 
   it('says that a threat that is mitigated, or has a countermeasure, is not transferable', async () => {
@@ -431,7 +450,7 @@ describe('who may record a risk', () => {
     await open('read-only');
     const sheet = await screen.findByTestId('new-document-sheet');
     expect(sheet).toHaveTextContent('Recording a risk needs the edit right in the risk register.');
-    expect(within(sheet).getByRole('link')).toHaveAttribute('href', '/isms/risks');
+    expect(within(sheet).getByRole('link')).toHaveAttribute('href', ismsModel.REGISTER_ADDRESS);
     expect(screen.queryByTestId('save-everyone')).toBeNull();
   });
 

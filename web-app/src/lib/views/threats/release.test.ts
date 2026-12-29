@@ -8,6 +8,7 @@ import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelReleaseView from './ThreatModelReleaseView.svelte';
+import * as threatAddresses from '../../threats/model';
 
 /**
  * The review and release of a threat model (UC-TM-2, AUN-WEB-6) against the `threat-model-*` states of the profile
@@ -131,7 +132,7 @@ describe('the review', () => {
     const kit = await open('workshop#threat-model-in-review');
     expect(screen.getByTestId('release-back')).toHaveAttribute(
       'href',
-      '/threat-models/payment-api/checkout-flow',
+      threatAddresses.modelAddress('payment-api', 'checkout-flow'),
     );
     expect(kit.requests.filter((request) => request.startsWith('POST'))).toHaveLength(0);
   });
@@ -158,7 +159,7 @@ describe('the release', () => {
     expect(screen.getByTestId('release-tag')).toHaveTextContent('models/');
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      '/threat-models/payment-api/checkout-flow',
+      threatAddresses.modelAddress('payment-api', 'checkout-flow'),
     );
     expect(screen.queryByTestId('release-act')).toBeNull();
   });

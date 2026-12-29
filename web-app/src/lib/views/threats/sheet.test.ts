@@ -2,13 +2,10 @@ import { fireEvent, isInaccessible, render, screen, within } from '@testing-libr
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { DRAFT_DELAY_MS } from '../../documents/controller.svelte';
-import {
-  ANNOUNCE_DELAY_MS,
-  announcements,
-  clearAnnouncements,
-} from '../../shell/announcer.svelte';
+import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
+import * as threatAddresses from '../../threats/model';
 
 /**
  * Editing a threat model against the states of the profile `workshop` (AUN-TEST-1): the review, the threats, the
@@ -385,7 +382,10 @@ describe('the steps of the workflow', () => {
     await open('workshop#threat-model-in-review');
     const release = await screen.findByTestId('transition-threat-model.release');
     expect(release).toHaveTextContent('Release');
-    expect(release).toHaveAttribute('href', '/threat-models/payment-api/checkout-flow/release');
+    expect(release).toHaveAttribute(
+      'href',
+      threatAddresses.releaseAddress('payment-api', 'checkout-flow'),
+    );
     expect(screen.getByTestId('document-state')).toHaveTextContent('In review');
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',

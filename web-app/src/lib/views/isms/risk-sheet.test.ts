@@ -4,6 +4,8 @@ import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import RisksView from './RisksView.svelte';
+import * as threatAddresses from '../../threats/model';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The sheet of a risk (UC-ISMS-2) against the `risk-*` states of the `workshop` profile and against `read-only` (AUN-TEST-1):
@@ -99,7 +101,10 @@ describe('reading a risk', () => {
   it('reads the origin of a risk made from a threat, as a link and never as a field to change', async () => {
     await open('workshop', 'r-009');
     const origin = await screen.findByRole('link', { name: 'Payment API, checkout flow: T-07' });
-    expect(origin).toHaveAttribute('href', '/threat-models/payment-api/checkout-flow');
+    expect(origin).toHaveAttribute(
+      'href',
+      threatAddresses.modelAddress('payment-api', 'checkout-flow'),
+    );
     expect(screen.queryByLabelText(/^Made from/)).toBeNull();
   });
 
@@ -203,7 +208,7 @@ describe('the releases to compare', () => {
   it('offers the latest pair of releases to compare on the address of the risk', async () => {
     await open('workshop', 'r-004');
     const link = await screen.findByTestId('compare-link');
-    expect(link).toHaveAttribute('href', '/isms/risks/r-004/compare?from=v2&to=v3');
+    expect(link).toHaveAttribute('href', riskAddresses.riskCompareAddress('r-004', 'v2', 'v3'));
     expect(link).toHaveTextContent('Compare v2 and v3');
   });
 
@@ -220,7 +225,9 @@ describe('the earlier releases', () => {
     const picker = await screen.findByTestId('revision-select');
     await vi.waitFor(() => expect(within(picker).getAllByRole('option').length).toBeGreaterThan(2));
     await fireEvent.change(picker, { target: { value: 'v2' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith('/isms/risks/r-004?at=v2', { keepFocus: true });
+    expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-004', 'v2'), {
+      keepFocus: true,
+    });
   });
 
   it('reads a release typeset and read-only, with the date it held and no standing against today', async () => {
@@ -233,7 +240,7 @@ describe('the earlier releases', () => {
     expect(screen.queryByTestId('transition-bar')).toBeNull();
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      '/isms/risks/r-004',
+      riskAddresses.riskAddress('r-004'),
     );
     expect(screen.getByTestId('document-sheet')).not.toHaveTextContent('overdue');
   });
@@ -243,7 +250,7 @@ describe('the steps of the workflow', () => {
   it('offers the release of a risk in review as a link to the release page of the register', async () => {
     await open('workshop', 'r-018');
     const release = screen.getByTestId('transition-isms.release');
-    expect(release).toHaveAttribute('href', '/isms/risks/r-018/release');
+    expect(release).toHaveAttribute('href', riskAddresses.riskReleaseAddress('r-018'));
     expect(release).toHaveTextContent(/^Release$/);
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',
@@ -298,7 +305,7 @@ describe('a risk that is completed and submitted', () => {
     expect(screen.getByTestId('document-state')).toHaveTextContent('In review');
     expect(screen.getByTestId('transition-isms.release')).toHaveAttribute(
       'href',
-      '/isms/risks/r-042/release',
+      riskAddresses.riskReleaseAddress('r-042'),
     );
   });
 });

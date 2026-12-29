@@ -26,21 +26,23 @@ import {
   trendAddress,
   utcDay,
 } from './reports';
+import * as riskAddresses from '../isms/risks';
 
 /**
  * The helpers of the lens Reports: the addresses it writes, the words of its statuses, the arithmetic of its charts and the
  * order of the threat evaluation.
  */
 /** The schema of the catalog `service` as the mock serves it: its `enum`s name the levels of a protection need. */
-const SERVICE_SCHEMA = (bodyOf({ body_file: 'catalog-schema-service.json' }) as CatalogSchema).schema;
+const SERVICE_SCHEMA = (bodyOf({ body_file: 'catalog-schema-service.json' }) as CatalogSchema)
+  .schema;
 
 /** The labels of the directory as the mock serves them. */
 const DIRECTORY_LABELS = bodyOf({ body_file: 'labels-directory.json' }) as LabelsAnswer;
 
 /** The schema of the document type `risk` as the mock serves it. */
-const RISK_SCHEMA = (bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema).kinds.find(
-  (kind) => kind.id === 'risk',
-)?.schema;
+const RISK_SCHEMA = (
+  bodyOf({ body_file: 'categories-isms-schema.json' }) as CategorySchema
+).kinds.find((kind) => kind.id === 'risk')?.schema;
 
 function model(service: string, name: string, open: number, untreated: number) {
   return {
@@ -67,7 +69,11 @@ describe('the helpers leave their input as it is', () => {
       expect(sorted).not.toBe(served);
       expect(served.map((row) => row.service.id)).toEqual(before);
     }
-    expect(sortModels(served, 'service', 'en').map((row) => row.service.id)).toEqual(['a', 'b', 'c']);
+    expect(sortModels(served, 'service', 'en').map((row) => row.service.id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
   });
 
   it('places the direct labels without reordering the labels it was given', () => {
@@ -193,9 +199,7 @@ describe('the figures of the summary', () => {
     }
     const byRating = risks.byRating as Record<string, number>;
     expect(ratings.map((rating) => byRating[rating] ?? 0)).toEqual([1, 2, 3, 1]);
-    expect(ratings.reduce((sum, rating) => sum + (byRating[rating] ?? 0), 0)).toBe(
-      risks.entries,
-    );
+    expect(ratings.reduce((sum, rating) => sum + (byRating[rating] ?? 0), 0)).toBe(risks.entries);
     expect(risks.entries).toBe(7);
     expect(threatModels.openThreats).toBe(13);
     expect(threatModels.untreatedThreats).toBe(10);
@@ -333,7 +337,9 @@ describe('the arithmetic of the charts', () => {
 
 describe('linkTarget', () => {
   it('keeps the addresses of the app, with the revision of an entry', () => {
-    expect(linkTarget('/isms/risks/r-004?at=v1')).toBe('/isms/risks/r-004?at=v1');
+    expect(linkTarget(riskAddresses.riskAddress('r-004', 'v1'))).toBe(
+      riskAddresses.riskAddress('r-004', 'v1'),
+    );
     expect(linkTarget('/reports/risk-register?as-of=2026-03-01')).toBe(
       '/reports/risk-register?as-of=2026-03-01',
     );

@@ -12,6 +12,9 @@ import DueView from './DueView.svelte';
 import NotFoundView from './NotFoundView.svelte';
 import SettingsView from './SettingsView.svelte';
 import WelcomeView from './WelcomeView.svelte';
+import * as threatAddresses from '../threats/model';
+import * as ismsModel from '../isms/model';
+import * as riskAddresses from '../isms/risks';
 
 const DUE = {
   items: [
@@ -229,11 +232,11 @@ describe('AppRouter', () => {
     ['/settings/appearance', 'settings-view'],
     ['/samm/scope/payments/assessment/2026-q4/practice/sm', 'samm-view'],
     ['/threat-models', 'threat-models-view'],
-    ['/threat-models/payment-api', 'threat-models-view'],
-    ['/threat-models/payment-api/new?recipe=stride', 'threat-models-view'],
-    ['/threat-models/payment-api/checkout-flow', 'threat-models-view'],
-    ['/threat-models/payment-api/checkout-flow?at=v1', 'threat-models-view'],
-    ['/threat-models/payment-api/checkout-flow/release', 'release-view'],
+    [threatAddresses.serviceAddress('payment-api'), 'threat-models-view'],
+    [threatAddresses.newAddress('payment-api', 'stride'), 'threat-models-view'],
+    [threatAddresses.modelAddress('payment-api', 'checkout-flow'), 'threat-models-view'],
+    [threatAddresses.modelAddress('payment-api', 'checkout-flow', 'v1'), 'threat-models-view'],
+    [threatAddresses.releaseAddress('payment-api', 'checkout-flow'), 'release-view'],
     ['/categories', 'documents-view'],
     ['/test-note', 'documents-view'],
     ['/test-note/new', 'documents-view'],
@@ -250,14 +253,14 @@ describe('AppRouter', () => {
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'document-compare-view'],
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&to=v2', 'document-compare-view'],
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'release-view'],
-    ['/isms/risks', 'risks-view'],
-    ['/isms/risks/new', 'risks-view'],
-    ['/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm', 'risks-view'],
-    ['/isms/risks/r-018', 'risks-view'],
-    ['/isms/risks/r-018?at=v1', 'risks-view'],
-    ['/isms/risks/r-018/release', 'release-view'],
-    ['/isms/risks/r-004/compare', 'document-compare-view'],
-    ['/isms/risks/r-004/compare?from=v1&to=v2', 'document-compare-view'],
+    [ismsModel.REGISTER_ADDRESS, 'risks-view'],
+    [riskAddresses.newRiskAddress(), 'risks-view'],
+    [riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'), 'risks-view'],
+    [riskAddresses.riskAddress('r-018'), 'risks-view'],
+    [riskAddresses.riskAddress('r-018', 'v1'), 'risks-view'],
+    [riskAddresses.riskReleaseAddress('r-018'), 'release-view'],
+    [riskAddresses.riskCompareAddress('r-004'), 'document-compare-view'],
+    [riskAddresses.riskCompareAddress('r-004', 'v1', 'v2'), 'document-compare-view'],
     ['/catalogs/team', 'catalogs-view'],
     ['/catalogs/service/payment-api', 'catalogs-view'],
     ['/catalogs/service/new', 'catalogs-view'],

@@ -5,6 +5,8 @@ import { parseAddress } from '../routes';
 import { session } from '../stores/app';
 import { clearRail, railRead } from '../stores/rail';
 import { answerOf, lensName, placeOf, unseenElement } from './place';
+import * as threatAddresses from '../threats/model';
+import * as ismsModel from '../isms/model';
 
 /** Where an address stands: its entry in the rail, its title, its first step, and whether it answers (AUN-WEB-3). */
 const place = (pathname: string) => get(placeOf)(parseAddress(pathname));
@@ -65,7 +67,7 @@ describe('the place of an address', () => {
 
   it('is unknown for every address of a module that is switched off, and says nothing of the module', async () => {
     railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
-    for (const address of ['/threat-models', '/threat-models/payment-api']) {
+    for (const address of ['/threat-models', threatAddresses.serviceAddress('payment-api')]) {
       expect(place(address)).toEqual(place('/no/such/address/at-all'));
     }
     expect(place('/isms').answer).toBe('view');
@@ -108,7 +110,7 @@ describe('the place of an address', () => {
 describe('the name of the lens of a due item', () => {
   it('is the one of the module, of the fixed lens, or of the document category its address names', () => {
     expect(get(lensName)('incidents', '/incident-reports/year/2026')).toBe('Incident reports');
-    expect(get(lensName)('isms', '/isms/risks')).toBe('ISMS');
+    expect(get(lensName)('isms', ismsModel.REGISTER_ADDRESS)).toBe('ISMS');
     expect(get(lensName)('settings', '/settings')).toBe('Settings');
     expect(get(lensName)('categories', '/test-note?at=v1')).toBe('Test notes');
     expect(get(lensName)('categories', '/categories')).toBe('Documents');

@@ -10,6 +10,7 @@ import type {
 } from '../api/types';
 import { StepUpHandler } from '../stepup/stepUp';
 import { RecipeWizard } from './wizard.svelte';
+import * as threatAddresses from './model';
 
 /**
  * The wizard of a recipe without a component (rest-api.adoc, The Recipe Draft, A New Model): the draft that is read and
@@ -30,7 +31,7 @@ const CREATED: ThreatModelCreated = {
   outcome: 'CREATED',
   model: 'scheduler-overview',
   document: 'report-scheduler-scheduler-overview',
-  address: '/threat-models/report-scheduler/scheduler-overview',
+  address: threatAddresses.modelAddress('report-scheduler', 'scheduler-overview'),
   state: 'draft',
   version: 1,
   at: '2026-11-26T09:41:00Z',
