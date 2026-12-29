@@ -42,7 +42,7 @@
 
   /**
    * The review and release of a threat model (UC-TM-2, AUN-WEB-6): the address
-   * `/threat-models/service/{service}/model/{model}/release`. It reads the model, its schema and the structured diff against the last
+   * `/threat-models/{service}/{model}/release`. It reads the model, its schema and the structured diff against the last
    * release, hands them to the generic `ReleaseFlow`, and draws what belongs to a threat model: the facts of the model as
    * the stage, the seal once the release is made, and the changes as the approver reads them, a threat or a
    * countermeasure at a time. The act reads "Release"; that the person confirms their identity once more is the flow's

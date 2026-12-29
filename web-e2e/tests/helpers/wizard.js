@@ -3,7 +3,7 @@ import { acts } from './mock.js';
 import { loginToThreats, modelAddress, newAddress, serviceAddress } from './threats.js';
 
 /**
- * What the recipe wizard of the lens Threat models (`/threat-models/service/{service}/model/new`, UC-TM-1) needs of the page and of the
+ * What the recipe wizard of the lens Threat models (`/threat-models/{service}/new`, UC-TM-1) needs of the page and of the
  * mock (web-mock/README.adoc, Threat Models): the paths of its requests, the static fixtures (the recipes, their steps,
  * the draft of the state `recipe-draft-saved`, the model the create makes) and the shared steps. The mock has recipe drafts
  * for the Report scheduler and the Notification gateway only: the spec uses the Report scheduler.

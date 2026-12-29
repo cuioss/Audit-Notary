@@ -15,7 +15,7 @@
   /**
    * The first page of a new threat model (UC-TM-1): the recipes that ship with the application, each with what it covers
    * and the number of its steps, and for a recipe the person has started, where they stopped. Choosing one opens the wizard
-   * at `/threat-models/service/{service}/model/new?recipe=`; a recipe that was started is continued, never started again.
+   * at `/threat-models/{service}/new?recipe=`; a recipe that was started is continued, never started again.
    *
    * The texts of a recipe are its own data in the language of the interface, not catalogue messages.
    */
