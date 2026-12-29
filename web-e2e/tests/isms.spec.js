@@ -685,10 +685,14 @@ test.describe('a new ISMS document (UC-ISMS-1)', () => {
   test('a type that is none of the four is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, ISMS_ADDRESS);
+    // A risk is no document of the lens: its type has its own address, the form of a new risk.
     await page.goto(newAddress('risk'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto(newAddress('nonsense'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('risks-view')).toBeVisible();
+    await expect(page.getByTestId('isms-view')).toHaveCount(0);
+    for (const type of ['risks', 'incident', 'nonsense']) {
+      await page.goto(newAddress(type));
+      await expect(page.getByTestId('not-found-view')).toBeVisible();
+    }
   });
 
   test('a person who may only read is told that a document needs the edit right, and the way back is the list', async ({
