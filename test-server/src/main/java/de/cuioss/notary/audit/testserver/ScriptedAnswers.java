@@ -22,6 +22,7 @@ import de.cuioss.notary.audit.mock.runtime.Timing;
 import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
 import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import de.cuioss.notary.audit.mock.scenario.ScenarioUser;
+import de.cuioss.notary.audit.security.RightsMapper;
 import de.cuioss.notary.audit.web.Cookies;
 import de.cuioss.tools.logging.CuiLogger;
 import io.quarkus.runtime.StartupEvent;
@@ -47,6 +48,7 @@ public class ScriptedAnswers implements EngineEffects {
     private final MockEngine engine;
     private final MessageCatalogue catalogue;
     private final LiveSessions sessions;
+    private final RightsMapper rightsMapper;
     private final LiveStreams streams;
     private final String origin;
     private final Timing timing;
@@ -57,14 +59,16 @@ public class ScriptedAnswers implements EngineEffects {
      * @param timing   how the delays of the scenario are played, {@code audit-notary.test-server.timing}
      * @param origin   the origin of the web app, {@code audit-notary.test-server.origin}
      * @param sessions the sessions of the test login
+     * @param rights   the rights mapping of the application
      * @param streams  the open event streams
      * @throws IllegalArgumentException if the scenario or the timing is unknown
      */
     public ScriptedAnswers(@ConfigProperty(name = "audit-notary.test-server.scenario") String scenario,
             @ConfigProperty(name = "audit-notary.test-server.timing") String timing,
             @ConfigProperty(name = "audit-notary.test-server.origin") String origin, LiveSessions sessions,
-            LiveStreams streams) {
+            RightsMapper rights, LiveStreams streams) {
         this.sessions = sessions;
+        this.rightsMapper = rights;
         this.streams = streams;
         this.origin = origin;
         this.timing = Timing.parse(timing)
@@ -118,9 +122,10 @@ public class ScriptedAnswers implements EngineEffects {
     }
 
     /**
-     * The session as the scenario states it: the user, the rights per repository and the two flags of the scenario in
-     * its current state. The rights per content element are the application's own, from its configuration. The user
-     * is the one of the scenario and not the one of the login, because a switch of the scenario keeps the sessions.
+     * The session as the scenario states it: the user, the rights and the two flags of the scenario in its current
+     * state. The user is the one of the scenario and not the one of the login, because a switch of the scenario keeps
+     * the sessions. So are the rights: those per content element as the application maps the groups of that user from
+     * its configuration, and behind them those per repository the scenario scripts, which the scripted lenses read.
      *
      * @return the body
      */
@@ -139,6 +144,10 @@ public class ScriptedAnswers implements EngineEffects {
         }
         user.put("name", scenario.user().name());
         var rights = body.putArray("rights");
+        rightsMapper.rightsOf(scenario.user().groups()).forEach((element, granted) -> {
+            var actions = rights.addObject().put("element", element).putArray("actions");
+            granted.forEach(action -> actions.add(action.wireName()));
+        });
         scenario.rights().forEach(right -> {
             var actions = rights.addObject().put("repository", right.repository()).putArray("actions");
             right.actions().forEach(actions::add);

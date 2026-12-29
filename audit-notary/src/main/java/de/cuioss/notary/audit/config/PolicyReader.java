@@ -18,6 +18,7 @@ import java.time.Duration;
 import java.time.Period;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -45,6 +46,8 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
     private static final List<String> REFERENCE_FORMS = List.of("file:");
     private static final String HTTPS = "https://";
+    private static final String ACTION_NAMES = Arrays.stream(Action.values()).map(Action::wireName)
+            .collect(Collectors.joining(", "));
     private static final String ELEMENT = "element";
     private static final String ACTIONS = "actions";
     private static final Set<String> RIGHT_KEYS = Set.of(ELEMENT, ACTIONS);
@@ -220,7 +223,7 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
         var action = Action.fromWireName(String.valueOf(node.value()));
         var only = action.map(ONLY_ON::get).orElse(null);
         if (action.isEmpty()) {
-            node.report(ViolationCode.ENUM, "must be read, edit, approve, administer-catalogs or administer-categories");
+            node.report(ViolationCode.ENUM, "must be one of " + ACTION_NAMES);
         } else if (only != null && element != null && !only.equals(element)) {
             node.report(ViolationCode.ENUM, "is an action of the element " + only + " only");
         } else {

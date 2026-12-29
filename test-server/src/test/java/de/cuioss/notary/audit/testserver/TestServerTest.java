@@ -173,6 +173,24 @@ class TestServerTest {
         }
 
         @Test
+        @DisplayName("a session that a switch of the scenario keeps answers the rights of the user of the new scenario")
+        void rightsAfterSwitch() {
+            var cookie = login();
+            given().contentType("application/json").body(Map.of("scenario", "no-rights")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            var kept = with(cookie).get(SESSION).then().statusCode(200).extract().jsonPath();
+            assertEquals("Sam Outsider", kept.getString("user.name"));
+            assertEquals(List.of(), kept.getList("rights"), "the group of the user of no-rights maps no right");
+
+            given().contentType("application/json").body(Map.of("scenario", "read-only")).post("/mock/scenario").then()
+                    .statusCode(200);
+            var reader = with(cookie).get(SESSION).then().statusCode(200).extract().jsonPath();
+            assertEquals(List.of("read"), reader.getList("rights.find { it.element == 'isms' }.actions"),
+                    "the rights per content element are those of the groups of the user of the scenario");
+        }
+
+        @Test
         @DisplayName("returns to the checked address, and to the start page for a foreign one")
         void returnAddress() {
             assertTrue(given().get("/api/v1/auth/login?return=/samm").asString().contains("href=\"/samm\""));

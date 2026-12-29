@@ -146,7 +146,7 @@ without a mapped right answers `"rights": []` and is a session like any other (<
 `administer-categories` is listed on the element `configuration`; the scripted answers of `web-mock` list the rights per
 repository, `{"repository", "actions"}`, with `administer-configuration` and `administer-categories` under the repository
 `configuration` (PROVISIONAL, <<_category_rights>>), and the test server answers both forms in the one list, the rights
-per element of the application first, until the areas of the web app are served by the application;
+per element first, until the areas of the web app are served by the application;
 `csrfToken` belongs to the session, so another value on a later read means another session
 (<<_a_session_that_is_replaced>>, PROVISIONAL)
 |none
@@ -7238,7 +7238,8 @@ operator's to delete (UC-OPS-4, AUN-DP-4); the request is the person's confirmat
 * The alias and the date are appended to `repository-deletions.yaml` in the `directory` repository, the interim location of
   the scripted answers until the application deletes a repository, and the first placement map is refused unless the record at the place of its `catalogs` entry
   already holds every alias, with its date, that the record in `directory` holds; its target is the path of the
-  organisation catalogs' entry, `catalogs`. The offline check of `--validate-config` reads a record at that path only
+  organisation catalogs' entry, `catalogs`. Neither check is built
+  (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]). The offline check of `--validate-config` reads a record at that path only
   when `catalogs` is in the repository of the configuration area; when it is in another repository, the offline check
   skips the rule on a deleted alias with one `WARN` and reads no record
   (xref:data-protection.adoc#AUN-DP-4[AUN-DP-4], xref:configuration.adoc#_validation[Configuration, Validation]) (a commit,
@@ -8425,8 +8426,8 @@ change each one. The bodies and addresses are in <<_incident_requests>>:
   the web app learns the repository from `GET /api/v1/incidents`, never builds a name from the year. The year of awareness
   is the incident's own: the create request carries it as `year` and the part `data` keeps it, `READ_ONLY`, so that
   `/incidents/<year>/<id>` stays one address while the repository changes with a rollover. The schema answer's
-  `repository` is the binding of the kind in the scripted answers; the application places the incident reports by the
-  placement map (AUN-DP-1). In the library a kind names a logical
+  `repository` is the binding of the kind in the scripted answers; in the configuration of the application the placement
+  map names the repository of the incident reports (AUN-DP-1), and the application serves no incident report yet. In the library a kind names a logical
   alias of the registry, and an alias names a further repository from a day on
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-23[GDR-FORMS-23],
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]);

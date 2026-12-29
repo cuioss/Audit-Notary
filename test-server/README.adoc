@@ -98,8 +98,7 @@ and those it cannot answer for a scenario
 
 The application answers the event stream alone, and the message catalogue, the logout, the session and the status
 with additions. The row decides what is added: for the status and the session the test server adds the members the row
-names and no other, and a row changed to `application` leaves the answer as the application writes it. A member written
-with a `+` is a list: the entries of the scenario are added to those of the application, which stay.
+names and no other, and a row changed to `application` leaves the answer as the application writes it.
 
 [cols="2,3"]
 |===
@@ -113,10 +112,11 @@ without that route gets the status of the application
 |The labels of the fixture categories of `web-mock`
 
 |`GET /api/v1/session`
-|`user.name`, `user.pseudonym`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario, and `rights+`: the
-rights per repository of the scenario, `{"repository", "actions"}`, behind the rights per content element the
-application answers from `config/audit-notary.yaml`, `{"element", "actions"}`. The scripted lenses of the web app read
-the rights per repository until their area is served by the application
+|`user.name`, `user.pseudonym`, `rights`, `firstLoginRequired`, `directoryConfirmationDue` of the scenario. `rights`
+holds the rights of the user of the scenario in both forms: those per content element, `{"element", "actions"}`, as the
+application maps the groups of that user from `config/audit-notary.yaml`, and behind them those per repository the
+scenario scripts, `{"repository", "actions"}`. The scripted lenses of the web app read the rights per repository until
+their area is served by the application
 
 |`POST /api/v1/auth/logout`
 |`redirect`: the address `/signed-out`
@@ -184,8 +184,7 @@ in the repository its scripted answers name: the incident reports in a repositor
 in another repository than its other document types. `rights` grants the groups of the users of the scenarios their
 rights per content element; the group `visitors` of the scenario `no-rights` has none. The grant is one per group, whatever the scenario: where
 two scenarios script other rights per repository for one group, the rights per content element are the same in both.
-They are those of the groups the session was opened with, so a session that a switch of the scenario keeps answers
-the rights per content element of the user it was opened for. The scripted answers hold the data.
+The scripted answers hold the data.
 
 == Tests
 
