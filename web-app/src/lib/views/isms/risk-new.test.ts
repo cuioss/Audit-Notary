@@ -457,7 +457,7 @@ describe('who may record a risk', () => {
   it('does not read a draft for a person without the right edit', async () => {
     const kit = await open('read-only', GAP_SM);
     await screen.findByTestId('new-document-sheet');
-    expect(kit.requests.some((request) => request.includes('/isms/risk/draft'))).toBe(false);
+    expect(kit.requests.some((request) => request.includes('/isms/risks/draft'))).toBe(false);
   });
 });
 
