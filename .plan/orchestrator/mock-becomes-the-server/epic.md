@@ -84,6 +84,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
 - PLAN-06 — the eleven minor defects of the test server and of the placement validation (handle-open items 4, 5 and 18); eleven files, none of `web-app`, `web-mock` or `web-e2e`. It runs beside the last part of PLAN-06 of the other epic, which has the same number, and lands before PLAN-03, which depends on it.
+- PLAN-07 — a release asks for the native integration tests (handle-open item 19); six documents and skills. It depends on nothing and is needed before the first release.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -124,6 +125,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 16, a page of the five modules starts the long end-to-end run (80): accepted. Two of the last 27 merges that started it changed pages only, and an exception for pages would have to stand in every list of the paths.
   - 17, the renderer for AsciiDoc (90): it is chosen and approved when step 6 is cut; nothing before needs it.
   - 18, the order of the small plan (owner, proposal 1): it runs before PLAN-03, not after it as items 4 and 5 say. PLAN-03 waits for PLAN-06 of the other epic, whose open branches change none of these files, and PLAN-03 is the first plan that rests on the answers list. The check by hand of the rows PLAN-03 changes falls away. Staged as PLAN-06.
+  - 19, the native integration tests and a release (owner, proposal 1): a release asks for them, at the release commit or at an earlier one with only documents changed since. Needed before the first release. Staged as PLAN-07, which also takes the three gaps of `/land-spec` and the missing citation of item 15; the head comment of `e2e-sweeps.yml` stays, because a change of that file starts the long end-to-end run.
 
 ## Open Defects
 
@@ -172,6 +174,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > ↪ Archived to history.md § "PLAN-05: the native integration tests run and do not gate" — `/land-spec` reads them since PLAN-05 (#307)
 
 - **A release does not ask for the native integration tests** (`landings/PLAN-05.md`): Step 0 of the release runbook reads both end-to-end results and nothing of `integration-tests.yml`, whose check is not required either. A release cannot be withdrawn.
-  [keep: open_item — the owner's answer is open]
+  PLAN-07 carries it.
+  [keep: open_item — PLAN-07 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 19]
 
 <!-- condensed: history.md -->

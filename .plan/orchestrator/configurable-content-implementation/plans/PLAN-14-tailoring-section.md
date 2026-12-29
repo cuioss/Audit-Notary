@@ -41,6 +41,7 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. The section is changed with `administer-configuration` (`canConfigure` of PLAN-07).
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 35 files.
@@ -53,7 +54,7 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
 ## Done when
 
 - A function switched off and on again has the same practices left out as before, also after a save and a reload between the two.
-- The maximum the section shows before the save equals the one the mock answers after it.
+- The maximum the section shows before the save equals the one the server answers after it.
 - The section is operable by keyboard alone, and each switch names its part and its state to a screen reader.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
@@ -84,7 +85,7 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
 - Depends on: PLAN-08
 - Waits for: step 7 of the epic `mock-becomes-the-server`, which serves, saves and scores the tailoring in the application, in the place of the mock
 - Overlaps with: PLAN-15 in `web-app/src/lib/samm/`, the catalogue and the pages; PLAN-09 in the frame of the view.
-- Adjacent to: the scores on the server (`ScoreCalculator`), which are not built; the mock serves them.
+- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of `mock-becomes-the-server` builds.
 
 ## Hand-Off Command
 

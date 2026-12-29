@@ -29,7 +29,7 @@ released assessment keeps the tailoring it recorded.
    practice and keep it.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:css
    - Persona: implementer
-5. **The tests and the pages.** Unit tests of the scores against the figures of the mock, unrounded; end-to-end tests of a practice left out while its sheet is open, of its answers after it is switched on again, and of a release; the sweeps' rows; the pages
+5. **The tests and the pages.** Unit tests of the scores against the figures of the server, unrounded; end-to-end tests of a practice left out while its sheet is open, of its answers after it is switched on again, and of a release; the sweeps' rows; the pages
    state what is built.
    - Skills: pm-dev-frontend:javascript, pm-dev-frontend:jest-testing, pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: module-tester
@@ -46,6 +46,8 @@ released assessment keeps the tailoring it recorded.
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
+- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs (PLAN-06, #301). Links are written with `formatAddress`, and the end-to-end tests take addresses from `web-e2e/tests/helpers/samm.js`.
+- **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. A right on SAMM is one on the element `samm`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 55 files.
@@ -59,7 +61,7 @@ released assessment keeps the tailoring it recorded.
 
 - No question, target or progress figure of a left-out practice is on a page of an open assessment.
 - Leaving a practice out and switching it on again shows its saved answers unchanged.
-- The live scores and maxima of the sheet equal those of the mock for every state of PLAN-13.
+- The live scores and maxima of the sheet equal those of the server for every state of the archived PLAN-13, which step 7 of `mock-becomes-the-server` takes over.
 - A released assessment shows the same scores before and after a change of the tailoring.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
@@ -93,7 +95,7 @@ released assessment keeps the tailoring it recorded.
 - Depends on: PLAN-08
 - Waits for: step 7 of the epic `mock-becomes-the-server`, which serves, saves and scores the tailoring in the application, in the place of the mock
 - Overlaps with: PLAN-14 and PLAN-16; the three run one after the other.
-- Adjacent to: the scores on the server (`ScoreCalculator`), which are not built; the mock serves them.
+- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of `mock-becomes-the-server` builds.
 
 ## Hand-Off Command
 

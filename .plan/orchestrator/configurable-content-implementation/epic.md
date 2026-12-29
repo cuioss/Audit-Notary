@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-06 is next.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-06 runs.
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-06** passes 100 files; its spec names the cut into parts. Nothing of the web app or the mock runs beside it.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
@@ -42,7 +42,7 @@ Work that is known and not staged, each with what it waits for:
 | Work | Waits for |
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
-| ADR-0008 part 2: the server's repository handling and the rights per content element, with the configuration area and the migration that writes `content-language` | PLAN-04 (the map) and PLAN-02 (the rights) of `mock-becomes-the-server` |
+| ADR-0008, the rest of part 2: the reading paths with their filter by element, the configuration area at a path, and the migration that writes `content-language` | the steps of `mock-becomes-the-server` that move the areas; the map (#286) and the rights per content element (#297) are built |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
 | The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004); the rail is wanted before a release, see _Open Defects_ |
@@ -131,6 +131,11 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-27 — **The rail group id `registers` is reserved, and the app asks before unsaved input is lost when a module is switched off** (owner: "2. yes", "4 yes"). Both are in PLAN-07, the second as its seventh deliverable; the server's rule is in PLAN-03 of `mock-becomes-the-server`.
 - 2026-12-27 — `closedByClient` and the rail on the server are taken by `mock-becomes-the-server` (owner: "3: See 1"), PLAN-01 and PLAN-03.
 - 2026-12-28 — PLAN-19 (#285, #287, #290, #292, #293, `3e5820ea`) is analyzed: four of four in five parts, no blocker, no major. Two premises of its spec were wrong and the run corrected both: `audit-notary` held an owner in the colon form (`DescriptorReader`), and the parts needed a reading of either form at load, which is gone again. Two minors in the strength of `ServedReferencesTest` and the other minors stay in `landings/PLAN-19.md`.
+- 2026-12-29 — **The parked specs follow the changed specifications** (owner: revisit the spec and use-case changes, adapt the existing plans where possible). Read: every change of `doc/` between `b8dc4c32` and `1af61934`, and the use cases since `087865c8`. No new plan is staged.
+  - Rights per content element (AUN-AUTH-2, #297): PLAN-07, 08, 09, 14 and 15. Nothing they build reads `right.repository`.
+  - One form for every address (AUN-WEB-3, #296 and #299 to #311): PLAN-07 and 08 list their addresses and add them to `return-cases.json`; PLAN-09, 15 and 16 name the new addresses.
+  - 21 violation codes have no text, not 19 (PLAN-07). PLAN-08 and 14 to 16 no longer name the transferred PLAN-13 or the mock as what serves the scores.
+  - PLAN-06 is running and its spec is unchanged. The number #1041 the owner named is no pull request of this repository or of the document library; in TokenSheriff it is a landing of the ledger.
 
 ## Open Defects
 
@@ -159,8 +164,8 @@ Open, each with its trigger:
 - **The library's rules after a rollover.** Since its #256 an earlier repository has to be closed before the later one gives numbers, and the listing names collections no index reads (GDR-STORE-31 and its `git-forms.adoc`, read at `23bd5ef`). Read them when ADR-0008 parts 5 and 6 are planned. (history.md:330-330)
 - **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2. (history.md:331-331)
 - **A missing catalog file.** Since the library's #250 a configured catalog without its file is unreadable, not empty, and an empty one is written `entries: []` (`git-directory.adoc`, read at `5e1fbbf`). The part of the server that writes catalogs has to follow it; look when that part is planned. (history.md:332-332)
-- **A user changes the name and the memberships of the own entry** (owner, 2026-12-26), as AUN-DIR-3 and `PUT /api/v1/directory/me` say. The library has no write for it: GDR-DIR-2 keeps both fixed once the entry is bound. The requirement is filed in the inbox of the library's epic `libraries-iteration-2` (`audit-notary-configurable-content-implementation-001`); the server waits for it before it answers the request. (history.md:333-334)
-  [keep: owed_outside — a write of the library]
+- **The session does not say who is a configuration administrator.** The application lists the rights of the mapping only; `administer-configuration` comes from the start settings, and the register names it for the scripted answers alone (read at `1af61934`). The configuration page and the views of PLAN-07 to PLAN-09 need it. PLAN-07 settles the member in the register; the application's answer belongs to step 12 of `mock-becomes-the-server`.
+  [keep: open_item — PLAN-07 carries it]
 
 Carried by a staged plan, to be closed by its landing:
 
@@ -168,6 +173,6 @@ Carried by a staged plan, to be closed by its landing:
 - **The library's R7**: PLAN-06 (links to documents). The catalog entries and the tags are done (PLAN-19), the paths and dates of the placement map as well (PLAN-04 of `mock-becomes-the-server`, #286). (history.md:138-143)
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
 
-Closed: the small behaviours of the lenses (PLAN-05; history.md:161-162), the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167), and `QueryStringLogTest.closedByClient`: #289 (`b8dc4c32`) lets `FailureHandler` log one closed connection once and reads through a `JacksonIOException` (history.md:322-323).
+Closed: the write of a user's own name and memberships (the library's #275, `saveNameAndMemberships`; step 4 of `mock-becomes-the-server` uses it; history.md:333-334), the small behaviours of the lenses (PLAN-05; history.md:161-162), the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167), and `QueryStringLogTest.closedByClient`: #289 (`b8dc4c32`) lets `FailureHandler` log one closed connection once and reads through a `JacksonIOException` (history.md:322-323).
 
 <!-- condensed: history.md -->
