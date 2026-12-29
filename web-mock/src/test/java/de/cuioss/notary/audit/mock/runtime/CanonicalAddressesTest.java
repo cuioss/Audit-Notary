@@ -42,8 +42,8 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d",
-            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/scope/A", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
+    @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d/e/f/g/h/i/j/k",
+            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -82,7 +82,7 @@ class CanonicalAddressesTest {
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%zz",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G#x",
             "/test-note/new?kind=NOTE", "/test-note/new?kind=a&kind=b",
-            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/scope/payments?at=v1"})
+            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/scope/payments?scope=payments"})
     @DisplayName("replaces a return address with a name the address does not admit, a bad or repeated value or a fragment by /")
     void shouldReplaceDocumentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
