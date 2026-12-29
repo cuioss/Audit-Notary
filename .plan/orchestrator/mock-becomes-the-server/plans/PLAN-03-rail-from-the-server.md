@@ -23,13 +23,13 @@ tests get their data: from answers recorded from the test server.
 3. **The seed for its states.** A module off, a document category among the modules, an element no group lists, another order, a long name and an unknown icon are configurations of the seed that a test chooses by name, as it chooses a scenario today. The rail is filtered by the right to read, and the seed grants once per group, whatever the scenario: compared at `332e35dd`, that right differs from the scripted one in 9 of the 13 scenarios (`landings/PLAN-02.md`, L1-1), and no group is granted `test-notes` or `meeting-minutes`. The seed grants what each scenario's user reads today, or the test that relies on the difference is changed and the landing message names it.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-4. **The recorded answers.** A command of the test server writes the answers the unit tests need into files of `web-app`; a test of `test-server` fails when a file differs from what the server answers. `scenarioFetch.ts` reads them for a moved row and loses its own computation of the rail.
+4. **The recorded answers.** A command of the test server writes the answers the unit tests need into files of `web-app`; a test of `test-server` fails when a file differs from what the server answers. `scenarioFetch.ts` reads them for a moved row and loses its own computation of the rail; `web-app/src/test/rail-fixture.ts`, which calls that computation with a data file of the mock for eight test files and `setupTests.ts`, reads them too.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core, pm-dev-frontend:javascript, pm-dev-frontend:jest-testing
    - Persona: implementer
 5. **The mock without the rail.** `Rail.java`, the handler `rail`, its data and the `rail-*` states go. The cases of `RailTest` that state a rule move to the application's test.
    - Skills: pm-dev-java:java-core, pm-dev-java:java-null-safety, pm-dev-java:junit-core
    - Persona: implementer
-6. **The pages.** `rest-api.adoc`, `configuration.adoc`, `testing.adoc` and the READMEs; `testing.adoc` describes how an area moves, as the pattern the later steps follow. What still describes the suite before the test server is corrected with them (`landings/PLAN-01.md`, L1-1 and L2-3 to L2-8): ADR-0003, whose _Positive_ consequence says that the session, the message catalogue, the event stream and the logout cannot differ from production, although the test server adds to them and replaces members the application answers, and whose "a test keeps it true" claims more than `AnswersTest` checks; `web-mock/README.adoc` and `doc/development/README.adoc`, where the suite starts and stops the mock; the comments in `web-e2e/pom.xml` and `web-e2e/playwright.config.js`; `doc/UseCases.adoc`; and the Javadoc of `MockEngine.restricted`, which stands above `unauthenticated`. The passages that still describe the rights per repository after PLAN-02 are corrected as well (`landings/PLAN-02.md`, L2-1 to L2-8): ADR-0008 (_Consequences_, "not built yet", and the rejected _Six repositories by confidentiality and retention_), ADR-0001, ADR-0006, `mcp-server.adoc` (AUN-MCP-4), and the concepts `application-architecture.adoc`, `authentication-and-identity.adoc`, `mcp-server.adoc` and `category-isms.adoc`. The one sentence of `rest-api.adoc` on the sweep target says that it runs after a merge that changes the web code; it runs after a change of the application or the test server as well (PLAN-05 corrects the other pages).
+6. **The pages.** `rest-api.adoc`, `configuration.adoc`, `testing.adoc` and the READMEs; `testing.adoc` describes how an area moves, as the pattern the later steps follow. What still describes the suite before the test server is corrected with them (`landings/PLAN-01.md`, L1-1 and L2-3 to L2-8): ADR-0003, whose _Positive_ consequence says that the session, the message catalogue, the event stream and the logout cannot differ from production, although the test server adds to them and replaces members the application answers, and whose "a test keeps it true" claims more than `AnswersTest` checks; `web-mock/README.adoc` and `doc/development/README.adoc`, where the suite starts and stops the mock; the comments in `web-e2e/pom.xml` and `web-e2e/playwright.config.js`; `doc/UseCases.adoc`; and the Javadoc of `MockEngine.restricted`, which stands above `unauthenticated`. The passages that still describe the rights per repository after PLAN-02 are corrected as well (`landings/PLAN-02.md`, L2-1 to L2-8): ADR-0008 (_Consequences_, "not built yet", and the rejected _Six repositories by confidentiality and retention_), ADR-0001, ADR-0006, `mcp-server.adoc` (AUN-MCP-4), and the concepts `application-architecture.adoc`, `authentication-and-identity.adoc`, `mcp-server.adoc` and `category-isms.adoc`. The one sentence of `rest-api.adoc` on the sweep target says that it runs after a merge that changes the web code; it runs after a change of the application or the test server as well (PLAN-05 corrected the other pages). `configurable-content.adoc`, in the paragraph before _Three Kinds of Rail Item_, says that the server does not answer the request, and the row of the rail in `web-app.adoc` calls its form PROVISIONAL; both follow.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
 
@@ -64,15 +64,15 @@ tests get their data: from answers recorded from the test server.
 ## Claim Labels
 
 - OBSERVED: `Rail.java` computes the answer from the configuration, the descriptors and the rights, and `railAnswer` in `scenarioFetch.ts` computes it a second time, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: runtime/Rail.java and RailTest.java exist; scenarioFetch.ts:1128 railAnswer computes the answer a second time
+  - verdict: corroborated | checked_at: c266a312 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: runtime/Rail.java and RailTest.java exist; scenarioFetch.ts:1128 railAnswer computes the answer a second time, and web-app/src/test/rail-fixture.ts calls it
 - OBSERVED: `ContentSettings` holds no display descriptor; `DescriptorReader` validates them, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: ContentSettings is (language, elements, rail, parts), Element is (id, off, excludeKinds): no descriptor; config/DescriptorReader.java exists
+  - verdict: corroborated | checked_at: c266a312 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: ContentSettings is (language, elements, rail, parts), Element is (id, off, excludeKinds): no descriptor; config/DescriptorReader.java unchanged since 951e752f
 - OBSERVED: the row of `GET /api/v1/rail` says "answered by the mock, not by the application", read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:208 PROVISIONAL, answered by the mock, not by the application; answers.txt:24 GET /api/v1/rail scripted
+  - verdict: corroborated | checked_at: c266a312 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:185 PROVISIONAL, answered by the mock, not by the application; answers.txt:24 GET /api/v1/rail scripted
 - HYPOTHESIS: the display descriptor of a document category can be read from `category.yaml`; when nothing holds it yet, the rail of the application has modules only, and the landing message says so.
-  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: configuration.adoc:46 says category.yaml holds the display descriptor; nothing under audit-notary/src/main changed since 332e35dd
+  - verdict: corroborated | checked_at: c266a312 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: configuration.adoc:46 says category.yaml holds the display descriptor; the readers of the descriptors are unchanged since 951e752f
 - HYPOTHESIS: the running test server can take another configuration between two tests. Today it reads one at its start (`test-server/.../Surroundings.java`, a `@Singleton` producer), and a scenario switch changes the scripted answers only. Deliverable 3 needs the way to it first; a restart per configuration costs 4 to 5.4 s, as PLAN-01 measured it.
-  - verdict: unverifiable | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: Surroundings.java:68 still produces the configuration once as a @Singleton at the start; whether a running server can take another one is what deliverable 3 finds out
+  - verdict: unverifiable | checked_at: c266a312 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: Surroundings.java:68 still produces the configuration once as a @Singleton at the start; whether a running server can take another one is what deliverable 3 finds out
 
 ## Expected Surface
 
@@ -86,6 +86,7 @@ tests get their data: from answers recorded from the test server.
 - OBSERVED: `web-mock/src/`
 - OBSERVED: `web-mock/README.adoc`
 - OBSERVED: `web-app/src/lib/test/`
+- OBSERVED: `web-app/src/test/rail-fixture.ts`
 - OBSERVED: `web-e2e/tests/rail.spec.js`
 - OBSERVED: `web-e2e/tests/helpers/rail.js`
 - OBSERVED: `integration-tests/src/test/`
@@ -105,6 +106,8 @@ tests get their data: from answers recorded from the test server.
 - OBSERVED: `doc/concepts/authentication-and-identity.adoc`
 - OBSERVED: `doc/concepts/mcp-server.adoc`
 - OBSERVED: `doc/concepts/category-isms.adoc`
+- OBSERVED: `doc/concepts/configurable-content.adoc`
+- OBSERVED: `doc/specification/web-app.adoc`
 
 ## Dependencies and Sequencing
 
