@@ -631,6 +631,8 @@ describe('scenarioFetch', () => {
       'threat-models/service/payments/model/checkout#T-01',
       '/threat-models/service/payments/model/checkout/threat/T-01',
       'threat-models:threat-model/payments#T-01',
+      `threat-models/service/${'s'.repeat(65)}/model/checkout/threat/T-01`,
+      `threat-models/service/payments/model/${'m'.repeat(65)}/threat/T-01`,
       'samm-assessments:assessment/x#',
     ])('refuses the origin %j of another form than the specification', async (origin) => {
       expect((await handle(origin, {})).body.errors[0].code).toBe('PATTERN');

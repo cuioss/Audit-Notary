@@ -484,7 +484,7 @@ interface Answers {
 const GAP_ORIGIN =
   /^samm-assessments:assessment\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const THREAT_ORIGIN =
-  /^threat-models\/service\/([0-9A-Za-z][0-9A-Za-z._-]{0,127})\/model\/([0-9A-Za-z][0-9A-Za-z._-]{0,127})\/threat\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+  /^threat-models\/service\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/model\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/threat\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const GAP_ANSWERS = /^\/api\/v1\/samm\/[^/?{}]+\/gaps$/;
 
 /** A JSON object as the handler reads it. */

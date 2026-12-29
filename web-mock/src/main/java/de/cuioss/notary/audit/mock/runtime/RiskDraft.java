@@ -68,10 +68,11 @@ final class RiskDraft {
     private static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
 
     /**
-     * An address segment of a service or of a model, as {@code rule.id} of {@code canonical-addresses.json} allows the
-     * id of an address.
+     * An address segment of a service or of a model in an origin, as the query value {@code origin} of
+     * {@code canonical-addresses.json} allows it: at most 64 characters, so that the longest origin fits the longest
+     * query of an address.
      */
-    private static final String SEGMENT = "([0-9A-Za-z][0-9A-Za-z._-]{0,127})";
+    private static final String SEGMENT = "([0-9A-Za-z][0-9A-Za-z._-]{0,63})";
 
     /**
      * A threat origin: the address of the threat model without the leading slash, its service and its model, then the
@@ -263,7 +264,7 @@ final class RiskDraft {
      * The draft of a threat: the read of the model names its document, the read of the document holds the threat.
      */
     private static Answer threatDraft(String origin, String service, String segment, String id, Answers answers) {
-        String document = answers.read(THREAT_MODELS + service + "/" + segment).map(model -> model.path("id").asText())
+        String document = answers.read(THREAT_MODELS + service + "/" + segment).map(model -> model.path("id").asText(""))
                 .orElse("");
         if (document.isEmpty()) {
             return notFound();

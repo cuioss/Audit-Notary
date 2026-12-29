@@ -454,7 +454,8 @@ class RiskDraftTest {
             "threat-models/service/payments/model/checkout/threat/T-01/", "threat-models/service/payments/model/checkout",
             "threat-models/service/payments/model/checkout#T-01",
             "/threat-models/service/payments/model/checkout/threat/T-01", "threat-models:threat-model/payments#T-01",
-            "samm-assessments:assessment/x#"})
+            "threat-models/service/sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss/model/checkout/threat/T-01",
+            "threat-models/service/payments/model/mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm/threat/T-01", "samm-assessments:assessment/x#"})
     @DisplayName("refuses an origin whose segments are not of the form of the specification")
     void shouldRefuseAnOriginOfAnotherForm(String origin) {
         var answer = RiskDraft.draft(origin, new Fake());

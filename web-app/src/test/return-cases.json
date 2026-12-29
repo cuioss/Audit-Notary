@@ -357,6 +357,31 @@
       "because": "a link to a part of a threat model that is written with a colon and a number sign"
     },
     {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fmodel%2Fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm%2Fthreat%2Ftttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "accepted": true,
+      "because": "a link to a part whose service, model and part have the longest length, which the longest query still holds"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fmodel%2Fy%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "a link whose service is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fx%2Fmodel%2Fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "a link whose model is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y%2Fthreat-models%2Fservice%2Fx",
+      "accepted": false,
+      "because": "the first form of a link with more text after it"
+    },
+    {
+      "return": "/el/type/x?origin=x%2Fthreat-models%2Fservice%2Fx%2Fmodel%2Fy%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "the second form of a link with text before it"
+    },
+    {
       "return": "/test-note/note/x?at=%FF",
       "accepted": false,
       "because": "an escape that is no UTF-8"
