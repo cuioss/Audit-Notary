@@ -11,8 +11,8 @@ How to carry out and land a long, multi-step plan (the web app, the mock and the
 orchestrator plans, briefs, checks and lands. It hands a stage of §2 to a sub-agent when the stage is a sizeable,
 self-contained piece of work; a stage it can finish in a handful of tool calls (a few register rows, a small fix) it
 does itself, because every sub-agent has to read the rules and the code again. Review and critique keep an agent of
-their own (§2). The rules of `AGENTS.md`, `CLAUDE.md`, the design skill `/audit-notary-design` and the written plan WIN
-over everything here.
+their own (§2). The rules of `AGENTS.md`, `CLAUDE.md`, the design skill `/audit-notary-design` and the written plan take
+precedence over everything here.
 
 Arguments (optional, `key=value`): `plan=<path>` (default: the plan the operator names), `from=<step>`, `to=<step>`.
 
