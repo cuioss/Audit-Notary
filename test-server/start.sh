@@ -49,13 +49,22 @@ usage() {
 # scenario_reference <reference>: the reference as the server takes it. A reference that is no scenario name is a file,
 # which the server reads relative to its working directory (ScenarioRegistry of web-mock): the module, not the directory
 # of the caller. So a relative file is named from the directory of the caller here, before the script changes into the
-# module; a name, an absolute file and the state behind the "#" stay as they are.
+# module; a name, an absolute file and the state behind the "#" stay as they are. The server splits the reference at its
+# first "#" and trims the part before it, so the target is trimmed here before it is told apart, and a caller in a
+# directory with a "#" in its path, other than the module, is refused: the file could not be named.
 scenario_reference() {
     # The ranges of the name are those of the bytes, whatever the locale of the caller.
     local LC_ALL=C target="${1%%#*}" state=""
     [ "$target" = "$1" ] || state="#${1#*#}"
-    if [ -z "$target" ] || [[ "$target" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [[ "$target" = /* ]]; then
+    target="${target#"${target%%[![:space:]]*}"}"
+    target="${target%"${target##*[![:space:]]}"}"
+    if [ -z "$target" ] || [[ "$target" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [[ "$target" = /* ]] \
+        || [ "$PWD" = "$SCRIPT_DIR" ]; then
         printf '%s\n' "$1"
+    elif [[ "$PWD" = *"#"* ]]; then
+        echo "Error: the scenario file $target cannot be named from $PWD: a scenario reference is split at its" \
+            "first '#'. Start from a directory without a '#' in its path." >&2
+        return 2
     else
         printf '%s\n' "$PWD/$target$state"
     fi

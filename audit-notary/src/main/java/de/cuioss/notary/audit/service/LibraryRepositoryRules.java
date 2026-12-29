@@ -138,10 +138,11 @@ public class LibraryRepositoryRules implements RepositoryRules {
     }
 
     /**
-     * The library is asked again without the entry it refused, until it takes the rest, so that one run names every
-     * refusal. An entry is one of its repositories, under an alias that stands for what the entry places and a remote
-     * that stands for the alias of the repository: a placement is compared by the alias of its repository, never by
-     * its remote (AUN-CONF-1, Placement).
+     * The library is asked again without the entry it refused, until it takes the rest, so that one run names the
+     * refusal of every entry. A refusal that names no entry of the list is reported at the map and ends the asking
+     * ({@link #refuse}). An entry is one of its repositories, under an alias that stands for what the entry places and
+     * a remote that stands for the alias of the repository: a placement is compared by the alias of its repository,
+     * never by its remote (AUN-CONF-1, Placement).
      */
     @Override
     public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {

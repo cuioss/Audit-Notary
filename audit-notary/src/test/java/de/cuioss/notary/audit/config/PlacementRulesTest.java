@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
@@ -228,8 +229,15 @@ class PlacementRulesTest {
         assertEquals(List.of("/placement/configuration RESERVED_ID"), violations());
     }
 
+    /** What has an entry beside the content elements: the configuration area, the catalogs and the person entries. */
+    static List<String> fixedEntries() {
+        assertEquals(List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS, PlacementMap.PERSONS),
+                PlacementReader.FIXED);
+        return PlacementReader.FIXED;
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {PlacementMap.CONFIGURATION, PlacementMap.CATALOGS, PlacementMap.PERSONS})
+    @MethodSource("fixedEntries")
     @DisplayName("a document category with the id of a fixed entry that is missing: each fault once at that entry")
     void elementNamedLikeAMissingEntry(String id) throws Exception {
         addCategory(id);

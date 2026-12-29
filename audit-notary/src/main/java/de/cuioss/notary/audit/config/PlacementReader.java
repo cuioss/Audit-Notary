@@ -46,7 +46,7 @@ Set<String> unresolved) {
     private static final String PATH = "path";
     private static final String FROM = "from";
     /** What has an entry beside the content elements. */
-    private static final List<String> FIXED = List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS,
+    static final List<String> FIXED = List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS,
             PlacementMap.PERSONS);
     /**
      * The directory of the person entries in their repository, which takes no path of its own
