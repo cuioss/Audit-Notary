@@ -1,6 +1,7 @@
 RESTART POINT 2026-12-29: PLAN-01 (the test server, #289), PLAN-02 (the rights per content element, #297), PLAN-04 (the placement map, #286) and PLAN-05 (the checks on main cover the server, #307) are landed, analyzed and archived. PLAN-06 of this epic (the eleven minor defects of the test server and of the placement validation) is running since 2026-12-29, confirmed by the operator, on the owner's word before PLAN-03; PLAN-03 is staged and depends on it.
 NEXT ACTION: analyze the landing of PLAN-06. Then emit PLAN-03 with next, once PLAN-06 of this epic and the last part of PLAN-06 of configurable-content-implementation (the ISMS, parts 4b and 4c) have landed. PLAN-03 was held back by the operator on 2026-12-29: 21 shared paths, and that plan changes the mock. Its claims were checked at 951e752f; check them again before the emit. When PLAN-03 has landed, cut step 4 into specs.
-OPEN FOR THE OPERATOR: (19) whether a release also asks for the native integration tests (landings/PLAN-05.md).
+STAGED BESIDE IT: PLAN-07 (a release asks for the native integration tests, the owner's answer to item 19), documents and skills only, depends on nothing, needed before the first release; not emitted yet, the ledger has to be landed first.
+OPEN FOR THE OPERATOR: nothing.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort, lane runbook; the ledger is landed on main before a plan starts, its pull request carries skip-bot-review.
 APPROVED by the owner 2026-12-29: git-directory and git-forms, with snakeyaml-engine and dev.harrel:json-schema, to enter the build in step 4. TO APPROVE LATER: a renderer for AsciiDoc (step 6).
 A SECOND orchestrator session may write in the shared ledger worktree: commit only your own paths.
