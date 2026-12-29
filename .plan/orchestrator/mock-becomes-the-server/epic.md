@@ -105,6 +105,15 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - 2026-12-27 — The module `test-server` and the changes to the other epic's queue are approved (owner: "yes, land it").
 - 2026-12-27 — `QueryStringLogTest.closedByClient` is fixed in PLAN-01 (owner: "3: See 1"). The rail on the server is PLAN-03; it needs the map of PLAN-02, because the configuration does not say today which repository holds an element.
 - 2026-12-27 — PLAN-02 is split (owner: "yes"): PLAN-04 reads and validates the placement map now, PLAN-02 keeps the rights and the session. Three plans run then, the limit; they share three pages in different sections.
+- 2026-12-29 — **handle-open**, threshold 70. Decided by the orchestrator, each after reading the place again; the number is the item's:
+  - 1, the rail (97): PLAN-03 builds it; nothing else is needed.
+  - 2, `total_tokens` (95): accepted. The lane cannot measure it, and nothing depends on it.
+  - 3, the path lists (88): all five places take `audit-notary` and `test-server`, as the trigger of `e2e-sweeps.yml` has them already. Follow-up: a small plan of its own, before the first release and beside PLAN-03; staging it waits for the operator's word.
+  - 6, `exclude-kinds` (88): a switched-off document type stays a valid key of `placement`. The specification asks for the entry of a content element whether it is on or off, and refuses only a type the element does not have; switching a type off must not make the file invalid. No change.
+  - 7, the three rules on `placement` (93): they stay with step 12, as `configuration.adoc` says.
+  - 9, step-up (90): the reason to wait has changed, and the entry is corrected. Follow-up: a plan that adopts Token Sheriff's session layer, once a release carries it.
+  - 10, the user's own name and memberships (90): stays with the library's epic, where the message waits unread; checked again when step 4 is cut.
+  - 11 to 13, the duration, what the test server hides, the clock (95, 95, 90): standing watches; each names the step that ends it.
 
 ## Open Defects
 
@@ -112,11 +121,14 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 - **The application does not answer `GET /api/v1/rail`** (major before a release): PLAN-03. Taken over from `configurable-content-implementation`, landings/PLAN-05.md, L3-1.
   [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
+  [decided 2026-12-29 — _Decisions_, handle-open item 1]
 
 - **The landing messages of PLAN-04, PLAN-01 and PLAN-02 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
+  [decided 2026-12-29 — _Decisions_, handle-open item 2]
 - **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. Reported to the owner 2026-12-28; no plan carries it. PLAN-02 and PLAN-03 ask for both results themselves.
   [keep: open_item — three of the places are skills, and the owner has not decided]
+  [decided 2026-12-29 — _Decisions_, handle-open item 3]
 - **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. Reported to the owner 2026-12-28; no plan carries them.
   [keep: open_item — no plan carries them and the owner has not decided]
 - **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. Reported to the owner 2026-12-27; no plan carries them.
@@ -128,20 +140,27 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 - **A document type switched off by `exclude-kinds` is accepted as a key of `placement`** (`landings/PLAN-04.md`): the pages say "a document type its element does not have". Whether a switched-off type should be refused is the owner's to say.
   [keep: open_item — the owner's answer is open]
+  [decided 2026-12-29 — _Decisions_, handle-open item 6]
 - **Three rules on `placement` wait for the applied configuration**: the alias of a deleted repository, the placement history with a changed `catalogs` entry, and the path of the `configuration` entry. `configuration.adoc`, _State of the Bootstrap_, names them; the step that saves the configuration (12) builds them.
   [keep: open_item — step 12 is not staged]
+  [decided 2026-12-29 — _Decisions_, handle-open item 7]
 
 - **Dependencies to approve**, each before its step: `git-directory` (step 4), `git-forms` (step 5), a renderer for AsciiDoc (step 6). The first two are named in `architecture-and-modules.adoc` and are not in the build. The specification names Asciidoctor's safe mode and no library; whether one runs in the native image is not checked.
-- **Step-up in production** waits for Token Sheriff's session layer (ADR-0004), whose plans are all staged and none has run. The test login can stand in for it, so the steps go on; a release in production can not.
+- **Step-up in production** waits for a release of Token Sheriff and for a plan that adopts it. The 25 plans of its epic `client-framework-aspects` have shipped, the session module and the BFF extension among them; the newest release is 0.9.10 (2026-11-23), which `pom.xml` uses, and 0.9.11 is not cut. The test login can stand in for it, so the steps go on; a release in production can not.
+  [decided 2026-12-29 — _Decisions_, handle-open item 9]
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
+  [decided 2026-12-29 — _Decisions_, handle-open item 10]
 - **The duration of the suite.** The baseline of PLAN-01, as the lane measured it: the default target 15m 52s against 16m 15s with the mock, the start of a test server 4.0 to 5.4 s, one reset of real Git data (200 documents, 3 revisions, 2 repositories) 192.7 ms at the median, with a limit of 300 ms. Every step compares with it.
   [keep: open_item — steps 2 to 13 compare with it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 11]
 - **What the test server hides.** The scenario replaces `degraded`, `repositories`, `user.name`, `rights` and `firstLoginRequired`, which the application answers too (`landings/PLAN-01.md`, L1-1). `rights` holds the application's rights per element for the scenario's user, and behind them the scripted rows per repository (`landings/PLAN-02.md`). Until such a member leaves `answers.txt`, the suite does not test the application's value; the step that moves its area takes it out.
   [keep: open_item — each step takes out its own members]
+  [decided 2026-12-29 — _Decisions_, handle-open item 12]
 - **The clock of the test server stands still.** _The Target_ says that it is movable; PLAN-01 built the fixed time, which its spec asked for. The first step that needs another day builds the move.
   [keep: open_item — no staged step needs it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 13]
 
-- **No check gates on the native integration tests.** A pull request of the other epic left `ReturnAddressIT` red on `main`, and only the next run that built them saw it (`landings/PLAN-02.md`). Whether a check of `main` should run them is the owner's to say.
+- **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). Whether the check becomes required is the owner's to say.
   [keep: open_item — the owner has not decided]
 
 <!-- condensed: history.md -->
