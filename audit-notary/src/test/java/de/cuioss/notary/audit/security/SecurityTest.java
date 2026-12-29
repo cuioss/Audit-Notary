@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.security;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.config.Action;
 import de.cuioss.notary.audit.config.RightSettings;
 import de.cuioss.sheriff.token.client.flow.FlowContext;
@@ -179,29 +180,45 @@ class SecurityTest {
         private final ReturnAddresses addresses = new ReturnAddresses();
 
         @ParameterizedTest
-        @ValueSource(strings = {"/", "/samm", "/samm/payments/2026-q4/sm", "/samm/payments/2026-q4/release",
-                "/incidents/2026/inc-0007", "/settings/appearance", "/welcome"})
-        @DisplayName("accepts a canonical address")
+        @ValueSource(strings = {"/", "/samm", "/settings/appearance", "/welcome", "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+                "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release", "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1",
+                "/settings/configuration?at=d41c7a9"})
+        @DisplayName("accepts an address of a fixed lens and an address of the one form, with the query it admits")
         void accepts(String address) {
             assertEquals(address, addresses.check(address));
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"//evil.example/x", "https://evil.example", "/\\evil", "samm", "/unknown",
-                "/incidents/26/x", "/samm/A", "", "/%2F%2Fevil"})
+        @ValueSource(strings = {"//evil.example/x", "https://evil.example", "/\\evil", "samm", "/api/v1/auth/login",
+                "/login", "/test-note/Note/x", "", "/%2F%2Fevil", "/samm/", "/samm?x=1",
+                "/test-note/note/x?at=latest",
+                "/test-note/note/x?at=v1&at=v2", "/test-note/note/x?at=%ZZ", "/test-note/note/x?at", "/test-note?",
+                "/test-note/note/x?at=v1#top", "/test-note\u0000"})
         @DisplayName("replaces anything else by /")
         void replaces(String address) {
             assertEquals("/", addresses.check(address));
         }
 
         @Test
-        @DisplayName("drops a query, a trailing slash and refuses null and overlong values")
-        void normalises() {
-            assertEquals("/samm", addresses.check("/samm/?x=1"));
+        @DisplayName("refuses null and a value longer than the file allows, and reads a segment by its pattern")
+        void bounds() {
             assertEquals("/", addresses.check(null));
             assertEquals("/", addresses.check("/samm/" + "a".repeat(600)));
             var segment = Generators.letterStrings(3, 20).next().toLowerCase(Locale.ROOT);
             assertEquals("/catalogs/" + segment, addresses.check("/catalogs/" + segment));
+        }
+
+        @Test
+        @DisplayName("accepts nothing but the listed addresses from a file without the rule")
+        void withoutRule() throws Exception {
+            var listedOnly = new ReturnAddresses(new ObjectMapper().readTree("""
+                    {"segment": "[a-z]+", "addresses": [{"pattern": "/"}, {"pattern": "/lens/{name}", "query": ["at"]}],
+                     "queries": {"at": "v[0-9]"}}"""));
+
+            assertEquals("/lens/x?at=v1", listedOnly.check("/lens/x?at=v1"));
+            assertEquals("/", listedOnly.check("/lens/x?at=w1"));
+            assertEquals("/", listedOnly.check("/other/type/id"));
+            assertEquals("/", listedOnly.check("/other"));
         }
     }
 

@@ -10,12 +10,8 @@
  */
 package de.cuioss.notary.audit.mock;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import de.cuioss.notary.audit.mock.scenario.Route;
 import de.cuioss.notary.audit.mock.scenario.Scenario;
-import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
-import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import de.cuioss.notary.audit.mock.scenario.ScenarioState;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -23,15 +19,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
-import java.util.Map;
-import java.util.SortedMap;
 import java.util.SortedSet;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -51,26 +40,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>
  * The walk reads every text and every member name of an answer, which holds the fields of the format
  * {@code gdr-link}, the fields of the format {@code gdr-tag} and the members the register of the requests calls a
- * reference, and the examples of the schemas as well. It takes the answers twice: as the scenario files hold them, for
- * every route, link and event of every state, and as the mock sends them: in every state the session, the
- * {@code GET} routes without a placeholder the state declares and those of the scenario a handler computes, and once,
- * in the start state, the other {@code GET} routes of the scenario, whose answer is the stored text in every state. A
- * route with a placeholder and the answer to a change are read as the file holds them. The catalogs are the ones the
- * scenarios serve.
+ * reference, and the examples of the schemas as well. It takes the answers twice, as the scenario files hold them and
+ * as the mock sends them ({@link ServedAnswers}). The catalogs are the ones the scenarios serve.
  */
 @DisplayName("The references to catalog entries in every served answer")
 class ServedReferencesTest {
 
-    private static final ClassLoader CLASS_LOADER = ServedReferencesTest.class.getClassLoader();
-    private static final Path SCENARIO_DIRECTORY = Path.of("src/main/resources", ScenarioRegistry.FOLDER);
-    private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
-            new ScenarioLoader(MockClient.MAPPER, name -> ScenarioRegistry.readDataFile(CLASS_LOADER, name)), CLASS_LOADER);
     /** The route that serves one catalog; its last segment is the id of the catalog. */
     private static final Pattern CATALOG_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z0-9][a-z0-9-]*)");
-    private static final String GET = "GET ";
-    /** The session of the person, which the mock answers in every scenario and which is no route of a file. */
-    private static final String SESSION = "GET /api/v1/session";
-    private static final int UNAUTHENTICATED = 401;
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
 
@@ -79,14 +56,7 @@ class ServedReferencesTest {
 
     @BeforeAll
     static void loadScenarios() {
-        try (Stream<Path> files = Files.list(SCENARIO_DIRECTORY)) {
-            scenarios = files.map(path -> path.getFileName().toString()).filter(name -> name.endsWith(".json")).sorted()
-                    .map(name -> name.substring(0, name.length() - ".json".length()))
-                    .map(name -> REGISTRY.resolve(name).orElseThrow(() -> new IllegalStateException(name)).scenario())
-                    .toList();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        scenarios = ServedAnswers.scenarios();
         oldForm = oldForm(servedCatalogs());
     }
 
@@ -147,13 +117,30 @@ class ServedReferencesTest {
         }
     }
 
-    private static void collectRoutes(String where, Map<String, Route> routes, SortedSet<String> findings) {
-        routes.forEach((key, route) -> {
-            if (hasOldForm(key)) {
-                findings.add(where + ": the route " + key);
+    /**
+     * @param findings the findings so far
+     * @return the reader of a walk that adds what holds the old form, and a route that answered without a session
+     */
+    private static ServedAnswers.Reader reader(SortedSet<String> findings) {
+        return new ServedAnswers.Reader() {
+
+            @Override
+            public void answer(String where, JsonNode body) {
+                collect(where, body, findings);
             }
-            collect(where + " " + key, route.body(), findings);
-        });
+
+            @Override
+            public void text(String where, String what, String text) {
+                if (hasOldForm(text)) {
+                    findings.add(where + ": " + what);
+                }
+            }
+
+            @Override
+            public void withoutSession(String where) {
+                findings.add(where + ": answered without a session");
+            }
+        };
     }
 
     private static String report(SortedSet<String> findings) {
@@ -192,115 +179,21 @@ class ServedReferencesTest {
     @DisplayName("no route, link or event of any state of any scenario holds the old form")
     void shouldHoldNoOldFormInAnyScenario() {
         SortedSet<String> findings = new TreeSet<>();
-        int answers = 0;
 
-        for (Scenario scenario : scenarios) {
-            collectRoutes(scenario.name(), scenario.routes(), findings);
-            answers += scenario.routes().size();
-            for (ScenarioState state : scenario.states().values()) {
-                String where = scenario.name() + "#" + state.id();
-                collectRoutes(where, state.routes(), findings);
-                state.links().values().forEach(link -> {
-                    if (hasOldForm(link.path())
-                            || link.query().values().stream().anyMatch(ServedReferencesTest::hasOldForm)) {
-                        findings.add(where + ": the link " + link.name());
-                    }
-                    collect(where + " link " + link.name(), link.body(), findings);
-                });
-                state.events().forEach(event -> collect(where + " event " + event.event(), event.data(), findings));
-                answers += state.routes().size() + state.links().size() + state.events().size();
-            }
-        }
+        int answers = ServedAnswers.inFiles(scenarios, reader(findings));
 
         assertTrue(answers > 0, "no answer was read");
         assertEquals(0, findings.size(), () -> report(findings));
-    }
-
-    /**
-     * Requests one route of the entered state and collects what its answer holds in the old form. An answer that says
-     * the session is missing, where the route states no such answer, is a finding of its own: the walk would read
-     * nothing behind it.
-     *
-     * @param client   the client, logged in
-     * @param where    the scenario and the state
-     * @param key      the route, {@code GET} and its address
-     * @param expected the status the scenario states for the route, or 0 for a request that is no route of a file
-     * @param findings the findings so far
-     */
-    private static void collectServed(MockClient client, String where, String key, int expected,
-            SortedSet<String> findings) {
-        var response = client.get(key.substring(GET.length()));
-        if (response.statusCode() == UNAUTHENTICATED && expected != UNAUTHENTICATED) {
-            findings.add(where + " " + key + ": answered without a session");
-        }
-        String body = response.body();
-        try {
-            collect(where + " " + key, MockClient.MAPPER.readTree(body), findings);
-        } catch (JsonProcessingException _) {
-            if (hasOldForm(body)) {
-                findings.add(where + " " + key + ": the text of the answer");
-            }
-        }
-    }
-
-    /**
-     * The requests of one state: its own {@code GET} routes without a placeholder, the routes of the scenario a handler
-     * computes, which a state inherits and may answer differently, in the start state every other route of the scenario
-     * as well, whose answer is the same text in every state, and the session, which is no route of a file.
-     *
-     * @param scenario the scenario
-     * @param state    the state
-     * @return the routes by their key, each with the status the scenario states, 0 for the session; in a state that
-     *         ends the session every route may answer that the session is missing
-     */
-    private static SortedMap<String, Integer> requests(Scenario scenario, ScenarioState state) {
-        SortedMap<String, Integer> requests = new TreeMap<>();
-        if (!state.sessionEnded()) {
-            requests.put(SESSION, 0);
-        }
-        boolean start = state.id().equals(scenario.start());
-        scenario.routes().forEach((key, route) -> {
-            if (start || route.handler() != null) {
-                requests.put(key, route.status());
-            }
-        });
-        state.routes().forEach((key, route) -> requests.put(key, route.status()));
-        requests.keySet().removeIf(key -> !key.startsWith(GET) || key.contains("{"));
-        if (state.sessionEnded()) {
-            requests.replaceAll((_, _) -> UNAUTHENTICATED);
-        }
-        return requests;
     }
 
     @Test
     @DisplayName("no answer the mock sends to the GET requests of any state of any scenario holds the old form")
     void shouldServeNoOldForm() {
         SortedSet<String> findings = new TreeSet<>();
-        int answers = 0;
-        String login = scenarios.getFirst().name();
 
-        try (var client = MockClient.start(login).login()) {
-            for (Scenario scenario : scenarios) {
-                for (ScenarioState state : scenario.states().values()) {
-                    String where = scenario.name() + "#" + state.id();
-                    enter(client, where);
-                    var requests = requests(scenario, state);
-                    requests.forEach((key, expected) -> collectServed(client, where, key, expected, findings));
-                    answers += requests.size();
-                    if (state.sessionEnded()) {
-                        enter(client, login);
-                        client.login();
-                    }
-                }
-            }
-        }
+        int answers = ServedAnswers.served(scenarios, reader(findings));
 
         assertTrue(answers > scenarios.size(), "fewer requests than scenarios: " + answers);
         assertEquals(0, findings.size(), () -> report(findings));
-    }
-
-    private static void enter(MockClient client, String reference) {
-        client.send("POST", "/mock/scenario", "{\"scenario\":\"" + reference + "\"}", Map.of());
-        assertTrue(client.mock().current().startsWith(reference), "the mock did not enter " + reference);
     }
 }
