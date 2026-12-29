@@ -133,7 +133,7 @@ export function releaseAddress(service: string, model: string): string {
 }
 
 /** The reference of a threat that became a risk, as the file holds it. */
-const RISK_REFERENCE = /^isms-register:risk\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+const RISK_REFERENCE = /^isms\/risk\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 
 /**
  * The risk a threat was transferred to, as a name and, when the app has the address, a link. The reference is the

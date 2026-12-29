@@ -15,7 +15,7 @@
       "retired": false
     },
     {
-      "ref": "isms-register:risk/R-042",
+      "ref": "isms/risk/R-042",
       "found": true,
       "title": "Unpatched build agents",
       "address": "/isms/risk/R-042",
@@ -29,7 +29,7 @@
       "retired": false
     },
     {
-      "ref": "isms-register:risk/R-999",
+      "ref": "isms/risk/R-999",
       "found": false,
       "title": null,
       "address": null,
@@ -78,28 +78,28 @@
       "retired": false
     },
     {
-      "ref": "isms-register:risk/R-009",
+      "ref": "isms/risk/R-009",
       "found": true,
       "title": "Replay of payment authorisations in the checkout flow",
       "address": "/isms/risk/R-009",
       "retired": false
     },
     {
-      "ref": "isms-register:risk/R-015",
+      "ref": "isms/risk/R-015",
       "found": true,
       "title": "Security Testing of the payments scope is below its target",
       "address": "/isms/risk/R-015",
       "retired": false
     },
     {
-      "ref": "isms-register:risk/R-043",
+      "ref": "isms/risk/R-043",
       "found": false,
       "title": null,
       "address": null,
       "retired": false
     },
     {
-      "ref": "isms-core:policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+      "ref": "isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
       "found": true,
       "title": "Information security policy",
       "address": "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",

@@ -22,7 +22,7 @@
         "status": "dropped",
         "service": "catalogs/service/ledger",
         "owner": "p-7d52e8",
-        "related": "isms-register:risk/R-999",
+        "related": "isms/risk/R-999",
         "actions": [
           {
             "what": "Hand over the ledger",

@@ -93,7 +93,7 @@ describe('the status of a threat', () => {
     expect(threats.find((entry) => entry.id === 'T-01')?.attributes.status).toBe('accepted');
     // The transfer is written by no one here, yet the list keeps it as read.
     expect(threats.find((entry) => entry.id === 'T-07')?.attributes.transferred).toBe(
-      'isms-register:risk/R-009',
+      'isms/risk/R-009',
     );
   });
 

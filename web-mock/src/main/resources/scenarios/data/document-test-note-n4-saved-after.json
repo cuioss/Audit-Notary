@@ -23,7 +23,7 @@
         "pinned": false,
         "service": "catalogs/service/customer-portal",
         "owner": "p-2b7f10",
-        "related": "isms-register:risk/R-012",
+        "related": "isms/risk/R-012",
         "summary": "Every supplier with access to production answers the same twenty questions once a year, in January.",
         "body": "== Questions\n\n* Who may reach our systems?\n* How are leavers removed?\n* Where is our data stored?",
         "actions": [

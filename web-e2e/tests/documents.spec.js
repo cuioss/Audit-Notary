@@ -260,7 +260,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await field(page, '/pinned').getByRole('switch').click();
     await chooseCatalogEntry(field(page, '/service'), 'Payment API');
     await pickPerson(field(page, '/owner'), 'Jordan', 'Jordan Weber');
-    await field(page, '/related').getByRole('textbox').fill('isms-register:risk/R-042');
+    await field(page, '/related').getByRole('textbox').fill('isms/risk/R-042');
     await field(page, '/summary').getByRole('textbox').fill('Restore twice, measure once.');
     await expect
       .poll(async () => (await lastDraftFields(request, NOTES.N3)) ?? {})
@@ -270,7 +270,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
         '/pinned': true,
         '/service': 'catalogs/service/payment-api',
         '/owner': 'p-2b7f10',
-        '/related': 'isms-register:risk/R-042',
+        '/related': 'isms/risk/R-042',
         '/summary': 'Restore twice, measure once.',
       });
     // The control of each kind says what it is: a retired entry is not offered, a mandatory field is marked.
@@ -292,12 +292,12 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await useScenario(request, 'workshop');
     await login(page, noteAddress(NOTES.N3));
     const related = field(page, '/related');
-    await related.getByRole('textbox').fill('isms-register:risk/R-042');
+    await related.getByRole('textbox').fill('isms/risk/R-042');
     await expect(related.getByRole('link', { name: 'Unpatched build agents' })).toHaveAttribute(
       'href',
       riskAddresses.riskAddress({ id: 'R-042' }),
     );
-    await related.getByRole('textbox').fill('isms-register:risk/R-999');
+    await related.getByRole('textbox').fill('isms/risk/R-999');
     await expect(related).toContainText('Not found');
     await expect(related.getByRole('link')).toHaveCount(0);
   });
@@ -536,7 +536,7 @@ test.describe('the draft and the save (UC-DOC-3, UC-DOC-4)', () => {
       'Keep audit evidence for ten years; review it every year.',
     );
     // The error of a field goes when the field changes.
-    await field(page, '/related').getByRole('textbox').fill('isms-register:risk/R-042');
+    await field(page, '/related').getByRole('textbox').fill('isms/risk/R-042');
     await expect(field(page, '/related')).not.toContainText('This reference leads nowhere');
     await expectNoSeriousViolations(page, 'document invalid');
   });

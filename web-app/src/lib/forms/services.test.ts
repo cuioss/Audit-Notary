@@ -108,7 +108,7 @@ describe('the reading services of a form', () => {
         'samm-assessments:assessment/payments-2026-q4',
         'catalogs/service/ledger',
         'test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
-        'isms-register:risk/R-999',
+        'isms/risk/R-999',
         'catalogs/service/payment-api',
         'unlisted:thing/1',
       ].map((ref) => kit.services.reference(ref)),

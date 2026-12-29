@@ -414,7 +414,7 @@ class IsmsStatesTest {
             var baseEvaluation = data("reports-threat-evaluation.json");
             var transferredEvaluation = data("reports-threat-evaluation-transferred.json");
             assertAll(
-                    () -> assertEquals("isms-register:risk/" + risk.path("id").asText(), t02.path("attributes").path("transferred").asText()),
+                    () -> assertEquals("isms/risk/" + risk.path("id").asText(), t02.path("attributes").path("transferred").asText()),
                     () -> assertEquals(THREAT, "threat-models:threat-model/payment-api-checkout-flow#" + t02.path("id").asText()),
                     () -> assertEquals(THREAT, risk.path("parts").path("data").path("value").path("origin").asText()),
                     () -> assertEquals("open", t02.path("attributes").path("status").asText()),

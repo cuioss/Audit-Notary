@@ -207,7 +207,7 @@
           }
         ],
         "risks": [
-          "isms-register:risk/R-004"
+          "isms/risk/R-004"
         ],
         "course": "A deployment replaced the notification service by a version that did not start properly. No message was sent for about 35 hours until the rollback finished and the backlog was drained.",
         "root-cause-analysis": "The script switched the traffic before the health check had passed. The queue kept all messages, which is the intended behaviour, but nothing limited the rate when the service came back.",

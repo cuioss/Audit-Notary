@@ -955,7 +955,7 @@ that the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catal
 |`GET /api/v1/references/resolve`
 |`references-resolve.json` whatever the `ref` query: found with an address, found without an address
 (`test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G`), found and retired (`catalogs/service/ledger`), not found
-(`isms-register:risk/R-999`, `catalogs/service/unknown-service`); the client picks its entries by `ref`
+(`isms/risk/R-999`, `catalogs/service/unknown-service`); the client picks its entries by `ref`
 
 |`POST /api/v1/render/asciidoc`
 |The built-in handler `render-asciidoc`, below
@@ -1694,7 +1694,7 @@ version of the last release, the dates are those of the evaluation):
 The *threats of `checkout-flow`*: `T-01` tampering with the amount (open, untreated), `T-02` account takeover by
 credential stuffing (open, untreated), `T-03` card data in the application log (open, `M-03` planned, `PAY-1423`), `T-04`
 forged callback of the provider, `T-05` a payment submitted twice and `T-06` denial of service on the authorisation
-endpoint (mitigated), `T-07` replay of a payment authorisation (accepted, transferred as `isms-register:risk/R-009`: the
+endpoint (mitigated), `T-07` replay of a payment authorisation (accepted, transferred as `isms/risk/R-009`: the
 origin of the risk, whose reference names `T-07` back), `T-08` stored tokens read by an administrator (mitigated) and
 `T-09` repudiation of a refund (accepted). The countermeasure of `T-nn` is `M-nn`. The releases are `v1` 2025-05-28, `v2`
 2025-11-26 and `v3` 2026-06-02 (the revision `v1` holds `T-01` to `T-05`, all open, `v2` holds `T-01` to `T-08`); the
@@ -2391,7 +2391,7 @@ states entered by `POST /mock/goto/<state>` whose link `created-from-gap`, `crea
 `created-taken` is that same create. A create with an origin carries the member `origin` `{ref, recorded}`; for a threat, `recorded: true` means that the
 transfer into the threat model was written and `false` that it could not be (point 68, 76); for a gap nothing is written beyond the `origin` of the risk itself, so the
 create from a gap answers `recorded: true` and writes into no threat model. *The transfer is written in
-`risk-created-from-threat` only*: `T-02` carries `attributes.transferred` `isms-register:risk/R-043`, the model is a draft again
+`risk-created-from-threat` only*: `T-02` carries `attributes.transferred` `isms/risk/R-043`, the model is a draft again
 (version 4, the release v3 stays, `threat-model.submit`), the evaluation says `9` threats, `3` open, `1` untreated and `2` transferred and
 the draft of `T-02` answers `ORIGIN_HAS_RISK` with `R-043`; the evaluation row and the service page of that state say `draft` and the version of the last release (`3`), as the
 `threat-model-reopened` variants do. In `risk-created-not-recorded` the model stays as in the base and the release of the submitted risk is refused

@@ -313,7 +313,7 @@ final class RiskDraft {
     }
 
     /**
-     * The risk a reference {@code isms-register:risk/<id>} names, as {@code {id, entry, title, address}}. The register
+     * The risk a reference {@code isms/risk/<id>} names, as {@code {id, entry, title, address}}. The register
      * is read with the id as the reference writes it, upper case ({@code R-009}), which is the key of its documents and
      * the request of the web app; the {@code entry} takes the lower case, the address the number.
      */

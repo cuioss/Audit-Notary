@@ -124,7 +124,7 @@
               },
               "attributes": {
                 "status": "accepted",
-                "transferred": "isms-register:risk/R-009"
+                "transferred": "isms/risk/R-009"
               }
             },
             {
@@ -263,7 +263,7 @@
               },
               "attributes": {
                 "status": "accepted",
-                "transferred": "isms-register:risk/R-009"
+                "transferred": "isms/risk/R-009"
               }
             },
             {

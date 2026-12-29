@@ -139,7 +139,7 @@ describe('ThreatTable', () => {
     renderThreats({
       threats: [
         threat('T-01', {
-          attributes: { status: 'accepted', transferred: 'isms-register:risk/R-9' },
+          attributes: { status: 'accepted', transferred: 'isms/risk/R-9' },
         }),
         threat('T-02', { attributes: { status: 'accepted', transferred: 'somewhere:else' } }),
       ],
@@ -1008,7 +1008,7 @@ describe('ThreatDiffValue', () => {
       list: 'threats',
       entry: threat('T-07', {
         categories: ['Spoofing', 'Information Disclosure'],
-        attributes: { status: 'accepted', transferred: 'isms-register:risk/R-009' },
+        attributes: { status: 'accepted', transferred: 'isms/risk/R-009' },
       }),
     });
     const entry = screen.getByTestId('diff-entry');

@@ -23,7 +23,7 @@
         "pinned": true,
         "service": "catalogs/service/customer-portal",
         "owner": "p-4c1a9e",
-        "related": "isms-register:risk/R-042",
+        "related": "isms/risk/R-042",
         "summary": "Who tells whom, in which order, when a security incident is confirmed.",
         "body": "== Order\n\n. Incident lead informs the CISO\n. CISO informs the management\n. Communication informs the customers",
         "actions": [

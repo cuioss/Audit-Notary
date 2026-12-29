@@ -407,7 +407,7 @@ class ThreatModelsTest {
             var reference = risk.path("reference");
             var resolved = find(data("references-resolve.json").path("references"), "ref", reference.path("ref").asText());
             assertAll(
-                    () -> assertEquals(List.of(CHECKOUT + "#T-07=isms-register:risk/R-009"), transferred),
+                    () -> assertEquals(List.of(CHECKOUT + "#T-07=isms/risk/R-009"), transferred),
                     () -> assertEquals("threat-models:threat-model/" + CHECKOUT + "#T-07", reference.path("ref").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-07", reference.path("title").asText()),
                     () -> assertTrue(resolved.path("found").asBoolean()),

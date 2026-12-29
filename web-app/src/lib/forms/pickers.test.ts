@@ -904,8 +904,8 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
   it('resolves what is typed after a pause, and stores the reference', async () => {
     const { onchange, kit } = await open('test-note');
     const related = field('Related document');
-    await fireEvent.input(related, { target: { value: 'isms-register:risk/R-042' } });
-    expect(last(onchange)).toEqual({ related: 'isms-register:risk/R-042' });
+    await fireEvent.input(related, { target: { value: 'isms/risk/R-042' } });
+    expect(last(onchange)).toEqual({ related: 'isms/risk/R-042' });
     const frame = related.closest('.field') as HTMLElement;
     await within(frame).findByRole('link', { name: 'Unpatched build agents' });
     expect(kit.requests.some((request) => request.includes('R-042'))).toBe(true);
@@ -936,7 +936,7 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
 
   it('lists the references in a table, each with its title', async () => {
     await open('form-sections', {
-      scope: { references: ['isms-register:risk/R-042', 'catalogs/service/unknown-service'] },
+      scope: { references: ['isms/risk/R-042', 'catalogs/service/unknown-service'] },
     });
     const table = screen.getByTestId('table--scope-references');
     expect(

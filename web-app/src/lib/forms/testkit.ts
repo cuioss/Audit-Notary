@@ -107,7 +107,7 @@ export const MARKED_NOTE: JsonObject = {
   status: 'dropped',
   service: 'catalogs/service/ledger',
   owner: 'p-7d52e8',
-  related: 'isms-register:risk/R-999',
+  related: 'isms/risk/R-999',
   actions: [
     { what: 'Hand over the ledger', who: 'p-0f8a42' },
     { what: 'Ask the former owner', who: 'p-3b9d00' },

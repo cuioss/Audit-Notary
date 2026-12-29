@@ -983,7 +983,7 @@ class ProfilesTest {
                                 .asBoolean()),
                         () -> assertTrue(byRef.get("test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G").path("address")
                                 .isNull()),
-                        () -> assertFalse(byRef.get("isms-register:risk/R-999").path("found").asBoolean()),
+                        () -> assertFalse(byRef.get("isms/risk/R-999").path("found").asBoolean()),
                         () -> assertFalse(byRef.get("catalogs/service/unknown-service").path("found").asBoolean()));
             }
         }
@@ -1678,9 +1678,9 @@ class ProfilesTest {
                 Map<String, JsonNode> byRef = new HashMap<>();
                 references.forEach(entry -> byRef.put(entry.path("ref").asText(), entry));
                 assertAll(
-                        () -> assertTrue(byRef.get("isms-register:risk/R-009").path("found").asBoolean()),
-                        () -> assertFalse(byRef.get("isms-register:risk/R-043").path("found").asBoolean()),
-                        () -> assertEquals("/isms/risk/R-042", byRef.get("isms-register:risk/R-042").path("address").asText()));
+                        () -> assertTrue(byRef.get("isms/risk/R-009").path("found").asBoolean()),
+                        () -> assertFalse(byRef.get("isms/risk/R-043").path("found").asBoolean()),
+                        () -> assertEquals("/isms/risk/R-042", byRef.get("isms/risk/R-042").path("address").asText()));
             }
         }
 

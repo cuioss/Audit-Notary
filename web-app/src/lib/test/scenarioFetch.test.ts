@@ -486,7 +486,7 @@ describe('scenarioFetch', () => {
           parts: {
             model: {
               value: {
-                threats: [{ id: 'T-7', attributes: { transferred: 'isms-register:risk/R-009' } }],
+                threats: [{ id: 'T-7', attributes: { transferred: 'isms/risk/R-009' } }],
               },
             },
           },

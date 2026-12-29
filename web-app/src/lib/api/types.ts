@@ -1363,7 +1363,7 @@ export interface OtmThreat {
   risk: { likelihood: number; impact: number };
   attributes: {
     status: ThreatTreatment;
-    /** The reference `isms-register:risk/<id>` of the risk the threat became; written by the transfer only. */
+    /** The reference `isms/risk/<id>` of the risk the threat became; written by the transfer only. */
     transferred?: string;
   };
 }

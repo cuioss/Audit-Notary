@@ -851,14 +851,14 @@ class IsmsTest {
                             risk(id).path("parts").path("data").path("value").path("origin").asText());
                 }
             }
-            assertEquals("isms-register:risk/R-009", references.get("isms-register:risk/R-009").path("ref").asText());
+            assertEquals("isms/risk/R-009", references.get("isms/risk/R-009").path("ref").asText());
             assertAll(
-                    () -> assertTrue(references.get("isms-register:risk/R-009").path("found").asBoolean()),
-                    () -> assertTrue(references.get("isms-register:risk/R-015").path("found").asBoolean()),
-                    () -> assertFalse(references.get("isms-register:risk/R-043").path("found").asBoolean(), "the number is not assigned in the base"),
+                    () -> assertTrue(references.get("isms/risk/R-009").path("found").asBoolean()),
+                    () -> assertTrue(references.get("isms/risk/R-015").path("found").asBoolean()),
+                    () -> assertFalse(references.get("isms/risk/R-043").path("found").asBoolean(), "the number is not assigned in the base"),
                     () -> assertEquals("/isms/policy/" + DOCUMENTS.get("information-security-policy"),
-                            references.get("isms-core:policy/" + DOCUMENTS.get("information-security-policy")).path("address").asText()),
-                    () -> assertEquals("Unpatched build agents", references.get("isms-register:risk/R-042").path("title").asText()),
+                            references.get("isms/policy/" + DOCUMENTS.get("information-security-policy")).path("address").asText()),
+                    () -> assertEquals("Unpatched build agents", references.get("isms/risk/R-042").path("title").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-02",
                             references.get("threat-models:threat-model/payment-api-checkout-flow#T-02").path("title").asText()),
                     () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/sm",
