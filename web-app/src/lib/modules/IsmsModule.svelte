@@ -37,11 +37,11 @@
 {#if noSuch}
   <NotFoundView />
 {:else if route === 'isms.document.release'}
-  {#key params.ismsdocument}
+  {#key `${params.type}/${params.ismsdocument}`}
     <IsmsDocumentReleaseView {params} />
   {/key}
 {:else if route === 'isms.document.compare'}
-  {#key params.ismsdocument}
+  {#key `${params.type}/${params.ismsdocument}`}
     <DocumentCompareView {params} {query} />
   {/key}
 {:else if route === 'isms.risk.release'}

@@ -215,6 +215,8 @@
   $effect(() => {
     const id = documentId;
     void at;
+    // The type is part of the address of a document: another one is another address, read anew.
+    void kind;
     untrack(() => {
       latestRead += 1;
       latestRevisions += 1;

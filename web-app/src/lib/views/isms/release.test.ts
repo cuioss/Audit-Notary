@@ -7,6 +7,7 @@ import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import IsmsModule from '../../modules/IsmsModule.svelte';
 import IsmsDocumentReleaseView from './IsmsDocumentReleaseView.svelte';
 
 /**
@@ -227,4 +228,26 @@ describe('the addresses that are no release', () => {
       expect(kit.requests.filter((request) => request.includes('/diff'))).toEqual([]);
     },
   );
+
+  it.each([
+    ['isms.document.release', 'release-view'],
+    ['isms.document.compare', 'document-compare-view'],
+  ])('follows an address of %s that changes the type alone', async (route, testId) => {
+    await useProfile('workshop');
+    status.set(await apiClient.getStatus());
+    const props = (type: string) => ({
+      route,
+      params: { type, ismsdocument: SECURE_DEVELOPMENT },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    const view = render(IsmsModule, props('policy'));
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    await view.rerender(props('audit-report'));
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId(testId)).toBeNull();
+    await view.rerender(props('policy'));
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
 });

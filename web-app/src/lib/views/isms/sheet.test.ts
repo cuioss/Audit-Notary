@@ -183,6 +183,24 @@ describe('a document under another type than its own', () => {
     expect(getDocument).not.toHaveBeenCalled();
   });
 
+  it('follows an address that changes the type alone: the sheet goes, and comes back with the right type', async () => {
+    await useProfile('workshop');
+    const props = (kind: string) => ({
+      route: 'isms.document',
+      params: { type: kind, ismsdocument: POLICY },
+      query: { kind },
+      onnavigate: vi.fn(),
+    });
+    const view = render(IsmsView, props('policy'));
+    expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+    await view.rerender(props('audit-report'));
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('document-sheet')).toBeNull();
+    await view.rerender(props('policy'));
+    expect(await screen.findByTestId('document-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+  });
+
   it('leads back to the list of the type the address names', async () => {
     await open('workshop', SCOPE);
     expect(screen.queryByTestId('not-found-view')).toBeNull();
