@@ -428,6 +428,7 @@ test('an address no grammar reads, or of an element the configuration does not h
     '/threat-models/payment-api/checkout-flow',
     '/threat-models/payment-api/checkout-flow/release',
     '/threat-models/payment-api/new',
+    '/threat-models/service/payment-api/model/new/release',
     '/samm/scope/payments/target/sm',
   ]) {
     await page.goto(address);

@@ -94,7 +94,7 @@ class CanonicalAddressesTest {
             "/threat-models/service/payment-api/model/checkout-flow?at=v2", "/threat-models/service/payment-api/model/checkout-flow?at=4be0c3a",
             "/threat-models/service/payment-api/model/checkout-flow/release", "/threat-models/service/new",
             "/threat-models/service/payment-api/model/new-2", "/threat-models/service/payment-api/model/new-2/release"})
-    @DisplayName("keeps a return address of the threat models, with its allowed query")
+    @DisplayName("keeps a return address of the threat models, with a query name of the rule")
     void shouldKeepThreatModelAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
@@ -103,8 +103,8 @@ class CanonicalAddressesTest {
     @ValueSource(strings = {"/threat-models/service/payment-api/model/new?recipe=", "/threat-models/service/payment-api/model/new?recipe=Stride",
             "/threat-models/service/payment-api/model/new?recipe=a&recipe=b",
             "/threat-models/service/payment-api/model/new#x", "/threat-models/service/payment-api/model/checkout-flow?at=zzz",
-            "/threat-models/Service/payment-api"})
-    @DisplayName("replaces a return address of the threat models with a name it does not admit or a bad value by /")
+            "/threat-models/service/payment-api?kind=policy", "/threat-models/Service/payment-api"})
+    @DisplayName("replaces a return address of the threat models outside the form, with a name the rule does not admit or a bad value by /")
     void shouldReplaceThreatModelAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
     }

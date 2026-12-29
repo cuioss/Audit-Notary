@@ -491,6 +491,7 @@ describe('the threat models', () => {
     '/threat-models/service/payment-api/model/new?recipe=a&recipe=b',
     '/threat-models/service/payment-api/model/new#x',
     '/threat-models/service/payment-api/model/checkout-flow?at=zzz',
+    '/threat-models/service/payment-api?kind=policy',
     '/threat-models/Service/payment-api',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
@@ -536,6 +537,16 @@ describe('the threat models', () => {
     '/threat-models/service/payment-api/checkout-flow',
   ])('reads %s, the earlier form or a path outside the grammar, as no address', (path) => {
     expect(parseAddress(path)).toBeNull();
+    expect(isAppAddress(path)).toBe(false);
+    // It has the form all the same, and the check of a return knows nothing else.
+    expect(checkReturn(path)).toBe(path);
+  });
+
+  it('reads an id of the threat models in upper case, as the pattern of an id admits it', () => {
+    expect(parseAddress('/threat-models/service/Payment-API/model/Checkout-Flow')).toEqual({
+      route: 'threat-models.model',
+      params: { service: 'Payment-API', model: 'Checkout-Flow' },
+    });
   });
 });
 

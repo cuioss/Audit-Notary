@@ -281,6 +281,7 @@ describe('AppRouter', () => {
     ['/reports/trends', 'not-found-view'],
     ['/reports/samm-trend?scope=a&scope=b', 'not-found-view'],
     ['/nowhere/at/all/here/x', 'not-found-view'],
+    ['/threat-models/service/payment-api/model/new/release', 'not-found-view'],
     // The address a document had under /categories is no address, and leads nowhere.
     ['/categories/test-note', 'not-found-view'],
     ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B', 'not-found-view'],
