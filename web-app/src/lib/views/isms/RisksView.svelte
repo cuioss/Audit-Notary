@@ -29,7 +29,6 @@
   import {
     ISMS_RISKS,
     RISK_KIND,
-    idOf,
     newRiskAddress,
     originRefusalKey,
     riskAddress,
@@ -59,7 +58,7 @@
    * sheet of a risk over the form of its type, the form of a new one, or an earlier release (`?at=`). The review and release
    * is a page of its own (`IsmsRiskReleaseView`), the comparison of two releases too (`RiskCompareView`).
    *
-   * A risk has no number until its first save: `/isms/risks/new` stores nothing and shows none, and the `201` names the
+   * A risk has no number until its first save: `/isms/risk/new` stores nothing and shows none, and the `201` names the
    * address of the entry, which takes the form's place. With `origin` the form starts from what the server prepared from a
    * SAMM gap or a threat (UC-SAMM-6, UC-TM-3); an origin that is no gap, no transferable threat or already a risk is told in
    * place of the form, with the way to the risk that has it.
@@ -85,7 +84,7 @@
 
   // The parts of the address as values, so that everything that decides a read depends on these and never on the objects.
   let entry = $derived(route === 'isms.risk' ? params.entry : undefined);
-  let riskId = $derived(entry ? idOf(entry) : undefined);
+  let riskId = $derived(entry);
   let at = $derived(query.at);
   let origin = $derived(route === 'isms.risks.new' ? query.origin : undefined);
 

@@ -77,7 +77,7 @@ describe('the served labels in the forms of the lenses', () => {
     const answer = await serve('isms');
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-018' },
+      params: { entry: 'R-018' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -178,14 +178,14 @@ describe('the served labels in the forms of the lenses', () => {
   it('names a changed rating in the release view of a risk, as its sheet names it', async () => {
     const answer = await serve('isms');
     status.set(await apiClient.getStatus());
-    render(IsmsRiskReleaseView, { params: { entry: 'r-042' } });
+    render(IsmsRiskReleaseView, { params: { entry: 'R-042' } });
     await screen.findByTestId('release-record');
     await showsOne('release-record', names(answer, 'risk.rating'));
   });
 
   it('names a changed rating in the comparison of two releases of a risk', async () => {
     const answer = await serve('isms');
-    render(RiskCompareView, { params: { entry: 'r-004' }, query: { from: 'v1', to: 'v2' } });
+    render(RiskCompareView, { params: { entry: 'R-004' }, query: { from: 'v1', to: 'v2' } });
     await screen.findByTestId('compare-result');
     await showsOne('compare-result', names(answer, 'risk.rating'));
   });

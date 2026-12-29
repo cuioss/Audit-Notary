@@ -302,9 +302,9 @@ describe('the reviews of the ISMS', () => {
     const risk = entryOf('Risk R-007: Signing keys held by a single administrator');
     expect(within(risk).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-007'),
+      riskAddresses.riskAddress('R-007'),
     );
-    expect(parseHref(riskAddresses.riskAddress('r-007'))?.route).toBe('isms.risk');
+    expect(parseHref(riskAddresses.riskAddress('R-007'))?.route).toBe('isms.risk');
   });
 
   it('is read in German', async () => {

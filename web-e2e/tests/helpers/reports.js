@@ -314,7 +314,7 @@ export const RISKS_NOW = [
     id: 'R-004',
     rating: 'High',
     version: 3,
-    address: riskAddresses.riskAddress({ entry: 'r-004' }),
+    address: riskAddresses.riskAddress({ id: 'R-004' }),
     review: null,
   },
   {
@@ -322,7 +322,7 @@ export const RISKS_NOW = [
     id: 'R-007',
     rating: 'Low',
     version: 1,
-    address: riskAddresses.riskAddress({ entry: 'r-007' }),
+    address: riskAddresses.riskAddress({ id: 'R-007' }),
     review: 'Overdue by 8 days',
   },
   {
@@ -330,7 +330,7 @@ export const RISKS_NOW = [
     id: 'R-009',
     rating: 'Critical',
     version: 2,
-    address: riskAddresses.riskAddress({ entry: 'r-009' }),
+    address: riskAddresses.riskAddress({ id: 'R-009' }),
     review: null,
   },
   {
@@ -338,7 +338,7 @@ export const RISKS_NOW = [
     id: 'R-012',
     rating: 'High',
     version: 2,
-    address: riskAddresses.riskAddress({ entry: 'r-012' }),
+    address: riskAddresses.riskAddress({ id: 'R-012' }),
     review: 'Due in 19 days',
   },
   {
@@ -346,7 +346,7 @@ export const RISKS_NOW = [
     id: 'R-015',
     rating: 'Medium',
     version: 1,
-    address: riskAddresses.riskAddress({ entry: 'r-015' }),
+    address: riskAddresses.riskAddress({ id: 'R-015' }),
     review: null,
   },
   {
@@ -354,7 +354,7 @@ export const RISKS_NOW = [
     id: 'R-018',
     rating: 'High',
     version: 1,
-    address: riskAddresses.riskAddress({ entry: 'r-018' }),
+    address: riskAddresses.riskAddress({ id: 'R-018' }),
     review: null,
   },
   {
@@ -362,7 +362,7 @@ export const RISKS_NOW = [
     id: 'R-021',
     rating: 'Medium',
     version: 1,
-    address: riskAddresses.riskAddress({ entry: 'r-021' }),
+    address: riskAddresses.riskAddress({ id: 'R-021' }),
     review: null,
   },
 ];

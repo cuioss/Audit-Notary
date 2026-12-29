@@ -315,14 +315,14 @@ final class RiskDraft {
     /**
      * The risk a reference {@code isms-register:risk/<id>} names, as {@code {id, entry, title, address}}. The register
      * is read with the id as the reference writes it, upper case ({@code R-009}), which is the key of its documents and
-     * the request of the web app; the {@code entry} and the address take the lower case.
+     * the request of the web app; the {@code entry} takes the lower case, the address the number.
      */
     private static JsonNode riskOf(String reference, Answers answers) {
         String id = reference.substring(reference.lastIndexOf('/') + 1);
         String entry = id.toLowerCase(Locale.ROOT);
         String title = answers.read("/api/v1/documents/isms-register/" + id).map(read -> read.path(TITLE).asText(id))
                 .orElse(id);
-        return object().put("id", id).put("entry", entry).put(TITLE, title).put(ADDRESS, "/isms/risks/" + entry);
+        return object().put("id", id).put("entry", entry).put(TITLE, title).put(ADDRESS, "/isms/risk/" + id);
     }
 
     /**

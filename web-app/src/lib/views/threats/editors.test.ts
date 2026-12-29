@@ -148,7 +148,7 @@ describe('ThreatTable', () => {
     });
     expect(within(screen.getByTestId('threat-transferred-T-01')).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-9'),
+      riskAddresses.riskAddress('R-9'),
     );
     expect(screen.getByTestId('threat-transferred-T-02')).toHaveTextContent('Transferred to risk');
     expect(within(screen.getByTestId('threat-transferred-T-02')).queryByRole('link')).toBeNull();

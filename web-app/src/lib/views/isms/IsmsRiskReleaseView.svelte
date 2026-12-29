@@ -2,12 +2,12 @@
   import type { ApiError } from '../../api/errors';
   import { t } from '../../i18n';
   import { REGISTER_ADDRESS } from '../../isms/model';
-  import { ISMS_RISKS, idOf, riskAddress, riskReleaseAddress } from '../../isms/risks';
+  import { ISMS_RISKS, riskAddress, riskReleaseAddress } from '../../isms/risks';
   import DocumentReleaseView, { type DocumentLens } from '../documents/DocumentReleaseView.svelte';
   import type { ReleaseRefusal } from '../documents/ReleaseFlow.svelte';
 
   /**
-   * The review and release of a risk (UC-ISMS-2; AUN-WEB-6): the address `/isms/risks/{entry}/release`. The page is the
+   * The review and release of a risk (UC-ISMS-2; AUN-WEB-6): the address `/isms/risk/{entry}/release`. The page is the
    * generic one (`DocumentReleaseView` over `ReleaseFlow`: the diff against the last release, the step-up, the seal), drawn on
    * the addresses of the register. A risk is released more than once, so the diff is the change since the last release.
    *
@@ -32,7 +32,7 @@
       : null;
   }
 
-  let id = $derived(idOf(params.entry));
+  let id = $derived(params.entry);
   let lens: DocumentLens = $derived({
     category: ISMS_RISKS,
     document: id,

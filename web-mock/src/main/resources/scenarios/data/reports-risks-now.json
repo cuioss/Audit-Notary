@@ -34,7 +34,7 @@
       "releasedAt": "2026-10-21T09:14:00Z",
       "reviewDue": "2027-04-21",
       "reference": null,
-      "address": "/isms/risks/r-004"
+      "address": "/isms/risk/R-004"
     },
     {
       "id": "R-007",
@@ -51,7 +51,7 @@
       "releasedAt": "2026-02-18T11:20:00Z",
       "reviewDue": "2026-11-18",
       "reference": null,
-      "address": "/isms/risks/r-007"
+      "address": "/isms/risk/R-007"
     },
     {
       "id": "R-009",
@@ -72,7 +72,7 @@
         "title": "Payment API, checkout flow: T-07",
         "address": "/threat-models/service/payment-api/model/checkout-flow"
       },
-      "address": "/isms/risks/r-009"
+      "address": "/isms/risk/R-009"
     },
     {
       "id": "R-012",
@@ -89,7 +89,7 @@
       "releasedAt": "2026-09-03T10:12:00Z",
       "reviewDue": "2026-12-15",
       "reference": null,
-      "address": "/isms/risks/r-012"
+      "address": "/isms/risk/R-012"
     },
     {
       "id": "R-015",
@@ -110,7 +110,7 @@
         "title": "Payments 2026 Q2, Security Testing",
         "address": "/samm/scope/payments/assessment/2026-q2/practice/st"
       },
-      "address": "/isms/risks/r-015"
+      "address": "/isms/risk/R-015"
     },
     {
       "id": "R-018",
@@ -127,7 +127,7 @@
       "releasedAt": "2026-10-05T15:02:00Z",
       "reviewDue": "2027-04-05",
       "reference": null,
-      "address": "/isms/risks/r-018"
+      "address": "/isms/risk/R-018"
     },
     {
       "id": "R-021",
@@ -144,7 +144,7 @@
       "releasedAt": "2026-11-12T10:41:00Z",
       "reviewDue": "2027-11-12",
       "reference": null,
-      "address": "/isms/risks/r-021"
+      "address": "/isms/risk/R-021"
     }
   ]
 }

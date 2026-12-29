@@ -31,7 +31,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/scope/payments", "/samm/scope/payments/assessment/2026-q4",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/service/payment-gateway/model/checkout-flow",
-            "/incident-reports/year/2026/incident/inc-0007", "/isms/risks/r-012", "/isms/policy/policy-01", "/catalogs/team/payments",
+            "/incident-reports/year/2026/incident/inc-0007", "/isms/risk/R-012", "/isms/policy/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
             "/samm/scope/new", "/samm/scope/payments/assessment/new", "/samm/scope/payments/assessment/2026-q4/release"})
@@ -147,11 +147,11 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/isms", "/isms/risks", "/isms/risks/new",
-            "/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
-            "/isms/risks/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
-            "/isms/risks/r-043", "/isms/risks/r-004?at=v3", "/isms/risks/r-018/release", "/isms/risks/new-2",
-            "/isms/risks/new-2/release", "/isms/documents", "/isms/management-review", "/isms/new",
+    @ValueSource(strings = {"/isms", "/isms/risk", "/isms/risk/new",
+            "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
+            "/isms/risk/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
+            "/isms/risk/R-043", "/isms/risk/R-004?at=v3", "/isms/risk/R-018/release", "/isms/risk/new-2",
+            "/isms/risk/new-2/release", "/isms/documents", "/isms/management-review", "/isms/new",
             "/isms/policy/new", "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v2", "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=4be0c3a",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare",
@@ -163,10 +163,10 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/isms/risks/new#x", "/isms/risks/new?kind=policy",
-            "/isms/risks/new?origin=", "/isms/risks/new?origin=catalogs%2Fservice%2Fpayment-api",
-            "/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
-            "/isms/risks/r-004?at=zzz", "/isms/risks/r-004?origin=x",
+    @ValueSource(strings = {"/isms/risk/new#x", "/isms/risk/new?kind=policy",
+            "/isms/risk/new?origin=", "/isms/risk/new?origin=catalogs%2Fservice%2Fpayment-api",
+            "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
+            "/isms/risk/R-004?at=zzz", "/isms/risk/R-004?origin=x",
             "/isms/documents?kind=policy", "/isms/documents?kind=Policy", "/isms/documents/new?kind=policy",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?kind=policy",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=V1",
@@ -177,14 +177,15 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/isms/risks/new/release", "/isms/risks?at=v1", "/isms/risks/r-018/release?at=v1",
-            "/isms/risks/r-012/release?at=v2",
+    @ValueSource(strings = {"/isms/risk/new/release", "/isms/risk?at=v1", "/isms/risk/R-018/release?at=v1",
+            "/isms/risk/R-012/release?at=v2",
             "/isms/documents?at=v1", "/isms/policy/new/release", "/isms/policy/new/compare",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?from=v1",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?at=v1",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/release?from=v1",
             "/isms/nonsense", "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
-            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release", "/isms/documents/new"})
+            "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release", "/isms/documents/new",
+            "/isms/risks", "/isms/risks/new", "/isms/risks/r-018", "/isms/risks/r-018/release", "/isms/risk/r-018"})
     @DisplayName("keeps a return address of the ISMS lens that has the form, whatever its grammar reads and admits")
     void shouldKeepAnIsmsAddressOfTheForm(String address) {
         assertEquals(address, addresses.checkReturn(address));
@@ -197,7 +198,7 @@ class CanonicalAddressesTest {
             "/reports/samm-compare?to=2026-q4&from=2026-q2&scope=payments", "/reports/threat-evaluation",
             "/reports/risk-register", "/reports/risk-register?as-of=2026-03-01",
             "/reports/risk-register?as-of=audit-2026-03", "/reports/risk-register?as-of=risks%2FR-012%2Fv2",
-            "/reports/risk-register?as-of=risks/R-012/v2", "/isms/risks/r-012?at=v2"})
+            "/reports/risk-register?as-of=risks/R-012/v2", "/isms/risk/R-012?at=v2"})
     @DisplayName("keeps a return address of the Reports lens, with its allowed query")
     void shouldKeepReportAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
@@ -210,7 +211,7 @@ class CanonicalAddressesTest {
             "/reports/risk-register?scope=payments", "/reports/risk-register?as-of=",
             "/reports/risk-register?as-of=%2Fetc", "/reports/risk-register?as-of=a&as-of=b",
             "/reports/risk-register?as-of=2026-03-01#x", "/reports?as-of=2026-03-01",
-            "/isms/risks/r-012?at=zzz", "/isms/risks/r-012?as-of=2026-03-01"})
+            "/isms/risk/R-012?at=zzz", "/isms/risk/R-012?as-of=2026-03-01"})
     @DisplayName("replaces a return address of the Reports lens with a name it does not admit or a bad value by /")
     void shouldReplaceReportAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));

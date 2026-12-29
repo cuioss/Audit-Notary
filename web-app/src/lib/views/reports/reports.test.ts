@@ -781,7 +781,7 @@ describe('RiskRegisterView', () => {
     expect(row).toHaveTextContent('Payment API, checkout flow: T-07');
     expect(within(table).getByTestId('risk-link-r-009')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-009'),
+      riskAddresses.riskAddress('R-009'),
     );
     // 2026-11-18 is before today (2026-11-26): the person is told.
     expect(within(table).getByTestId('risk-review-r-007')).toHaveTextContent('Overdue by 8 days');
@@ -809,7 +809,7 @@ describe('RiskRegisterView', () => {
     expect(screen.getByTestId('risk-earlier-commit')).toBeInTheDocument();
     expect(within(table).getByTestId('risk-link-r-004')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-004', 'v1'),
+      riskAddresses.riskAddress('R-004', 'v1'),
     );
     // A day in the past is only read: no review is flagged.
     expect(within(table).queryByTestId('risk-review-r-004')).toBeNull();

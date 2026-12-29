@@ -61,7 +61,7 @@ const count = (kit: Kit, request: string) =>
 
 describe('reading a risk', () => {
   it('shows the record of a risk in review: its type, state, version, last save and review date', async () => {
-    const kit = await open('workshop', 'r-018');
+    const kit = await open('workshop', 'R-018');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'No tested restore of the customer database',
     );
@@ -78,7 +78,7 @@ describe('reading a risk', () => {
   });
 
   it('draws the form of the risk with the words of the lens, the references by their names', async () => {
-    await open('workshop', 'r-018');
+    await open('workshop', 'R-018');
     expect(screen.getByLabelText(/^Title/)).toHaveValue(
       'No tested restore of the customer database',
     );
@@ -99,7 +99,7 @@ describe('reading a risk', () => {
   });
 
   it('reads the origin of a risk made from a threat, as a link and never as a field to change', async () => {
-    await open('workshop', 'r-009');
+    await open('workshop', 'R-009');
     const origin = await screen.findByRole('link', { name: 'Payment API, checkout flow: T-07' });
     expect(origin).toHaveAttribute(
       'href',
@@ -109,7 +109,7 @@ describe('reading a risk', () => {
   });
 
   it('reads a risk typeset and without an act for a person without the right edit, and says why', async () => {
-    await open('read-only', 'r-018');
+    await open('read-only', 'R-018');
     expect(screen.queryByTestId('save-everyone')).toBeNull();
     expect(screen.getByTestId('save-state')).toHaveTextContent(
       'You can read this document. Editing needs the edit right.',
@@ -126,7 +126,7 @@ describe('reading a risk', () => {
     });
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-018' },
+      params: { entry: 'R-018' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -144,7 +144,7 @@ describe('reading a risk', () => {
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503, [], {}));
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-018' },
+      params: { entry: 'R-018' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -157,7 +157,7 @@ describe('reading a risk', () => {
     await useProfile('workshop');
     const first = render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-999' },
+      params: { entry: 'R-999' },
       query: {},
       onnavigate: vi.fn(),
     });
@@ -166,15 +166,27 @@ describe('reading a risk', () => {
     document.body.innerHTML = '';
     render(RisksView, {
       route: 'isms.risk',
-      params: { entry: 'r-004' },
+      params: { entry: 'R-004' },
       query: { at: 'v9' },
       onnavigate: vi.fn(),
     });
     expect(await screen.findAllByText('Address not found')).not.toHaveLength(0);
   });
 
+  it('is the not-found view for the number of a risk in lower case, which is another address', async () => {
+    await useProfile('workshop');
+    render(RisksView, {
+      route: 'isms.risk',
+      params: { entry: 'r-004' },
+      query: {},
+      onnavigate: vi.fn(),
+    });
+    expect(await screen.findAllByText('Address not found')).not.toHaveLength(0);
+    expect(screen.queryByTestId('document-sheet')).toBeNull();
+  });
+
   it('is worded in German', async () => {
-    await open('workshop', 'r-018', undefined, 'de');
+    await open('workshop', 'R-018', undefined, 'de');
     expect(screen.getByTestId('document-sheet')).toHaveTextContent(
       /Nächste Überprüfung\s*05\.05\.2027/,
     );
@@ -185,35 +197,35 @@ describe('reading a risk', () => {
 
 describe('the review date', () => {
   it('says that a review is overdue, in days and in words', async () => {
-    await open('workshop', 'r-007');
+    await open('workshop', 'R-007');
     expect(screen.getByTestId('document-sheet')).toHaveTextContent(
       /Review due\s*Nov 18, 2026, 8 days overdue/,
     );
   });
 
   it('says that a review is due soon', async () => {
-    await open('workshop', 'r-012');
+    await open('workshop', 'R-012');
     expect(screen.getByTestId('document-sheet')).toHaveTextContent(
       /Review due\s*Dec 15, 2026, in 19 days/,
     );
   });
 
   it('shows no review fact for a risk without a date', async () => {
-    await open('workshop', 'r-042');
+    await open('workshop', 'R-042');
     expect(document.querySelector('.sheet-head__facts')).not.toHaveTextContent('Review due');
   });
 });
 
 describe('the releases to compare', () => {
   it('offers the latest pair of releases to compare on the address of the risk', async () => {
-    await open('workshop', 'r-004');
+    await open('workshop', 'R-004');
     const link = await screen.findByTestId('compare-link');
-    expect(link).toHaveAttribute('href', riskAddresses.riskCompareAddress('r-004', 'v2', 'v3'));
+    expect(link).toHaveAttribute('href', riskAddresses.riskCompareAddress('R-004', 'v2', 'v3'));
     expect(link).toHaveTextContent('Compare v2 and v3');
   });
 
   it('says that a risk with one release cannot be compared yet', async () => {
-    await open('workshop', 'r-018');
+    await open('workshop', 'R-018');
     expect(await screen.findByTestId('compare-none')).toBeInTheDocument();
     expect(screen.queryByTestId('compare-link')).toBeNull();
   });
@@ -221,17 +233,17 @@ describe('the releases to compare', () => {
 
 describe('the earlier releases', () => {
   it('opens a release on the address of the risk, with ?at=', async () => {
-    const kit = await open('workshop', 'r-004');
+    const kit = await open('workshop', 'R-004');
     const picker = await screen.findByTestId('revision-select');
     await vi.waitFor(() => expect(within(picker).getAllByRole('option').length).toBeGreaterThan(2));
     await fireEvent.change(picker, { target: { value: 'v2' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('r-004', 'v2'), {
+    expect(kit.onnavigate).toHaveBeenCalledWith(riskAddresses.riskAddress('R-004', 'v2'), {
       keepFocus: true,
     });
   });
 
   it('reads a release typeset and read-only, with the date it held and no standing against today', async () => {
-    await open('workshop', 'r-004', 'v1');
+    await open('workshop', 'R-004', 'v1');
     expect(screen.getByTestId('revision-notice')).toHaveTextContent(
       'You are reading an earlier state',
     );
@@ -240,7 +252,7 @@ describe('the earlier releases', () => {
     expect(screen.queryByTestId('transition-bar')).toBeNull();
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-004'),
+      riskAddresses.riskAddress('R-004'),
     );
     expect(screen.getByTestId('document-sheet')).not.toHaveTextContent('overdue');
   });
@@ -248,9 +260,9 @@ describe('the earlier releases', () => {
 
 describe('the steps of the workflow', () => {
   it('offers the release of a risk in review as a link to the release page of the register', async () => {
-    await open('workshop', 'r-018');
+    await open('workshop', 'R-018');
     const release = screen.getByTestId('transition-isms.release');
-    expect(release).toHaveAttribute('href', riskAddresses.riskReleaseAddress('r-018'));
+    expect(release).toHaveAttribute('href', riskAddresses.riskReleaseAddress('R-018'));
     expect(release).toHaveTextContent(/^Release$/);
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',
@@ -258,14 +270,14 @@ describe('the steps of the workflow', () => {
   });
 
   it('says why the release is not offered to a person without the right approve', async () => {
-    await open('read-only', 'r-018');
+    await open('read-only', 'R-018');
     const release = screen.getByTestId('transition-isms.release');
     expect(release).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText(/approve/)).toBeInTheDocument();
   });
 
   it('lists the empty mandatory field of a refused submit, as a way to the field', async () => {
-    await open('workshop', 'r-042');
+    await open('workshop', 'R-042');
     expect(screen.getByTestId('transition-isms.submit')).toHaveTextContent('Submit for review');
     await fireEvent.click(screen.getByTestId('transition-isms.submit'));
     const list = await screen.findByTestId('missing-fields');
@@ -275,7 +287,7 @@ describe('the steps of the workflow', () => {
   });
 
   it('saves the treatment of a draft for everyone, as the one field that changed', async () => {
-    const kit = await open('workshop', 'r-042');
+    const kit = await open('workshop', 'R-042');
     await choose(screen.getByLabelText(/^Treatment/), 'Mitigate');
     await fireEvent.click(screen.getByTestId('save-everyone'));
     await vi.waitFor(() =>
@@ -292,7 +304,7 @@ describe('the steps of the workflow', () => {
 
 describe('a risk that is completed and submitted', () => {
   it('offers the submit once the treatment is saved, and the release once it is submitted', async () => {
-    await open('workshop#risk-completed', 'r-042');
+    await open('workshop#risk-completed', 'R-042');
     expect(chosen(screen.getByLabelText(/^Treatment/))).toBe('Mitigate');
     await fireEvent.click(screen.getByTestId('transition-isms.submit'));
     await vi.waitFor(() =>
@@ -301,18 +313,18 @@ describe('a risk that is completed and submitted', () => {
   });
 
   it('shows the risk in review with the release, after the submit', async () => {
-    await open('workshop#risk-submitted', 'r-042');
+    await open('workshop#risk-submitted', 'R-042');
     expect(screen.getByTestId('document-state')).toHaveTextContent('In review');
     expect(screen.getByTestId('transition-isms.release')).toHaveAttribute(
       'href',
-      riskAddresses.riskReleaseAddress('r-042'),
+      riskAddresses.riskReleaseAddress('R-042'),
     );
   });
 });
 
 describe('the refusals', () => {
   it('starts the next version when a released risk is saved, and says so', async () => {
-    await open('workshop', 'r-012');
+    await open('workshop', 'R-012');
     await fireEvent.input(description(), {
       target: { value: 'Supplier access to production, again.' },
     });
@@ -321,7 +333,7 @@ describe('the refusals', () => {
   });
 
   it('shows a conflict of the description with both versions, and lets the person decide', async () => {
-    await open('workshop#risk-saved-by-other', 'r-018');
+    await open('workshop#risk-saved-by-other', 'R-018');
     await fireEvent.input(description(), { target: { value: 'My own description.' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     const conflict = await screen.findByTestId('conflict-/description');
@@ -333,7 +345,7 @@ describe('the refusals', () => {
   });
 
   it('marks the fields the server refused and keeps the text on the page', async () => {
-    await open('workshop#risk-invalid', 'r-018');
+    await open('workshop#risk-invalid', 'R-018');
     await fireEvent.input(description(), { target: { value: 'My own description.' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     expect(await screen.findByTestId('failure-notice')).toHaveTextContent(
@@ -343,7 +355,7 @@ describe('the refusals', () => {
   });
 
   it('keeps what the person typed when the server refuses a change of the origin, which the form never sends', async () => {
-    await open('workshop#risk-origin-read-only', 'r-015');
+    await open('workshop#risk-origin-read-only', 'R-015');
     await fireEvent.input(description(), { target: { value: 'My own description.' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     expect(await screen.findByTestId('failure-notice')).toHaveTextContent(
@@ -353,7 +365,7 @@ describe('the refusals', () => {
   });
 
   it('says that the Git server cannot be reached, and keeps the work', async () => {
-    const kit = await open('workshop#isms-git-unavailable', 'r-018');
+    const kit = await open('workshop#isms-git-unavailable', 'R-018');
     await fireEvent.input(description(), { target: { value: 'My own description.' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
     expect(await screen.findByTestId('failure-notice')).toHaveTextContent(

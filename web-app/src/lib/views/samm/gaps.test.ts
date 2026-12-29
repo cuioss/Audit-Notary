@@ -85,7 +85,7 @@ describe('the gaps of a scope', () => {
     await screen.findByTestId('gaps-table');
     await showAll();
     const open_ = screen.getByTestId('gap-risk-st');
-    expect(open_).toHaveAttribute('href', riskAddresses.riskAddress('r-015'));
+    expect(open_).toHaveAttribute('href', riskAddresses.riskAddress('R-015'));
     expect(open_).toHaveTextContent('R-015');
     expect(open_).toHaveAccessibleName('Open the risk R-015');
     expect(screen.getByTestId('gap-st')).toHaveTextContent(
