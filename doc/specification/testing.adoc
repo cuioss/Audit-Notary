@@ -81,7 +81,8 @@ or nightly lane can be decided. Each job leaves the result file `sweep-result.js
 and the failing tests) in the artifact `e2e-sweeps-<target>`; its contract and how to read a run are in
 `web-e2e/README.adoc`, _The sweeps in CI_. Three project skills read both results, `e2e-sweeps-sweeps` and
 `e2e-sweeps-default`, because the colour of the run shows the sweep target only: `/e2e-sweep-findings` checks and fixes
-the failures of both targets of the latest run, the release runbook releases only when both say `passed`, and
+the failures of both targets of the latest run, the release runbook releases only when both say `passed` and the
+native integration tests passed (below), and
 `/land-spec` reads the run at the merge commit of a pull request that changed one of the paths the workflow starts for
 and names both results in its landing. A test that failed and passed on its retry is counted in `counts.flaky`, leaves
 the status at `passed` and stops none of the three.
@@ -89,8 +90,18 @@ the status at `passed` and stops none of the three.
 The integration lane runs in the merge queue and on `main` (`.github/workflows/integration-tests.yml`), and its check is
 not required, so a failure there holds no merge back. `/land-spec` therefore reads the job `integration-tests / test` of
 the run at the merge commit of every pull request it merged and names the result in its landing. A `skipped` job means
-that the tests did not run, and is reported so; for a change of documents only, the job
-`integration-tests / conclusion` and the run are green all the same.
+that the tests did not run, and is reported so; for a change of documents only, the reusable workflow skips the job,
+and the job `integration-tests / conclusion` and the run are green all the same
+(`reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1: the job `check-changes` and
+the `if` of the job `test`; the files it counts as documents are `BASE_IGNORED_PATTERNS` in
+`.github/actions/build-paths-filter-spec/build_paths_filter_spec.py`).
+
+A release asks for the same job. The release runbook releases only when `integration-tests / test` says `success` in
+the newest push run on `main` that ran the tests, the commit of that run is the release commit or an ancestor of it,
+and every file changed between the two is a document. The runbook counts fewer files as documents than the workflow:
+`*.adoc`, `*.md` and the files under `.plan/`. A change of any other file after the run stops the release, also when
+the workflow skipped the tests for it. An older `success` does not cover a newer run that failed, was cancelled or has
+no result.
 
 == Rules for Tests and Guards
 

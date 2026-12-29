@@ -33,6 +33,16 @@ Every other `project.yml` edit reaches the release workflow too and is refused b
   against the application and the test server, and these are the paths the workflow starts for. A test that passed on its retry is counted as flaky and leaves the result at
   `passed`. Otherwise the failures are fixed first with the project skill `/e2e-sweep-findings`
   (`.claude/skills/e2e-sweep-findings/SKILL.md`).
+
+* Before every release, the first release included, the native integration tests must have passed for the release
+  commit (Step 0 of the runbook). `.github/workflows/integration-tests.yml` runs them on every push to `main`, and its
+  check is not required, so a merge whose tests failed is on `main` all the same. The runbook reads the job
+  `integration-tests / test` of the newest push run on `main` that ran the tests, never the conclusion of the run: the
+  job says `success`, the commit of the run is the release commit or an ancestor of it, and every file changed between
+  the two is a document (`*.adoc`, `*.md` or a file under `.plan/`). An older `success` does not cover a newer run that
+  failed, was cancelled or has no result. A failure is fixed and merged first; a cancelled or broken run is repeated; a
+  missing run, or a change of another file that no run tested, is put to the owner.
+
 * Do not rewrite the `cuioss/cui-java-module-template` literal in `.github/workflows/release.yml`; it only excludes the
   template repository itself.
 * `maven-build.enable-snapshot-deploy` is `true`: every push to `main` deploys the `0.1.0-SNAPSHOT` modules to the
