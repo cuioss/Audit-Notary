@@ -182,9 +182,14 @@ if test "$RUN_ID" != "$NEWEST_ID"; then
   TEST=$(job "$RUN_ID" test) || { echo "ERROR: the jobs of run $RUN_ID could not be read" >&2; exit 1; }
 fi
 echo "run: $RUN_ID  commit: $RUN_SHA  integration-tests / test: $TEST"
+case "$TEST" in
+  success) ;;
+  failure) echo "STOP: the native integration tests failed in run $RUN_ID of $RUN_SHA" >&2; exit 1 ;;
+  *) echo "STOP: run $RUN_ID of $RUN_SHA has no result of the tests ($TEST): cancelled or broken" >&2; exit 1 ;;
+esac
 git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
   || { echo "STOP: the run is not on the history of the release commit" >&2; exit 1; }
-CHANGED=$(git diff --no-renames --name-only "$RUN_SHA" "$RELEASE_SHA" --) \
+CHANGED=$(git -c core.quotepath=off diff --no-renames --name-only "$RUN_SHA" "$RELEASE_SHA" --) \
   || { echo "ERROR: the changes after the run could not be read" >&2; exit 1; }
 NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/'); case $? in
   0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
@@ -192,11 +197,7 @@ test -z "$NOT_A_DOCUMENT" || { echo "STOP: a file that is no document changed af
   echo "$NOT_A_DOCUMENT" >&2; exit 1; }
 test "$RUN_ID" = "$NEWEST_ID" || { echo "STOP: run $NEWEST_ID is the newest run that ran the tests, not the run" \
   "given: an older result never covers a newer one" >&2; exit 1; }
-case "$TEST" in
-  success) echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA" ;;
-  failure) echo "STOP: the native integration tests failed in run $RUN_ID of $RUN_SHA" >&2; exit 1 ;;
-  *) echo "STOP: run $RUN_ID of $RUN_SHA has no result of the tests ($TEST): cancelled or broken" >&2; exit 1 ;;
-esac
+echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and only documents changed after it"
 ```
 
 Run as written, the block reads `origin/main`. Another release commit or one named run is given on a line of its own
@@ -240,7 +241,13 @@ ran the tests or should have run them. Otherwise:
 
 No flag, option or sentence lets a release skip this step or one of its parts. A release that cannot get a `passed`
 result of both end-to-end targets and a `success` of the native integration tests is not released. If `origin/main`
-moves before the cut, repeat both parts for the new commit.
+moves before the cut, repeat both parts for the new commit: the `release sha` both parts printed is the `MAIN_SHA` of
+Step 4.
+
+The commit both parts cover is the commit of `main` the release is cut from. On Path B it is the commit that is
+dispatched. On Path A it is the commit the version-bump PR is merged onto: the merge adds the two version lines of
+`.github/project.yml` and nothing else (Step 1c), and it publishes when it lands, so no run can test the merge commit
+before the release. A version-bump PR that changes anything else is not merged.
 
 ### Step 1 — Determine the version, choose the path, prepare (do NOT merge)
 
@@ -365,6 +372,8 @@ gh run list --repo cuioss/Audit-Notary --commit "$MAIN_SHA" \
 
 - Every required workflow (at least `Maven Build`, including its `sonar-build` job) must be
   `completed`/`success` for `$MAIN_SHA`.
+- `$MAIN_SHA` must be the `release sha` both parts of Step 0 printed. If it is not, `main` moved: repeat Step 0 for
+  it first.
 - An absent, queued or running run is **not a pass**.
 - Path A additionally needs the release PR's own checks green (`gh pr checks <n>`) and a green
   `merge_group` run before the entry lands.
@@ -389,7 +398,7 @@ PREV_RUN_ID=$(gh run list --repo cuioss/Audit-Notary --workflow "Release" --limi
 MAIN_SHA=<from Step 4>
 git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
 test "$(git rev-parse origin/main)" = "$MAIN_SHA" \
-  || { echo "STOP: origin/main moved - redo Steps 3(iii) and 4" >&2; exit 1; }
+  || { echo "STOP: origin/main moved - redo Step 0 and Steps 3(iii) and 4" >&2; exit 1; }
 gh workflow run "Release" --repo cuioss/Audit-Notary --ref main
 ```
 

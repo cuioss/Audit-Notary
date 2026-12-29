@@ -98,7 +98,9 @@ the `if` of the job `test`; the files it counts as documents are `BASE_IGNORED_P
 
 A release asks for the same job. The release runbook releases only when `integration-tests / test` says `success` in
 the newest push run on `main` that ran the tests, the commit of that run is the release commit or an ancestor of it,
-and every file changed between the two is a document. The runbook counts fewer files as documents than the workflow:
+and every file changed between the two is a document. The release commit is the commit of `main` the release is cut
+from; for a release by a version-bump PR it is the commit that PR is merged onto
+(xref:../development/releasing.adoc[Releasing]). The runbook counts fewer files as documents than the workflow:
 `*.adoc`, `*.md` and the files under `.plan/`. A change of any other file after the run stops the release, also when
 the workflow skipped the tests for it. An older `success` does not cover a newer run that failed, was cancelled or has
 no result.

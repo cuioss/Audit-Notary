@@ -64,8 +64,11 @@ a pull request whose tests failed in the queue is merged all the same.
   not completed, never as passed and never as a run that is missing.
 - A failure outside the tests has no test to name: a download, a container that did not start, a step before Maven
   ran the `*IT` classes, or the job `integration-tests / config`. The landing names the job, the step and the error:
-  the step from the list above, the error from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. It is
-  handled as a failure with another cause, with what shows that the change did not cause it.
+  the step from the list above, read with the name of the job that failed (`integration-tests / config` in place of
+  `integration-tests / test`), the error from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. Ask whether
+  the change caused it, as for the time limit: a container that does not become healthy with the change, or a
+  configuration the change broke, is a failure the change caused and is fixed as below. Only a failure the change did
+  not cause is handled as a failure with another cause, with what shows that.
 - Any other answer, an empty one or a run without the job among them, is a result that is missing, and the landing
   says so.
 - Name the result in the Findings of the landing: the run id, its commit and the conclusion of the job.

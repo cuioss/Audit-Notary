@@ -1116,7 +1116,9 @@ lane, the critical path of a pull request is about 6:00 min (`sonar-build`) agai
 a pull request does not show a failing integration test; the failure shows in the merge queue or on `main`, and because
 the check is not required, the merge queue does not wait for it. Two readers take the place of the check: `/land-spec`
 reads the job `integration-tests / test` at the merge commit of every pull request it merged, and the release runbook
-releases only when that job says `success` for the release commit (xref:releasing.adoc[Releasing]).
+releases only when that job says `success` in the newest push run on `main` that ran the tests, with nothing but
+documents changed after its commit (the row of `integration-tests.yml` under _Continuous Integration_;
+xref:releasing.adoc[Releasing]).
 
 |(b) Build pull requests on Java 25 only, not on 25 and 27
 |None on the critical path: `build (25)` with 3:39 min (219 s) and `build (27)` with 3:42 min (222 s) run in parallel,
