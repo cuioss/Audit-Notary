@@ -51,12 +51,13 @@ usage() {
 # of the caller. So a relative file is named from the directory of the caller here, before the script changes into the
 # module; a name, an absolute file and the state behind the "#" stay as they are.
 scenario_reference() {
-    local target="${1%%#*}" state=""
+    # The ranges of the name are those of the bytes, whatever the locale of the caller.
+    local LC_ALL=C target="${1%%#*}" state=""
     [ "$target" = "$1" ] || state="#${1#*#}"
     if [ -z "$target" ] || [[ "$target" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [[ "$target" = /* ]]; then
-        echo "$1"
+        printf '%s\n' "$1"
     else
-        echo "$PWD/$target$state"
+        printf '%s\n' "$PWD/$target$state"
     fi
 }
 

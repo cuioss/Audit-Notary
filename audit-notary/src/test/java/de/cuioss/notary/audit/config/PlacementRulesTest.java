@@ -236,16 +236,18 @@ class PlacementRulesTest {
         ExampleConfiguration.place(file, id, "");
 
         // The directory of a category named catalogs or persons is refused as well, in a file of its own.
-        assertEquals(List.of("/placement/" + id + " ENTRY_MISSING", "/placement/" + id + " RESERVED_ID"),
-                loader.read(directory).violations().stream()
-                        .filter(violation -> ConfigurationLoader.FILE_NAME.equals(violation.file()))
-                        .map(violation -> violation.pointer() + " " + violation.code()).toList());
+        var found = loader.read(directory).violations().stream()
+                .filter(violation -> ConfigurationLoader.FILE_NAME.equals(violation.file()))
+                .map(violation -> violation.pointer() + " " + violation.code()).toList();
+
+        assertEquals(List.of("/placement/" + id + " ENTRY_MISSING", "/placement/" + id + " RESERVED_ID"), found);
     }
 
     @Test
     @DisplayName("the content elements without an entry are named in the order of categories")
     void missingEntriesInTheOrderOfCategories() throws Exception {
-        ExampleConfiguration.replace(file, "  - id: samm\n  - id: threat-models\n  - id: incident-reports\n  - id: isms\n",
+        ExampleConfiguration.replace(file,
+                "  - id: samm\n  - id: threat-models\n  - id: incident-reports\n  - id: isms\n",
                 "  - id: isms\n  - id: samm\n  - id: incident-reports\n  - id: threat-models\n");
         for (String id : List.of("samm", "threat-models", "incident-reports", "isms")) {
             ExampleConfiguration.place(file, id, "");
@@ -257,7 +259,7 @@ class PlacementRulesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"supplier.assessment", "supplier_assessment"})
-    @DisplayName("an entry without a path whose key the Git library does not take: PATTERN at the entry, which needs a path")
+    @DisplayName("an entry without a path whose key the Git library does not take: PATTERN at the entry")
     void keyThatIsNoPath(String id) throws Exception {
         addCategory(id);
         ExampleConfiguration.place(file, "+", "  " + id + ": { repository: samm-assessments }\n");

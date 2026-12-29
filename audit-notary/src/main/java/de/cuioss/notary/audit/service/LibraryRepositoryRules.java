@@ -37,8 +37,9 @@ import java.util.stream.IntStream;
  * Asks the {@code git-document-repository} library what it refuses in the configuration, so that the validation
  * reports it with its place and the application does not end at its start (AUN-CONF-1).
  * <ul>
- * <li>{@link #remotes} and {@link #refusal} ask about {@code repositories}. Every answer comes from the conversion
- * {@link RepositoryService#create} uses, and no text names a remote, which may carry a credential.</li>
+ * <li>{@link #isReservedAlias}, {@link #remotes} and {@link #refusal} ask about {@code repositories}. Every answer
+ * on a remote comes from the conversion {@link RepositoryService#create} uses, and no text names a remote, which may
+ * carry a credential.</li>
  * <li>{@link #placements} asks about the entries of {@code placement}: the form of a path, the overlap of two paths
  * of one repository and the days of the entries of one subject. It builds a registry of the library from the entries
  * and names no value in a text.</li>
@@ -138,8 +139,9 @@ public class LibraryRepositoryRules implements RepositoryRules {
 
     /**
      * The library is asked again without the entry it refused, until it takes the rest, so that one run names every
-     * refusal. An entry is one of its repositories, under an alias that stands for what the entry places and a remote that stands for the alias of the
-     * repository: a placement is compared by the alias of its repository, never by its remote (AUN-CONF-1, Placement).
+     * refusal. An entry is one of its repositories, under an alias that stands for what the entry places and a remote
+     * that stands for the alias of the repository: a placement is compared by the alias of its repository, never by
+     * its remote (AUN-CONF-1, Placement).
      */
     @Override
     public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {

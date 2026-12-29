@@ -39,7 +39,8 @@ import java.util.stream.Stream;
  * @param unresolved    the pointers of the values with a placeholder that has no value
  */
 record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<String> aliases,
-@Nullable SequencedSet<String> elements, Function<String, Optional<Set<String>>> documentTypes, Set<String> unresolved) {
+@Nullable SequencedSet<String> elements, Function<String, Optional<Set<String>>> documentTypes,
+Set<String> unresolved) {
 
     private static final String REPOSITORY = "repository";
     private static final String PATH = "path";

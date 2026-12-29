@@ -353,7 +353,7 @@ class LibraryRepositoryRulesTest {
     }
 
     @Test
-    @DisplayName("placements: a key that serves as the path and has another form is PATTERN at the entry, which needs a path")
+    @DisplayName("placements: a key that serves as the path and has another form is PATTERN at the entry")
     void placementsKeyAsPath() {
         var entry = new RepositoryRules.Placement("/a", "/a", "a", "content", "a.b", null);
 

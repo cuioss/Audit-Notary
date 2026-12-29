@@ -123,7 +123,8 @@ public interface RepositoryRules {
     @Nullable LocalDate from) {
 
         /**
-         * @return whether the entry names no path, so that its path is its default
+         * @return whether the entry names no path of its own: its path is its default, or the fixed directory of the
+         *         person entries
          */
         public boolean hasDefaultPath() {
             return pathPointer.equals(pointer);

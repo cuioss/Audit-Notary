@@ -47,7 +47,7 @@ class AnswersTest {
 
     private static final Path SCENARIOS = Path.of("../web-mock/src/main/resources/scenarios");
     private static final Path REST_API = Path.of("../doc/specification/rest-api.adoc");
-    /** The first cell of a row of the specification, which may start with an anchor: {@code |[[_the_rail]]`GET ...`}. */
+    /** The first cell of a row of the specification, which may start with an anchor, as {@code |[[_the_rail]]}. */
     private static final Pattern SPECIFIED = Pattern.compile("^\\|(?:\\[\\[[^\\]]*]])?`([A-Z]+ /[^`?]*)");
     private static final String EVENTS = "GET /api/v1/events";
     private static final String STATUS = "GET /api/v1/status";
@@ -190,8 +190,13 @@ class AnswersTest {
     /** The requests a scenario scripts although their row says that the application answers. */
     static List<String> scriptedBesideTheApplication(Answers answers, Set<String> scenarioRequests) {
         return scenarioRequests.stream().filter(request -> find(answers, request)
-                .filter(row -> row.who() == Who.APPLICATION || row.who() == Who.APPLICATION_WITH_ADDITIONS
-                        && !ADDITIONS_FROM_THE_ROUTE.contains(row.key())).isPresent()).toList();
+                .filter(AnswersTest::besideAScript).isPresent()).toList();
+    }
+
+    /** Whether the application answers the row and no route of a scenario is allowed beside it. */
+    private static boolean besideAScript(Row row) {
+        return row.who() == Who.APPLICATION
+                || (row.who() == Who.APPLICATION_WITH_ADDITIONS && !ADDITIONS_FROM_THE_ROUTE.contains(row.key()));
     }
 
     /** The rows that name the application although it has no resource method for them. */
@@ -245,7 +250,7 @@ class AnswersTest {
     }
 
     @Test
-    @DisplayName("a row taken out is found although a row with a placeholder matches its request, and so is a row too many")
+    @DisplayName("a row taken out is found although a placeholder matches its request, and so is a row too many")
     void rowBehindAPlaceholder() {
         var taken = without(answers, ISMS_CORE);
         var added = with(answers, new Row("GET", "/api/v1/no-such-request", Who.SCRIPTED, List.of()));

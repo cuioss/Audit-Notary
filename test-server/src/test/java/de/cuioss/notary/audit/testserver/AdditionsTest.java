@@ -75,10 +75,11 @@ class AdditionsTest {
         return Answers.parse(List.of(METHOD + " " + REQUEST + " | " + rest));
     }
 
-    /** What every scenario of {@code web-mock} states, in the state it starts in, with the configuration of the module. */
-    private static List<ObjectNode> scripted(Function<ScriptedAnswers, ObjectNode> body) {
-        var configuration = Objects.requireNonNull(
-                new ConfigurationLoader(_ -> null, RepositoryRules.NONE).read(Path.of("config")).configuration());
+    /** What each scenario of {@code web-mock} states in the state it starts in, by the configuration of the module. */
+    private static List<ObjectNode> ofEveryScenario(Function<ScriptedAnswers, ObjectNode> body) {
+        var read = new ConfigurationLoader(_ -> null, RepositoryRules.NONE).read(Path.of("config"));
+        assertEquals(List.of(), read.violations());
+        var configuration = Objects.requireNonNull(read.configuration(), "the configuration of the module");
         var clock = Clock.systemUTC();
         List<ObjectNode> bodies = new ArrayList<>();
         for (Path file : AnswersTest.scenarioFiles()) {
@@ -109,13 +110,16 @@ class AdditionsTest {
         return inner != null && carries(inner, member.substring(dot + 1));
     }
 
-    /** The members among those named that an answer of the application has, by the components of its record. */
+    /**
+     * The members among those named that an answer of the application has, by the components of its record and of the
+     * records below it. A member below a component that is no record counts as not answered.
+     */
     static Set<String> answeredByTheApplication(Class<?> answer, List<String> members) {
-        return members.stream().filter(member -> answers(answer, member))
+        return members.stream().filter(member -> hasComponent(answer, member))
                 .collect(Collectors.toCollection(TreeSet::new));
     }
 
-    private static boolean answers(Class<?> answer, String member) {
+    private static boolean hasComponent(Class<?> answer, String member) {
         int dot = member.indexOf('.');
         var name = dot < 0 ? member : member.substring(0, dot);
         if (!answer.isRecord()) {
@@ -123,7 +127,8 @@ class AdditionsTest {
         }
         var component = Arrays.stream(answer.getRecordComponents())
                 .filter(candidate -> candidate.getName().equals(name)).findFirst();
-        return component.isPresent() && (dot < 0 || answers(component.get().getType(), member.substring(dot + 1)));
+        return component.isPresent()
+                && (dot < 0 || hasComponent(component.get().getType(), member.substring(dot + 1)));
     }
 
     @Test
@@ -132,9 +137,9 @@ class AdditionsTest {
         var answers = Answers.load();
 
         assertEquals(List.of(),
-                notCarried(Additions.additions(answers, METHOD, STATUS), scripted(ScriptedAnswers::status)));
+                notCarried(Additions.additions(answers, METHOD, STATUS), ofEveryScenario(ScriptedAnswers::status)));
         assertEquals(List.of(),
-                notCarried(Additions.additions(answers, METHOD, REQUEST), scripted(ScriptedAnswers::session)));
+                notCarried(Additions.additions(answers, METHOD, REQUEST), ofEveryScenario(ScriptedAnswers::session)));
     }
 
     @Test
@@ -143,7 +148,7 @@ class AdditionsTest {
         var members = List.of(USER_NAME, "user.pseudonym", "nobody", "user.nobody", "rights.nobody");
 
         assertEquals(List.of("nobody", "user.nobody", "rights.nobody"),
-                notCarried(members, scripted(ScriptedAnswers::session)));
+                notCarried(members, ofEveryScenario(ScriptedAnswers::session)));
     }
 
     @Test
