@@ -73,7 +73,8 @@ describe('parseAddress', () => {
 
   it.each([
     '/Unknown',
-    '/incident-reports/year/26/x',
+    '/incident-reports/year/2026/incident',
+    '/incident-reports/Year/2026',
     '/samm/Scope/payments',
     '/samm/a/b/c/d',
     '//evil',
@@ -535,9 +536,16 @@ describe('the incidents', () => {
     }
   });
 
-  it('reads the new page before the incident, so that new is never an incident', () => {
-    expect(ROUTES.indexOf('incidents.new')).toBeLessThan(ROUTES.indexOf('incidents.incident'));
+  it('reads the new page of a year and an incident at places of their own, so that neither is taken for the other', () => {
     expect(parseAddress('/incident-reports/year/2026/new')?.route).toBe('incidents.new');
+    for (const [path, route] of [
+      ['/incident-reports/year/2026/incident/new', 'incidents.incident'],
+      ['/incident-reports/year/2026/incident/new/release', 'incidents.release'],
+    ]) {
+      const address = parseAddress(path);
+      expect(address, path).toEqual({ route, params: { year: '2026', incident: 'new' } });
+      expect(formatAddress(address!)).toBe(path);
+    }
     expect(parseAddress('/incident-reports/year/2026/new/release')).toBeNull();
     expect(parseAddress('/incident-reports/year/2026/incident/new-2')?.params).toEqual({
       year: '2026',
@@ -659,6 +667,7 @@ describe('the incidents', () => {
     '/incident-reports/2026',
     `/incident-reports/2026/${ULID}`,
     `/incident-reports/year/2026/${ULID}`,
+    '/incident-reports/year/2026/inc-0007',
     '/incident-reports/year',
     '/incident-reports/year/2026/incident',
     `/incident-reports/year/2026/incident/${ULID}/stage/review`,

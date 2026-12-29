@@ -407,6 +407,8 @@ test('an address outside the grammar of its module is not found, and nothing red
     '/incidents/2026',
     '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
     '/incident-reports/2026',
+    '/incident-reports/year/abc',
+    '/incident-reports/year/20261/new',
     '/samm/payments/2026-q4',
     '/samm/payments',
     '/samm/scope/payments/target/sm',

@@ -44,7 +44,7 @@ export interface WebModule {
   /** Its start address. */
   address: string;
   /**
-   * Its address grammar below its segment (`grammar.ts`); `null` for a module whose addresses are still listed in
+   * Its address grammar below its segment (`grammar.ts`); `null` for a module whose addresses are all listed in
    * `canonical-addresses.json`.
    */
   grammar: readonly ElementAddress[] | null;

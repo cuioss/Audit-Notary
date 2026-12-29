@@ -129,6 +129,23 @@ describe('no route renders the placeholder', () => {
     expect(screen.getByRole('link', { name: 'Go to Due' })).toHaveAttribute('href', '/');
   });
 
+  it.each([
+    '/incident-reports/year/abc',
+    '/incident-reports/year/20261',
+    '/incident-reports/year/0x7ea/new',
+    '/incident-reports/year/2026.0/incident/inc-0007',
+    '/incident-reports/year/26/incident/inc-0007/release',
+  ])(
+    'answers %s, whose year is none, with the not-found view and requests nothing of the incidents',
+    async (pathname) => {
+      holdEveryRequest();
+      render(AppRouter, { pathname, search: '', onnavigate: () => {} });
+      expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('incidents-view')).toBeNull();
+      expect(apiClient.getIncidentYears).not.toHaveBeenCalled();
+    },
+  );
+
   it('waits with the view of a module while it is not known whether the module has an entry', async () => {
     holdEveryRequest();
     clearRail();
