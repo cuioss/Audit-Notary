@@ -24,7 +24,7 @@ const SAMPLE_PARAMS: Record<string, string> = {
   year: '2026',
   incident: 'inc-0007',
   ismsdocument: '01JZB1C3E5G7J9M1P3R5T7W9Y2',
-  entry: 'r-018',
+  entry: 'R-018',
   category: 'test-note',
   type: 'note',
   document: '01JZ8W1E3G5J7M9P1R3T5X7Z9B',

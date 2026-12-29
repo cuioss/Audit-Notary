@@ -60,7 +60,7 @@ describe('which threats offer the transfer', () => {
   it('links the risk of a transferred threat to the sheet of the risk', async () => {
     await open();
     const link = screen.getByTestId('threat-transferred-T-07').querySelector('a');
-    expect(link).toHaveAttribute('href', riskAddresses.riskAddress('r-009'));
+    expect(link).toHaveAttribute('href', riskAddresses.riskAddress('R-009'));
   });
 
   it('follows the saved state of the threat: an accepted threat that is saved offers it', async () => {

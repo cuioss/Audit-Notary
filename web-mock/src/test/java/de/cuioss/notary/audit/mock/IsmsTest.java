@@ -258,12 +258,12 @@ class IsmsTest {
             DOCUMENTS.values().forEach(id -> assertTrue(ULID.matcher(id).matches() && seen.add(id), id));
             List<String> addresses = new ArrayList<>();
             data("isms-register.json").path("risks").forEach(row -> {
-                assertEquals("/isms/risks/" + row.path("id").asText().toLowerCase(), row.path("address").asText());
+                assertEquals("/isms/risk/" + row.path("id").asText(), row.path("address").asText());
                 assertEquals(row.path("id").asText().toLowerCase(), row.path("entry").asText());
                 addresses.add(row.path("address").asText());
             });
             data("isms-register-documents.json").path("documents").forEach(row -> {
-                assertEquals("/isms/risks/" + row.path("id").asText().toLowerCase(), row.path("address").asText());
+                assertEquals("/isms/risk/" + row.path("id").asText(), row.path("address").asText());
                 addresses.add(row.path("address").asText());
             });
             data("isms-documents.json").path("documents").forEach(row -> {
@@ -271,13 +271,13 @@ class IsmsTest {
                 addresses.add(row.path("address").asText());
             });
             for (String reference : List.of("samm-assessments:assessment/payments-2026-q2#sm", "threat-models:threat-model/payment-api-checkout-flow#T-02")) {
-                addresses.add("/isms/risks/new?origin=" + encode(reference));
+                addresses.add("/isms/risk/new?origin=" + encode(reference));
             }
             data("isms-documents.json").path("documents")
                     .forEach(row -> addresses.add(row.path("address").asText() + "/compare?from=v1&to=v2"));
-            addresses.addAll(List.of("/isms", "/isms/risks", "/isms/risks/new", "/isms/risks/r-004?at=v1", "/isms/documents", "/isms/policy", "/isms/new",
+            addresses.addAll(List.of("/isms", "/isms/risk", "/isms/risk/new", "/isms/risk/R-004?at=v1", "/isms/documents", "/isms/policy", "/isms/new",
                     "/isms/policy/new", "/isms/isms-scope/" + DOCUMENTS.get("isms-scope") + "?at=v1",
-                    "/isms/risks/r-018/release", "/isms/policy/" + DOCUMENTS.get("secure-development-policy") + "/release"));
+                    "/isms/risk/R-018/release", "/isms/policy/" + DOCUMENTS.get("secure-development-policy") + "/release"));
             addresses.forEach(address -> assertEquals(address, ADDRESSES.checkReturn(address), address));
             assertEquals(8, data("isms-register.json").path("risks").size());
             assertEquals(8, data("isms-documents.json").path("documents").size());
@@ -937,7 +937,7 @@ class IsmsTest {
                     boolean isRisk = "risk".equals(read.path("kind").asText());
                     var item = MockClient.MAPPER.createObjectNode().put("kind", "review").put("lens", "isms")
                             .put("title", isRisk ? "Risk " + read.path("id").asText() + ": " + read.path("title").asText() : read.path("title").asText())
-                            .put("address", isRisk ? "/isms/risks/" + read.path("id").asText().toLowerCase() : "/isms/" + read.path("kind").asText() + "/" + read.path("id").asText())
+                            .put("address", isRisk ? "/isms/risk/" + read.path("id").asText() : "/isms/" + read.path("kind").asText() + "/" + read.path("id").asText())
                             .put("due", due);
                     expected.add(item);
                 }
@@ -969,9 +969,9 @@ class IsmsTest {
                         .filter(item -> "isms".equals(item.path("lens").asText())).toList();
                 var readable = list(scenario.path("rights")).stream().map(right -> right.path("repository").asText()).toList();
                 assertTrue(readable.contains("isms-register") && !readable.contains("isms-core"));
-                assertEquals(expected.stream().filter(item -> item.path("address").asText().startsWith("/isms/risks/")).toList(), inline,
+                assertEquals(expected.stream().filter(item -> item.path("address").asText().startsWith("/isms/risk/")).toList(), inline,
                         "release serves the reviews of the risks it may read");
-                assertEquals(List.of("/isms/risks/r-007", "/isms/risks/r-012"), inline.stream().map(item -> item.path("address").asText()).toList());
+                assertEquals(List.of("/isms/risk/R-007", "/isms/risk/R-012"), inline.stream().map(item -> item.path("address").asText()).toList());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -995,7 +995,7 @@ class IsmsTest {
                             () -> assertEquals(read.path("title"), entry.path("title")),
                             () -> assertEquals(read.path("state"), entry.path("state")),
                             () -> assertEquals(read.path("kind"), entry.path("kind")),
-                            () -> assertEquals(isRisk ? "/isms/risks/" + entry.path("id").asText().toLowerCase() : "/isms/" + entry.path("kind").asText() + "/" + entry.path("id").asText(),
+                            () -> assertEquals(isRisk ? "/isms/risk/" + entry.path("id").asText() : "/isms/" + entry.path("kind").asText() + "/" + entry.path("id").asText(),
                                     entry.path("address").asText()));
                 }
                 Set<String> repositories = new HashSet<>();

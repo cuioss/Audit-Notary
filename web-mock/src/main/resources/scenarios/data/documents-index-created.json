@@ -383,7 +383,7 @@
       "kind": "risk",
       "title": "Build agents run unpatched images",
       "state": "released",
-      "address": "/isms/risks/r-004",
+      "address": "/isms/risk/R-004",
       "tags": [
         "catalogs/topic/key-management"
       ]
@@ -395,7 +395,7 @@
       "kind": "risk",
       "title": "Signing keys held by a single administrator",
       "state": "released",
-      "address": "/isms/risks/r-007"
+      "address": "/isms/risk/R-007"
     },
     {
       "repository": "isms-register",
@@ -404,7 +404,7 @@
       "kind": "risk",
       "title": "Replay of payment authorisations in the checkout flow",
       "state": "released",
-      "address": "/isms/risks/r-009"
+      "address": "/isms/risk/R-009"
     },
     {
       "repository": "isms-register",
@@ -413,7 +413,7 @@
       "kind": "risk",
       "title": "Supplier access to production",
       "state": "released",
-      "address": "/isms/risks/r-012"
+      "address": "/isms/risk/R-012"
     },
     {
       "repository": "isms-register",
@@ -422,7 +422,7 @@
       "kind": "risk",
       "title": "Security Testing of the payments scope is below its target",
       "state": "released",
-      "address": "/isms/risks/r-015"
+      "address": "/isms/risk/R-015"
     },
     {
       "repository": "isms-register",
@@ -431,7 +431,7 @@
       "kind": "risk",
       "title": "No tested restore of the customer database",
       "state": "in-review",
-      "address": "/isms/risks/r-018"
+      "address": "/isms/risk/R-018"
     },
     {
       "repository": "isms-register",
@@ -440,7 +440,7 @@
       "kind": "risk",
       "title": "Personal data in application logs",
       "state": "released",
-      "address": "/isms/risks/r-021"
+      "address": "/isms/risk/R-021"
     },
     {
       "repository": "isms-register",
@@ -449,7 +449,7 @@
       "kind": "risk",
       "title": "Unpatched build agents",
       "state": "draft",
-      "address": "/isms/risks/r-042"
+      "address": "/isms/risk/R-042"
     }
   ]
 }

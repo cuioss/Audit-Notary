@@ -684,7 +684,7 @@ function riskDraftAnswer(context: HandlerContext): Response {
       // The register is read with the id as the reference writes it, upper case, as the mock's `RiskDraft.riskOf`.
       const riskRead = answers.read(`/api/v1/documents/isms-register/${riskId}`);
       const title = riskRead === undefined ? riskId : asText(asObject(riskRead).title, riskId);
-      risk = { id: riskId, entry, title, address: `/isms/risks/${entry}` };
+      risk = { id: riskId, entry, title, address: `/isms/risk/${riskId}` };
     }
     return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
   }

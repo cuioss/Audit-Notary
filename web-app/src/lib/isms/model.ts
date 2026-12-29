@@ -33,7 +33,7 @@ export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 export const ISMS_ADDRESS = '/isms';
 
 /** The address of the risk register, a lens of its own in the next part. */
-export const REGISTER_ADDRESS = '/isms/risks';
+export const REGISTER_ADDRESS = '/isms/risk';
 
 /**
  * The ISMS as the documents lens needs the category: not a generic one (the generic documents view never lists it), so it

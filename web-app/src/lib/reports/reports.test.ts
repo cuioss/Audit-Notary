@@ -337,8 +337,8 @@ describe('the arithmetic of the charts', () => {
 
 describe('linkTarget', () => {
   it('keeps the addresses of the app, with the revision of an entry', () => {
-    expect(linkTarget(riskAddresses.riskAddress('r-004', 'v1'))).toBe(
-      riskAddresses.riskAddress('r-004', 'v1'),
+    expect(linkTarget(riskAddresses.riskAddress('R-004', 'v1'))).toBe(
+      riskAddresses.riskAddress('R-004', 'v1'),
     );
     expect(linkTarget('/reports/risk-register?as-of=2026-03-01')).toBe(
       '/reports/risk-register?as-of=2026-03-01',
@@ -350,8 +350,8 @@ describe('linkTarget', () => {
       'javascript:alert(1)',
       'https://example.org/isms/risks/r-004',
       '//example.org/isms/risks/r-004',
-      '/isms/risks/r-004?at=<script>',
-      '/isms/risks/r-004?next=https://example.org',
+      '/isms/risk/R-004?at=<script>',
+      '/isms/risk/R-004?next=https://example.org',
       '',
       null,
       undefined,

@@ -295,7 +295,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await related.getByRole('textbox').fill('isms-register:risk/R-042');
     await expect(related.getByRole('link', { name: 'Unpatched build agents' })).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress({ entry: 'r-042' }),
+      riskAddresses.riskAddress({ id: 'R-042' }),
     );
     await related.getByRole('textbox').fill('isms-register:risk/R-999');
     await expect(related).toContainText('Not found');

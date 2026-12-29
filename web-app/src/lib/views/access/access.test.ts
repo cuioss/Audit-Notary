@@ -160,12 +160,12 @@ describe('LoginView with the identity provider', () => {
   it('starts the provider login at once, with the checked return', async () => {
     await outside('login-trouble#recovered');
     const start = vi.spyOn(apiClient, 'startLogin').mockImplementation(() => {});
-    render(LoginView, { search: '?return=%2Fisms%2Frisks' });
-    expect(start).toHaveBeenCalledWith('oidc', '/isms/risks');
+    render(LoginView, { search: '?return=%2Fisms%2Frisk' });
+    expect(start).toHaveBeenCalledWith('oidc', '/isms/risk');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Taking you to the login');
     expect(screen.getByTestId('login-continue')).toHaveAttribute(
       'href',
-      '/api/v1/auth/login?return=%2Fisms%2Frisks',
+      '/api/v1/auth/login?return=%2Fisms%2Frisk',
     );
     expect(screen.queryByTestId('login-username')).toBeNull();
   });

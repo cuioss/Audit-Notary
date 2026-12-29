@@ -10,9 +10,7 @@ import {
   ISMS_RISKS,
   NO_FILTER,
   RISK_ROUTES,
-  entryOf,
   filterRisks,
-  idOf,
   inReviewCount,
   isFiltered,
   newRiskAddress,
@@ -66,32 +64,30 @@ function risk(over: Partial<RegisterRisk>): RegisterRisk {
     updatedAt: '2026-11-01T10:00:00Z',
     updatedBy: { pseudonym: 'p-1', name: 'A' },
     release: null,
-    address: '/isms/risks/r-001',
+    address: '/isms/risk/R-001',
     ...over,
   };
 }
 
 describe('the addresses', () => {
-  it('writes the number as the address segment and back', () => {
-    expect(entryOf('R-018')).toBe('r-018');
-    expect(idOf('r-018')).toBe('R-018');
-    expect(riskAddress('R-018')).toBe('/isms/risks/r-018');
-    expect(riskAddress('R-018', 'v2')).toBe('/isms/risks/r-018?at=v2');
-    expect(riskReleaseAddress('R-018')).toBe('/isms/risks/r-018/release');
+  it('writes the number as the address segment', () => {
+    expect(riskAddress('R-018')).toBe('/isms/risk/R-018');
+    expect(riskAddress('R-018', 'v2')).toBe('/isms/risk/R-018?at=v2');
+    expect(riskReleaseAddress('R-018')).toBe('/isms/risk/R-018/release');
   });
 
   it('writes the comparison with the releases that were chosen, and none of the ones that were not', () => {
-    expect(riskCompareAddress('R-004')).toBe('/isms/risks/r-004/compare');
-    expect(riskCompareAddress('R-004', 'v1')).toBe('/isms/risks/r-004/compare?from=v1');
-    expect(riskCompareAddress('R-004', 'v2', 'v3')).toBe('/isms/risks/r-004/compare?from=v2&to=v3');
-    expect(riskCompareAddress('R-004', null, 'v3')).toBe('/isms/risks/r-004/compare?to=v3');
+    expect(riskCompareAddress('R-004')).toBe('/isms/risk/R-004/compare');
+    expect(riskCompareAddress('R-004', 'v1')).toBe('/isms/risk/R-004/compare?from=v1');
+    expect(riskCompareAddress('R-004', 'v2', 'v3')).toBe('/isms/risk/R-004/compare?from=v2&to=v3');
+    expect(riskCompareAddress('R-004', null, 'v3')).toBe('/isms/risk/R-004/compare?to=v3');
   });
 
   it('writes the origin of a new risk percent-encoded, and none without one', () => {
-    expect(newRiskAddress()).toBe('/isms/risks/new');
-    expect(newRiskAddress(null)).toBe('/isms/risks/new');
+    expect(newRiskAddress()).toBe('/isms/risk/new');
+    expect(newRiskAddress(null)).toBe('/isms/risk/new');
     expect(newRiskAddress(GAP)).toBe(
-      '/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st',
+      '/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st',
     );
   });
 
@@ -188,13 +184,13 @@ describe('the filters of the register', () => {
 describe('a refused origin', () => {
   it('names the risk that has the origin already, as the server wrote it', () => {
     const error = new ApiError('ORIGIN_HAS_RISK', 409, [], {
-      risk: { id: 'R-015', entry: 'r-015', title: 'A risk', address: '/isms/risks/r-015' },
+      risk: { id: 'R-015', entry: 'r-015', title: 'A risk', address: '/isms/risk/R-015' },
     });
     expect(riskOfRefusal(error)).toEqual({
       id: 'R-015',
       entry: 'r-015',
       title: 'A risk',
-      address: '/isms/risks/r-015',
+      address: '/isms/risk/R-015',
     });
   });
 

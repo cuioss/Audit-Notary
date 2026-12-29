@@ -85,25 +85,25 @@
       },
       {
         "route": "isms.risks",
-        "pattern": "/isms/risks"
+        "pattern": "/isms/risk"
       },
       {
         "route": "isms.risks.new",
-        "pattern": "/isms/risks/new",
+        "pattern": "/isms/risk/new",
         "query": ["origin"]
       },
       {
         "route": "isms.risk",
-        "pattern": "/isms/risks/{entry}",
+        "pattern": "/isms/risk/{entry}",
         "query": ["at"]
       },
       {
         "route": "isms.risk.release",
-        "pattern": "/isms/risks/{entry}/release"
+        "pattern": "/isms/risk/{entry}/release"
       },
       {
         "route": "isms.risk.compare",
-        "pattern": "/isms/risks/{entry}/compare",
+        "pattern": "/isms/risk/{entry}/compare",
         "query": ["from", "to"]
       },
       {

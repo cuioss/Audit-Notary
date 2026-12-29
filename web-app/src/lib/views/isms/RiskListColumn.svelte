@@ -73,7 +73,7 @@
     truncated?: boolean;
     /** Whether the person may not read the register. */
     forbidden?: boolean;
-    /** The selected entry, `r-018`. */
+    /** The number of the selected risk, `R-018`. */
     selected: string | null;
     /** Whether the person may record a risk (the right `edit` on the register). */
     canCreate: boolean;
@@ -314,11 +314,7 @@
         {#each shown as risk (risk.id)}
           {@const review = reviewText(risk.reviewDue)}
           <li>
-            <RowLink
-              href={risk.address}
-              selected={risk.entry === selected}
-              testId="risk-{risk.entry}"
-            >
+            <RowLink href={risk.address} selected={risk.id === selected} testId="risk-{risk.entry}">
               <span class="row__title">{risk.title}</span>
               <span class="row__line">
                 <Chip value={risk.id} label={$t('isms.risk.number')} />

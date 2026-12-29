@@ -88,8 +88,8 @@ const SAID = {
 };
 
 /**
- * The risks in the order of the register (by number). `entry` is the address segment, `state` the state of the working
- * version, `rating` and `treatment` the words of the filters in English.
+ * The risks in the order of the register (by number). `id` is the address segment, `entry` the one of the test ids,
+ * `state` the state of the working version, `rating` and `treatment` the words of the filters in English.
  */
 export const RISKS = FIXTURE.map(({ id, entry, title, state }) => {
   if (!SAID[id]) throw new Error(`The risk ${id} of isms-register.json has no words in SAID`);
@@ -145,7 +145,7 @@ export function registerAddress() {
 
 /** @returns the address of a risk, as it was at a release when one is named */
 export function riskAddress(risk, at) {
-  return `${REGISTER_ADDRESS}/${risk.entry}${at ? `?at=${at}` : ''}`;
+  return `${REGISTER_ADDRESS}/${risk.id}${at ? `?at=${at}` : ''}`;
 }
 
 /** @returns the address of the form of a new risk, made from an origin when one is named */
@@ -155,13 +155,13 @@ export function newRiskAddress(origin) {
 
 /** @returns the address of the review and release of a risk */
 export function riskReleaseAddress(risk) {
-  return `${REGISTER_ADDRESS}/${risk.entry}/release`;
+  return `${REGISTER_ADDRESS}/${risk.id}/release`;
 }
 
 /** @returns the address of the comparison of a risk; the pairs of neighbouring releases without `from` */
 export function riskCompareAddress(risk, from, to) {
   const query = [from ? `from=${from}` : null, to ? `to=${to}` : null].filter(Boolean);
-  return `${REGISTER_ADDRESS}/${risk.entry}/compare${query.length > 0 ? `?${query.join('&')}` : ''}`;
+  return `${REGISTER_ADDRESS}/${risk.id}/compare${query.length > 0 ? `?${query.join('&')}` : ''}`;
 }
 
 /** @returns the path of a request of a risk at the mock; `tail` starts with a `/` */

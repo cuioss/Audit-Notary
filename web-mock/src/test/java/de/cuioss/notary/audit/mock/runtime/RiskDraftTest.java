@@ -166,7 +166,7 @@ class RiskDraftTest {
     @DisplayName("names the risk a gap already has")
     void shouldRefuseAGapWithARisk() {
         var fake = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + GAP_ORIGIN
-                + "\",\"risk\":{\"id\":\"R-004\",\"address\":\"/isms/risks/r-004\"}}"));
+                + "\",\"risk\":{\"id\":\"R-004\",\"address\":\"/isms/risk/R-004\"}}"));
 
         var answer = RiskDraft.draft(GAP_ORIGIN, fake);
 
@@ -308,7 +308,7 @@ class RiskDraftTest {
         assertEquals("R-010", answer.body().at("/risk/id").asText());
         assertEquals("r-010", answer.body().at("/risk/entry").asText());
         assertEquals("Tampering of payments", answer.body().at("/risk/title").asText());
-        assertEquals("/isms/risks/r-010", answer.body().at("/risk/address").asText());
+        assertEquals("/isms/risk/R-010", answer.body().at("/risk/address").asText());
         assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, untitled).body().at("/risk/title").asText());
         assertEquals("R-010", RiskDraft.draft(THREAT_ORIGIN, lowerCaseKey).body().at("/risk/title").asText());
     }

@@ -478,7 +478,7 @@ describe('the sheet of a model', () => {
     expect(note).toHaveTextContent('Transferred to risk R-009');
     expect(within(note).getByRole('link')).toHaveAttribute(
       'href',
-      riskAddresses.riskAddress('r-009'),
+      riskAddresses.riskAddress('R-009'),
     );
   });
 

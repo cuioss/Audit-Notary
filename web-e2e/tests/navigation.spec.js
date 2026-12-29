@@ -70,18 +70,18 @@ const ADDRESSES = [
   ['/incident-reports/year/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
   // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
   // release and the comparison of two releases.
-  ['/isms/risks', 'risks-view', 'ISMS', 'ISMS'],
-  ['/isms/risks/r-012', 'risks-view', 'ISMS', 'ISMS'],
-  ['/isms/risks/r-004?at=v1', 'risks-view', 'ISMS', 'ISMS'],
-  ['/isms/risks/new', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risk', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risk/R-012', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risk/R-004?at=v1', 'risks-view', 'ISMS', 'ISMS'],
+  ['/isms/risk/new', 'risks-view', 'ISMS', 'ISMS'],
   [
-    `/isms/risks/new?origin=${encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm')}`,
+    `/isms/risk/new?origin=${encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm')}`,
     'risks-view',
     'ISMS',
     'ISMS',
   ],
-  ['/isms/risks/r-018/release', 'release-view', 'ISMS', 'Release'],
-  ['/isms/risks/r-004/compare?from=v2&to=v3', 'document-compare-view', 'ISMS', 'ISMS'],
+  ['/isms/risk/R-018/release', 'release-view', 'ISMS', 'Release'],
+  ['/isms/risk/R-004/compare?from=v2&to=v3', 'document-compare-view', 'ISMS', 'ISMS'],
   ['/isms', 'isms-view', 'ISMS', 'ISMS'],
   ['/isms/documents', 'isms-view', 'ISMS', 'ISMS'],
   ['/isms/policy', 'isms-view', 'ISMS', 'ISMS'],
@@ -436,6 +436,12 @@ test('an address no grammar reads, or of an element the configuration does not h
     `/isms/documents/${POLICY}/compare`,
     '/isms/documents/new',
     '/isms/nonsense',
+    '/isms/risks',
+    '/isms/risks/new',
+    '/isms/risks/r-018',
+    '/isms/risks/r-018/release',
+    '/isms/risk/new/release',
+    '/isms/risk/r-018',
     '/isms/policy/new/release',
     `/isms/audit-report/${POLICY}`,
   ]) {
@@ -511,7 +517,7 @@ for (const [width, height] of [
 
     for (const [lens, address] of [
       ['the years of the incidents', '/incident-reports/year/2026'],
-      ['the registers of the ISMS', '/isms/risks'],
+      ['the registers of the ISMS', '/isms/risk'],
       ['the catalogs', '/catalogs/service'],
     ]) {
       test(`is drawn whole for ${lens}`, async ({ page, request }) => {

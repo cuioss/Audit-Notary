@@ -778,7 +778,7 @@ class ReportsLensTest {
                         () -> assertEquals(List.of("R-004", "R-007", "R-009", "R-012", "R-015", "R-018", "R-021"), ids(risks)),
                         () -> assertEquals(List.of("id", "entry", "title", "rating", "treatment", "owner", "version", "releasedAt",
                                 "reviewDue", "reference", "address"), fieldNames(risks.get(0))),
-                        () -> risks.forEach(risk -> assertEquals("/isms/risks/" + risk.path("entry").asText(),
+                        () -> risks.forEach(risk -> assertEquals("/isms/risk/" + risk.path("id").asText(),
                                 risk.path("address").asText())),
                         () -> risks.forEach(risk -> assertEquals("team", risk.path("owner").path("kind").asText())),
                         () -> assertEquals("critical", risks.get(2).path("rating").asText()),
@@ -880,7 +880,7 @@ class ReportsLensTest {
                         String entry = risk.path("entry").asText();
                         int version = risk.path("version").asInt();
                         assertTrue(version <= newest.get(entry), entry);
-                        assertEquals("/isms/risks/" + entry + "?at=v" + version, risk.path("address").asText(), value + "/" + entry);
+                        assertEquals("/isms/risk/" + risk.path("id").asText() + "?at=v" + version, risk.path("address").asText(), value + "/" + entry);
                         assertCanonical(risk.path("address").asText());
                         if (!risk.path("reference").isNull()) {
                             assertCanonical(risk.path("reference").path("address").asText());
@@ -888,10 +888,10 @@ class ReportsLensTest {
                     }
                 }
                 var now = register(client, null).path("risks");
-                now.forEach(risk -> assertEquals("/isms/risks/" + risk.path("entry").asText(), risk.path("address").asText()));
+                now.forEach(risk -> assertEquals("/isms/risk/" + risk.path("id").asText(), risk.path("address").asText()));
                 now.forEach(risk -> assertCanonical(risk.path("address").asText()));
                 now.forEach(risk -> assertTrue(risk.path("reference").isNull() || risk.path("reference").path("ref").asText().contains(":")));
-                assertCanonical("/isms/risks/r-004");
+                assertCanonical("/isms/risk/R-004");
             }
         }
 
@@ -1061,7 +1061,7 @@ class ReportsLensTest {
         void shouldAnswerNoReportElsewhere() {
             for (var profile : List.of("no-rights", "first-login", "login-trouble", "catalog-admin")) {
                 var scenario = REGISTRY.resolve(profile).orElseThrow().scenario();
-                assertFalse(scenario.routes().keySet().stream().anyMatch(key -> key.contains("/reports/") || key.contains("/isms/risks")),
+                assertFalse(scenario.routes().keySet().stream().anyMatch(key -> key.contains("/reports/") || key.contains("/isms/risk")),
                         profile);
             }
         }
