@@ -13,6 +13,7 @@
 # login and the scripted answers of web-mock.
 #   start.sh [-s <scenario|scenario#state|file.json>] [-p <port>] [-t realistic|ordered] [-f]
 #   -f runs it in the foreground instead.
+# A scenario given as a file is read relative to the directory the script is called from.
 # Without -s and with a terminal on standard input, the menu of the primary scenarios of web-mock is shown
 # (web-mock/scripts/start-menu.sh): the first choice starts the test server, every later one switches it, and the last
 # entry stops it. A script, a CI step, a pipe or a redirect gets no menu and starts the scenario workshop.
@@ -45,9 +46,33 @@ usage() {
     echo "Without -s, from a terminal, a menu of the primary scenarios is shown." >&2
 }
 
+# scenario_reference <reference>: the reference as the server takes it. A reference that is no scenario name is a file,
+# which the server reads relative to its working directory (ScenarioRegistry of web-mock): the module, not the directory
+# of the caller. So a relative file is named from the directory of the caller here, before the script changes into the
+# module; a name, an absolute file and the state behind the "#" stay as they are. The server splits the reference at its
+# first "#" and trims the part before it, so the target is trimmed here before it is told apart, and a caller in a
+# directory with a "#" in its path, other than the module, is refused: the file could not be named.
+scenario_reference() {
+    # The ranges of the name are those of the bytes, whatever the locale of the caller.
+    local LC_ALL=C target="${1%%#*}" state=""
+    [ "$target" = "$1" ] || state="#${1#*#}"
+    target="${target#"${target%%[![:space:]]*}"}"
+    target="${target%"${target##*[![:space:]]}"}"
+    if [ -z "$target" ] || [[ "$target" =~ ^[a-z0-9][a-z0-9-]*$ ]] || [[ "$target" = /* ]] \
+        || [ "$PWD" = "$SCRIPT_DIR" ]; then
+        printf '%s\n' "$1"
+    elif [[ "$PWD" = *"#"* ]]; then
+        echo "Error: the scenario file $target cannot be named from $PWD: a scenario reference is split at its" \
+            "first '#'. Start from a directory without a '#' in its path." >&2
+        return 2
+    else
+        printf '%s\n' "$PWD/$target$state"
+    fi
+}
+
 while getopts "s:p:t:fh" option; do
     case "$option" in
-        s) SCENARIO="$OPTARG"; SCENARIO_GIVEN=true ;;
+        s) SCENARIO="$(scenario_reference "$OPTARG")"; SCENARIO_GIVEN=true ;;
         p) PORT="$OPTARG" ;;
         t) TIMING="$OPTARG" ;;
         f) FOREGROUND=true ;;
@@ -213,10 +238,16 @@ prepare_launch() {
         }
     fi
 
-    # The working directory is the module: config/ and target/ are named relative to it (application.properties). The
-    # data directory is keyed by the port, as the PID file is.
+    # The working directory is the module: config/ and target/ are named relative to it. The data directory is keyed by
+    # the port, as the PID file is. The host and the configuration directory are passed as the port is, although
+    # application.properties holds the same values: a system property comes before a variable of the environment, and
+    # that one before application.properties (https://quarkus.io/guides/config-reference#configuration-sources), so
+    # QUARKUS_HTTP_HOST or AUDIT_NOTARY_CONFIG_DIR of the shell would otherwise open the test login, which asks for no
+    # credentials, to other hosts, or start the server with another configuration.
     cd "$SCRIPT_DIR" || exit 1
     ARGS=(-Dquarkus.http.port="$PORT"
+        -Dquarkus.http.host=127.0.0.1
+        -Daudit-notary.config.dir=config
         -Daudit-notary.test-server.scenario="$SCENARIO"
         -Daudit-notary.test-server.timing="$TIMING"
         -Daudit-notary.test-server.origin="http://127.0.0.1:$WEB_PORT"

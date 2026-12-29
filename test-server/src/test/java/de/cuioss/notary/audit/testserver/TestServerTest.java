@@ -206,7 +206,7 @@ class TestServerTest {
 
             Response response = given().redirects().follow(false).get("/api/v1/auth/login?return=/");
 
-            assertNotEquals(200, response.statusCode());
+            assertEquals(502, response.statusCode());
             assertNull(response.getCookie(Cookies.SESSION));
         }
 
@@ -273,7 +273,7 @@ class TestServerTest {
                     .getString(OUTCOME));
             with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, "https://evil.example").post(CONFIRMATION)
                     .then().statusCode(403);
-            assertNotEquals(403, with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, ORIGIN)
+            assertEquals(200, with(cookie).header(CSRF_HEADER, token).header(ORIGIN_HEADER, ORIGIN)
                     .post(CONFIRMATION).statusCode());
         }
 
