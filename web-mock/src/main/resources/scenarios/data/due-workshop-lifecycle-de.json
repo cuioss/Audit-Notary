@@ -18,7 +18,7 @@
       "kind": "review",
       "lens": "threat-models",
       "title": "Payment API: checkout flow",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "due": "2026-12-01"
     },
     {

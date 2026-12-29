@@ -23,7 +23,7 @@
       "model": "report-generation",
       "document": "reporting-report-generation",
       "title": "Reporting Service, report generation",
-      "address": "/threat-models/reporting/report-generation",
+      "address": "/threat-models/service/reporting/model/report-generation",
       "state": "released",
       "version": 1,
       "lastReview": "2025-03-10",

@@ -12,7 +12,7 @@
     "name": "Customer database"
   },
   "model": "storage",
-  "address": "/threat-models/customer-db/storage",
+  "address": "/threat-models/service/customer-db/model/storage",
   "parts": {
     "data": {
       "blob": "f78387e",

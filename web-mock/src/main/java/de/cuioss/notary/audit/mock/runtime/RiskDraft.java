@@ -281,7 +281,7 @@ final class RiskDraft {
         ObjectNode body = object();
         body.putObject("origin").put("ref", origin).put("kind", "threat")
                 .put(TITLE, read.path(TITLE).asText() + ": " + id)
-                .put(ADDRESS, read.path(ADDRESS).asText("/threat-models/" + service + "/" + read.path("model")
+                .put(ADDRESS, read.path(ADDRESS).asText("/threat-models/service/" + service + "/model/" + read.path("model")
                         .asText()));
         ObjectNode fields = body.putObject("fields");
         fields.put(TITLE_POINTER, threat.path("name").asText());

@@ -78,7 +78,7 @@
       "origin": {
         "ref": "threat-models:threat-model/payment-api-checkout-flow#T-07",
         "title": "Payment API, checkout flow: T-07",
-        "address": "/threat-models/payment-api/checkout-flow"
+        "address": "/threat-models/service/payment-api/model/checkout-flow"
       },
       "requested": false,
       "updatedAt": "2026-08-11T08:47:00Z",
@@ -251,7 +251,7 @@
       "origin": {
         "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
         "title": "Payment API, checkout flow: T-02",
-        "address": "/threat-models/payment-api/checkout-flow"
+        "address": "/threat-models/service/payment-api/model/checkout-flow"
       },
       "requested": false,
       "updatedAt": "2026-11-26T09:41:00Z",

@@ -3,7 +3,6 @@
   "maxLength": 512,
   "segment": "[a-z0-9][a-z0-9._-]{0,127}",
   "params": {
-    "model": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
     "entry": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
     "ismsdocument": "(?!new(?![0-9A-Za-z._-]))[0-9A-Za-z][0-9A-Za-z._-]{0,127}"
   },
@@ -22,19 +21,6 @@
   "addresses": [
     { "route": "due", "pattern": "/" },
     { "route": "welcome", "pattern": "/welcome" },
-    { "route": "threat-models", "pattern": "/threat-models" },
-    { "route": "threat-models.service", "pattern": "/threat-models/{service}" },
-    {
-      "route": "threat-models.new",
-      "pattern": "/threat-models/{service}/new",
-      "query": ["recipe"]
-    },
-    {
-      "route": "threat-models.model",
-      "pattern": "/threat-models/{service}/{model}",
-      "query": ["at"]
-    },
-    { "route": "threat-models.release", "pattern": "/threat-models/{service}/{model}/release" },
     { "route": "isms", "pattern": "/isms" },
     { "route": "isms.risks", "pattern": "/isms/risks" },
     { "route": "isms.risks.new", "pattern": "/isms/risks/new", "query": ["origin"] },

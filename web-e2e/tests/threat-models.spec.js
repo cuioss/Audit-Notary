@@ -44,7 +44,7 @@ import * as riskAddresses from './helpers/isms-risks.js';
  * evaluation of the services as its first column, the page of a service, the sheet of a model with its countermeasure
  * editor, the review and the release, and the live refresh. They run against the profiles `workshop`, `read-only`,
  * `release`, `empty` and `degraded` of the mock and its `threat-model-*` states (web-mock/README.adoc, Threat Models).
- * The recipe wizard (`/threat-models/{service}/new`) has its own spec: only the way to it is tested here.
+ * The recipe wizard (`/threat-models/service/{service}/model/new`) has its own spec: only the way to it is tested here.
  *
  * The figures, the services, the threats and the review are static fixtures of `helpers/threats.js` (and the models of
  * the evaluation of `helpers/reports.js`); the first test compares them with what the mock answers.

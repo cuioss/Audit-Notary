@@ -23,7 +23,7 @@
       "model": "storage",
       "document": "customer-db-storage",
       "title": "Customer database, storage",
-      "address": "/threat-models/customer-db/storage",
+      "address": "/threat-models/service/customer-db/model/storage",
       "state": "released",
       "version": 1,
       "lastReview": "2026-09-29",

@@ -14,7 +14,7 @@
         "name": "Identity Platform"
       },
       "protectionNeed": "very-high",
-      "address": "/threat-models/customer-db"
+      "address": "/threat-models/service/customer-db"
     },
     {
       "service": {
@@ -28,7 +28,7 @@
         "name": "Mobile Apps"
       },
       "protectionNeed": "very-high",
-      "address": "/threat-models/customer-portal"
+      "address": "/threat-models/service/customer-portal"
     },
     {
       "service": {
@@ -42,7 +42,7 @@
         "name": "Identity Platform"
       },
       "protectionNeed": "very-high",
-      "address": "/threat-models/identity-provider"
+      "address": "/threat-models/service/identity-provider"
     },
     {
       "service": {
@@ -56,7 +56,7 @@
         "name": "Payments"
       },
       "protectionNeed": "very-high",
-      "address": "/threat-models/payment-api"
+      "address": "/threat-models/service/payment-api"
     },
     {
       "service": {
@@ -70,7 +70,7 @@
         "name": "Mobile Apps"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/notification-gateway"
+      "address": "/threat-models/service/notification-gateway"
     },
     {
       "service": {
@@ -84,7 +84,7 @@
         "name": "Mobile Apps"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/notification-service"
+      "address": "/threat-models/service/notification-service"
     },
     {
       "service": {
@@ -98,7 +98,7 @@
         "name": "Security Office"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/report-scheduler"
+      "address": "/threat-models/service/report-scheduler"
     },
     {
       "service": {
@@ -112,7 +112,7 @@
         "name": "Security Office"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/reporting"
+      "address": "/threat-models/service/reporting"
     }
   ]
 }

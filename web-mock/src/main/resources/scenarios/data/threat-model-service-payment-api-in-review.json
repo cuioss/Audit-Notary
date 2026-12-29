@@ -23,7 +23,7 @@
       "model": "checkout-flow",
       "document": "payment-api-checkout-flow",
       "title": "Payment API, checkout flow",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "state": "in-review",
       "version": 3,
       "lastReview": "2026-06-01",

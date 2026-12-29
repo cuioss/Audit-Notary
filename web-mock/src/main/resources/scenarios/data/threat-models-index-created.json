@@ -14,7 +14,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/threat-models/report-scheduler/scheduler-overview"
+      "address": "/threat-models/service/report-scheduler/model/scheduler-overview"
     },
     {
       "id": "notification-service-notification-flows",
@@ -29,7 +29,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/threat-models/notification-service/notification-flows"
+      "address": "/threat-models/service/notification-service/model/notification-flows"
     },
     {
       "id": "customer-db-storage",
@@ -47,7 +47,7 @@
         "at": "2026-09-30T10:00:00Z"
       },
       "requested": false,
-      "address": "/threat-models/customer-db/storage"
+      "address": "/threat-models/service/customer-db/model/storage"
     },
     {
       "id": "payment-api-checkout-flow",
@@ -65,7 +65,7 @@
         "at": "2026-06-02T09:30:00Z"
       },
       "requested": false,
-      "address": "/threat-models/payment-api/checkout-flow"
+      "address": "/threat-models/service/payment-api/model/checkout-flow"
     },
     {
       "id": "identity-provider-login-flow",
@@ -83,7 +83,7 @@
         "at": "2026-04-15T10:00:00Z"
       },
       "requested": false,
-      "address": "/threat-models/identity-provider/login-flow"
+      "address": "/threat-models/service/identity-provider/model/login-flow"
     },
     {
       "id": "customer-portal-portal",
@@ -101,7 +101,7 @@
         "at": "2025-12-03T10:00:00Z"
       },
       "requested": false,
-      "address": "/threat-models/customer-portal/portal"
+      "address": "/threat-models/service/customer-portal/model/portal"
     },
     {
       "id": "reporting-report-generation",
@@ -119,7 +119,7 @@
         "at": "2025-03-11T10:00:00Z"
       },
       "requested": false,
-      "address": "/threat-models/reporting/report-generation"
+      "address": "/threat-models/service/reporting/model/report-generation"
     }
   ]
 }

@@ -31,6 +31,30 @@
         "pattern": "/samm/scope/{scope}/assessment/{assessment}/practice/{practice}"
       }
     ],
+    "threat-models": [
+      {
+        "route": "threat-models",
+        "pattern": "/threat-models"
+      },
+      {
+        "route": "threat-models.service",
+        "pattern": "/threat-models/service/{service}"
+      },
+      {
+        "route": "threat-models.new",
+        "pattern": "/threat-models/service/{service}/model/new",
+        "query": ["recipe"]
+      },
+      {
+        "route": "threat-models.model",
+        "pattern": "/threat-models/service/{service}/model/{model}",
+        "query": ["at"]
+      },
+      {
+        "route": "threat-models.release",
+        "pattern": "/threat-models/service/{service}/model/{model}/release"
+      }
+    ],
     "incident-reports": [
       {
         "route": "incidents",

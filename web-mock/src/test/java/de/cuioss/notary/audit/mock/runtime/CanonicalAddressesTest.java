@@ -30,7 +30,7 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/scope/payments", "/samm/scope/payments/assessment/2026-q4",
-            "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/payment-gateway/checkout-flow",
+            "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/service/payment-gateway/model/checkout-flow",
             "/incident-reports/year/2026/incident/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
@@ -89,23 +89,23 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/threat-models", "/threat-models/payment-api", "/threat-models/payment-api/new",
-            "/threat-models/payment-api/new?recipe=stride-light", "/threat-models/payment-api/checkout-flow",
-            "/threat-models/payment-api/checkout-flow?at=v2", "/threat-models/payment-api/checkout-flow?at=4be0c3a",
-            "/threat-models/payment-api/checkout-flow/release", "/threat-models/new",
-            "/threat-models/payment-api/new-2", "/threat-models/payment-api/new-2/release"})
+    @ValueSource(strings = {"/threat-models", "/threat-models/service/payment-api", "/threat-models/service/payment-api/model/new",
+            "/threat-models/service/payment-api/model/new?recipe=stride-light", "/threat-models/service/payment-api/model/checkout-flow",
+            "/threat-models/service/payment-api/model/checkout-flow?at=v2", "/threat-models/service/payment-api/model/checkout-flow?at=4be0c3a",
+            "/threat-models/service/payment-api/model/checkout-flow/release", "/threat-models/service/new",
+            "/threat-models/service/payment-api/model/new-2", "/threat-models/service/payment-api/model/new-2/release"})
     @DisplayName("keeps a return address of the threat models, with its allowed query")
     void shouldKeepThreatModelAddressesWithAllowedQuery(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/threat-models/payment-api/new?recipe=", "/threat-models/payment-api/new?recipe=Stride",
-            "/threat-models/payment-api/new?recipe=a&recipe=b", "/threat-models/payment-api/new?at=v1",
-            "/threat-models/payment-api/new#x", "/threat-models/payment-api/checkout-flow?recipe=stride-light",
-            "/threat-models/payment-api/checkout-flow?at=zzz", "/threat-models/payment-api/checkout-flow/release?at=v1",
-            "/threat-models/payment-api?recipe=stride-light", "/threat-models?at=v1",
-            "/threat-models/payment-api/new/release"})
+    @ValueSource(strings = {"/threat-models/service/payment-api/model/new?recipe=", "/threat-models/service/payment-api/model/new?recipe=Stride",
+            "/threat-models/service/payment-api/model/new?recipe=a&recipe=b", "/threat-models/service/payment-api/model/new?at=v1",
+            "/threat-models/service/payment-api/model/new#x", "/threat-models/service/payment-api/model/checkout-flow?recipe=stride-light",
+            "/threat-models/service/payment-api/model/checkout-flow?at=zzz", "/threat-models/service/payment-api/model/checkout-flow/release?at=v1",
+            "/threat-models/service/payment-api?recipe=stride-light", "/threat-models?at=v1",
+            "/threat-models/service/payment-api/model/new/release"})
     @DisplayName("replaces a return address of the threat models with a name it does not admit or a bad value by /")
     void shouldReplaceThreatModelAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));

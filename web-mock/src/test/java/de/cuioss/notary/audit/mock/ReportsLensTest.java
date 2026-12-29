@@ -661,10 +661,10 @@ class ReportsLensTest {
                                 column(models, "status")),
                         () -> assertEquals(List.of("-177", "-43", "5", "104", "123", "null"), column(models, "dueInDays")
                                 .stream().map(v -> v.isEmpty() ? "null" : v).toList()),
-                        () -> assertEquals(List.of("/threat-models/customer-portal/portal",
-                                "/threat-models/identity-provider/login-flow", "/threat-models/payment-api/checkout-flow",
-                                "/threat-models/reporting/report-generation", "/threat-models/customer-db/storage",
-                                "/threat-models/notification-service/notification-flows"), column(models, "address")),
+                        () -> assertEquals(List.of("/threat-models/service/customer-portal/model/portal",
+                                "/threat-models/service/identity-provider/model/login-flow", "/threat-models/service/payment-api/model/checkout-flow",
+                                "/threat-models/service/reporting/model/report-generation", "/threat-models/service/customer-db/model/storage",
+                                "/threat-models/service/notification-service/model/notification-flows"), column(models, "address")),
                         () -> models.forEach(row -> assertEquals(List.of("service", "protectionNeed", "reviewInterval", "model",
                                 "address", "state", "version", "lastReview", "daysSinceReview", "reviewDue", "dueInDays", "status",
                                 "threats"), fieldNames(row))),
@@ -679,7 +679,7 @@ class ReportsLensTest {
                         () -> assertEquals("active", evaluation.path("withoutModel").get(1).path("lifecycle").asText()),
                         () -> assertEquals("security-office", evaluation.path("withoutModel").get(1).path("owner").path("id").asText()),
                         () -> assertFalse(evaluation.toString().contains("\"ledger\"")),
-                        () -> assertEquals("/threat-models/report-scheduler",
+                        () -> assertEquals("/threat-models/service/report-scheduler",
                                 evaluation.path("withoutModel").get(1).path("address").asText()));
             }
         }
@@ -782,7 +782,7 @@ class ReportsLensTest {
                                 risk.path("address").asText())),
                         () -> risks.forEach(risk -> assertEquals("team", risk.path("owner").path("kind").asText())),
                         () -> assertEquals("critical", risks.get(2).path("rating").asText()),
-                        () -> assertEquals("/threat-models/payment-api/checkout-flow",
+                        () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow",
                                 risks.get(2).path("reference").path("address").asText()),
                         () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/st", risks.get(4).path("reference").path("address").asText()),
                         () -> assertTrue(risks.get(0).path("reference").isNull()));
@@ -827,7 +827,7 @@ class ReportsLensTest {
                         () -> assertEquals("2026-06-18", byTag.path("asOf").path("date").asText()),
                         () -> assertEquals(List.of("2", "1", "1", "1"), column(byDate.path("risks"), "version")),
                         () -> assertEquals("high", byDate.path("risks").get(2).path("rating").asText()),
-                        () -> assertEquals("/threat-models/payment-api/checkout-flow",
+                        () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow",
                                 byDate.path("risks").get(2).path("reference").path("address").asText()));
             }
         }
@@ -1297,7 +1297,7 @@ class ReportsLensTest {
                     }
                 });
                 assertEquals(1, threat.size(), profile);
-                assertEquals("/threat-models/payment-api/checkout-flow", threat.getFirst().path("address").asText(), profile);
+                assertEquals("/threat-models/service/payment-api/model/checkout-flow", threat.getFirst().path("address").asText(), profile);
                 assertEquals("Payment API: checkout flow", threat.getFirst().path("title").asText(), profile);
                 assertEquals("2026-12-01", threat.getFirst().path("due").asText(), profile);
             }

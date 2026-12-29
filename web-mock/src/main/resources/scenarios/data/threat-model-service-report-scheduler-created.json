@@ -23,7 +23,7 @@
       "model": "scheduler-overview",
       "document": "report-scheduler-scheduler-overview",
       "title": "Scheduler overview",
-      "address": "/threat-models/report-scheduler/scheduler-overview",
+      "address": "/threat-models/service/report-scheduler/model/scheduler-overview",
       "state": "draft",
       "version": null,
       "lastReview": null,
