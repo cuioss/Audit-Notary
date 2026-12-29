@@ -10,7 +10,7 @@ import type { LocalText, RailAnswer, RailEntry, RailSource } from '../api/types'
 import { categoryName } from '../documents/categories';
 import { currentLocale, humanizeKey, messagesStore, t } from '../i18n';
 import { ReadFailures } from '../reads/failures.svelte';
-import { checkReturn, LENSES, lensAddress, type Lens } from '../routes';
+import { isAppAddress, LENSES, lensAddress, type Lens } from '../routes';
 
 /** The lens at the foot of the rail. */
 const FOOT: Lens = 'settings';
@@ -161,9 +161,7 @@ export const railNav: Readable<Nav> = derived(
     const groups = (list ?? START_LIST).groups.map((group) => ({
       id: group.id,
       name: textOf(group.name, locale, translate),
-      items: group.entries
-        .filter((entry) => checkReturn(entry.address) === entry.address)
-        .map(itemOf),
+      items: group.entries.filter((entry) => isAppAddress(entry.address)).map(itemOf),
     }));
     const items = groups.flatMap((group) => group.items);
     const isFoot = (item: NavItem) => item.source === 'lens' && item.id === FOOT;

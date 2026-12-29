@@ -26,7 +26,7 @@
   } from '../catalogs/tags';
   import { stateWord } from '../choices/choices';
   import { currentLocale, messagesStore, t } from '../i18n';
-  import { checkReturn } from '../routes';
+  import { isAppAddress } from '../routes';
   import { elementName, railNav, type NavItem } from '../stores/rail';
   import { stateTone } from '../views/samm/workflow';
 
@@ -224,7 +224,7 @@
       // address the app has no view for, or that is not a plain same-origin path, is not offered.
       documents = {
         state: 'found',
-        results: answer.results.filter((hit) => checkReturn(hit.address) === hit.address),
+        results: answer.results.filter((hit) => isAppAddress(hit.address)),
         truncated: answer.truncated,
       };
     } catch (error) {

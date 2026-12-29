@@ -8,6 +8,7 @@
  */
 import type { Component } from 'svelte';
 import { formatAddress, routesUnder } from '../routes';
+import { MODULE_GRAMMARS, type ElementAddress } from './grammar';
 import IncidentReportsModule from './IncidentReportsModule.svelte';
 import IsmsModule from './IsmsModule.svelte';
 import SammModule from './SammModule.svelte';
@@ -42,7 +43,12 @@ export interface WebModule {
   lens: string;
   /** Its start address. */
   address: string;
-  /** The route ids of its addresses in `canonical-addresses.json`. */
+  /**
+   * Its address grammar below its segment (`grammar.ts`); `null` for a module whose addresses are still listed in
+   * `canonical-addresses.json`.
+   */
+  grammar: readonly ElementAddress[] | null;
+  /** The route ids of its addresses. */
   routes: readonly string[];
   /** The view that draws every one of these addresses. */
   view: Component<ModuleViewProps>;
@@ -75,6 +81,7 @@ function moduleOf(
     id,
     lens,
     address: formatAddress({ route: lens, params: {} }),
+    grammar: MODULE_GRAMMARS[id] ?? null,
     routes: routesUnder(lens),
     view,
     parts,

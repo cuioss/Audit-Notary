@@ -1,0 +1,152 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.mock;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import de.cuioss.notary.audit.mock.runtime.CanonicalAddresses;
+import de.cuioss.notary.audit.mock.scenario.Scenario;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.List;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Walks every answer the mock serves and fails for a web address the check of the form does not accept
+ * (doc/specification/web-app.adoc, AUN-WEB-3): every member {@code address} of an answer, of a Due item, a search
+ * result, a list entry and an event, is an address of a fixed lens or has the one form
+ * {@code /<element>/<type>/<id>}, with a query the address admits. The check is the one of a login's return, which
+ * knows no content element and no type; whether a grammar reads an address is the web app's to say.
+ * <p>
+ * The answers are taken twice, as the scenario files hold them and as the mock sends them ({@link ServedAnswers}).
+ */
+@DisplayName("The web addresses in every served answer")
+class ServedAddressesTest {
+
+    private static final String ADDRESS = "address";
+    /** How many findings a failure names; the count names the rest. */
+    private static final int SHOWN = 25;
+    private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
+            ServedAddressesTest.class.getClassLoader());
+
+    private static List<Scenario> scenarios = List.of();
+
+    @BeforeAll
+    static void loadScenarios() {
+        scenarios = ServedAnswers.scenarios();
+    }
+
+    /**
+     * @param address a served address, a path with an optional query
+     * @return whether the check of the form accepts it
+     */
+    private static boolean isAccepted(String address) {
+        return address.equals(ADDRESSES.checkReturn(address));
+    }
+
+    private static void collect(String where, JsonNode node, SortedSet<String> findings) {
+        if (node.isObject()) {
+            node.properties().forEach(member -> {
+                JsonNode value = member.getValue();
+                if (ADDRESS.equals(member.getKey()) && value.isTextual() && !isAccepted(value.asText())) {
+                    findings.add(where + ": " + value.asText());
+                }
+                collect(where, value, findings);
+            });
+        } else if (node.isArray()) {
+            node.forEach(element -> collect(where, element, findings));
+        }
+    }
+
+    /**
+     * @param findings the findings so far
+     * @param read     the addresses read so far, to show that the walk read any
+     * @return the reader of a walk
+     */
+    private static ServedAnswers.Reader reader(SortedSet<String> findings, SortedSet<String> read) {
+        return new ServedAnswers.Reader() {
+
+            @Override
+            public void answer(String where, JsonNode body) {
+                collect(where, body, findings);
+                body.findValues(ADDRESS).stream().filter(JsonNode::isTextual).forEach(value -> read.add(value.asText()));
+            }
+
+            @Override
+            public void text(String where, String what, String text) {
+                // An address is a member of an answer: a route key and an answer that is no JSON hold none.
+            }
+
+            @Override
+            public void withoutSession(String where) {
+                findings.add(where + ": answered without a session");
+            }
+        };
+    }
+
+    private static String report(SortedSet<String> findings) {
+        return findings.size() + " addresses the parser does not accept, or answers without a session, the first:\n"
+                + findings.stream().limit(SHOWN).collect(Collectors.joining("\n"));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk passes an address of a fixed lens and an address of the one form")
+    @ValueSource(strings = {"/", "/catalogs/team/payments", "/categories", "/categories/test-note/edit",
+            "/categories/test-note/edit?file=category.yaml", "/categories/test-note/activate", "/test-note",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release"})
+    void shouldPassTheForm(String address) {
+        assertTrue(isAccepted(address), address);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk finds an address outside the form and a query it does not admit")
+    @ValueSource(strings = {"/categories/test-note/a/b/c", "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
+            "https://example.org/test-note"})
+    void shouldFindEveryOtherForm(String address) {
+        assertFalse(isAccepted(address), address);
+    }
+
+    @Test
+    @DisplayName("no route, link or event of any state of any scenario holds an address the parser does not accept")
+    void shouldHoldOnlyAcceptedAddressesInEveryScenario() {
+        SortedSet<String> findings = new TreeSet<>();
+        SortedSet<String> read = new TreeSet<>();
+
+        int answers = ServedAnswers.inFiles(scenarios, reader(findings, read));
+
+        assertTrue(answers > 0, "no answer was read");
+        assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
+        assertEquals(0, findings.size(), () -> report(findings));
+    }
+
+    @Test
+    @DisplayName("no answer the mock sends to the GET requests of any state of any scenario holds an address the parser does not accept")
+    void shouldServeOnlyAcceptedAddresses() {
+        SortedSet<String> findings = new TreeSet<>();
+        SortedSet<String> read = new TreeSet<>();
+
+        int answers = ServedAnswers.served(scenarios, reader(findings, read));
+
+        assertTrue(answers > scenarios.size(), "fewer requests than scenarios: " + answers);
+        assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
+        assertEquals(0, findings.size(), () -> report(findings));
+    }
+}

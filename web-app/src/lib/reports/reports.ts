@@ -12,7 +12,7 @@ import type {
 import { PROTECTION_DIMENSIONS } from '../api/types';
 import { labelsOf } from '../choices/choices';
 import type { StatusTone } from '../components/StatusLabel.svelte';
-import { checkReturn, formatAddress, isQueryValue } from '../routes';
+import { isAppAddress, formatAddress, isQueryValue } from '../routes';
 
 /** The dashboard of the lens. */
 export const REPORTS_ADDRESS = '/reports';
@@ -77,7 +77,7 @@ export function riskRegisterAddress(asOf?: string): string {
  * @returns the address when the app has it, `null` otherwise
  */
 export function linkTarget(address: string | null | undefined): string | null {
-  return address && checkReturn(address) === address ? address : null;
+  return isAppAddress(address) ? address : null;
 }
 
 /**
