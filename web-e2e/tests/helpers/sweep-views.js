@@ -219,7 +219,13 @@ export const SHELL_VIEWS = [
 
   ['incidents', 'incidents', 'workshop', '/incidents', 'incidents-view'],
   ['incidents.year', 'incidents.year', 'workshop', '/incident-reports/year/2026', 'incidents-view'],
-  ['incidents.new', 'incidents.new', 'workshop', '/incident-reports/year/2026/new', 'incidents-view'],
+  [
+    'incidents.new',
+    'incidents.new',
+    'workshop',
+    '/incident-reports/year/2026/new',
+    'incidents-view',
+  ],
   [
     'incidents.incident',
     'incidents.incident',
