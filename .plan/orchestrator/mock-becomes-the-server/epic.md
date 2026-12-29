@@ -115,6 +115,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 10, the user's own name and memberships (90): stays with the library's epic, where the message waits unread; checked again when step 4 is cut.
   - 11 to 13, the duration, what the test server hides, the clock (95, 95, 90): standing watches; each names the step that ends it.
   - 14, the native integration tests (owner, proposal 2): `/land-spec` reads their result at its merge commit, as it reads the end-to-end results; they do not become a required check. Follow-up: the same small plan as item 3.
+  - 4, the seven minor defects of the test server (owner, proposal 1): one small plan after PLAN-03 and before step 4, because PLAN-03 changes `test-server/src/` too. Until then the analysis of PLAN-03 checks by hand the rows it changes in `answers.txt`. Follow-up: that plan, cut when PLAN-03 has landed.
 
 ## Open Defects
 
@@ -130,8 +131,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. Reported to the owner 2026-12-28; no plan carries it. PLAN-02 and PLAN-03 ask for both results themselves.
   [keep: open_item — three of the places are skills, and the owner has not decided]
   [decided 2026-12-29 — _Decisions_, handle-open item 3]
-- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. Reported to the owner 2026-12-28; no plan carries them.
-  [keep: open_item — no plan carries them and the owner has not decided]
+- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. The owner decided on a small plan after PLAN-03 and before step 4.
+  [keep: open_item — the small plan after PLAN-03 is not staged]
+  [decided 2026-12-29 — _Decisions_, handle-open item 4]
 - **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. Reported to the owner 2026-12-27; no plan carries them.
   [keep: open_item — no plan carries them and the owner has not decided]
 
