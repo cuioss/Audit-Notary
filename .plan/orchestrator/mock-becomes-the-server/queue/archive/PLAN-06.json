@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-06",
+  "slug": "ratchet-and-placement-defects",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "06-ratchet-and-placement-defects",
+  "pr": "#312",
+  "landing": "landings/PLAN-06.md",
+  "seq": 6
+}

@@ -83,8 +83,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
-- PLAN-06 — the eleven minor defects of the test server and of the placement validation (handle-open items 4, 5 and 18); eleven files, none of `web-app`, `web-mock` or `web-e2e`. It runs beside the last part of PLAN-06 of the other epic, which has the same number, and lands before PLAN-03, which depends on it.
-- PLAN-07 — a release asks for the native integration tests (handle-open item 19); six documents and skills. It depends on nothing and is needed before the first release.
+- PLAN-06 — shipped as #312 (`landings/PLAN-06.md`). The answers list is now compared with the specification, method and path as written.
+- PLAN-07 — a release asks for the native integration tests (handle-open item 19); seven documents and skills. It depends on nothing and is needed before the first release.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -135,16 +135,12 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
   [decided 2026-12-29 — _Decisions_, handle-open item 1]
 
-- **The landing messages of PLAN-04, PLAN-01, PLAN-02 and PLAN-05 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05 and PLAN-06 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
 > ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
-- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. PLAN-06 carries them.
-  [keep: open_item — PLAN-06 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open items 4 and 18]
-- **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. PLAN-06 carries them.
-  [keep: open_item — PLAN-06 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open items 5 and 18]
+> ↪ Archived to history.md § "PLAN-06: seven minor defects in the test server" — PLAN-06 corrected them (#312, `landings/PLAN-06.md`)
+> ↪ Archived to history.md § "PLAN-06: four minor defects in the placement validation" — PLAN-06 corrected them (#312, `landings/PLAN-06.md`)
 
 ## Watches
 
