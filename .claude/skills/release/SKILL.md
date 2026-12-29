@@ -67,8 +67,11 @@ its first release, which is a Path B dispatch.
 
 ### Step 0 — Check the sweeps (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
 
-The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml` after
-every merge on `main` that touches the web code, each in its own job. Each leaves `sweep-result.json` in an artifact of
+The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml`, each
+in its own job, after every merge on `main` that changes a path the workflow starts for: `web-app`, `web-e2e`,
+`web-mock`, `audit-notary`, `test-server` or the workflow file itself. The suite runs against the application and the
+test server, so a change of either after the run is as much a change the run did not test as one of the web app. Each
+leaves `sweep-result.json` in an artifact of
 its own, `e2e-sweeps-sweeps` and `e2e-sweeps-default`; the contract is written in
 `.claude/skills/e2e-sweep-findings/SKILL.md`. Read both results, not the colour of the run: a failed default target
 leaves the run green.
@@ -87,8 +90,9 @@ Take the newest run whose `status` is `completed` (wait for a newer one that is 
 RUN_ID=<databaseId>; RUN_SHA=<headSha>; RELEASE_SHA=<echoed above>
 git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
   || { echo "STOP: the sweep run is not on the history of the release commit" >&2; exit 1; }
-CHANGED=$(git diff --name-only "$RUN_SHA..$RELEASE_SHA" -- web-app web-e2e web-mock)
-test -z "$CHANGED" || { echo "STOP: web code changed after the sweep run:" >&2; echo "$CHANGED" >&2; exit 1; }
+CHANGED=$(git diff --name-only "$RUN_SHA..$RELEASE_SHA" -- \
+  web-app web-e2e web-mock audit-notary test-server .github/workflows/e2e-sweeps.yml)
+test -z "$CHANGED" || { echo "STOP: a path the sweep run covers changed after it:" >&2; echo "$CHANGED" >&2; exit 1; }
 NOT_PASSED=""
 for TARGET in sweeps default; do
   gh run download "$RUN_ID" --repo cuioss/Audit-Notary --name "e2e-sweeps-$TARGET" --dir ".plan/temp/sweep-$RUN_ID/$TARGET" \
@@ -103,7 +107,8 @@ test -z "$NOT_PASSED" || { echo "STOP: the status is not passed in:$NOT_PASSED" 
 ```
 
 The release may go on only when all three hold: the run exists, `git diff --name-only <run sha>..<release sha> -- web-app
-web-e2e web-mock` is empty (the run's commit is the release commit or an ancestor with no web change after it), and the
+web-e2e web-mock audit-notary test-server .github/workflows/e2e-sweeps.yml` is empty (the run's commit is the release
+commit or an ancestor with no change of these paths after it), and the
 `status` of both targets is `passed`. The block prints both results and then ends with an error when one of them is not
 `passed`. A test that failed and passed on its retry is counted in `counts.flaky` and leaves
 the `status` at `passed`: it does not stop the release; name the count of each target in the report. Otherwise:
@@ -111,7 +116,7 @@ the `status` at `passed`: it does not stop the release; name the count of each t
 - **No run, or a run with one of the two artifacts only** (a manual run for one target): dispatch one for both targets
   with `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref main -f target=both`, wait for it and repeat
   this step. Never skip it.
-- **A web change after the run:** dispatch and wait as above, then repeat this step.
+- **A change of one of these paths after the run:** dispatch and wait as above, then repeat this step.
 - **`failed` in either target:** STOP and call the project skill `/e2e-sweep-findings`, which checks and fixes the
   failures of both targets. Retry the release only after its verdict line is `sweeps: clean on <sha>`, from a run newer
   than the fixes, made after the fix pull request was merged. Where the skill found load artefacts only, there is no

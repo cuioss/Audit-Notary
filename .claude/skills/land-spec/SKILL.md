@@ -551,11 +551,14 @@ although every step succeeded, and the command after it is then not run: read th
    `git-workflow switch-and-pull --project-dir . --base main`. Never `git branch -D`. When the main checkout is on a
    branch that is neither `main` nor one of this plan, another session works there: leave the checkout as it is, skip
    `switch-and-pull` and name that in the landing.
-2. When a merged pull request of the plan changed a file under `web-app`, `web-e2e` or `web-mock`, read what CI measured
-   on `main`. The workflow `.github/workflows/e2e-sweeps.yml` runs the sweep target and the default end-to-end target
+2. When a merged pull request of the plan changed a file under `web-app`, `web-e2e`, `web-mock`, `audit-notary` or
+   `test-server`, or `.github/workflows/e2e-sweeps.yml`, read what CI measured on `main`: these are the paths the
+   workflow starts for, because the suite runs against the application and the test server. The workflow
+   `.github/workflows/e2e-sweeps.yml` runs the sweep target and the default end-to-end target
    at the merge commit, each in its own job, and no pull-request check runs either:
    - Find the run the merge started: `gh run list --repo cuioss/Audit-Notary --workflow e2e-sweeps.yml --branch main
-     --event push --commit <merge commit> --json databaseId,status,conclusion,headSha,event`, and wait for it with
+     --event push --commit <merge commit> --json databaseId,status,conclusion,headSha,event` (the full commit id; a
+     short one answers `[]`), and wait for it with
      `gh run watch <id> --repo cuioss/Audit-Notary`. `--event push` leaves out a manual run at the same commit, which
      may hold one target only; when such a run cancelled the run of the merge, the landing says so and names the
      manual run as what it is. An empty answer right after the merge means that the run does not exist yet: ask again
@@ -575,7 +578,30 @@ although every step succeeded, and the command after it is then not run: read th
      then read the run at that merge commit as well. A failure with another cause, a broken run
      (_A Broken Run_ in `.claude/skills/e2e-sweep-findings/SKILL.md`) included, is named in the landing with its evidence: the test, its
      error, and what shows that the change did not cause it. No test, row or assertion is removed or weakened for it.
-3. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
+3. For every merged pull request of the plan, read the native integration tests at its merge commit. The workflow
+   `.github/workflows/integration-tests.yml` runs them in the merge queue and on `main`, and its check is not required:
+   a pull request whose tests failed in the queue is merged all the same.
+   - Find the run the merge started: `gh run list --repo cuioss/Audit-Notary --workflow integration-tests.yml --branch
+     main --event push --commit <merge commit> --json databaseId,status,conclusion,headSha,event` (the full commit id; a
+     short one answers `[]`), and wait for it with `gh run watch <id> --repo cuioss/Audit-Notary`. An empty answer
+     right after the merge means that the run does not exist yet: ask again after a minute, and after five minutes
+     without a run say so in the landing as a result that is missing, never as a clean one.
+   - Read the job `integration-tests / test`, never the conclusion of the run or of the job
+     `integration-tests / conclusion`: `gh run view <id> --repo cuioss/Audit-Notary --json jobs --jq '.jobs[] |
+     select(.name == "integration-tests / test") | .conclusion'`. `success` is a pass. `skipped` means that the tests
+     did not run. For a change of documents only, the run and `integration-tests / conclusion` are green all the same;
+     the landing reports the tests as not run, never as passed. The job is skipped as well when the job
+     `integration-tests / config` did not succeed (the `if` of the job `test` in
+     `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1): read the conclusion of
+     that job in the same way, and when it is not `success`, name it in the landing and handle it as a failure.
+     `failure` is handled as below. Any other answer, an empty one or `cancelled` among them, is a result that is
+     missing.
+   - Name the result in the Findings of the landing: the run id, its commit and the conclusion of the job.
+   - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
+     then read the run at that merge commit as well. A failure with another cause is named in the landing with its
+     evidence: the test, its error, and what shows that the change did not cause it. No test or assertion is removed or
+     weakened for it.
+4. Run `resolve` again for the current stamp. Write the landing file and send it with the inbox write command. It
    starts with this block, then short sections: Deliverables (with every pull request of the plan), Hypotheses,
    Findings, Decisions taken without asking (the commits no reviewer saw among them), Questions asked, Residue (what
    this runbook missed or got wrong, and what you left for a follow-up).
@@ -601,8 +627,8 @@ review_body_findings_handled=<your own count>
 sonar_open_new_issues=<measured count|unknown|skipped, documentation only (the exception of gate 5)>
 ```
 
-4. Validate it: `plan-marshall:plan-orchestrator:orchestrator inbox landing-check --slug <slug> --message <name>`.
+5. Validate it: `plan-marshall:plan-orchestrator:orchestrator inbox landing-check --slug <slug> --message <name>`.
    The check counts `unknown` as missing: only `total_tokens` may be reported (the user reads the usage before and
    after the run). A `surface_delta` of `unmeasured` in its answer is no missing key.
-5. Last, tell the user what the run taught that would improve this runbook or `AGENTS.md`: each point with what it cost.
+6. Last, tell the user what the run taught that would improve this runbook or `AGENTS.md`: each point with what it cost.
    Apply it only when the user asks, on a `chore/` branch.

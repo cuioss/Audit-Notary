@@ -107,8 +107,8 @@ Rules for the cycle:
   call it a load artefact only when it passes there, and report the load average with it. Use `--maxWorkers=4` for vitest
   on a loaded machine.
 - **The full e2e run is left to CI** (`web-e2e/README.adoc`): `e2e-sweeps.yml` runs it after every merge on `main` that
-  changes the web code, without gating. Read its result, the default target included, before the next step builds on the
-  merged one.
+  changes `web-app`, `web-e2e`, `web-mock`, `audit-notary`, `test-server` or the workflow itself, without gating. Read
+  its result, the default target included, before the next step builds on the merged one.
 - Report honestly what ran and what did not (for example "the full coverage run was not repeated after the last fix").
 
 ## 4. Landing a PR

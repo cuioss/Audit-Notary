@@ -74,7 +74,8 @@ shard at its limit interrupts the others). Their durations are under _End-to-end
 in `web-e2e/README.adoc`. A spec is run alone with `cd web-e2e && npx playwright test tests/<spec>.spec.js`.
 
 Run the sweep target locally after a change to the look or the interaction of a view, or to verify a fix of a sweep
-finding; a pull request does not run it. CI runs it after every merge on `main` that changes the web code
+finding; a pull request does not run it. CI runs it after every merge on `main` that changes `web-app`, `web-e2e`,
+`web-mock`, `audit-notary`, `test-server` or the workflow itself
 (`e2e-sweeps.yml`, see _Continuous Integration_) together with the default target; the latest failures of both are
 checked and fixed with the project skill `/e2e-sweep-findings`, and a release is made only when the results of both
 targets say `passed` (xref:releasing.adoc[Releasing]). A unit test
@@ -280,6 +281,10 @@ pull requests (see _Levers of the continuous integration_ under _Build duration_
 check of the web app, which the build jobs of `maven.yml` run; the failsafe `*IT` classes still run. An input of the
 reusable workflow in place of these properties is proposed with lever (d),
 https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It publishes no report pages.
+Its check is not required, so a failure holds no merge back: `/land-spec` reads the job `integration-tests / test` of
+the run at the merge commit of every pull request it merged and names the result in its landing. A `skipped` job means
+that the tests did not run; for a change of documents only, the job `integration-tests / conclusion` and the run are
+green all the same.
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -327,7 +332,7 @@ Docs: artifact retention]). The last step of a job fails it when `sweep-result.j
 `infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The colour
 of the run shows the sweeps job only, so the project skills read both artifacts: `/e2e-sweep-findings` handles the
 failures of both targets, the release runbook releases only when both results say `passed`, and `/land-spec` reads the
-run at the merge commit of a pull request that changed the web code
+run at the merge commit of a pull request that changed one of the paths the workflow starts for
 |===
 
 `main` is protected. Changes go through a pull request from a branch with a CI-recognised prefix (`feature/`, `fix/`,
@@ -993,7 +998,7 @@ The end-to-end suite runs in no build of a pull request or of the merge queue: t
 `integration-tests.yml`, `release.yml`, `scorecards.yml`, `dependency-review.yml` and `dependabot-auto-merge.yml` nor
 `.github/project.yml` names either profile. The sweep target runs in CI after a merge on `main` only, in `e2e-sweeps.yml`
 (_Continuous Integration_); the default target runs there too, in a job of its own: after every merge on `main` that
-changes the web code, without gating (the default job of a push has `continue-on-error`), and when that workflow is
+changes one of the paths the workflow starts for, without gating (the default job of a push has `continue-on-error`), and when that workflow is
 started by hand (`.github/workflows/e2e-sweeps.yml`; _The sweeps in CI_ of `web-e2e/README.adoc`).
 
 === Continuous integration

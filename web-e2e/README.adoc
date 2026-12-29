@@ -207,7 +207,8 @@ the job when its `status` is `failed` or `infrastructure_error`, or when the fil
 the run itself broke and is no finding. The artifact name and the file name are a contract, which three project skills
 read: `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the failures of the
 latest run on `main`, `/release`, which checks the latest result before a release, and `/land-spec`, which reads the run
-at the merge commit of a pull request that changed `web-app`, `web-e2e` or `web-mock`. Each of them reads both
+at the merge commit of a pull request that changed one of the paths the workflow starts for (`web-app`, `web-e2e`,
+`web-mock`, `audit-notary`, `test-server` or the workflow itself). Each of them reads both
 artifacts, `e2e-sweeps-sweeps` and `e2e-sweeps-default`: a result counts as clean only when both say `passed`.
 
 The flake rate of the default target is read from the job `e2e (default)` of a push run: `counts.flaky` of the
@@ -238,7 +239,8 @@ helper with two long waits of 15 s each can exceed the timeout before the test i
 
 * An outline that changes e2e specs declares the spec subset it runs, the changed specs and their helpers, and leaves the
 full run to CI. The full run takes about 70 minutes locally and fits no plan's build timeout. On CI no pull-request or
-merge-queue check runs the default target: it runs, without gating, after every merge on `main` that changes the web code
+merge-queue check runs the default target: it runs, without gating, after every merge on `main` that changes one of the paths
+the workflow starts for (`web-app`, `web-e2e`, `web-mock`, `audit-notary`, `test-server` or the workflow itself)
 and when the workflow E2E Sweeps is started by hand with the target `default` or `both` (_The sweeps in CI_); the
 reference is the default-target run 47640014364 (19 min 10 s).
 
