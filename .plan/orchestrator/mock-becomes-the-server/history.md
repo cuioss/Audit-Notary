@@ -139,3 +139,15 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). The owner decided that `/land-spec` reads the result after the merge; the check stays not required.
   [keep: open_item — PLAN-05 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 14]
+
+## PLAN-06: seven minor defects in the test server
+
+- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. PLAN-06 carries them.
+  [keep: open_item — PLAN-06 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open items 4 and 18]
+
+## PLAN-06: four minor defects in the placement validation
+
+- **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. PLAN-06 carries them.
+  [keep: open_item — PLAN-06 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open items 5 and 18]

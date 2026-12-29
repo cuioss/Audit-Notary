@@ -24,10 +24,10 @@ Step 0 of the release runbook reads both end-to-end results, which come from the
 2. **The pages that state the condition of a release say the same.** `AGENTS.md` (_Build_), `doc/development/releasing.adoc`, `doc/development/README.adoc` (the rows of `integration-tests.yml` and `e2e-sweeps.yml`, the paragraph on the sweeps, and lever (a)) and `doc/specification/testing.adoc`. The statement on how the reusable workflow treats a change of documents cites its source in `testing.adoc` and in `doc/development/README.adoc`.
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc
    - Persona: documenter
-3. **`/land-spec` handles every answer of the integration tests.** In `.claude/skills/land-spec/SKILL.md`:
-   - _After the merge_, step 3: a job cancelled at its time limit is told from a run that is missing, and the landing asks whether the change caused it.
-   - The same step has the case of a failure outside the tests (a download, a container, the job `integration-tests / config`), for which there is no test to name: the landing names the job, the step and the error.
-   - _Tooling_ lists the run of `integration-tests.yml` among the runs that are read with `gh run`.
+3. **`/land-spec` handles every answer of the integration tests.**
+   - `.claude/skills/land-spec/references/ci-after-merge.md`, _Native integration tests_: a job cancelled at its time limit is told from a run that is missing, and the landing asks whether the change caused it.
+   - The same section has the case of a failure outside the tests (a download, a container, the job `integration-tests / config`), for which there is no test to name: the landing names the job, the step and the error.
+   - `.claude/skills/land-spec/SKILL.md`, _Tooling_, lists the run of `integration-tests.yml` among the runs that are read with `gh run`.
    - Skills: pm-documents:ref-documentation
    - Persona: documenter
 
@@ -39,7 +39,7 @@ Step 0 of the release runbook reads both end-to-end results, which come from the
 - The shell blocks follow _Workflow_ of the runbook: one guarded block is one call, `STOP` and `ERROR` end in `exit 1`, and a failed read is never a pass.
 - The documents carry no history (`doc/development/README.adoc`, _No History in the Documents_).
 - Builds as `/land-spec` states, _Builds_, with its exception for documents only; the review bots stay on; the merge condition is the one of `AGENTS.md`, step 6.
-- **Size:** six files.
+- **Size:** seven files.
 
 ## Owner's Choices
 
@@ -67,6 +67,7 @@ Step 0 of the release runbook reads both end-to-end results, which come from the
 - OBSERVED: `integration-tests.yml` runs on `merge_group`, on every push to `main`, without a filter on paths, and by hand — read at `3b485fcc`.
 - OBSERVED: the job `test` is skipped when `check-changes` finds documents only or when `config` did not succeed; a failed `check-changes` lets the tests run — `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization` at `7a0807a5` (v0.54.1), the `if` of the job `test`.
 - OBSERVED: of the twelve runs on `main` up to `6fc56634`, six skipped the tests and six passed; each skipped one is green — read with `gh run view` on 2026-12-29.
+- OBSERVED: the step of `/land-spec` that reads the integration tests is in `references/ci-after-merge.md`; it treats `cancelled` as a missing result, asks for "the test, its error" in every failure, and _Tooling_ of `SKILL.md` does not name the run — read at `e6bfc53c`.
 - HYPOTHESIS: the files the reusable workflow counts as documents include `*.adoc`, `*.md` and `.plan/`. Verify in `build_paths_filter_spec.py` of `cuioss/cuioss-organization` at the pinned commit. Where its list is wider, the runbook keeps the three: a stop too many costs a run, a pass too many a release.
 - HYPOTHESIS: a run started by hand compares with the last commit only, and so skips the tests after a change of documents. Verify in the documentation of `dorny/paths-filter` v4.0.3; no run by hand exists yet.
 - HYPOTHESIS: `gh run rerun` repeats a push run with its commit and its event, so that the tests run again (https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). Verify in the documentation.
@@ -75,6 +76,7 @@ Step 0 of the release runbook reads both end-to-end results, which come from the
 
 - OBSERVED: `.claude/skills/release/SKILL.md`
 - OBSERVED: `.claude/skills/land-spec/SKILL.md`
+- OBSERVED: `.claude/skills/land-spec/references/ci-after-merge.md`
 - OBSERVED: `AGENTS.md`
 - OBSERVED: `doc/development/releasing.adoc`
 - OBSERVED: `doc/development/README.adoc`
