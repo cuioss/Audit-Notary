@@ -1718,7 +1718,7 @@ draft, which stays in the application and is written.
 
 The documents of a category without a lens of its own (a document category, `test-note`) are shown by the generic lens
 *Documents* (German *Dokumente*). The lens has no entry of its own in the rail: each of its categories has one, which opens
-`/categories/{category}` (<<_the_rail>>). A user who may administer the categories finds `/categories` in the settings.
+`/{category}` (<<_the_rail>>). A user who may administer the categories finds `/categories` in the settings.
 PROVISIONAL: the use cases of the categories name it as an open point
 (xref:../use-cases/09-categories.adoc#open-points[UC-KND, Open Points], point 3, and the change `change-web-3`).
 
@@ -1731,33 +1731,46 @@ PROVISIONAL: the use cases of the categories name it as an open point
 |The generic categories (`GET /api/v1/categories`), one column; with one category the lens opens it
 
 |`categories.category`
-|`/categories/{category}`
+|`/{category}`
 |The documents of every document type of the category: title, state, version, last change; filter by state; the action
 *New*
 
+|`categories.choose`
+|`/{category}/new`
+|The choice of a document type for a new document, or the form of a new document where the category has one document
+type
+
 |`categories.new`
-|`/categories/{category}/new?kind=<kind>`
-|The form of a new document of the document type `kind` (without `kind`, the first one, or a choice when the category
-has several); nothing is stored before the first save
+|`/{category}/{type}/new`
+|The form of a new document of the document type `{type}`; nothing is stored before the first save
 
 |`categories.document`
-|`/categories/{category}/{document}`, optional query `at`
+|`/{category}/{type}/{document}`, optional query `at`
 |The document sheet: the form, the workflow acts, the history; with `at` the document as it was at that revision,
 read-only
 
 |`categories.release`
-|`/categories/{category}/{document}/release`
+|`/{category}/{type}/{document}/release`
 |The review and release of the document
 |===
 
-`{category}` is a category id, a segment as in the other addresses. `{document}` is a document id, a ULID: it needs its
-own placeholder pattern `document`, `[0-9A-Za-z][0-9A-Za-z._-]{0,127}`, because the default pattern of a segment is
-lower case and a ULID is upper case. The segments `new`, `edit` and `activate` (the editor and the activation of
-<<_category_addresses>>) are reserved: their routes come before `categories.document` in the file, and no document has such an id. The address names the category and the
-document, never the repository: the web app finds the document among the repositories of the category's document types
-(`GET /api/v1/categories` names them) and reads `404 NOT_FOUND` as an address that does not exist. An address under
-`/categories/{category}` of a category that is not `generic` shows the not-found view, and so does one of a document
-category that is not switched on and holds no documents. A document category that is switched off but still holds
+The address `/categories` is listed in `canonical-addresses.json`, with the editor and the activation of
+<<_category_addresses>>; the other five have the one form `/<element>/<type>/<id>`
+(xref:web-app.adoc#_the_rule_of_the_form[AUN-WEB-3, The Rule of the Form]) and are the generic grammar of a document
+category, the member `category` of `web-app/src/lib/modules/grammars.json`. `{category}` is a category id, by the
+pattern of a segment; `{type}` is the id of a document type, by the pattern of a type; `{document}` is a document id, a
+ULID, by the pattern of an id, which admits upper case. The segment `new` is a word of the grammar: the two addresses
+with `new` stand before the ones with a placeholder at its place, and no document has that id. The address names the
+category, the document type and the document, never the repository: the web app finds the document among the
+repositories of the category's document types
+(`GET /api/v1/categories` names them) and reads `404 NOT_FOUND` as an address that does not exist. A document whose
+`kind` is not the `{type}` of the address shows the not-found view, and so does `/{category}/{type}/new` with a document
+type the category does not have. `categories` is no content element, so no document has an address under
+`/categories`. An address `/{category}` that the generic grammar reads and whose category is not `generic` shows the
+not-found view (the listed addresses of a module, such as `/samm`, are read first), and so does one of a document
+category that is not switched on and holds no documents, one of a category that does not exist and one of a category
+the person may not read: the answer is one and the same, with the title, the breadcrumb and the rail of an unknown
+address. A document category that is switched off but still holds
 documents is listed with `"enabled": false` (the member is absent for a category that is on): its generic addresses stay
 readable, because the references to its documents and the search results resolve through them
 (xref:../use-cases/09-categories.adoc[UC-KND-5], _Switched off with documents_), but they are read-only: the document
@@ -1769,27 +1782,50 @@ rail entry nor the lens counts the category. The writes answer `403 FORBIDDEN`. 
 === Allowed Queries of an Address
 
 An address is a path with an *allowed query set*: a few named parameters that belong to the
-view and are part of its canonical form. `canonical-addresses.json` declares them in two members (data; the excerpt shows them as they are in the
-file):
+view and are part of its canonical form. `canonical-addresses.json` declares them in two members, and its `rule` names
+those
+of an address of the one form (data; the excerpt shows them as they are in the file):
 
 [source,json]
 ----
 {
-  "params":  { "year": "[0-9]{4}", "document": "[0-9A-Za-z][0-9A-Za-z._-]{0,127}" },
+  "maxLength": 512,
+  "params":  { "year": "[0-9]{4}" },
   "queries": { "at": "(v[0-9]{1,4}|[0-9a-f]{7,40})", "kind": "[a-z0-9][a-z0-9-]{0,63}" },
   "addresses": [
     { "route": "categories",          "pattern": "/categories" },
-    { "route": "categories.category", "pattern": "/categories/{category}" },
-    { "route": "categories.new",      "pattern": "/categories/{category}/new", "query": ["kind"] },
-    { "route": "categories.document", "pattern": "/categories/{category}/{document}", "query": ["at"] },
-    { "route": "categories.release",  "pattern": "/categories/{category}/{document}/release" }
+    { "route": "categories.edit",     "pattern": "/categories/{category}/edit", "query": ["file"] },
+    { "route": "categories.activate", "pattern": "/categories/{category}/activate" }
+  ],
+  "rule": {
+    "pattern": "/{element}/{type}/{id}",
+    "type": "[a-z0-9][a-z0-9-]{0,63}",
+    "id": "[0-9A-Za-z][0-9A-Za-z._-]{0,127}",
+    "nesting": 4,
+    "reserved": ["api", "due", "persons"],
+    "query": ["at", "from", "to", "stage", "recipe", "origin"]
+  }
+}
+----
+
+The addresses of a document category are the member `category` of `grammars.json`:
+
+[source,json]
+----
+{
+  "category": [
+    { "route": "categories.category", "pattern": "/{category}" },
+    { "route": "categories.choose",   "pattern": "/{category}/new" },
+    { "route": "categories.new",      "pattern": "/{category}/{type}/new" },
+    { "route": "categories.document", "pattern": "/{category}/{type}/{document}", "query": ["at"] },
+    { "route": "categories.release",  "pattern": "/{category}/{type}/{document}/release" }
   ]
 }
 ----
 
 (`queries` is a top-level member like `params`: name to value pattern; `query` is an optional member of an
-address: the names it admits, in the order they are written. The addresses are matched in file order: `categories.new`
-stands before `categories.document`.) The rules:
+address: the names it admits, in the order they are written. The addresses are matched in file order, the listed ones
+first, then those of the element's grammar: `categories.new` stands before `categories.document`.) The rules:
 
 * The path is matched first. The query string is read as `name=value` pairs split at `&`, each percent-decoded
   once; a `+` stays a plus.
@@ -1801,9 +1837,22 @@ stands before `categories.document`.) The rules:
 * *Writing an address* (`formatAddress`): the admitted names that have a value, in the order of the file, each value
   checked against its pattern; nothing else is written.
 
-* *The `return` of a login* (`checkReturn`, AUN-AUTH-1) takes path and query: the path must be a canonical address,
-  and every name must be one that address admits, with a matching value, each once; anything else, a fragment included,
-  falls back to `/`. Without this, the step-up of a view that shows `?at=v1` would return to the start page.
+* *The `return` of a login* (`checkReturn`, AUN-AUTH-1) takes path and query, and its check is one of the form only.
+  The `return`, path and query together, is at most `maxLength` (512) characters. Its path must be a plain same-origin
+  path without a backslash, a control character or a trailing slash, that is an address of `addresses` or has the one form; every name of the query must be
+  one that address admits (an address of `addresses` the names of its `query`, an address of the form those of
+  `rule.query`), with a matching value, each once; anything else, a fragment included,
+  falls back to `/`. Without this, the step-up of a view that shows `?at=v1` would return to the start page. The check
+  knows no content element and no type: a well-formed address that names nothing passes, and the web app shows the
+  not-found view for it. The server checks the query and keeps it.
+
+* *The `return` the web app sends* is the current address as the router writes it, without a trailing slash and with
+  the admitted query names only; an address the router does not read, or whose written form does not pass the check, is
+  sent as it stands.
+
+* *A served `address`:* the web app offers the served `address` of a rail entry, of a search result, of a link of a threat model, of a link of a report and of a
+  created category as a link only when it passes the check of a `return`, the parser reads it and its route has a view
+  (`isAppAddress`); the other lists link the address as served.
 
 * The query string is at most 256 characters; the path stays without query in the routes of the mock
   (`CanonicalAddresses.isCanonical(path)`).
@@ -1818,29 +1867,45 @@ stands before `categories.document`.) The rules:
   The ISMS admits the name `origin` on `isms.risks.new`, `kind` on `isms.documents` and `isms.documents.new`, `at` on
   `isms.document` and `from` and `to` on `isms.document.compare` and on `isms.risk.compare` (<<_isms_addresses>>).
 
-Where the code implements it (the web app and the mock; the server does not yet):
+Where the code implements it (the web app, the mock and the server):
 
 [cols="2,3"]
 |===
 |File |What it holds
 
 |`web-app/src/main/resources/META-INF/audit-notary/canonical-addresses.json`
-|The two members above and the addresses
+|The two members above, the addresses, the rule of the one form and `maxLength`
+
+|`web-app/src/lib/modules/grammars.json`
+|The grammar of each module by its id (`modules`, which holds none) and the generic one of a document category
+(`category`)
 
 |`web-app/src/lib/routes.ts`
 |`CanonicalFile` has `queries` and `query`; `compileAddresses` keeps each address's admitted names and value
-patterns; `Address` has `query?: Record<string, string>`; `parseAddress(pathname, search = '')` reads it; `formatAddress`
-writes it; `checkReturn` splits the candidate at the first `?` and checks both parts; `routeTitleKey` gives
+patterns; `compileForm` reads the rule and `compileGrammar` a grammar; `Address` has `query?: Record<string, string>`;
+`parseAddress(pathname, search = '')` reads it; `formatAddress`
+writes it; `checkReturn` splits the candidate at the first `?` and checks both parts; `isAppAddress` says whether a
+served
+address is offered as a link; `routeTitleKey` gives
 `lens.categories` for the start of the generic documents lens
 
 |`web-mock/.../runtime/CanonicalAddresses.java`
-|`of(JsonNode)` reads `queries` and `query`; `isCanonical(path)` takes the path alone; `checkReturn(candidate)` splits at the first
+|`of(JsonNode)` reads `queries`, `query` and `rule`; `isCanonical(path)` takes the path alone; `checkReturn(candidate)`
+splits at the first
 `?` and applies the rules above; the mock's login redirects to the checked `return` with its query
 
 |`audit-notary/.../security/ReturnAddresses.java`
-|Not built yet: it checks the path alone and returns it without the query, for every address that
-admits one (`at`, `kind`, `recipe`, ...). It follows the rules above in the server step of the login, designed against Token
-Sheriff's session layer (ADR-0004), not before
+|`check(value)` splits at the first `?` and applies the rules above; it returns the checked `return` with its query
+
+|`web-app/src/test/return-cases.json`
+|The cases of the check of a `return`, each with its outcome: read by `returnCases.test.ts` of the web app and by
+`ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three checks give the same outcome for every case of
+the table
+
+|`web-mock/.../mock/ServedAddressesTest.java`
+|Walks the answers of the scenarios, as the files hold them and as the mock sends them to the `GET` requests without a
+placeholder, and fails for an `address` the check refuses, and for an entry of a document category (one with a
+`category` and a `kind`, a module's excepted) whose address under that category names another type
 |===
 
 [#_release_requests]
@@ -1916,12 +1981,12 @@ category `test-note`; pseudonyms and catalog entries are those of the form kit (
       "state": "draft", "version": 1, "updatedAt": "2026-11-26T08:12:00Z",
       "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
       "release": null, "requested": true,
-      "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X" },
+      "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X" },
     { "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "kind": "note", "title": "Key rotation, decision of 24 November",
       "state": "released", "version": 1, "updatedAt": "2026-11-24T10:05:00Z",
       "updatedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
       "release": { "tag": "notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/v1", "at": "2026-11-24T10:05:00Z" }, "requested": false,
-      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G" }
+      "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G" }
   ],
   "truncated": false
 }
@@ -1939,7 +2004,7 @@ the last release.
   "results": [
     { "repository": "test-notes", "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "category": "test-note", "kind": "note",
       "title": "Key rotation, decision of 24 November", "state": "released",
-      "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G" }
+      "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G" }
   ],
   "truncated": false
 }
@@ -2055,7 +2120,7 @@ answers `201`
 [source,json]
 ----
 { "outcome": "CREATED", "id": "01JZ9A3J5M7P9R1T3W5Y7B9D1F", "repository": "test-notes",
-  "address": "/categories/test-note/01JZ9A3J5M7P9R1T3W5Y7B9D1F", "state": "draft", "version": 1,
+  "address": "/test-note/note/01JZ9A3J5M7P9R1T3W5Y7B9D1F", "state": "draft", "version": 1,
   "at": "2026-11-26T09:41:00Z",
   "parts": { "data": { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z",
                        "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
@@ -2159,7 +2224,7 @@ of its part; SAMM uses its own layout):
 [source,json]
 ----
 { "kind": "release", "lens": "categories", "title": "Retention schedule for audit evidence",
-  "address": "/categories/test-note/01JZ8R7A9C1E3G5J7M9P1S3V5X", "due": "2026-11-30",
+  "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X", "due": "2026-11-30",
   "requestId": "rr-01JZ8R9B1D3F5H7K9N1Q3S5V7X",
   "requestedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "requestedAt": "2026-11-26T08:20:00Z",
   "comment": "Written from the interview notes; please submit it and release it." }
@@ -6076,9 +6141,11 @@ with `at` the commit of the history whose changes are shown. The route comes bef
 `settings.profile` does
 |===
 
-* `categories.edit` and `categories.activate` come before `categories.document` in the file, and `edit` and `activate` are
-  reserved: the segments are no document id (a document id is a ULID). `/categories/{category}` of a category that is not
-  `generic` stays the not-found view for its documents; its definition is `/categories/{category}/edit`.
+* `categories.edit` and `categories.activate` are listed in the file, and a listed address is read before one of the one
+  form. `categories` is no content element, so no address of a document stands under `/categories`. An address
+  `/{category}` that the generic grammar reads and whose category is not `generic` is the not-found view; the definition
+  of a category is
+  `/categories/{category}/edit`.
 
 * `{category}` of both is the id of any category, a module's or a document category, switched on or off. An id that does not exist is the
   not-found view; so is a user without a right of <<_category_rights>>.
@@ -6304,15 +6371,15 @@ draft's schema, as a save does: *`required` is excepted*, because a save accepts
     { "id": "note", "repository": "test-notes", "checked": 9,
       "failing": [
         { "id": "01JZ8V8D0F2H4K6N8Q0S2W4Y6A", "title": "Access review cadence", "state": "in-review", "version": 2,
-          "address": "/categories/test-note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A",
+          "address": "/test-note/note/01JZ8V8D0F2H4K6N8Q0S2W4Y6A",
           "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] } ],
       "failingTotal": 1,
       "released": [
         { "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "title": "Key rotation, decision of 24 November", "state": "released", "version": 1,
-          "address": "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
+          "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
           "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] },
         { "id": "01JZ8W1E3G5J7M9P1R3T5X7Z9B", "title": "Vendor onboarding questions", "state": "released", "version": 2,
-          "address": "/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
+          "address": "/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B",
           "errors": [ { "part": "data", "pointer": "/status", "code": "ENUM" } ] } ],
       "releasedTotal": 2 } ]
 }
@@ -7605,17 +7672,18 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
 
 . *A generic documents lens* shows the categories without a lens of their own (document categories, `test-note`), each with
   an entry of its own in the rail. The addresses are
-  `/categories`, `/categories/{category}`, `/categories/{category}/new`, `/categories/{category}/{document}` and
-  `/categories/{category}/{document}/release`. They differ from the reading of `change-web-3` in the use cases of the
-  categories, which gives `/categories/<category>` to the definition and the editor: the definition and the editor take
-  `/categories/{category}/edit`, the segments `new` and `edit` are reserved, and `/categories/{category}`
-  lists the documents.
+  `/categories` (the list) and, under the id of the category, `/{category}`, `/{category}/new`, `/{category}/{type}/new`,
+  `/{category}/{type}/{document}` and `/{category}/{type}/{document}/release`: the one form of
+  xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], as `change-web-3` in the use cases of the categories has it. `/{category}`
+  lists the documents and `new` is a word of the grammar; the definition and the editor take
+  `/categories/{category}/edit`, and no document has an address under `/categories`.
 
-. *A document id is a ULID* and has a placeholder pattern of its own (`document`), case sensitive. The address names
-  the category and the document, never the repository; the web app resolves the repository among the repositories of
-  the category's document types.
+. *A document id is a ULID*, matched by the pattern of an id of the rule, case sensitive. The address names
+  the category, the document type and the document, never the repository; the web app resolves the repository among the
+  repositories of the category's document types, and a document of another type than the address names is not found.
 
-. *An address has an allowed query set.* `?at=<revision>` on `categories.document`, `?kind=<kind>` on `categories.new`;
+. *An address has an allowed query set.* `?at=<revision>` on `categories.document`; the document type of a new document
+  is a segment of the address, never a query;
   unknown names are ignored when an address is read and refused in a login's `return`; a known name with a bad value,
   or twice, is an address that is not found. The reports admit `scope`, `from`, `to` and `as-of`, and `isms.risk`
   admits `at` (<<_decided_reports>>).
@@ -7646,7 +7714,7 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
   keeps what the user typed in the page until a draft passes, and says so. A draft is never refused because the Git
   server is unreachable: it lives in the application.
 
-. *A new document has no draft.* `/categories/{category}/new` holds the value in the page; the first save creates the
+. *A new document has no draft.* `/{category}/{type}/new` holds the value in the page; the first save creates the
   document (`POST /api/v1/documents/{repository}`, `201 CREATED`, the server assigns the id) and the page moves to its
   address. The page asks before it is left with typed content. The mock answers a fixed id.
 
@@ -7795,8 +7863,7 @@ a step that declares `stepUp`.
   copy is pinned by a test of the same behaviour (`DocumentLifecycleTest` and `scenarioFetch.test.ts`); a change of the
   pattern changes both.
 
-For the owner: whether `/categories/{category}` may list documents, given
-that the use cases of the categories name it for the definition (1); whether a refused draft is right, or the draft
+For the owner: whether a refused draft is right, or the draft
 should be written and the errors only advised (10); whether a pending release request belongs in the approvers' Due as
 well (13); whether the release request should carry the reviewed revision (14); the status `502` of `REJECTED` (15); whether a switched-off document category keeps readable, read-only generic addresses (21), and whether the release answers `DOCUMENT_RELEASED` for a document released meanwhile (27); whether the Due entry of a release request shows the date of the request, and whether the release view of a released document shows nothing instead of its diff (25); whether the one-line reading of a value in
 the diff of a release (25) may print the pseudonym of a person or the code of an option where the schema does not describe the field,
@@ -9094,10 +9161,11 @@ UC-OPS-6), so that no screen is blocked; the owner may change each one. The bodi
   `file`, the file shown), as `change-web-3` and the open point 3 of UC-KND have it; the review of an activation is
   `/categories/{category}/activate` (`categories.activate`), an address of its own so that a step-up returns to it, as `…/release`
   does; the configuration editor is `/settings/configuration` (`settings.configuration`, query `at`, the commit whose changes are
-  shown), before `settings.section`. `edit` and `activate` are reserved as a document id (the routes come before
-  `categories.document`; a document id is a ULID). The query name `file` is a name of `queries` of `canonical-addresses.json`; its
-  pattern refuses `..` and `//`. The list of the definitions and the creation of a category have no address: `/categories/new`
-  would be a category.
+  shown), before `settings.section`. The three are listed in `canonical-addresses.json`, and `categories` is no content
+  element, so no document has an address under `/categories`. The query name `file` is a name of `queries` of
+  `canonical-addresses.json`; its
+  pattern refuses `..` and `//`. The list of the definitions and the creation of a category have no address: they are
+  acts of the list at `/categories`.
 
 . *The lens *Documents* is also the lens of the category administrators.* The settings link to it for a user who
   holds `administer-categories` or `administer-configuration`; its first column has the section *Definitions*

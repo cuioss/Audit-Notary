@@ -80,8 +80,9 @@ Tags, The Display Descriptor]; this record defines no second one. Rights per con
 
 === Negative
 
-* The rail, the bottom bar, the command palette, the routing and the return check of a login must read the configuration
-  instead of a constant: new code in the web app, the mock and the server, built in the steps of
+* The rail, the bottom bar, the command palette and the routing must read the configuration instead of a constant, and
+  the return check of a login must check the form of an address: new code in the web app, the mock and the server, built
+  in the steps of
   xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order].
 * The configuration area grows by one file per module and a display block per document category and document type.
 * A category's names are in its descriptor, not in its `messages_*.properties`; a definition that carries the name

@@ -37,7 +37,10 @@ Built of this page, in the mock and in the web app:
   the key `rail` of the configuration (<<_rail_phone_bar_and_search>>);
 
 * the module registry of the web app (<<_the_module_registry>>): each module with its view, its addresses, its parts and the
-  names of its settings. Its configuration views are not built.
+  names of its settings. Its configuration views are not built;
+
+* the rule of the address form in `canonical-addresses.json`, the generic parser, the return check of a login in the web
+  app, the server and the mock, and the addresses of the document categories in that form (<<_addresses>>).
 
 Built in the mock only:
 
@@ -51,7 +54,7 @@ Built in the server only:
   `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
-Nothing else is built yet: the addresses do not have the form of <<_addresses>>, and the server reads these files, shows
+Nothing else is built yet: the addresses of the modules do not have the form of <<_addresses>>, and the server reads these files, shows
 nothing of them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are
 open: the migration that writes `content-language`, and the display block in the files of a category that the mock
 serves.
@@ -818,14 +821,19 @@ it.
 
 * *One generic parser* reads every address. It knows no types: it splits the segments, finds the element by the first
   one and hands the rest to it, and the element answers "not found" for a type it does not have. A module's address
-  grammar lives in its entry of the registry; a document category's is the generic one of the documents view.
+  grammar lives in its entry of the registry; a document category's is the generic one of the documents view. Both are
+  data, `web-app/src/lib/modules/grammars.json`, and a grammar the parser could never reach is refused when it is
+  compiled.
 
 * *`canonical-addresses.json`*, shared by the web app, the login's return check and the mock, holds only the addresses
   of the fixed lenses, the addresses outside the shell and the generic rule `/<element>/<type>/<id>`, with its segment
   and query patterns.
 
-* *The return check of a login* (`checkReturn` in the web app, `ReturnAddresses` on the server) uses the same parser, so
-  a return address is accepted exactly when it has the canonical form. It checks the form, not the configuration.
+* *The return check of a login* (`checkReturn` in the web app, `ReturnAddresses` on the server, `CanonicalAddresses` in
+  the mock) reads the same file, so a return address is accepted exactly when it is a listed address or has the form. It
+  checks the form, not the configuration: it knows no content element and no type, so a well-formed address that names
+  nothing passes, and the web app answers it as an unknown address. One table of cases,
+  `web-app/src/test/return-cases.json`, is read by the tests of all three, so they give the same outcome for every case of it.
 
 * *A bookmark of a module that was switched off*, or of a document category that was switched off and holds no
   documents, opens the shell's answer for an unknown address, as does an element the user may not read: the answer does
@@ -843,9 +851,12 @@ it.
   (xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1]). Its id stays taken, so no other category can take
   over its links.
 
-The addresses built today (`/samm/{scope}/{assessment}`, `/incidents/{year}/{incident}`,
-`/categories/{category}/{document}`) take this form with the generic parser (<<_implementation_order>>). No installation exists yet, so no bookmark of a user breaks; the links stored in documents
-take it later, with the placement map of
+Built are the rule, the generic parser, the return check on one table of cases and the addresses of the document
+categories (`/<category>/<type>/<id>`). The addresses of the modules (`/samm/{scope}/{assessment}`,
+`/threat-models/{service}/{model}`, `/incidents/{year}/{incident}`, `/isms/risks/{entry}`) are listed in
+`canonical-addresses.json` beside those of the fixed lenses, and the member `modules` of `grammars.json` is empty; they
+take this form as <<_implementation_order>> says. No installation exists yet, so no bookmark of a user breaks; the links
+stored in documents take it later, with the placement map of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008].
 
 == Rail, Phone Bar and Search
@@ -1062,11 +1073,14 @@ Built are the format and its validation in the server, with the refusal of the `
 . *The shell and the routing.* The rail, the bottom bar, the command palette and the go-to keys read the list of fixed
   lenses, modules and document categories; the module registry in the web app; the address form of <<_addresses>> with
   the generic parser, `canonical-addresses.json` reduced to the fixed lenses and the generic rule, and `checkReturn` and
-  `ReturnAddresses` on the same parser. The links stored in documents take the form later, with the placement map of
+  `ReturnAddresses` on the same rule. The links stored in documents take the form later, with the placement map of
   ADR-0008.
 
 +
-Built are the one list with its four readers and the module registry. Open are the address form and the generic parser.
+Built are the one list with its four readers, the module registry, the rule of the address form in
+`canonical-addresses.json`, the generic parser, `checkReturn`, `ReturnAddresses` and the mock's `CanonicalAddresses` on
+one table of cases, and the addresses of the document categories in the form. Open are the addresses of the modules in
+the form, which `canonical-addresses.json` lists until then.
 
 . *The requests of the overview of content.* The mock's answers and the `PROVISIONAL` requests of the overview.
 

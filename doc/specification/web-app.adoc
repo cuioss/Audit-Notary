@@ -84,7 +84,7 @@ Tokens, fonts and checks:
 * Every object must have exactly one canonical address, of the form `/<element>/<type>/<id>`, nested by further
   `/<type>/<id>` pairs only where one object lives inside another, with a version as the query `at`; reloading an
   address must restore the same view.
-* One generic parser must read every address, in the web app and in the check of a login's `return`.
+* One generic parser must read every address, and the check of a login's `return` must be one of the same form.
 * A lens must show every read that failed, each with a sentence of its own that names what could not be read, by its name
   or its id, and with the reason; one act *Try again* must repeat the reads that failed and no other
   (<<_reads_that_failed>>).
@@ -98,9 +98,12 @@ xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configu
 Entry]. The parser knows no types: it splits the segments, finds the content element by the first one and hands the rest
 to it, and the element answers "not found" for a type it does not have. A module's grammar below its segment is its entry
 of the module registry (xref:architecture-and-modules.adoc#_the_module_registry[Architecture and Modules, The Module
-Registry]); a document category's is the generic one of the documents view. `canonical-addresses.json`, shared by the
+Registry]); a document category's is the generic one of the documents view. Both are data,
+`src/lib/modules/grammars.json`, and a grammar the parser could never reach is refused when it is compiled.
+`canonical-addresses.json`, shared by the
 web app, the check of a login's `return` and the mock, holds the addresses of the fixed lenses, the addresses outside the
-shell and the generic rule `/<element>/<type>/<id>` with its segment and query patterns, and nothing per module. An
+shell and the generic rule `/<element>/<type>/<id>` with its segment and query patterns, and nothing per module
+(<<_the_rule_of_the_form>>). An
 address of a module or a document category that is switched off and holds no documents, or of a content element the
 user may not read, answers as an unknown address does, so an address reveals nothing about content the user cannot see.
 That holds for an open page of a module as well: when the module is switched off, the page gives way to that answer as soon
@@ -161,16 +164,59 @@ may not read leaves its documents out of the list. An unknown object (`404`) ope
 of SAMM. Every other refusal, and the scope that is not found, is a failed read whose reason says so.
 |===
 
+[#_the_rule_of_the_form]
+=== The Rule of the Form
+
+The member `rule` of `canonical-addresses.json` is the form of every address the file does not list.
+
+[cols="1,3"]
+|===
+|Part |Rule
+
+|The path
+|`/<element>`, then up to four pairs `/<type>/<id>` (`nesting`), then at most one further segment: the list of a type
+or an act, as the element's grammar decides
+
+|The patterns
+|The element by `segment` (`[a-z0-9][a-z0-9._-]{0,127}`), a type and the further segment by `rule.type`
+(`[a-z0-9][a-z0-9-]{0,63}`), an id by `rule.id` (`[0-9A-Za-z][0-9A-Za-z._-]{0,127}`)
+
+|No content element
+|The first segment of an address of `addresses` or of `outsideShell`, and the names of `rule.reserved`: `api`, `due`
+and `persons`
+
+|The query
+|The names of `rule.query`: `at`, `from`, `to`, `stage`, `recipe` and `origin`, each with its pattern of `queries`
+|===
+
+`compileForm` of `src/lib/routes.ts` reads the rule and `splitForm` splits a path by it; `parseAddress` reads a listed
+address first and hands every other path of the form to the grammar of its element, a module's of `grammars.json` by the
+module's id or the generic one of a document category. `compileGrammar` refuses a grammar whose pattern nests deeper than
+the form, holds a segment that is no word of its place, holds a placeholder at the wrong place (`{type}` where an id
+stands, or another one where a type stands), or names a placeholder twice.
+
+The check of a login's `return` (`checkReturn` of the web app, `ReturnAddresses` of the server, `CanonicalAddresses` of
+the
+mock) is one of the form only (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]). It
+knows no content element and no type: an address of the form that names nothing passes, and the web app shows the
+not-found view for it. The tests of the three read one table of cases, `web-app/src/test/return-cases.json`, so the
+three give the same outcome for every case of it. The web app offers the served `address` of a rail entry, of a search result, of a link of a threat model, of
+a link of a report and of a created category as a link only when it passes that check, the parser reads it and its route
+has a view (`isAppAddress`); the other lists link the address as served.
+
 [#_addresses_built_today]
 === Addresses Built Today
 
-The web app and `canonical-addresses.json` hold the addresses below, one grammar per lens, with the incident reports
-under `/incidents`. They take the form above with item 2, _The shell and the routing_, of
+The addresses of the document categories have the form above, by the generic grammar of `grammars.json`. The addresses of
+the fixed lenses and of the modules are listed in `canonical-addresses.json`, one grammar per lens, with the incident
+reports under `/incidents`, and the member `modules` of `grammars.json` is empty. The addresses of the modules take the
+form above with item 2, _The shell and the routing_, of
 xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]; the links
 stored in documents take it later, with the placement map of ADR-0008.
 
 Canonical addresses: `/` (Due), `/samm/<scope>/<assessment>/<practice>`, `/threat-models/<service>/<model>`,
-`/incidents/<year>/<incident>`, `/isms/risks/<entry>`, `/isms/documents/<id>`, `/catalogs/<catalog>/<id>`,
+`/incidents/<year>/<incident>`, `/isms/risks/<entry>`, `/isms/documents/<id>`, `/<category>/<type>/<document>`,
+`/catalogs/<catalog>/<id>`,
 `/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. `src/lib/routes.ts`
 holds `parseAddress` and `formatAddress`; route files are stubs rendering `AppRouter`.
 
@@ -179,9 +225,11 @@ The entry of an address in the rail, its title and the first step of the breadcr
 module shows that it loads and makes no request of the module; when that read fails, it opens the module's view.
 
 Provisionally (xref:rest-api.adoc#_the_generic_documents_lens[REST API Register, The Generic Documents Lens]): the generic
-documents view shows the categories without a lens of their own at
-`/categories`, `/categories/<category>`, `/categories/<category>/new`, `/categories/<category>/<document>` and
-`/categories/<category>/<document>/release`; and an address may admit a few named query parameters that belong to its
+documents view shows a document category at `/<category>` (its documents), `/<category>/new` (the choice of a document
+type, or the form where the category has one type), `/<category>/<type>/new`, `/<category>/<type>/<document>` and
+`/<category>/<type>/<document>/release`, and the list of the categories at `/categories`. A document whose type is not
+the type of the address shows the not-found view; and an address may admit a few named query parameters that belong to
+its
 canonical form (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]): `at` on a
 document address reads the document as it was at a release or a commit. `parseAddress` and `checkReturn` read them
 under the rules of that section; every other query parameter is ignored in an address and refused in a login's
@@ -221,7 +269,7 @@ Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
 Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor
 of a category, with the allowed query `file`) and `/categories/<category>/activate` (the review of an activation), and the lens
 *Settings* has `/settings/configuration` (the configuration editor, with the allowed query `at`, a commit of the history);
-`edit` and `activate` are reserved as a document id. The list of the definitions and the creation of a category are acts of the
+`categories` is no content element, so no document has an address under `/categories`. The list of the definitions and the creation of a category are acts of the
 lens *Documents*, not addresses.
 
 Provisionally (<<AUN-WEB-13>>): the lens *Settings* has `/settings/content` (the

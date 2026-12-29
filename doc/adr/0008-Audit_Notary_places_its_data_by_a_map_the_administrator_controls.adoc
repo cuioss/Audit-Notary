@@ -81,9 +81,10 @@ path form, and the rollover of an alias by date. The libraries offer all three
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28],
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31];
 the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
-Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`: in the web
-app, in the mock and in the check of an owner in the configuration. It has not built the links to documents in the path
-form, the web addresses in that form and the rollover, of which it reads and validates the dated entries of the
+Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`, in the web
+app, in the mock and in the check of an owner in the configuration, and the web addresses of the document categories in
+that form with its rule, its parser and the return check of a login. It has not built the links to documents in the path
+form, the web addresses of the modules in that form and the rollover, of which it reads and validates the dated entries of the
 placement map. The parts of this record that are not built say so.
 
 The content elements are named as in
@@ -350,8 +351,8 @@ is treated as AUN-CONF-4 states.
 === One Form for Links and Addresses
 
 _The form is the library's (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
-Built for a reference to a catalog entry and for a tag; not built for a link to a document and for the web addresses
-(<<_implementation_order>>)._
+Built for a reference to a catalog entry, for a tag and for the web addresses of the document categories; not built
+for a link to a document and for the web addresses of the modules (<<_implementation_order>>)._
 
 * *A link is `<element>/<type>/<id>`*, nested by further `/<type>/<id>` pairs only where one thing lives inside
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
@@ -380,7 +381,7 @@ Examples:
   because it is part of every link.
 * *The web address has the same form*, `/samm/scope/<scope>/assessment/<ulid>`; a version is a query,
   `?at=<version>`. xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] states the form; `canonical-addresses.json`
-  then keeps the fixed lenses and the generic rule, and the login's return check uses the same parser
+  then keeps the fixed lenses and the generic rule, and the login's return check is one of that form
   (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]).
 
 [#_the_move]
@@ -653,8 +654,9 @@ rewrites to the content element
 |3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
 address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
-reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; open are the links to documents, their
-resolution through the map and the web addresses
+reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner, and of the web addresses:
+the rule in `canonical-addresses.json`, the generic parser, the login's return check and the addresses of the document
+categories; open are the links to documents, their resolution through the map and the web addresses of the modules
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository
