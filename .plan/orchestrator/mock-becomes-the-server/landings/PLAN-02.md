@@ -116,7 +116,7 @@ the key `repository` are refused, and `ContentAccess` denies what no entry names
 
 - Tokens: `unknown`; the harness measured none, so the landing check reports the message as incomplete in that one key.
 - Duration: started on 2026-12-28 in the evening, merged 2026-12-29T02:05Z.
-- Anomalies: #296 (PLAN-06 of the other epic) left `ReturnAddressIT` red on `main`. No check of a pull request and none of the merge queue runs the native integration tests, so this run found it and took the fix.
+- Anomalies: #296 (PLAN-06 of the other epic) left `ReturnAddressIT` red on `main`. The native integration tests failed for it in the merge queue (run 52416744613) and on `main` (run 52417970636), but they are no required check, so it was merged; this run found it and took the fix.
 
 ## Routing and Merge Behavior
 
@@ -146,4 +146,4 @@ Routed by the profile `default` (`standards/plan-profiles/default.md`, _Handling
 - **The right to read per scenario (L1-1)** — folded into PLAN-03, deliverable 3: the rail is filtered by it. No new surface.
 - **The pages that still say "per repository" (L2-1 to L2-8)** — folded into PLAN-03, deliverable 6; its surface gains eight pages.
 - **The remaining minors and infos** — kept here, no spec.
-- **No check gates on the native integration tests** — a watch, reported to the owner.
+- **The native integration tests run and do not gate** — a watch, reported to the owner.
