@@ -104,7 +104,7 @@ describe('the addresses', () => {
 });
 
 describe('the risk a threat became', () => {
-  it('reads the reference and the address of the entry, which is in lower case', () => {
+  it('reads the reference and the address of the risk, which takes the number as it is written', () => {
     expect(riskOf('isms-register:risk/R-009')).toEqual({
       id: 'R-009',
       href: riskAddresses.riskAddress('R-009'),

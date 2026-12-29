@@ -442,6 +442,7 @@ test('an address no grammar reads, or of an element the configuration does not h
     '/isms/risks/r-018/release',
     '/isms/risk/new/release',
     '/isms/risk/r-018',
+    '/isms/risk/r-018/release',
     '/isms/policy/new/release',
     `/isms/audit-report/${POLICY}`,
   ]) {

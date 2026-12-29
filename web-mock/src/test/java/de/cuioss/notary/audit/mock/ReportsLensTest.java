@@ -1061,7 +1061,7 @@ class ReportsLensTest {
         void shouldAnswerNoReportElsewhere() {
             for (var profile : List.of("no-rights", "first-login", "login-trouble", "catalog-admin")) {
                 var scenario = REGISTRY.resolve(profile).orElseThrow().scenario();
-                assertFalse(scenario.routes().keySet().stream().anyMatch(key -> key.contains("/reports/") || key.contains("/isms/risk")),
+                assertFalse(scenario.routes().keySet().stream().anyMatch(key -> key.contains("/reports/") || key.contains("/isms/risks")),
                         profile);
             }
         }

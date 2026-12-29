@@ -348,8 +348,8 @@ describe('linkTarget', () => {
   it('refuses what is not an address of the app', () => {
     for (const bad of [
       'javascript:alert(1)',
-      'https://example.org/isms/risks/r-004',
-      '//example.org/isms/risks/r-004',
+      'https://example.org/isms/risk/R-004',
+      '//example.org/isms/risk/R-004',
       '/isms/risk/R-004?at=<script>',
       '/isms/risk/R-004?next=https://example.org',
       '',
