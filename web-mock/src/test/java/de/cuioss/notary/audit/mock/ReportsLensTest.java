@@ -23,6 +23,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
@@ -56,9 +58,6 @@ class ReportsLensTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
     private static final double TOLERANCE = 1e-12;
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
-    /** The reference of a risk of the register: a gap of an assessment, or a threat of a threat model by its address. */
-    private static final Pattern RISK_REFERENCE = Pattern.compile("samm-assessments:assessment/[^/#]+#[^/#]+"
-            + "|threat-models/service/[^/#]+/model/[^/#]+/threat/[^/#]+");
     private static final List<String> SCOPES = List.of("payments", "identity", "shop", "organisation");
     private static final List<String> FUNCTIONS = List.of("governance", "design", "implementation", "verification", "operations");
     private static final ClassLoader CLASS_LOADER = ReportsLensTest.class.getClassLoader();
@@ -149,6 +148,15 @@ class ReportsLensTest {
         int query = address.indexOf('?');
         String path = query < 0 ? address : address.substring(0, query);
         assertTrue(ADDRESSES.isCanonical(path), address);
+    }
+
+    /**
+     * Whether a reference is an origin of a risk, read by the pattern of the query value {@code origin} of the canonical
+     * addresses: the address of a new risk from that origin passes the check of a return address.
+     */
+    private static boolean isOrigin(String reference) {
+        String address = "/isms/risk/new?origin=" + URLEncoder.encode(reference, StandardCharsets.UTF_8);
+        return address.equals(ADDRESSES.checkReturn(address));
     }
 
     /** The counts of the risks of an answer: by rating, review due within 30 days, review overdue. */
@@ -894,8 +902,10 @@ class ReportsLensTest {
                 now.forEach(risk -> assertEquals("/isms/risk/" + risk.path("id").asText(), risk.path("address").asText()));
                 now.forEach(risk -> assertCanonical(risk.path("address").asText()));
                 now.forEach(risk -> assertTrue(risk.path("reference").isNull()
-                        || RISK_REFERENCE.matcher(risk.path("reference").path("ref").asText()).matches(),
+                        || isOrigin(risk.path("reference").path("ref").asText()),
                         risk.path("reference").path("ref").asText()));
+                assertTrue(isOrigin("threat-models/service/payment-api/model/checkout-flow/threat/T-02"));
+                assertFalse(isOrigin("threat-models/service/_payment-api/model/checkout-flow/threat/T-02"));
                 assertCanonical("/isms/risk/R-004");
             }
         }
