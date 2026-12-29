@@ -498,7 +498,7 @@ xref:../specification/rest-api.adoc#_decided_completion[REST API Register, Open 
   are the work the slow tests did; the limit of a test is 15 s. The measurements are in
   xref:../development/README.adoc[Development], _The slowest Vitest files_. The accessibility sweep is not part of the default end-to-end
   run: it runs in the sweep target of its own (`-Pe2e-sweeps`), on demand and in the workflow E2E Sweeps after a merge on `main`
-  that changes the web code; its durations are in xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end
+  that changes the web app, its end-to-end tests, the scripted answers, the application or the test server; its durations are in xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end
   suite_]. Its phone
   pass runs at 390 px with touch emulation in the sweep project, not in the phone project (165).
 

@@ -67,7 +67,8 @@ xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003] deci
 in `web-e2e/README.adoc`. The budgets of the waits and of the run of a plan that changes specs are there too
 (_Budgets_).
 
-CI runs the sweep target and the default target after every merge on `main` that changes the web code, each in its own
+CI runs the sweep target and the default target after every merge on `main` that changes `web-app`, `web-e2e`,
+`web-mock`, `audit-notary`, `test-server` or the workflow itself, each in its own
 job of the workflow `.github/workflows/e2e-sweeps.yml`, never on a pull request and never as a required check: nothing
 gates on either. A finding of the sweep target turns the run red. The default target of a merge does not: its job
 carries `continue-on-error`, which lets the workflow run pass when the job fails
@@ -81,9 +82,15 @@ and the failing tests) in the artifact `e2e-sweeps-<target>`; its contract and h
 `web-e2e/README.adoc`, _The sweeps in CI_. Three project skills read both results, `e2e-sweeps-sweeps` and
 `e2e-sweeps-default`, because the colour of the run shows the sweep target only: `/e2e-sweep-findings` checks and fixes
 the failures of both targets of the latest run, the release runbook releases only when both say `passed`, and
-`/land-spec` reads the run at the merge commit of a pull request that changed the web code and names both results in
-its landing. A test that failed and passed on its retry is counted in `counts.flaky`, leaves the status at `passed` and
+`/land-spec` reads the run at the merge commit of a pull request that changed one of those paths and names both results
+in its landing. A test that failed and passed on its retry is counted in `counts.flaky`, leaves the status at `passed` and
 stops none of the three.
+
+The integration lane runs in the merge queue and on `main` (`.github/workflows/integration-tests.yml`), and its check is
+not required, so a failure there holds no merge back. `/land-spec` therefore reads the job `integration-tests / test` of
+the run at the merge commit of every pull request it merged and names the result in its landing. A `skipped` job means
+that the tests did not run, as for a change of documents only, and is reported so: the job
+`integration-tests / conclusion` and the run are green then.
 
 == Rules for Tests and Guards
 
