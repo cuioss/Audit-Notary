@@ -590,8 +590,12 @@ although every step succeeded, and the command after it is then not run: read th
      `integration-tests / conclusion`: `gh run view <id> --repo cuioss/Audit-Notary --json jobs --jq '.jobs[] |
      select(.name == "integration-tests / test") | .conclusion'`. `success` is a pass. `skipped` means that the tests
      did not run. For a change of documents only, the run and `integration-tests / conclusion` are green all the same;
-     the landing reports the tests as not run, never as passed. `failure` is handled as below. Any other answer, an
-     empty one or `cancelled` among them, is a result that is missing.
+     the landing reports the tests as not run, never as passed. The job is skipped as well when the job
+     `integration-tests / config` did not succeed (the `if` of the job `test` in
+     `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1): read the conclusion of
+     that job in the same way, and when it is not `success`, name it in the landing and handle it as a failure.
+     `failure` is handled as below. Any other answer, an empty one or `cancelled` among them, is a result that is
+     missing.
    - Name the result in the Findings of the landing: the run id, its commit and the conclusion of the job.
    - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;
      then read the run at that merge commit as well. A failure with another cause is named in the landing with its
