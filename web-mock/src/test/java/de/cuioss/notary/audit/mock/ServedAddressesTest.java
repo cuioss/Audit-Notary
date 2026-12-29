@@ -166,7 +166,7 @@ class ServedAddressesTest {
                 JsonNode value = member.getValue();
                 if (ADDRESS.equals(member.getKey()) && value.isTextual()
                         && !(isAccepted(value.asText()) && namesItsType(node, value.asText())
-                                && isReadByItsGrammar(value.asText()))) {
+                        && isReadByItsGrammar(value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -250,6 +250,7 @@ class ServedAddressesTest {
         assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
         assertEquals(0, findings.size(), () -> report(findings));
     }
+
     @ParameterizedTest
     @ValueSource(strings = {"/samm", "/samm/scope/new", "/samm/scope/payments",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/payments/assessment/2026-q4/release",
