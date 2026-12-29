@@ -83,6 +83,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
+- PLAN-05 — the path lists and the native integration tests in `/land-spec` (handle-open items 3 and 14); ten files, no source. It runs beside PLAN-06 of the other epic (operator, 2026-12-29) and lands before PLAN-03, which depends on it because both change `testing.adoc` and `doc/development/README.adoc`.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -130,8 +131,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The landing messages of PLAN-04, PLAN-01 and PLAN-02 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
-- **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. Reported to the owner 2026-12-28; no plan carries it. PLAN-02 and PLAN-03 ask for both results themselves.
-  [keep: open_item — three of the places are skills, and the owner has not decided]
+- **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. PLAN-05 carries it. PLAN-02 and PLAN-03 ask for both results themselves.
+  [keep: open_item — PLAN-05 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 3]
 - **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. The owner decided on a small plan after PLAN-03 and before step 4.
   [keep: open_item — the small plan after PLAN-03 is not staged]
@@ -168,7 +169,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [decided 2026-12-29 — _Decisions_, handle-open item 13]
 
 - **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). The owner decided that `/land-spec` reads the result after the merge; the check stays not required.
-  [keep: open_item — the small plan that changes `/land-spec` is not staged]
+  [keep: open_item — PLAN-05 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 14]
 
 <!-- condensed: history.md -->
