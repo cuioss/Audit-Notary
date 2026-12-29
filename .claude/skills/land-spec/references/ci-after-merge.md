@@ -51,12 +51,14 @@ a pull request whose tests failed in the queue is merged all the same.
   `reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1): read the conclusion of
   that job in the same way, and when it is not `success`, name it in the landing and handle it as a failure.
   `failure` is handled as below.
-- `cancelled` is no result that is missing: the run exists, and the tests started and did not end. Read why, in the
+- `cancelled` is no result that is missing: the run exists and the job did not end. Read why, in the
   times of the job and of its steps: `gh run view <id> --repo cuioss/Audit-Notary --json jobs --jq
   '.jobs[] | select(.name == "integration-tests / test") | {startedAt, completedAt, steps: [.steps[] | {name,
   conclusion, startedAt, completedAt}]}'`. A job that ran for the 45 minutes of `timeout-minutes` in
-  `.github/workflows/integration-tests.yml` was cancelled at its time limit; a job that ended earlier was cancelled for
-  another reason, which the landing names as far as the run shows it. For the time limit, the landing names the step that was running and asks whether the change caused it: a test
+  `.github/workflows/integration-tests.yml` was cancelled at its time limit, where GitHub cancels a job
+  ([GitHub Docs: workflow syntax, `jobs.<job_id>.timeout-minutes`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  A job without steps was cancelled before the tests started: the landing reports the tests as not run. A job that
+  ended earlier was cancelled for another reason, which the landing names as far as the run shows it. For the time limit, the landing names the step that was running and asks whether the change caused it: a test
   that hangs or a build that became slower is a failure the change caused and is handled as below; a download or a
   container that stalled is a failure outside the tests (next point). In both cases the landing reports the tests as
   not completed, never as passed and never as a run that is missing.

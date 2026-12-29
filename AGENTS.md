@@ -64,7 +64,7 @@ test server
 a failure of the default target leaves it green. So each job's result file is read, never the colour of the run: the
 latest failures of both targets are handled by the project skill `/e2e-sweep-findings`, a release is made only when
 both results say `passed` and the native integration tests passed (the release runbook checks both), and a `/land-spec`
-run reads both at its merge commit.
+run reads both end-to-end results at its merge commit.
 
 The native integration tests (`./mvnw verify -Pintegration-tests -pl integration-tests -am`) run in the merge queue and
 on `main` (`.github/workflows/integration-tests.yml`), on no pull request, and their check is not required: a failure

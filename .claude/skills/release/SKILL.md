@@ -139,7 +139,7 @@ and it comes from the newest run that ran the tests, not from the newest run.
 git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
 RELEASE_SHA=$(git rev-parse --verify --quiet "${RELEASE_SHA:-origin/main}^{commit}") \
   || { echo "ERROR: the release commit could not be read" >&2; exit 1; }
-GIVEN_RUN="${RUN_ID:-}"; echo "release sha: $RELEASE_SHA"
+GIVEN_RUN="${IT_RUN_ID:-}"; echo "release sha: $RELEASE_SHA"
 job() {  # the conclusion of the job "integration-tests / $2" of the run $1; "none" when the run has no such job
   gh run view "$1" --repo cuioss/Audit-Notary --json jobs --jq "[.jobs[] | select(.name == \"integration-tests / $2\")
     | .conclusion] | if length == 1 and .[0] != \"\" then .[0] else \"none\" end" </dev/null
@@ -150,7 +150,8 @@ RUNS=$(gh run list --repo cuioss/Audit-Notary --workflow integration-tests.yml -
 NEWEST=""
 while read -r ID SHA STATUS; do  # newest first
   test -n "$ID" || continue
-  git cat-file -e "$SHA^{commit}" 2>/dev/null || continue  # after the fetch: a commit that is not on main
+  git cat-file -e "$SHA^{commit}" 2>/dev/null \
+    || { echo "run $ID of $SHA is passed over: after the fetch, its commit is not on main"; continue; }
   git merge-base --is-ancestor "$SHA" "$RELEASE_SHA"; case $? in
     0) ;; 1) continue ;;  # 1: the run of a commit after the release commit
     *) echo "ERROR: the history of run $ID could not be read" >&2; exit 1 ;; esac
@@ -198,9 +199,9 @@ case "$TEST" in
 esac
 ```
 
-Run as written, the block reads `origin/main`. Another release commit or one named run is given in front of the call,
-with the block unchanged: `RELEASE_SHA=<commit>`, `RUN_ID=<databaseId>`. A run that is given must still be the newest
-one that ran the tests at or before the release commit.
+Run as written, the block reads `origin/main`. Another release commit or one named run is given on a line of its own
+before the block, in the same call and with the block unchanged: `RELEASE_SHA=<commit>; IT_RUN_ID=<databaseId>`. A run
+that is given must still be the newest one that ran the tests at or before the release commit.
 
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
 an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. The
@@ -212,22 +213,27 @@ ran the tests or should have run them. Otherwise:
 - **A run still under way:** wait for it with `gh run watch <id> --repo cuioss/Audit-Notary` and repeat the block.
 - **`failure`:** STOP. The release waits until a fix is merged and the run of its merge commit says `success`; then
   repeat the block. No test or assertion is removed or weakened for it.
-- **A cancelled or broken run** (`cancelled`, as a job cancelled at its time limit, `none`, any other answer, or tests
-  skipped because `integration-tests / config` did not succeed): it is neither a pass nor a failure of the tests.
+- **A cancelled or broken run** (`cancelled`, `none`, any other answer, or tests skipped because
+  `integration-tests / config` did not succeed): it is neither a pass nor a failure of the tests. GitHub cancels a job
+  that reaches its `timeout-minutes`, 45 in `.github/workflows/integration-tests.yml`
+  ([GitHub Docs: workflow syntax, `jobs.<job_id>.timeout-minutes`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
   Repeat the run with `gh run rerun <id> --repo cuioss/Audit-Notary`, wait for it and repeat the block. A re-run uses
   the commit and the Git ref of the original event
   ([GitHub Docs: re-running workflows and
   jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)), so the tests run for the same push. A run that is broken a second time has a cause to find: STOP
   and report it.
-- **No run, or a file that is no document changed after the run:** STOP and put it to the owner. The second case
-  arises without a failure: the reusable workflow counts more files as documents than this step does (`doc/**`,
-  `.claude/**`, `.github/project.yml`, `.gitignore` and others; `BASE_IGNORED_PATTERNS` in
-  `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of `cuioss/cuioss-organization`, read at
-  v0.54.1), so the run of a merge that changed only such files skips the tests. This step keeps the three patterns: a
-  stop too many costs a run, a pass too many a release.
+- **No run:** STOP and put it to the owner. The release is not made.
+- **A file that is no document changed after the run:** STOP. It arises without a failure: the reusable workflow
+  counts more files as documents than this step does (`doc/**`, `.claude/**`, `.github/project.yml`, `.gitignore` and
+  others; `BASE_IGNORED_PATTERNS` in `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of
+  `cuioss/cuioss-organization`, read at v0.54.1), so the run of a merge that changed only such files skips the tests.
+  This step keeps the three patterns: a stop too many costs a run, a pass too many a release. The release waits for
+  the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
+  repeated. Put it to the owner: whether and when such a merge is made is the owner's decision.
 - **A run started by hand is no way out.** The block reads push runs only. A run started with `workflow_dispatch` on a
-  commit that changed documents only skips the tests as well: for an event other than a push or a pull request, the
-  filter of the workflow detects the changes of the last commit
+  commit that changed documents only skips the tests as well: the workflow gives the filter no `base`, so the filter
+  compares with the default branch, and for a run started by hand on that branch it detects the changes of the last
+  commit only
   ([`dorny/paths-filter` v4.0.3](https://github.com/dorny/paths-filter/tree/v4.0.3), README, _Supported workflows_).
 
 #### Closing rule

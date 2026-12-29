@@ -287,8 +287,8 @@ that the tests did not run; for a change of documents only, the reusable workflo
 `integration-tests / conclusion` and the run are green all the same
 (`reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1: the job `check-changes` and
 the `if` of the job `test`; the files it counts as documents are `BASE_IGNORED_PATTERNS` in
-`.github/actions/build-paths-filter-spec/build_paths_filter_spec.py`). The release runbook releases only when that job says `success` in the newest push run on `main` that ran the
-tests and every file changed after the commit of that run is a document, which the runbook reads more narrowly than
+`.github/actions/build-paths-filter-spec/build_paths_filter_spec.py`). The release runbook releases only when that job
+says `success` in the newest push run on `main` that ran the tests and every file changed after the commit of that run is a document, which the runbook reads more narrowly than
 the workflow: `*.adoc`, `*.md` or a file under `.plan/` (xref:releasing.adoc[Releasing]).
 
 |`release.yml`
