@@ -60,11 +60,17 @@ The end-to-end suite runs against the application and the test server, and `.git
 ## Claim Labels
 
 - OBSERVED: `e2e-sweeps.yml` starts for `web-app/**`, `web-e2e/**`, `web-mock/**`, `audit-notary/**`, `test-server/**` and itself — read at `.github/workflows/e2e-sweeps.yml` § `on.push.paths`, lines 36 to 42, at `255c21d9`.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: on.push.paths of e2e-sweeps.yml holds the six paths
 - OBSERVED: the release guard compares `web-app web-e2e web-mock` — read at `.claude/skills/release/SKILL.md:90,105`, at `255c21d9`.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: the first parent compares the three paths; #307 changed the lines
 - OBSERVED: `/land-spec` reads the results only for those three — read at `.claude/skills/land-spec/SKILL.md:554`, and `/e2e-sweep-findings` at `.claude/skills/e2e-sweep-findings/SKILL.md:10,61`, at `255c21d9`.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: the first parent names the three paths; #307 changed the lines
 - OBSERVED: `integration-tests.yml` runs on `merge_group`, on push to `main` and by hand, and the only required check of `main` is `build / conclusion` — read at `.github/workflows/integration-tests.yml` and in the rules of the branch on 2026-12-29.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: integration-tests.yml: merge_group, push to main, workflow_dispatch; the rules of the branch read on 2026-12-29
 - OBSERVED: #296 failed in the merge queue (run 52416744613) and on `main` (run 52417970636), in `ReturnAddressIT`, and was merged.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: run 52417970636: integration-tests / test is failure
 - OBSERVED: for a change of documents the job `integration-tests / test` is `skipped` and `integration-tests / conclusion` is `success` — run 52490781015, at `2e89aad9`.
+  - verdict: corroborated | checked_at: 227c1ce5 | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: run 52490781015: integration-tests / test is skipped, conclusion is success
 - OBSERVED: no test reads the ten files; the documents tests read are listed by the command in gate 1 of `/land-spec`. The run executes it again before it uses the exception for documents only.
 
 ## Expected Surface

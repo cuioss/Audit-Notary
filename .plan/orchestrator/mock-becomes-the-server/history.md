@@ -121,3 +121,21 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
 - **The duration of the suite.** PLAN-01 records the baseline; every step compares with it.
 <!-- end-condense-generation: 1 -->
+
+## PLAN-05: the path lists of the checks on `main`
+
+- **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. PLAN-05 carries it. PLAN-02 and PLAN-03 ask for both results themselves.
+  [keep: open_item — PLAN-05 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 3]
+
+## PLAN-04: a switched-off document type as a key of `placement`
+
+- **A document type switched off by `exclude-kinds` is accepted as a key of `placement`** (`landings/PLAN-04.md`): the pages say "a document type its element does not have". Whether a switched-off type should be refused is the owner's to say.
+  [keep: open_item — the owner's answer is open]
+  [decided 2026-12-29 — _Decisions_, handle-open item 6]
+
+## PLAN-05: the native integration tests run and do not gate
+
+- **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). The owner decided that `/land-spec` reads the result after the merge; the check stays not required.
+  [keep: open_item — PLAN-05 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 14]

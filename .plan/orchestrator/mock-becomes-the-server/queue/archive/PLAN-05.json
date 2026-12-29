@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-05",
+  "slug": "checks-on-main-cover-the-server",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "05-checks-on-main-cover-the-server",
+  "pr": "#307",
+  "landing": "landings/PLAN-05.md",
+  "seq": 5
+}

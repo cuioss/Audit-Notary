@@ -64,15 +64,15 @@ tests get their data: from answers recorded from the test server.
 ## Claim Labels
 
 - OBSERVED: `Rail.java` computes the answer from the configuration, the descriptors and the rights, and `railAnswer` in `scenarioFetch.ts` computes it a second time, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: runtime/Rail.java exists; scenarioFetch.ts:1125 railAnswer computes the answer a second time
+  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: runtime/Rail.java and RailTest.java exist; scenarioFetch.ts:1128 railAnswer computes the answer a second time
 - OBSERVED: `ContentSettings` holds no display descriptor; `DescriptorReader` validates them, read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: ContentSettings is (language, elements, rail, parts), Element is (id, off, excludeKinds): no descriptor; config/DescriptorReader.java exists
+  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: ContentSettings is (language, elements, rail, parts), Element is (id, off, excludeKinds): no descriptor; config/DescriptorReader.java exists
 - OBSERVED: the row of `GET /api/v1/rail` says "answered by the mock, not by the application", read at `dae3ab74`.
-  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:208 PROVISIONAL, answered by the mock, not by the application; answers.txt:24 GET /api/v1/rail scripted
+  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/specification/rest-api.adoc:208 PROVISIONAL, answered by the mock, not by the application; answers.txt:24 GET /api/v1/rail scripted
 - HYPOTHESIS: the display descriptor of a document category can be read from `category.yaml`; when nothing holds it yet, the rail of the application has modules only, and the landing message says so.
-  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: configuration.adoc:46 says category.yaml holds the display descriptor; CategoryDefinitionReader.java:43 reads the file of each category directory
+  - verdict: corroborated | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: configuration.adoc:46 says category.yaml holds the display descriptor; nothing under audit-notary/src/main changed since 332e35dd
 - HYPOTHESIS: the running test server can take another configuration between two tests. Today it reads one at its start (`test-server/.../Surroundings.java`, a `@Singleton` producer), and a scenario switch changes the scripted answers only. Deliverable 3 needs the way to it first; a restart per configuration costs 4 to 5.4 s, as PLAN-01 measured it.
-  - verdict: unverifiable | checked_at: 332e35dd | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: Surroundings.java still produces the configuration once as a @Singleton at the start; whether a running server can take another one is what deliverable 3 finds out
+  - verdict: unverifiable | checked_at: 951e752f | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: Surroundings.java:68 still produces the configuration once as a @Singleton at the start; whether a running server can take another one is what deliverable 3 finds out
 
 ## Expected Surface
 
