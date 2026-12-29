@@ -20,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
+import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -41,6 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ServedAddressesTest {
 
     private static final String ADDRESS = "address";
+    /** The modules: their addresses follow a grammar of their own, not the generic one of a document category. */
+    private static final Set<String> MODULES = Set.of("samm", "threat-models", "incident-reports", "isms");
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
@@ -66,12 +69,14 @@ class ServedAddressesTest {
      * @param address its address
      * @return whether the address of a document names the document type the entry gives: an entry with a
      *         {@code category} and a {@code kind} whose address stands below that category, as a list entry and a
-     *         search result have it, carries the kind as the type; every other entry passes
+     *         search result have it, carries the kind as the type; an entry of a module, whose addresses have a grammar
+     *         of their own, and every other entry pass
      */
     private static boolean namesItsType(JsonNode entry, String address) {
         JsonNode category = entry.path("category");
         JsonNode kind = entry.path("kind");
-        if (!category.isTextual() || !kind.isTextual() || !address.startsWith("/" + category.asText() + "/")) {
+        if (!category.isTextual() || !kind.isTextual() || MODULES.contains(category.asText())
+                || !address.startsWith("/" + category.asText() + "/")) {
             return true;
         }
         String[] segments = address.split("[/?]");
