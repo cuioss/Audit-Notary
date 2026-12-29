@@ -34,9 +34,18 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
- * Asks the {@code git-document-repository} library what it refuses in {@code repositories}, so that the validation
- * reports it with its place and the application does not end at its start (AUN-CONF-1). Every answer comes from the
- * conversion {@link RepositoryService#create} uses, and no text names a remote, which may carry a credential.
+ * Asks the {@code git-document-repository} library what it refuses in the configuration, so that the validation
+ * reports it with its place and the application does not end at its start (AUN-CONF-1).
+ * <ul>
+ * <li>{@link #isReservedAlias}, {@link #remotes} and {@link #refusal} ask about {@code repositories}. Every answer
+ * on a remote comes from the conversion {@link RepositoryService#create} uses, and no text names a remote, which may
+ * carry a credential.</li>
+ * <li>{@link #placements} asks about the entries of {@code placement}: the form of a path, the overlap of two paths
+ * of one repository and the days of the entries of one subject. It builds a registry of the library from the entries
+ * and names no value in a text.</li>
+ * <li>{@link #inForce} asks which entry of one subject takes new content at an instant, by the days of its
+ * entries.</li>
+ * </ul>
  */
 @ApplicationScoped
 public class LibraryRepositoryRules implements RepositoryRules {
@@ -51,6 +60,8 @@ public class LibraryRepositoryRules implements RepositoryRules {
     private static final String OVERLAP = "a path that overlaps the path of an earlier entry of the same repository";
     private static final String NO_START = "a rollover of an alias without the repository it starts with";
     private static final String PLACEMENT = "/placement";
+    private static final String KEY_AS_PATH = "has a key that cannot serve as the path, which the Git library takes as "
+            + "segments of [a-z0-9-]+, separated by /: the entry needs a path";
     private static final String UNFORESEEN = "is refused by the Git library: ";
     /** The start of a remote that stands for a repository of the map: a local path, which no policy contacts. */
     private static final String REMOTE = "/placement/repository-";
@@ -127,9 +138,11 @@ public class LibraryRepositoryRules implements RepositoryRules {
     }
 
     /**
-     * The library is asked until it takes the rest, because it names the first refusal only. An entry is one of its
-     * repositories, under an alias that stands for what the entry places and a remote that stands for the alias of the
-     * repository: a placement is compared by the alias of its repository, never by its remote (AUN-CONF-1, Placement).
+     * The library is asked again without the entry it refused, until it takes the rest, so that one run names the
+     * refusal of every entry. A refusal that names no entry of the list is reported at the map and ends the asking
+     * ({@link #refuse}). An entry is one of its repositories, under an alias that stands for what the entry places and
+     * a remote that stands for the alias of the repository: a placement is compared by the alias of its repository,
+     * never by its remote (AUN-CONF-1, Placement).
      */
     @Override
     public List<Finding> placements(List<Placement> placements, Set<String> withoutStart) {
@@ -184,8 +197,8 @@ public class LibraryRepositoryRules implements RepositoryRules {
 
     private static Finding finding(Placement entry, String problem) {
         return switch (problem) {
-            case INVALID_PATH -> new Finding(entry.pathPointer(), ViolationCode.PATTERN,
-                    "is no path the Git library takes: segments of [a-z0-9-]+, separated by /");
+            case INVALID_PATH -> new Finding(entry.pathPointer(), ViolationCode.PATTERN, entry.hasDefaultPath()
+                    ? KEY_AS_PATH : "is no path the Git library takes: segments of [a-z0-9-]+, separated by /");
             case OVERLAP -> new Finding(entry.pointer(), ViolationCode.PATH_OVERLAP,
                     "has a path that is equal to, inside or around the path of an earlier entry of the same repository");
             case DUPLICATE_DAY -> new Finding(entry.pointer(), ViolationCode.ROLLOVER_DAY,

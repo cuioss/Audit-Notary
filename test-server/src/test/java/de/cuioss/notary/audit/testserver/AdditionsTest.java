@@ -10,14 +10,30 @@
  */
 package de.cuioss.notary.audit.testserver;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cuioss.notary.audit.config.ConfigurationLoader;
+import de.cuioss.notary.audit.config.RepositoryRules;
+import de.cuioss.notary.audit.security.RightsMapper;
+import de.cuioss.notary.audit.security.SessionStore;
+import de.cuioss.notary.audit.web.SessionResource.SessionBody;
+import de.cuioss.notary.audit.web.StatusResource.Status;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -31,6 +47,16 @@ class AdditionsTest {
     private static final String METHOD = "GET";
     private static final String MESSAGES = "/api/v1/messages";
     private static final String WITH_ADDITIONS = "application with additions | ";
+    private static final String STATUS = "/api/v1/status";
+    private static final String USER_NAME = "user.name";
+
+    /**
+     * The members of the status and of the session the application answers itself and the test server replaces on
+     * purpose, by what the scenario states. A member the rows add and the application answers is in this list, and
+     * the list holds no other.
+     */
+    private static final Set<String> REPLACED_ON_PURPOSE = Set.of("degraded", "repositories", USER_NAME,
+            "user.pseudonym", "rights", "firstLoginRequired");
 
     private static ObjectNode own() {
         ObjectNode own = JsonNodeFactory.instance.objectNode().put("csrfToken", "own");
@@ -49,10 +75,106 @@ class AdditionsTest {
         return Answers.parse(List.of(METHOD + " " + REQUEST + " | " + rest));
     }
 
+    /** What each scenario of {@code web-mock} states in the state it starts in, by the configuration of the module. */
+    private static List<ObjectNode> ofEveryScenario(Function<ScriptedAnswers, ObjectNode> body) {
+        var read = new ConfigurationLoader(_ -> null, RepositoryRules.NONE).read(Path.of("config"));
+        assertEquals(List.of(), read.violations());
+        var configuration = Objects.requireNonNull(read.configuration(), "the configuration of the module");
+        var clock = Clock.systemUTC();
+        List<ObjectNode> bodies = new ArrayList<>();
+        for (Path file : AnswersTest.scenarioFiles()) {
+            var name = file.getFileName().toString();
+            var scenario = new ScriptedAnswers(name.substring(0, name.length() - ".json".length()), "ordered",
+                    "http://127.0.0.1:5173", new LiveSessions(new SessionStore(configuration, clock), clock),
+                    new RightsMapper(configuration), new LiveStreams());
+            try {
+                bodies.add(body.apply(scenario));
+            } finally {
+                scenario.close();
+            }
+        }
+        return bodies;
+    }
+
+    /** The members none of the bodies carries; a member stated as null is carried. */
+    static List<String> notCarried(List<String> members, List<ObjectNode> bodies) {
+        return members.stream().filter(member -> bodies.stream().noneMatch(body -> carries(body, member))).toList();
+    }
+
+    private static boolean carries(JsonNode body, String member) {
+        int dot = member.indexOf('.');
+        if (dot < 0) {
+            return body.has(member);
+        }
+        var inner = body.get(member.substring(0, dot));
+        return inner != null && carries(inner, member.substring(dot + 1));
+    }
+
+    /**
+     * The members among those named that an answer of the application has, by the components of its record and of the
+     * records below it. A member below a component that is no record counts as not answered.
+     */
+    static Set<String> answeredByTheApplication(Class<?> answer, List<String> members) {
+        return members.stream().filter(member -> hasComponent(answer, member))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static boolean hasComponent(Class<?> answer, String member) {
+        int dot = member.indexOf('.');
+        var name = dot < 0 ? member : member.substring(0, dot);
+        if (!answer.isRecord()) {
+            return false;
+        }
+        var component = Arrays.stream(answer.getRecordComponents())
+                .filter(candidate -> candidate.getName().equals(name)).findFirst();
+        return component.isPresent()
+                && (dot < 0 || hasComponent(component.get().getType(), member.substring(dot + 1)));
+    }
+
+    @Test
+    @DisplayName("at least one scenario carries every member the rows of the status and of the session add")
+    void addedMembersAreCarried() {
+        var answers = Answers.load();
+
+        assertEquals(List.of(),
+                notCarried(Additions.additions(answers, METHOD, STATUS), ofEveryScenario(ScriptedAnswers::status)));
+        assertEquals(List.of(),
+                notCarried(Additions.additions(answers, METHOD, REQUEST), ofEveryScenario(ScriptedAnswers::session)));
+    }
+
+    @Test
+    @DisplayName("a member no scenario carries is found, a member of a member too")
+    void memberNoScenarioCarries() {
+        var members = List.of(USER_NAME, "user.pseudonym", "nobody", "user.nobody", "rights.nobody");
+
+        assertEquals(List.of("nobody", "user.nobody", "rights.nobody"),
+                notCarried(members, ofEveryScenario(ScriptedAnswers::session)));
+    }
+
+    @Test
+    @DisplayName("the added members the application answers itself are those replaced on purpose, and no other")
+    void replacedOnPurpose() {
+        var answers = Answers.load();
+
+        var answered = answeredByTheApplication(Status.class, Additions.additions(answers, METHOD, STATUS));
+        answered.addAll(answeredByTheApplication(SessionBody.class, Additions.additions(answers, METHOD, REQUEST)));
+
+        assertEquals(new TreeSet<>(REPLACED_ON_PURPOSE), answered);
+    }
+
+    @Test
+    @DisplayName("a member the application answers is told from one it does not answer, a member of a member too")
+    void memberTheApplicationAnswers() {
+        assertEquals(Set.of("version", "degraded"), answeredByTheApplication(Status.class,
+                List.of("version", "degraded", "loginProvider", "degraded.inner")));
+        assertEquals(Set.of("csrfToken", USER_NAME), answeredByTheApplication(SessionBody.class,
+                List.of("csrfToken", USER_NAME, "user.nobody", "directoryConfirmationDue")));
+    }
+
     @Test
     @DisplayName("adds the members the row names, a member of a member too, and no other member of the scenario")
     void namedMembers() {
-        var answer = Additions.extended(row(WITH_ADDITIONS + "user.name, rights, absent, gone.inner"), METHOD,
+        var answer = Additions.extended(row(WITH_ADDITIONS + USER_NAME + ", rights, absent, gone.inner"), METHOD,
                 REQUEST, own(), AdditionsTest::scripted);
 
         assertEquals("{\"csrfToken\":\"own\",\"user\":{\"name\":\"scripted\",\"pseudonym\":\"own\"},"
@@ -157,7 +279,7 @@ class AdditionsTest {
     @Test
     @DisplayName("leaves the answer of a request without a row alone")
     void noRow() {
-        var answer = Additions.extended(row(WITH_ADDITIONS + "user.name"), METHOD, "/api/v1/other", own(),
+        var answer = Additions.extended(row(WITH_ADDITIONS + USER_NAME), METHOD, "/api/v1/other", own(),
                 () -> fail("the scenario is not asked"));
 
         assertEquals(own(), answer);

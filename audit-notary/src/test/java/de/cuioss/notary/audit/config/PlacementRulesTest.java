@@ -17,6 +17,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -204,22 +206,81 @@ class PlacementRulesTest {
         assertEquals(Optional.of(new PlacementMap.Place("threats", "", null)), map().place("threat-models", NEW_YEAR));
     }
 
+    /** Adds a document category without document types to the directory and to {@code categories}. */
+    private void addCategory(String id) throws IOException {
+        Files.createDirectories(directory.resolve("categories/" + id));
+        Files.writeString(directory.resolve("categories/" + id + "/category.yaml"), """
+                id: %s
+                display:
+                  name: {en: Documents, de: Dokumente}
+                  description: {en: Documents of a category, de: Dokumente einer Kategorie}
+                  icon: kind-document
+                  color: blue
+                """.formatted(id));
+        Files.writeString(directory.resolve("categories/" + id + "/kinds.yaml"), "kinds: []\n");
+        ExampleConfiguration.replace(file, "  - id: isms\n", "  - id: isms\n  - id: " + id + "\n");
+    }
+
     @Test
     @DisplayName("a document category with the id configuration: RESERVED_ID at the entry it would share")
     void elementNamedLikeTheConfigurationArea() throws Exception {
-        Files.createDirectories(directory.resolve("categories/configuration"));
-        Files.writeString(directory.resolve("categories/configuration/category.yaml"), """
-                id: configuration
-                display:
-                  name: {en: Configurations, de: Konfigurationen}
-                  description: {en: Documents on configurations, de: Dokumente zu Konfigurationen}
-                  icon: kind-document
-                  color: blue
-                """);
-        Files.writeString(directory.resolve("categories/configuration/kinds.yaml"), "kinds: []\n");
-        ExampleConfiguration.replace(file, "  - id: isms\n", "  - id: isms\n  - id: configuration\n");
+        addCategory("configuration");
 
         assertEquals(List.of("/placement/configuration RESERVED_ID"), violations());
+    }
+
+    /** What has an entry beside the content elements: the configuration area, the catalogs and the person entries. */
+    static List<String> fixedEntries() {
+        assertEquals(
+                PlacementReader.FIXED, List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS, PlacementMap.PERSONS));
+        return PlacementReader.FIXED;
+    }
+
+    @ParameterizedTest
+    @MethodSource("fixedEntries")
+    @DisplayName("a document category with the id of a fixed entry that is missing: each fault once at that entry")
+    void elementNamedLikeAMissingEntry(String id) throws Exception {
+        addCategory(id);
+        ExampleConfiguration.place(file, id, "");
+
+        // The directory of a category named catalogs or persons is refused as well, in a file of its own.
+        var found = loader.read(directory).violations().stream()
+                .filter(violation -> ConfigurationLoader.FILE_NAME.equals(violation.file()))
+                .map(violation -> violation.pointer() + " " + violation.code()).toList();
+
+        assertEquals(List.of("/placement/" + id + " ENTRY_MISSING", "/placement/" + id + " RESERVED_ID"), found);
+    }
+
+    @Test
+    @DisplayName("the content elements without an entry are named in the order of categories")
+    void missingEntriesInTheOrderOfCategories() throws Exception {
+        ExampleConfiguration.replace(file,
+                "  - id: samm\n  - id: threat-models\n  - id: incident-reports\n  - id: isms\n",
+                "  - id: isms\n  - id: samm\n  - id: incident-reports\n  - id: threat-models\n");
+        for (String id : List.of("samm", "threat-models", "incident-reports", "isms")) {
+            ExampleConfiguration.place(file, id, "");
+        }
+
+        assertEquals(List.of("/placement/isms ENTRY_MISSING", "/placement/samm ENTRY_MISSING",
+                "/placement/incident-reports ENTRY_MISSING", "/placement/threat-models ENTRY_MISSING"), violations());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"supplier.assessment", "supplier_assessment"})
+    @DisplayName("an entry without a path whose key the Git library does not take: PATTERN at the entry")
+    void keyThatIsNoPath(String id) throws Exception {
+        addCategory(id);
+        ExampleConfiguration.place(file, "+", "  " + id + ": { repository: samm-assessments }\n");
+
+        var found = loader.read(directory).violations();
+
+        assertEquals(List.of("/placement/" + id + " PATTERN"),
+                found.stream().map(violation -> violation.pointer() + " " + violation.code()).toList());
+        assertEquals("has a key that cannot serve as the path, which the Git library takes as segments of [a-z0-9-]+, "
+                + "separated by /: the entry needs a path", found.getFirst().rule());
+
+        ExampleConfiguration.place(file, id, "  " + id + ": { repository: samm-assessments, path: supplier }\n");
+        assertEquals(Optional.of(new PlacementMap.Place(CONTENT, "supplier", null)), map().place(id, NEW_YEAR));
     }
 
     @Test

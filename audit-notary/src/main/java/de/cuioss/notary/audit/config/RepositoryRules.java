@@ -121,6 +121,14 @@ public interface RepositoryRules {
      */
     record Placement(String pointer, String pathPointer, String subject, String repository, String path,
     @Nullable LocalDate from) {
+
+        /**
+         * @return whether the entry names no path of its own: its path is its default, or the fixed directory of the
+         *         person entries
+         */
+        public boolean hasDefaultPath() {
+            return pathPointer.equals(pointer);
+        }
     }
 
     /**
