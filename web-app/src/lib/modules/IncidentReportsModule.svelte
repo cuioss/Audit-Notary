@@ -6,7 +6,9 @@
 
   /**
    * The views of the module of the incident reports, by address (`registry.ts`). The grammar reads the year as an id of
-   * the form; an address whose year is not four digits names no year and is not found, before anything is requested.
+   * the form; for an address whose year is not four digits the module shows the not-found view and requests nothing. What
+   * the router decides before it mounts a module, as the page of a person without rights, comes first for such an
+   * address as for every other one of the module.
    */
   let { route, params, query, onnavigate }: ModuleViewProps = $props();
 

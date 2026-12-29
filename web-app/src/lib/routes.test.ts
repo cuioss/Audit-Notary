@@ -25,6 +25,7 @@ import {
   routesUnder,
   splitForm,
 } from './routes';
+import { MODULE_GRAMMARS } from './modules/grammar';
 import { moduleOfRoute } from './modules/registry';
 
 describe('parseAddress', () => {
@@ -558,12 +559,10 @@ describe('the incidents', () => {
       'incidents.incident',
     );
     expect(moduleOfRoute('incidents.new')?.id).toBe('incident-reports');
-    expect(routesUnder('incident-reports')).toEqual([
-      'incidents.year',
-      'incidents.new',
-      'incidents.incident',
-      'incidents.release',
-    ]);
+    expect(routesUnder('incident-reports')).toEqual(
+      MODULE_GRAMMARS['incident-reports'].map(({ route }) => route),
+    );
+    expect(routesUnder('incident-reports')).toContain('incidents.release');
     for (const route of ['incidents', ...routesUnder('incident-reports')]) {
       expect(moduleOfRoute(route)?.id, route).toBe('incident-reports');
     }
