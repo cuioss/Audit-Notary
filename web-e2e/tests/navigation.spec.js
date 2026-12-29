@@ -399,11 +399,14 @@ test('an unknown address answers with the not-found view', async ({ page }) => {
   await expect(page.getByTestId('due-view')).toBeVisible();
 });
 
-test('an address of SAMM outside its grammar is not found, and nothing redirects', async ({
+test('an address outside the grammar of its module is not found, and nothing redirects', async ({
   page,
 }) => {
   await login(page, '/samm');
   for (const address of [
+    '/incidents/2026',
+    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incident-reports/2026',
     '/samm/payments/2026-q4',
     '/samm/payments',
     '/samm/scope/payments/target/sm',

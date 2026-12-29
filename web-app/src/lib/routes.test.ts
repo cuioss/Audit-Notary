@@ -651,6 +651,11 @@ describe('the incidents', () => {
 
   it.each([
     '/incident-reports/year/2026/new/release',
+    '/incident-reports',
+    '/incidents/2026',
+    '/incidents/2026/new',
+    `/incidents/2026/${ULID}`,
+    `/incidents/2026/${ULID}/release`,
     '/incident-reports/2026',
     `/incident-reports/2026/${ULID}`,
     `/incident-reports/year/2026/${ULID}`,

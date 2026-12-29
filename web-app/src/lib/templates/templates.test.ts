@@ -45,7 +45,7 @@ describe('ColumnHead under a template of columns (UA-095)', () => {
 
   it('stays an h2 beside the sheet of another object', () => {
     render(ColumnHeadUnderTemplate, {
-      objectHref: '/incidents/2026',
+      objectHref: '/incident-reports/year/2026',
       title: 'Years',
       href: '/incidents',
     });

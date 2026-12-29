@@ -3,9 +3,7 @@
   "maxLength": 512,
   "segment": "[a-z0-9][a-z0-9._-]{0,127}",
   "params": {
-    "year": "[0-9]{4}",
     "model": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
-    "incident": "(?!new(?![0-9A-Za-z._-]))[0-9A-Za-z][0-9A-Za-z._-]{0,127}",
     "entry": "(?!new(?![a-z0-9._-]))[a-z0-9][a-z0-9._-]{0,127}",
     "ismsdocument": "(?!new(?![0-9A-Za-z._-]))[0-9A-Za-z][0-9A-Za-z._-]{0,127}"
   },
@@ -38,14 +36,6 @@
     },
     { "route": "threat-models.release", "pattern": "/threat-models/{service}/{model}/release" },
     { "route": "incidents", "pattern": "/incidents" },
-    { "route": "incidents.year", "pattern": "/incidents/{year}" },
-    { "route": "incidents.new", "pattern": "/incidents/{year}/new" },
-    {
-      "route": "incidents.incident",
-      "pattern": "/incidents/{year}/{incident}",
-      "query": ["at", "stage"]
-    },
-    { "route": "incidents.release", "pattern": "/incidents/{year}/{incident}/release" },
     { "route": "isms", "pattern": "/isms" },
     { "route": "isms.risks", "pattern": "/isms/risks" },
     { "route": "isms.risks.new", "pattern": "/isms/risks/new", "query": ["origin"] },

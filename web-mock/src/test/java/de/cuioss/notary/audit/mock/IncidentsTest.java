@@ -820,7 +820,7 @@ class IncidentsTest {
                 if (("isms-incidents-2026:incident/" + card).equals(ref.path("ref").asText())) {
                     found = true;
                     assertEquals("Card data exposed in the checkout log", ref.path("title").asText());
-                    assertEquals("/incidents/2026/" + card, ref.path("address").asText());
+                    assertEquals("/incident-reports/year/2026/incident/" + card, ref.path("address").asText());
                     assertTrue(ref.path("found").asBoolean());
                 }
             }

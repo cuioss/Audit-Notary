@@ -457,6 +457,16 @@
       "because": "an address of a module, three pairs deep"
     },
     {
+      "return": "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications",
+      "accepted": true,
+      "because": "an address of a module with a query name of the rule"
+    },
+    {
+      "return": "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E",
+      "accepted": false,
+      "because": "the first segment is the one of a listed address, which has no address below it"
+    },
+    {
       "return": "/samm/payments/2026-q4",
       "accepted": true,
       "because": "the form only, no grammar: the web app shows the not-found view for it"

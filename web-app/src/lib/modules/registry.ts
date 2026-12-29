@@ -111,7 +111,8 @@ export const MODULES: readonly WebModule[] = [
     functionPart('recipes', 'threat-model'),
     functionPart('risk-transfer', 'threat-model', 'isms/risk'),
   ]),
-  // The route ids of the incident reports start with `incidents`, their addresses with the id of the module.
+  // The lens of the incident reports is the listed address `/incidents`; the addresses below it are the grammar of the
+  // module and start with its id.
   moduleOf('incident-reports', 'incidents', IncidentReportsModule, [documentType('incident')]),
   moduleOf('isms', 'isms', IsmsModule, [
     documentType('policy'),
