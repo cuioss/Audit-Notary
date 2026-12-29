@@ -137,6 +137,12 @@
         }
         return;
       }
+      // A document of another type than the one its address names is no address of this lens, whatever the further
+      // reads answered.
+      if (!lens && read.value.kind !== params.type) {
+        missing = true;
+        return;
+      }
       if (listed.status === 'rejected') {
         failure = errorMessageKey(listed.reason);
         return;
@@ -147,9 +153,8 @@
       }
       const found =
         schemas.value.kinds.find((entry) => entry.id === read.value.kind)?.schema ?? null;
-      // A document type the server serves no schema of is no address of this lens, and neither is a document of another
-      // type than the one its address names.
-      if (!found || (!lens && read.value.kind !== params.type)) {
+      // A document type the server serves no schema of is no address of this lens.
+      if (!found) {
         missing = true;
         return;
       }

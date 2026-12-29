@@ -43,6 +43,17 @@ const KIND: Record<string, string> = {
 };
 
 /**
+ * @param id a document of the fixtures
+ * @returns its document type
+ * @throws Error for a document the table does not name, so that no address is written without a type
+ */
+function kindOf(id: string): string {
+  const kind = KIND[id];
+  if (!kind) throw new Error(`no document type known for ${id}`);
+  return kind;
+}
+
+/**
  * @param profile `name` or `name#state`
  * @param id the document
  * @param at an earlier state
@@ -59,8 +70,8 @@ async function open(
   const onnavigate = vi.fn();
   render(IsmsView, {
     route: 'isms.document',
-    params: { type: KIND[id], ismsdocument: id },
-    query: at ? { kind: KIND[id], at } : { kind: KIND[id] },
+    params: { type: kindOf(id), ismsdocument: id },
+    query: at ? { kind: kindOf(id), at } : { kind: kindOf(id) },
     onnavigate,
   });
   await screen.findByTestId('document-sheet');

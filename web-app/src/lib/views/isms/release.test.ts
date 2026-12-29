@@ -36,6 +36,17 @@ const KIND: Record<string, string> = {
 };
 
 /**
+ * @param id a document of the fixtures
+ * @returns its document type
+ * @throws Error for a document the table does not name, so that no address is written without a type
+ */
+function kindOf(id: string): string {
+  const kind = KIND[id];
+  if (!kind) throw new Error(`no document type known for ${id}`);
+  return kind;
+}
+
+/**
  * @param profile `name` or `name#state`
  * @param id the document
  * @param lang the language
@@ -44,7 +55,7 @@ const KIND: Record<string, string> = {
 async function open(profile: string, id: string, lang: 'en' | 'de' = 'en'): Promise<Kit> {
   const kit = await useProfile(profile, lang);
   status.set(await apiClient.getStatus());
-  render(IsmsDocumentReleaseView, { params: { type: KIND[id], ismsdocument: id } });
+  render(IsmsDocumentReleaseView, { params: { type: kindOf(id), ismsdocument: id } });
   await screen.findByTestId('release-view');
   return kit;
 }

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { apiClient } from '../../api/client';
 import { compareAddress, documentAddress, documentsAddress } from '../../isms/model';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
@@ -32,6 +33,17 @@ const KIND: Record<string, string> = {
 };
 
 /**
+ * @param id a document of the fixtures
+ * @returns its document type
+ * @throws Error for a document the table does not name, so that no address is written without a type
+ */
+function kindOf(id: string): string {
+  const kind = KIND[id];
+  if (!kind) throw new Error(`no document type known for ${id}`);
+  return kind;
+}
+
+/**
  * @param id the document
  * @param query the admitted query of the address: `from` and `to`
  * @param lang the language
@@ -45,7 +57,7 @@ async function open(
   answers: Record<string, unknown> = {},
 ): Promise<Kit> {
   const kit = await useProfile('workshop', lang, answers);
-  render(DocumentCompareView, { params: { type: KIND[id], ismsdocument: id }, query });
+  render(DocumentCompareView, { params: { type: kindOf(id), ismsdocument: id }, query });
   await screen.findByTestId('document-compare-view');
   return kit;
 }
@@ -315,6 +327,17 @@ describe('what cannot be compared', () => {
       expect(screen.queryByTestId('compare-result')).toBeNull();
     },
   );
+
+  it('is the not-found view for a document under another type also when its revisions cannot be read', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'listRevisions').mockRejectedValue(new Error('offline'));
+    render(DocumentCompareView, {
+      params: { type: 'audit-report', ismsdocument: POLICY },
+      query: {},
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('document-compare-view')).toBeNull();
+  });
 
   it('refuses a person who may not read the repository with the words of the server', async () => {
     await useProfile('release');
