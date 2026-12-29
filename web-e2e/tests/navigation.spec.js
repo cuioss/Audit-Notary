@@ -431,26 +431,50 @@ test('an address no grammar reads, or of an element the configuration does not h
     '/threat-models/payment-api/new',
     '/threat-models/service/payment-api/model/new/release',
     '/samm/scope/payments/target/sm',
-    `/isms/documents/${POLICY}`,
-    `/isms/documents/${POLICY}/release`,
-    `/isms/documents/${POLICY}/compare`,
-    '/isms/documents/new',
-    '/isms/nonsense',
-    '/isms/risks',
-    '/isms/risks/new',
-    '/isms/risks/r-018',
-    '/isms/risks/r-018/release',
-    '/isms/risk/new/release',
-    '/isms/risk/r-018',
-    '/isms/risk/r-018/release',
-    '/isms/policy/new/release',
-    `/isms/audit-report/${POLICY}`,
   ]) {
     await page.goto(address);
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await expect(page).toHaveURL(address);
   }
 });
+
+for (const [name, addresses] of [
+  [
+    'the documents',
+    [
+      `/isms/documents/${POLICY}`,
+      `/isms/documents/${POLICY}/release`,
+      `/isms/documents/${POLICY}/compare`,
+      '/isms/documents/new',
+      '/isms/nonsense',
+      '/isms/policy/new/release',
+      `/isms/audit-report/${POLICY}`,
+    ],
+  ],
+  [
+    'the risks',
+    [
+      '/isms/risks',
+      '/isms/risks/new',
+      '/isms/risks/r-018',
+      '/isms/risks/r-018/release',
+      '/isms/risk/new/release',
+      '/isms/risk/r-018',
+      '/isms/risk/r-018/release',
+    ],
+  ],
+]) {
+  test(`an address of the ISMS in its earlier form, of a type or a number it does not have or below a new one is not found, and nothing redirects: ${name}`, async ({
+    page,
+  }) => {
+    await login(page, '/samm');
+    for (const address of addresses) {
+      await page.goto(address);
+      await expect(page.getByTestId('not-found-view')).toBeVisible();
+      await expect(page).toHaveURL(address);
+    }
+  });
+}
 
 test('the generic address of the lens Reports is no report', async ({ page }) => {
   await login(page, '/reports');
