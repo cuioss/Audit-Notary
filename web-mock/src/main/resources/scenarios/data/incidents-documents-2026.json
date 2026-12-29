@@ -14,7 +14,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZA6D8F0H2K4M6P8R0T2W4Y6"
+      "address": "/incident-reports/year/2026/incident/01JZA6D8F0H2K4M6P8R0T2W4Y6"
     },
     {
       "id": "01JZA2B4D6F8H0K2N4Q6S8V0X2",
@@ -29,7 +29,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZA2B4D6F8H0K2N4Q6S8V0X2",
+      "address": "/incident-reports/year/2026/incident/01JZA2B4D6F8H0K2N4Q6S8V0X2",
       "tags": [
         "catalogs/topic/supplier"
       ]
@@ -47,7 +47,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZ6Q8S0V2X4B6D8F0H2K4M6P"
+      "address": "/incident-reports/year/2026/incident/01JZ6Q8S0V2X4B6D8F0H2K4M6P"
     },
     {
       "id": "01JZ9V7P9S1T3W5Y7A9C1E3G5J",
@@ -62,7 +62,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
+      "address": "/incident-reports/year/2026/incident/01JZ9V7P9S1T3W5Y7A9C1E3G5J",
       "tags": [
         "catalogs/topic/key-management"
       ]
@@ -80,7 +80,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K"
+      "address": "/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K"
     },
     {
       "id": "01JZ8M3N5P7R9T1V3X5Z7B9D1F",
@@ -98,7 +98,7 @@
         "at": "2026-11-18T10:00:00Z"
       },
       "requested": false,
-      "address": "/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F"
+      "address": "/incident-reports/year/2026/incident/01JZ8M3N5P7R9T1V3X5Z7B9D1F"
     },
     {
       "id": "01JZ8K1M3P5R7T9V1X3Z5B7D9F",
@@ -113,7 +113,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/incidents/2026/01JZ8K1M3P5R7T9V1X3Z5B7D9F"
+      "address": "/incident-reports/year/2026/incident/01JZ8K1M3P5R7T9V1X3Z5B7D9F"
     }
   ]
 }

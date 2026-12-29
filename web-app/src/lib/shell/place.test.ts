@@ -16,11 +16,11 @@ afterEach(() => {
 
 describe('the place of an address', () => {
   it('is the entry of its module, with the name of the display descriptor as title and first step', () => {
-    expect(place('/incidents/2026')).toEqual({
+    expect(place('/incident-reports/year/2026')).toEqual({
       answer: 'view',
       entry: 'incident-reports',
       title: 'Incident reports',
-      root: { name: 'Incident reports', href: '/incidents' },
+      root: { name: 'Incident reports', href: '/incident-reports' },
     });
   });
 
@@ -107,7 +107,7 @@ describe('the place of an address', () => {
 
 describe('the name of the lens of a due item', () => {
   it('is the one of the module, of the fixed lens, or of the document category its address names', () => {
-    expect(get(lensName)('incidents', '/incidents/2026')).toBe('Incident reports');
+    expect(get(lensName)('incidents', '/incident-reports/year/2026')).toBe('Incident reports');
     expect(get(lensName)('isms', '/isms/risks')).toBe('ISMS');
     expect(get(lensName)('settings', '/settings')).toBe('Settings');
     expect(get(lensName)('categories', '/test-note?at=v1')).toBe('Test notes');

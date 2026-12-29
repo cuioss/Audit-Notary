@@ -82,7 +82,7 @@ function moduleOf(
     lens,
     address: formatAddress({ route: lens, params: {} }),
     grammar: MODULE_GRAMMARS[id] ?? null,
-    routes: routesUnder(lens),
+    routes: [...new Set([...routesUnder(id), ...routesUnder(lens)])],
     view,
     parts,
     settings,
@@ -111,7 +111,7 @@ export const MODULES: readonly WebModule[] = [
     functionPart('recipes', 'threat-model'),
     functionPart('risk-transfer', 'threat-model', 'isms/risk'),
   ]),
-  // The addresses of the incident reports stand under `/incidents`.
+  // The route ids of the incident reports start with `incidents`, their addresses with the id of the module.
   moduleOf('incident-reports', 'incidents', IncidentReportsModule, [documentType('incident')]),
   moduleOf('isms', 'isms', IsmsModule, [
     documentType('policy'),

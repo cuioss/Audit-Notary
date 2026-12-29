@@ -17,7 +17,7 @@
         "at": "2025-10-20T10:00:00Z"
       },
       "requested": false,
-      "address": "/incidents/2025/01JZ3B5D7F9H1K3N5Q7S9V1X3Z"
+      "address": "/incident-reports/year/2025/incident/01JZ3B5D7F9H1K3N5Q7S9V1X3Z"
     },
     {
       "id": "01JZ2A4C6E8G0J2M4P6R8T0W2Y",
@@ -35,7 +35,7 @@
         "at": "2025-04-30T09:00:00Z"
       },
       "requested": false,
-      "address": "/incidents/2025/01JZ2A4C6E8G0J2M4P6R8T0W2Y"
+      "address": "/incident-reports/year/2025/incident/01JZ2A4C6E8G0J2M4P6R8T0W2Y"
     }
   ]
 }

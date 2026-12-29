@@ -30,6 +30,29 @@
         "route": "samm.practice",
         "pattern": "/samm/scope/{scope}/assessment/{assessment}/practice/{practice}"
       }
+    ],
+    "incident-reports": [
+      {
+        "route": "incidents",
+        "pattern": "/incident-reports"
+      },
+      {
+        "route": "incidents.year",
+        "pattern": "/incident-reports/year/{year}"
+      },
+      {
+        "route": "incidents.new",
+        "pattern": "/incident-reports/year/{year}/new"
+      },
+      {
+        "route": "incidents.incident",
+        "pattern": "/incident-reports/year/{year}/incident/{incident}",
+        "query": ["at", "stage"]
+      },
+      {
+        "route": "incidents.release",
+        "pattern": "/incident-reports/year/{year}/incident/{incident}/release"
+      }
     ]
   },
   "category": [

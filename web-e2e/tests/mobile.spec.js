@@ -1673,7 +1673,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToIncidents(page, '/incidents');
+    await loginToIncidents(page, '/incident-reports');
     await expect(page.getByTestId('year-list')).toBeVisible();
     await expectTarget(page.getByTestId('year-2026'));
     await expectTarget(page.getByTestId('year-2025'));

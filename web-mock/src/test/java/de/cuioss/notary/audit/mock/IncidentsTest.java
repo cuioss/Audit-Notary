@@ -356,7 +356,7 @@ class IncidentsTest {
                         () -> assertTrue(seen.add(id)),
                         () -> assertEquals(id, read.path("id").asText()),
                         () -> assertEquals(repositoryOf(slug), read.path("repository").asText()),
-                        () -> assertEquals("/incidents/" + year + "/" + id, read.path("address").asText()),
+                        () -> assertEquals("/incident-reports/" + year + "/" + id, read.path("address").asText()),
                         () -> assertEquals(year, read.path("year").asInt()),
                         () -> assertTrue(read.path("parts").path("triage").path("value").path("aware-at").asText()
                                 .startsWith(String.valueOf(year))),
@@ -367,7 +367,7 @@ class IncidentsTest {
                 for (var row : list.path("incidents")) {
                     assertAll(row.path("id").asText(),
                             () -> assertTrue(ULID.matcher(row.path("id").asText()).matches()),
-                            () -> assertEquals("/incidents/" + year + "/" + row.path("id").asText(), row.path("address").asText()),
+                            () -> assertEquals("/incident-reports/" + year + "/" + row.path("id").asText(), row.path("address").asText()),
                             () -> assertTrue(row.path("awareAt").asText().startsWith(String.valueOf(year))));
                 }
             }
@@ -592,7 +592,7 @@ class IncidentsTest {
                         () -> assertEquals(missed, year.path("withMissedDeadline").asLong()),
                         () -> assertEquals(number == 2026, year.path("current").asBoolean()),
                         () -> assertEquals((number + 5) + "-12-31", year.path("retentionEnd").asText()),
-                        () -> assertEquals("/incidents/" + number, year.path("address").asText()),
+                        () -> assertEquals("/incident-reports/" + number, year.path("address").asText()),
                         () -> assertEquals("isms-incidents-" + number, year.path("repository").asText()),
                         () -> assertEquals("isms-incidents-" + number, generic.path("repository").asText()),
                         () -> assertEquals(rows(list).size(), generic.path("documents").size()));
@@ -820,7 +820,7 @@ class IncidentsTest {
                 if (("isms-incidents-2026:incident/" + card).equals(ref.path("ref").asText())) {
                     found = true;
                     assertEquals("Card data exposed in the checkout log", ref.path("title").asText());
-                    assertEquals("/incidents/2026/" + card, ref.path("address").asText());
+                    assertEquals("/incident-reports/year/2026/" + card, ref.path("address").asText());
                     assertTrue(ref.path("found").asBoolean());
                 }
             }
@@ -1039,10 +1039,10 @@ class IncidentsTest {
                         () -> assertEquals(1, hits.size()),
                         () -> assertEquals(IDS.get("card-data"), hits.get(0).path("id").asText()),
                         () -> assertEquals("incident-reports", hits.get(0).path("category").asText()),
-                        () -> assertEquals("/incidents/2026/" + IDS.get("card-data"), hits.get(0).path("address").asText()),
+                        () -> assertEquals("/incident-reports/year/2026/" + IDS.get("card-data"), hits.get(0).path("address").asText()),
                         () -> assertNotNull(found),
                         () -> assertEquals("Card data exposed in the checkout log", found.path("title").asText()),
-                        () -> assertEquals("/incidents/2026/" + IDS.get("card-data"), found.path("address").asText()));
+                        () -> assertEquals("/incident-reports/year/2026/" + IDS.get("card-data"), found.path("address").asText()));
             }
         }
 

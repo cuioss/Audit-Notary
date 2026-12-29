@@ -325,8 +325,11 @@ const MODULES = new Map(
     compileGrammar(canonical as CanonicalFile, grammar, id),
   ]),
 );
-/** Every address that is written by its route id: the listed ones and those of the grammars. */
-const WRITTEN = [...ADDRESSES, ...OUTSIDE, ...[...MODULES.values()].flat(), ...CATEGORY];
+/**
+ * Every address that is written by its route id: those of the grammars and the listed ones. A route id that a grammar
+ * and a listed address both name is written by the grammar's pattern and read by both.
+ */
+const WRITTEN = [...[...MODULES.values()].flat(), ...ADDRESSES, ...OUTSIDE, ...CATEGORY];
 
 /** The longest `return` of a login (rest-api.adoc, Allowed Queries of an Address). */
 export const MAX_RETURN_LENGTH = (canonical as CanonicalFile).maxLength ?? 512;
@@ -355,9 +358,11 @@ export const MAX_QUERY_LENGTH = 256;
  * The route ids of every canonical address: those of the fixed lenses, of the modules' grammars and of a document
  * category; the addresses outside the shell are not among them.
  */
-export const ROUTES: readonly string[] = WRITTEN.filter(
-  (address) => !OUTSIDE.includes(address),
-).map((address) => address.route);
+export const ROUTES: readonly string[] = [
+  ...new Set(
+    WRITTEN.filter((address) => !OUTSIDE.includes(address)).map((address) => address.route),
+  ),
+];
 
 /**
  * @param segment the first segment of an address path, such as `catalogs`

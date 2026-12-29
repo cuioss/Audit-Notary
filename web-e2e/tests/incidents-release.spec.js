@@ -533,19 +533,19 @@ test.describe('where the release is not offered (UC-IR-3)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await pinClock(page);
-    await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/incidents')}`);
+    await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/incident-reports')}`);
     await expect(page.getByTestId('incidents-view')).toBeVisible();
     // The mock has no route for an incident it does not know, so the 404 of the contract is answered here.
     await page.route(`**/api/v1/incidents/2026/01JZZZZZZZZZZZZZZZZZZZZZZZ`, (route) =>
       route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
     );
-    await page.goto('/incidents/2026/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
+    await page.goto('/incident-reports/year/2026/incident/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await expect(page.getByTestId('release-view')).toHaveCount(0);
     await page.route(`**/api/v1/incidents/2024/${CREDENTIAL_STUFFING.id}`, (route) =>
       route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
     );
-    await page.goto(`/incidents/2024/${CREDENTIAL_STUFFING.id}/release`);
+    await page.goto(`/incident-reports/year/2024/incident/${CREDENTIAL_STUFFING.id}/release`);
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 

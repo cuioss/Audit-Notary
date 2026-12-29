@@ -9,7 +9,7 @@
       "open": 0,
       "withMissedDeadline": 1,
       "retentionEnd": "2030-12-31",
-      "address": "/incidents/2025"
+      "address": "/incident-reports/year/2025"
     }
   ]
 }

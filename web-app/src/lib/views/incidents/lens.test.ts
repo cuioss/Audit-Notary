@@ -66,7 +66,7 @@ const OLDER_YEAR = {
     ...yearsOfMock,
     years: [
       ...yearsOfMock.years,
-      { ...yearsOfMock.years[1], year: 2024, address: '/incidents/2024' },
+      { ...yearsOfMock.years[1], year: 2024, address: '/incident-reports/year/2024' },
     ],
   },
   'GET /api/v1/incidents/2024': { ...yearOfMock, year: 2024 },
@@ -78,7 +78,7 @@ describe('the years, the first column', () => {
     const list = await screen.findByTestId('year-list');
     expect(within(list).getAllByRole('listitem')).toHaveLength(2);
     const current = screen.getByTestId('year-2026');
-    expect(current).toHaveAttribute('href', '/incidents/2026');
+    expect(current).toHaveAttribute('href', '/incident-reports/year/2026');
     expect(current).toHaveTextContent('Current year');
     expect(current).toHaveTextContent('7 incidents, 6 not released');
     expect(current).toHaveTextContent('One incident with a missed deadline');
@@ -152,7 +152,7 @@ describe('the years, the first column', () => {
       expect(bare).not.toHaveTextContent(unlimited);
       expect(bare).not.toHaveTextContent(until);
       // The row leads to the year, whose incidents are still read; it is the only way it offers.
-      expect(bare).toHaveAttribute('href', '/incidents/2025');
+      expect(bare).toHaveAttribute('href', '/incident-reports/year/2025');
       expect(screen.getByTestId('year-2026')).toHaveTextContent(until);
       resetKit();
       cleanup();
@@ -192,7 +192,7 @@ describe('the incidents of a year, the second column', () => {
       'incident-01JZ6Q8S0V2X4B6D8F0H2K4M6P',
     ]);
     const card = screen.getByTestId(`incident-${CARD}`);
-    expect(card).toHaveAttribute('href', `/incidents/2026/${CARD}`);
+    expect(card).toHaveAttribute('href', `/incident-reports/year/2026/incident/${CARD}`);
     expect(card).toHaveTextContent('Card data exposed in the checkout log');
     expect(card).toHaveTextContent('Draft');
     // The name of the severity is read from its catalog after the row is drawn.
@@ -257,7 +257,7 @@ describe('the incidents of a year, the second column', () => {
     await open('workshop', 'incidents.year', { year: '2026' });
     const link = await screen.findByTestId('new-incident-link');
     expect(link).toHaveTextContent('New incident');
-    expect(link).toHaveAttribute('href', '/incidents/2026/new');
+    expect(link).toHaveAttribute('href', '/incident-reports/year/2026/new');
   });
 
   it('offers it in the year before to a person who may edit the repository of today, whatever the right on the older one', async () => {
@@ -265,7 +265,7 @@ describe('the incidents of a year, the second column', () => {
     await open('workshop', 'incidents.year', { year: '2025' });
     expect(await screen.findByTestId('new-incident-link')).toHaveAttribute(
       'href',
-      '/incidents/2025/new',
+      '/incident-reports/year/2025/new',
     );
   });
 
@@ -827,7 +827,7 @@ describe('the address of an incident', () => {
       const [href, options] = onnavigate.mock.calls[0];
       expect(options).toEqual({ keepFocus: true });
       const address = new URL(href, 'http://localhost');
-      expect(address.pathname).toBe(`/incidents/2026/${OUTAGE}`);
+      expect(address.pathname).toBe(`/incident-reports/year/2026/incident/${OUTAGE}`);
       expect(address.searchParams.get('at')).toBe(ref);
       // The router moves to the address: the incident of the current state is never drawn under it.
       await view.rerender({ query: Object.fromEntries(address.searchParams) });

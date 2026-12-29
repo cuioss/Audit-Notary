@@ -36,28 +36,28 @@ const ADDRESSES = [
     'Threat models',
   ],
   ['/threat-models/payment-api/checkout-flow/release', 'release-view', 'Threat models', 'Release'],
-  ['/incidents', 'incidents-view', 'Incident reports', 'Incident reports'],
-  ['/incidents/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports/year/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
   [
-    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   [
-    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K?stage=notifications',
+    '/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K?stage=notifications',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   [
-    '/incidents/2026/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
+    '/incident-reports/year/2026/incident/01JZ8M3N5P7R9T1V3X5Z7B9D1F?at=v1',
     'incidents-view',
     'Incident reports',
     'Incident reports',
   ],
   // The form of a new incident.
-  ['/incidents/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports/year/2026/new', 'incidents-view', 'Incident reports', 'Incident reports'],
   // The risk register of the lens ISMS: the list, a risk and an earlier release of it, a new risk (alone and from a gap), the
   // release and the comparison of two releases.
   ['/isms/risks', 'risks-view', 'ISMS', 'ISMS'],
@@ -261,7 +261,7 @@ test('the rail offers the entries of the configuration and marks the current one
     'Settings',
   ]);
   await page.getByTestId('nav-incident-reports').click();
-  await expect(page).toHaveURL('/incidents');
+  await expect(page).toHaveURL('/incident-reports');
   await expect(page.getByTestId('nav-incident-reports')).toHaveAttribute('aria-current', 'page');
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -479,7 +479,7 @@ for (const [width, height] of [
     test.use({ viewport: { width, height } });
 
     for (const [lens, address] of [
-      ['the years of the incidents', '/incidents/2026'],
+      ['the years of the incidents', '/incident-reports/year/2026'],
       ['the registers of the ISMS', '/isms/risks'],
       ['the catalogs', '/catalogs/service'],
     ]) {

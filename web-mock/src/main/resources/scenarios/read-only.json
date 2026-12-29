@@ -3955,7 +3955,7 @@
         "outcome": "CREATED",
         "id": "01JZA8F0H2K4M6P8R0T2W4Y6A8",
         "repository": "isms-incidents-2026",
-        "address": "/incidents/2026/01JZA8F0H2K4M6P8R0T2W4Y6A8",
+        "address": "/incident-reports/year/2026/incident/01JZA8F0H2K4M6P8R0T2W4Y6A8",
         "state": "draft",
         "version": 1,
         "at": "2026-11-26T09:41:00Z",

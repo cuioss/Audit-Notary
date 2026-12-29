@@ -95,7 +95,7 @@ describe('the repositories of the incidents', () => {
     open: 0,
     withMissedDeadline: 0,
     retentionEnd: null,
-    address: `/incidents/${year}`,
+    address: `/incident-reports/year/${year}`,
   });
   const years = { years: [yearOf(2027, 'reports-b', true), yearOf(2026, 'reports-a')] };
 
@@ -129,16 +129,16 @@ describe('the repositories of the incidents', () => {
 
 describe('the addresses', () => {
   it('writes the canonical address of every page of the lens', () => {
-    expect(yearAddress('2026')).toBe('/incidents/2026');
-    expect(newAddress(2026)).toBe('/incidents/2026/new');
-    expect(incidentAddress(2026, ID)).toBe(`/incidents/2026/${ID}`);
+    expect(yearAddress('2026')).toBe('/incident-reports/year/2026');
+    expect(newAddress(2026)).toBe('/incident-reports/year/2026/new');
+    expect(incidentAddress(2026, ID)).toBe(`/incident-reports/year/2026/incident/${ID}`);
     expect(incidentAddress(2026, ID, { stage: 'review' })).toBe(
-      `/incidents/2026/${ID}?stage=review`,
+      `/incident-reports/year/2026/incident/${ID}?stage=review`,
     );
     expect(incidentAddress(2026, ID, { at: 'v1', stage: 'review' })).toBe(
-      `/incidents/2026/${ID}?at=v1&stage=review`,
+      `/incident-reports/year/2026/incident/${ID}?at=v1&stage=review`,
     );
-    expect(releaseAddress(2026, ID)).toBe(`/incidents/2026/${ID}/release`);
+    expect(releaseAddress(2026, ID)).toBe(`/incident-reports/year/2026/incident/${ID}/release`);
   });
 
   it('names a part by its own kind, so two stages keep their own words for a field', () => {

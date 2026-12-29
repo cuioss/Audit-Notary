@@ -295,7 +295,7 @@ class IncidentStatesTest {
                 assertEquals(name.contains("recorded") ? 2 : 3, found.size(), name);
                 if (name.contains("clock")) {
                     assertEquals(baseIncidents.getFirst(), found.getFirst());
-                    assertEquals("gdpr-art33:MISSED:/incidents/2026/" + PHISHING + "?stage=notifications", found.get(1));
+                    assertEquals("gdpr-art33:MISSED:/incident-reports/year/2026/" + PHISHING + "?stage=notifications", found.get(1));
                     assertEquals(baseIncidents.get(2), found.get(2));
                 } else {
                     assertEquals(List.of(baseIncidents.getFirst(), baseIncidents.get(2)), found);
@@ -663,7 +663,7 @@ class IncidentStatesTest {
             assertAll(
                     () -> assertEquals("incident-created", stateOf(client)),
                     () -> assertEquals(NEW, created.path("id").asText()),
-                    () -> assertEquals("/incidents/2026/" + NEW, created.path("address").asText()),
+                    () -> assertEquals("/incident-reports/year/2026/" + NEW, created.path("address").asText()),
                     () -> assertEquals("Suspicious logins from the VPN gateway", read.path("title").asText()),
                     () -> assertEquals(read, get(client, REPOSITORY + "/" + NEW)),
                     () -> assertEquals(created.path("parts").path("triage").path("blob"), read.path("parts").path("triage").path("blob")),
@@ -699,7 +699,7 @@ class IncidentStatesTest {
                     () -> assertEquals("incident-year-two-repositories", stateOf(client)),
                     () -> assertEquals(YEAR_BEFORE, created.path("id").asText()),
                     () -> assertEquals("isms-incidents-2026", created.path("repository").asText()),
-                    () -> assertEquals("/incidents/2025/" + YEAR_BEFORE, created.path("address").asText()),
+                    () -> assertEquals("/incident-reports/year/2025/" + YEAR_BEFORE, created.path("address").asText()),
                     () -> assertEquals(created.path("parts").path("triage").path("blob"), read.path("parts").path("triage").path("blob")),
                     () -> assertEquals(created.path("parts").path("data").path("blob"), read.path("parts").path("data").path("blob")),
                     () -> assertEquals(2025, read.path("year").asInt()),
@@ -760,7 +760,7 @@ class IncidentStatesTest {
             assertAll(
                     () -> assertTrue(years.get(1).path("repository").isNull()),
                     () -> assertTrue(years.get(1).path("retentionEnd").isNull()),
-                    () -> assertEquals("/incidents/2025", years.get(1).path("address").asText()),
+                    () -> assertEquals("/incident-reports/year/2025", years.get(1).path("address").asText()),
                     () -> assertEquals(data("incidents-years.json").path("years").get(0), years.get(0)),
                     () -> assertTrue(list.path("repository").isNull()),
                     () -> assertEquals(data("incidents-year-2025.json").path("incidents"), list.path("incidents")),
