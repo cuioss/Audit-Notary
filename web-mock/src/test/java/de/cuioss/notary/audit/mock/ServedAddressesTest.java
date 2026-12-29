@@ -312,7 +312,9 @@ class ServedAddressesTest {
     @ValueSource(strings = {"/samm", "/samm/scope/new", "/samm/scope/payments",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/payments/assessment/2026-q4/release",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/due", "/incident-reports", "/incident-reports/year/2026",
-            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications"})
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications", "/threat-models",
+            "/threat-models/service/payment-api", "/threat-models/service/payment-api/model/new?recipe=stride",
+            "/threat-models/service/payment-api/model/checkout-flow/release"})
     @DisplayName("takes an address the grammar of its module reads, and every address of an element without a grammar")
     void shouldTakeAnAddressOfTheGrammar(String address) {
         assertTrue(isReadByItsGrammar(address), address);
@@ -321,7 +323,9 @@ class ServedAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/samm/payments", "/samm/payments/2026-q4", "/samm/payments/2026-q4/sm", "/samm/new",
             "/samm/scope", "/samm/scope/payments/assessment/2026-q4/practice", "/samm/scope/payments/target/x",
-            "/incident-reports/2026/x", "/incident-reports/year/2026/incident", "/incident-reports/year"})
+            "/incident-reports/2026/x", "/incident-reports/year/2026/incident", "/incident-reports/year",
+            "/threat-models/payment-api", "/threat-models/payment-api/checkout-flow",
+            "/threat-models/payment-api/checkout-flow/release", "/threat-models/service/payment-api/model"})
     @DisplayName("finds an address of a module that has the form and that the grammar of the module does not read")
     void shouldFindAnAddressOutsideTheGrammar(String address) {
         assertTrue(isAccepted(address), address);
