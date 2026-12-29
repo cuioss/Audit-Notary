@@ -493,7 +493,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("dropped", value.path("status").asText()),
                         () -> assertEquals("catalogs/service/ledger", value.path("service").asText()),
                         () -> assertEquals("p-7d52e8", value.path("owner").asText()),
-                        () -> assertEquals("isms-register:risk/R-999", value.path("related").asText()),
+                        () -> assertEquals("isms/risk/R-999", value.path("related").asText()),
                         () -> assertEquals("p-0f8a42", value.path("actions").get(0).path("who").asText()),
                         () -> assertEquals("p-3b9d00", value.path("actions").get(1).path("who").asText()));
             }

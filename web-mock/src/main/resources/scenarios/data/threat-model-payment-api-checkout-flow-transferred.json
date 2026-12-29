@@ -156,7 +156,7 @@
             },
             "attributes": {
               "status": "open",
-              "transferred": "isms-register:risk/R-043"
+              "transferred": "isms/risk/R-043"
             }
           },
           {
@@ -233,7 +233,7 @@
             },
             "attributes": {
               "status": "accepted",
-              "transferred": "isms-register:risk/R-009"
+              "transferred": "isms/risk/R-009"
             }
           },
           {

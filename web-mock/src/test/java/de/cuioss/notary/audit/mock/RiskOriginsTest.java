@@ -106,7 +106,7 @@ class RiskOriginsTest {
     /** The answers whose links are checked: the Due lens, the register as of a day or a tag, the threat evaluation. */
     private static final Pattern LINK_ANSWERS = Pattern.compile("/api/v1/due|/api/v1/isms/risks(\\?as-of=[^&{}]+)?|/api/v1/reports/threat-evaluation");
     /** The reference of a threat that became a risk, as {@code RISK_REFERENCE} in {@code web-app/src/lib/threats/model.ts}. */
-    private static final Pattern TRANSFERRED = Pattern.compile("isms-register:risk/([A-Za-z0-9][A-Za-z0-9._-]{0,63})");
+    private static final Pattern TRANSFERRED = Pattern.compile("isms/risk/([A-Za-z0-9][A-Za-z0-9._-]{0,63})");
     private static final Pattern RISK_ADDRESS = Pattern.compile("/isms/risk/(R-[A-Za-z0-9._-]+)");
     private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)");
     private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)/model/([^/]+)");
@@ -284,7 +284,7 @@ class RiskOriginsTest {
 
     /**
      * The risk of every transferred threat: {@code riskOf} in {@code web-app/src/lib/threats/model.ts} links
-     * {@code isms-register:risk/R-009} to {@code /isms/risk/R-009}.
+     * {@code isms/risk/R-009} to {@code /isms/risk/R-009}.
      */
     private static void transferredRisks(JsonNode read, String source, Map<String, String> links) {
         for (var threat : read.path("parts").path("model").path("value").path("threats")) {

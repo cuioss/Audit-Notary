@@ -172,7 +172,7 @@
           }
         ],
         "risks": [
-          "isms-register:risk/R-021"
+          "isms/risk/R-021"
         ],
         "course": "A laptop was left in a train. The disk was encrypted. The recovery key was on a card in the laptop bag.",
         "root-cause-analysis": "The rules for the handling of recovery keys were known but not checked when a laptop was handed out.",

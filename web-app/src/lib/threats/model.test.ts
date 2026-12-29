@@ -105,7 +105,7 @@ describe('the addresses', () => {
 
 describe('the risk a threat became', () => {
   it('reads the reference and the address of the risk, which takes the number as it is written', () => {
-    expect(riskOf('isms-register:risk/R-009')).toEqual({
+    expect(riskOf('isms/risk/R-009')).toEqual({
       id: 'R-009',
       href: riskAddresses.riskAddress('R-009'),
     });
@@ -113,14 +113,17 @@ describe('the risk a threat became', () => {
 
   it('knows no risk in a text that is no such reference', () => {
     expect(riskOf(undefined)).toBeNull();
-    expect(riskOf('isms-register:risk/')).toBeNull();
+    expect(riskOf('isms/risk/')).toBeNull();
     expect(riskOf('elsewhere:risk/R-1')).toBeNull();
-    expect(riskOf('isms-register:risk/R 1')).toBeNull();
+    expect(riskOf('isms-register:risk/R-009')).toBeNull();
+    expect(riskOf('/isms/risk/R-009')).toBeNull();
+    expect(riskOf('isms/risk/R-009/threat/T-1')).toBeNull();
+    expect(riskOf('isms/risk/R 1')).toBeNull();
   });
 
   it('reads no risk from an id the register does not write', () => {
-    expect(riskOf('isms-register:risk/-')).toBeNull();
-    expect(riskOf(`isms-register:risk/${'a'.repeat(65)}`)).toBeNull();
+    expect(riskOf('isms/risk/-')).toBeNull();
+    expect(riskOf(`isms/risk/${'a'.repeat(65)}`)).toBeNull();
   });
 });
 
@@ -155,7 +158,7 @@ describe('the lists of the file', () => {
     expect(isUntreated(threat('T-01'), mitigations)).toBe(false);
     expect(isUntreated(threat('T-02', 'accepted'), mitigations)).toBe(false);
     const transferred = threat('T-03');
-    transferred.attributes.transferred = 'isms-register:risk/R-1';
+    transferred.attributes.transferred = 'isms/risk/R-1';
     expect(isUntreated(transferred, [])).toBe(false);
   });
 

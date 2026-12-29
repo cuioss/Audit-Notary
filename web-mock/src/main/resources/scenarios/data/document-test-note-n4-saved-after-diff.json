@@ -40,7 +40,7 @@
         {
           "pointer": "/related",
           "before": null,
-          "after": "isms-register:risk/R-012"
+          "after": "isms/risk/R-012"
         },
         {
           "pointer": "/summary",

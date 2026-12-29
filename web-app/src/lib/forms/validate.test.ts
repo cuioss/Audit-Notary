@@ -139,7 +139,7 @@ describe('the format advice', () => {
       'catalogs/company/gip',
       'register/risk/R-042',
       'isms/assessment/01JH0000000000000000000000/practice/sm',
-      'isms-register:risk/R-042',
+      'isms/risk/R-042',
       'samm-assessments:assessment/payments-2026-q4#sm',
       'a:b/c',
     ]) {

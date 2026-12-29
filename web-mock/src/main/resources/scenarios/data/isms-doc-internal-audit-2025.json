@@ -58,7 +58,7 @@
         ],
         "conclusion": "The ISMS works as designed. One major finding, the review of supplier accounts, is to be closed before the next audit.",
         "related": [
-          "isms-register:risk/R-009"
+          "isms/risk/R-009"
         ]
       }
     }

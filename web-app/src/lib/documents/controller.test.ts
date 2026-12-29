@@ -565,7 +565,7 @@ describe('the refusals of the server', () => {
   it('maps the field errors of a save onto the pointers of the form, by part, and writes nothing', async () => {
     const { controller, client } = await open('workshop#note-invalid');
     const draft = vi.spyOn(client, 'saveDraft');
-    controller.change('/related', 'isms-register:risk/R-999');
+    controller.change('/related', 'isms/risk/R-999');
     await controller.save();
     expect(controller.saveState).toBe('failed');
     expect(controller.failure).toBe('error.validation');
@@ -578,7 +578,7 @@ describe('the refusals of the server', () => {
     // A draft would be refused the same: none is tried until the person changes something.
     await vi.advanceTimersByTimeAsync(DRAFT_DELAY_MS * 3);
     expect(draft).not.toHaveBeenCalled();
-    expect(controller.edits['/related']).toBe('isms-register:risk/R-999');
+    expect(controller.edits['/related']).toBe('isms/risk/R-999');
   });
 
   it('forgets the errors of the last verdict once a save goes through', async () => {

@@ -603,7 +603,7 @@ test.describe('the sheet of a model (UC-TM-2, AUN-TM-4)', () => {
     const fields = await draftFields(request, 'model');
     expect(entry(fields['/threats'], 'T-07')).toMatchObject({
       name: 'Replay of a payment authorisation (checked)',
-      attributes: { status: 'accepted', transferred: 'isms-register:risk/R-009' },
+      attributes: { status: 'accepted', transferred: 'isms/risk/R-009' },
     });
     await expect(mark).toHaveText('Transferred to risk R-009');
   });

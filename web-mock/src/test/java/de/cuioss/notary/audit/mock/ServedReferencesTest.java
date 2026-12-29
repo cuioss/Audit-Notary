@@ -168,7 +168,7 @@ class ServedReferencesTest {
 
     @ParameterizedTest(name = "{0}")
     @DisplayName("the walk passes the form of the library, a link to a document and a text that only looks alike")
-    @ValueSource(strings = {"catalogs/team/payments", "catalogs/company/gip", "isms-register:risk/R-042",
+    @ValueSource(strings = {"catalogs/team/payments", "catalogs/company/gip", "isms/risk/R-042",
             "service:note/N-1", "samm-assessments:assessment/payments-2026-q2#sm", "subteam:payments", "team: payments",
             "/api/v1/references/resolve?ref=catalogs%2Fteam%2Fpayments", "origin=service%3Anote%2FN-1"})
     void shouldPassEveryOtherForm(String text) {

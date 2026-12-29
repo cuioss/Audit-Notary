@@ -772,15 +772,15 @@ class IncidentsTest {
         void shouldResolveTheReferencesAndIndex() {
             var risks = data("reports-risks-now.json").path("risks");
             Set<String> known = new HashSet<>();
-            risks.forEach(risk -> known.add("isms-register:risk/" + risk.path("id").asText()));
+            risks.forEach(risk -> known.add("isms/risk/" + risk.path("id").asText()));
             for (String slug : List.of("notification-outage", "lost-laptop")) {
                 var refs = read(slug).path("parts").path("review").path("value").path("risks");
                 assertFalse(refs.isEmpty(), slug);
                 refs.forEach(ref -> assertTrue(known.contains(ref.asText()), ref.asText()));
             }
-            assertEquals("isms-register:risk/R-004", read("notification-outage").path("parts").path("review").path("value").path("risks")
+            assertEquals("isms/risk/R-004", read("notification-outage").path("parts").path("review").path("value").path("risks")
                     .get(0).asText());
-            assertEquals("isms-register:risk/R-021", read("lost-laptop").path("parts").path("review").path("value").path("risks")
+            assertEquals("isms/risk/R-021", read("lost-laptop").path("parts").path("review").path("value").path("risks")
                     .get(0).asText());
             List<String> indexes;
             try (Stream<Path> files = Files.list(Path.of("src/main/resources/scenarios/data"))) {

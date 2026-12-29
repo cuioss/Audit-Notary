@@ -248,7 +248,7 @@ describe('the threats that may be transferred', () => {
     expect(isTransferable(threat('mitigated') as never, [], known)).toBe(false);
     expect(
       isTransferable(
-        threat('accepted', { transferred: 'isms-register:risk/R-009' }) as never,
+        threat('accepted', { transferred: 'isms/risk/R-009' }) as never,
         [],
         known,
       ),

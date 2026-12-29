@@ -147,7 +147,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("refuses an origin that is neither a gap nor a threat")
     void shouldRefuseAnOriginOfNoKnownShape() {
-        var answer = RiskDraft.draft("isms-register:risk/r-1", new Fake());
+        var answer = RiskDraft.draft("test-notes:note/N-1#part", new Fake());
 
         assertRefused(answer, 422, "VALIDATION");
         assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
@@ -295,7 +295,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("builds the risk of a threat transferred by reference, with the title of the register entry when there is one")
     void shouldRefuseAThreatTransferredByReference() {
-        var model = threatModel(threat("{\"transferred\":\"isms-register:risk/R-010\"}"), "", SERVICE);
+        var model = threatModel(threat("{\"transferred\":\"isms/risk/R-010\"}"), "", SERVICE);
         var titled = new Fake().with(THREAT_MODEL, model)
                 .with("/api/v1/documents/isms-register/R-010", "{\"title\":\"Tampering of payments\"}");
         var lowerCaseKey = new Fake().with(THREAT_MODEL, model)

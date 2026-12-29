@@ -452,14 +452,14 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
       });
     });
     const answers = await client.resolveReferences([
-      'isms-register:risk/R-1#a b',
+      'a:b/R-1#a b',
       'catalogs/service/x',
     ]);
     expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/v1/references/resolve?ref=isms-register%3Arisk%2FR-1%23a%20b&ref=catalogs%2Fservice%2Fx',
+      '/api/v1/references/resolve?ref=a%3Ab%2FR-1%23a%20b&ref=catalogs%2Fservice%2Fx',
     );
     expect(answers.map((answer) => answer.ref)).toEqual([
-      'isms-register:risk/R-1#a b',
+      'a:b/R-1#a b',
       'catalogs/service/x',
     ]);
     fetchMock.mockClear();
