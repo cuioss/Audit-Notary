@@ -114,6 +114,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 9, step-up (90): the reason to wait has changed, and the entry is corrected. Follow-up: a plan that adopts Token Sheriff's session layer, once a release carries it.
   - 10, the user's own name and memberships (90): stays with the library's epic, where the message waits unread; checked again when step 4 is cut.
   - 11 to 13, the duration, what the test server hides, the clock (95, 95, 90): standing watches; each names the step that ends it.
+  - 14, the native integration tests (owner, proposal 2): `/land-spec` reads their result at its merge commit, as it reads the end-to-end results; they do not become a required check. Follow-up: the same small plan as item 3.
 
 ## Open Defects
 
@@ -160,7 +161,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — no staged step needs it]
   [decided 2026-12-29 — _Decisions_, handle-open item 13]
 
-- **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). Whether the check becomes required is the owner's to say.
-  [keep: open_item — the owner has not decided]
+- **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). The owner decided that `/land-spec` reads the result after the merge; the check stays not required.
+  [keep: open_item — the small plan that changes `/land-spec` is not staged]
+  [decided 2026-12-29 — _Decisions_, handle-open item 14]
 
 <!-- condensed: history.md -->
