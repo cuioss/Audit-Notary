@@ -1,6 +1,6 @@
 <script lang="ts">
   import { hasNoRights } from '../access/access';
-  import { CATEGORY_ROUTES, lensOf, parseAddress, routesUnder } from '../routes';
+  import { CATEGORY_ROUTES, VIEWLESS, lensOf, parseAddress, routesUnder } from '../routes';
   import { moduleOfRoute } from '../modules/registry';
   import { answerOf, placeOf } from '../shell/place';
   import { t } from '../i18n';
@@ -114,7 +114,7 @@
   <ThreatEvaluationView />
 {:else if route === 'reports.risk-register'}
   <RiskRegisterView query={address?.query} {onnavigate} />
-{:else if route === 'reports.report'}
+{:else if route && VIEWLESS.has(route)}
   <NotFoundView />
 {:else if route === 'catalogs.import'}
   <ImportView />

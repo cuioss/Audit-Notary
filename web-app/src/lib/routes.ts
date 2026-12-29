@@ -182,35 +182,94 @@ export function compileForm(file: CanonicalFile): FormReader {
 }
 
 /**
- * Compiles the grammar of a content element: every segment of a pattern is a word of the grammar or a placeholder, which
- * matches the first segment by the segment pattern, `{type}` by the pattern of a type and every other one by the pattern
- * of an id.
+ * @param file the content of `canonical-addresses.json`
+ * @param index the place of a segment of a grammar's pattern, the element at 0
+ * @param typed whether a type stands at that place
+ * @returns the pattern a placeholder matches there
+ */
+function placeOf(file: CanonicalFile, index: number, typed: boolean): string {
+  if (index === 0) return file.segment;
+  return (typed ? file.rule?.type : file.rule?.id) ?? file.segment;
+}
+
+/**
+ * Compiles the grammar of a content element: every segment of a pattern is a word of the grammar or a placeholder. The
+ * first segment is the placeholder of the element, matched by the segment pattern; after it the places alternate as the
+ * form does, so `{type}` or a word of the type pattern stands at a place of a type, where the last single segment
+ * stands as well, and every other placeholder or a word of the id pattern at a place of an id. A grammar the parser of
+ * the form could never reach is refused when it is compiled.
  *
  * @param file the content of `canonical-addresses.json`
  * @param grammar the addresses of the element, in the order they are read
  * @returns the addresses, each with an anchored expression
+ * @throws Error for a pattern that nests deeper than the form, for a segment that is neither a whole placeholder nor a
+ * word of its place, and for a placeholder name that stands twice
  */
 export function compileGrammar(
   file: CanonicalFile,
   grammar: readonly ElementAddress[],
 ): CompiledAddress[] {
+  // The patterns come from the bundled file, not from input.
+  // eslint-disable-next-line security/detect-non-literal-regexp
+  const whole = (source: string | undefined) => new RegExp(`^(?:${source ?? '(?!)'})$`);
+  const words = { type: whole(file.rule?.type), id: whole(file.rule?.id) };
+  // The element, then the pairs of the rule, then one last single segment: a longer pattern is one no path of the form has.
+  const longest = 2 * (file.rule?.nesting ?? 0) + 2;
   return grammar.map(({ route, pattern, query }) => {
     const names: string[] = [];
-    const source = pattern
-      .split('/')
-      .slice(1)
-      .map((segment, index) => {
-        const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
-        if (name === undefined) return `/${segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`;
-        names.push(name);
-        const own = index === 0 ? file.segment : name === 'type' ? file.rule?.type : file.rule?.id;
-        return `/(${own ?? file.segment})`;
-      })
-      .join('');
-    // The patterns come from the bundled file and from the grammars of the release, not from input.
-    // eslint-disable-next-line security/detect-non-literal-regexp
-    return { route, pattern, names, regex: new RegExp(`^${source}$`), query: query ?? [] };
+    const segments = pattern.split('/').slice(1);
+    if (segments.length > longest) {
+      throw new Error(`pattern of ${route} nests deeper than the form: ${pattern}`);
+    }
+    try {
+      const source = segments
+        .map((segment, index) => `/${segmentSource(file, words, segment, index, names)}`)
+        .join('');
+      // The patterns come from the bundled file and from the grammars of the release, not from input.
+      // eslint-disable-next-line security/detect-non-literal-regexp
+      return { route, pattern, names, regex: new RegExp(`^${source}$`), query: query ?? [] };
+    } catch (error) {
+      throw new Error(`pattern of ${route}, ${pattern}: ${(error as Error).message}`, {
+        cause: error,
+      });
+    }
   });
+}
+
+/**
+ * @param file the content of `canonical-addresses.json`
+ * @param words the anchored patterns of a type and of an id
+ * @param segment a segment of a grammar's pattern
+ * @param index its place, the element at 0
+ * @param names the placeholder names read so far, to which the name of a placeholder is added
+ * @returns the source of the expression that matches the segment
+ * @throws Error for a segment that is neither a whole placeholder nor a word of its place, and for a name read twice
+ */
+function segmentSource(
+  file: CanonicalFile,
+  words: { type: RegExp; id: RegExp },
+  segment: string,
+  index: number,
+  names: string[],
+): string {
+  const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
+  // The segments after the element alternate: a type, or the last single segment, stands at an odd place.
+  const typed = index % 2 === 1;
+  if (name === undefined) {
+    if (index === 0 || !(typed ? words.type : words.id).test(segment)) {
+      throw new Error(`segment "${segment}" is no word of its place`);
+    }
+    return segment.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  }
+  if (index > 0 && typed !== (name === 'type')) {
+    throw new Error(`placeholder {${name}} stands at the wrong place`);
+  }
+  // A name read twice would keep the last value only, and the address written from it would be another one.
+  if (names.includes(name)) {
+    throw new Error(`placeholder {${name}} stands twice`);
+  }
+  names.push(name);
+  return `(${placeOf(file, index, typed)})`;
 }
 
 const ADDRESSES = compileAddresses(canonical as CanonicalFile);
@@ -266,9 +325,12 @@ export const ROUTES: readonly string[] = WRITTEN.filter(
  * (`/directory/...`) are not among them
  */
 export function routesUnder(segment: string): readonly string[] {
-  return [...ADDRESSES, ...(MODULES.get(segment) ?? [])]
-    .filter(({ pattern }) => pattern === `/${segment}` || pattern.startsWith(`/${segment}/`))
-    .map((address) => address.route);
+  return [
+    ...ADDRESSES.filter(
+      ({ pattern }) => pattern === `/${segment}` || pattern.startsWith(`/${segment}/`),
+    ),
+    ...(MODULES.get(segment) ?? []),
+  ].map((address) => address.route);
 }
 
 /**
@@ -409,6 +471,23 @@ export function parseHref(href: string): Address | null {
 }
 
 /**
+ * An address of a grammar must be one the parser reads as that address: a reserved first segment is another address,
+ * the id of a module as the element of a document category is read by the module's grammar, and a value that is a word
+ * of the grammar (`new` as an id) is read by the address of that word, which stands before.
+ *
+ * @param candidate the compiled address a path was written by
+ * @param path the written path
+ * @returns whether the parser reads the path as that address
+ */
+function isWritable(candidate: CompiledAddress, path: string): boolean {
+  if (ADDRESSES.includes(candidate) || OUTSIDE.includes(candidate)) return true;
+  const parts = FORM.split(path);
+  if (parts === null) return false;
+  const grammar = MODULES.get(parts.element) ?? CATEGORY;
+  return grammar.find((entry) => entry.regex.test(path)) === candidate;
+}
+
+/**
  * Writes the canonical address of an address: the path, then the admitted names that have a value, in the order of
  * the file.
  *
@@ -428,9 +507,7 @@ export function formatAddress(address: Address): string {
     }
     return value;
   });
-  // An address of a grammar must be one the parser hands to that grammar: a reserved first segment is another address.
-  const listed = ADDRESSES.includes(candidate) || OUTSIDE.includes(candidate);
-  if (!candidate.regex.test(path) || (!listed && FORM.split(path) === null)) {
+  if (!candidate.regex.test(path) || !isWritable(candidate, path)) {
     throw new Error(`value refused by ${address.route}: ${path}`);
   }
   const pairs: string[] = [];
@@ -527,6 +604,12 @@ export function checkReturn(candidate: string | null | undefined): string {
 }
 
 /**
+ * The routes that read every path below a lens no other address reads: the router shows the not-found view for them,
+ * and a served address of one is no address the app offers.
+ */
+export const VIEWLESS: ReadonlySet<string> = new Set(['reports.report']);
+
+/**
  * Whether a served address is one the app has a view for. An address is the server's and no more than data until it has
  * passed this check: the check of a `return` says that it is a plain same-origin path of the form, and the parser that a
  * grammar reads it, which the check of the form alone does not say.
@@ -535,7 +618,9 @@ export function checkReturn(candidate: string | null | undefined): string {
  * @returns whether the app may offer it as a link
  */
 export function isAppAddress(address: string | null | undefined): address is string {
-  return !!address && checkReturn(address) === address && parseHref(address) !== null;
+  if (!address || checkReturn(address) !== address) return false;
+  const read = parseHref(address);
+  return read !== null && !VIEWLESS.has(read.route);
 }
 
 /**

@@ -140,7 +140,32 @@ describe('requests', () => {
     );
     await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
     expect(navigate).toHaveBeenCalledWith(
-      `/api/v1/auth/login?return=${encodeURIComponent('/samm/payments?x=1')}`,
+      `/api/v1/auth/login?return=${encodeURIComponent('/samm/payments')}`,
+    );
+  });
+
+  it.each([
+    ['/samm/payments/', '/samm/payments', 'a trailing slash'],
+    [
+      '/samm/payments/2026-q4?utm_source=mail',
+      '/samm/payments/2026-q4',
+      'a query name it does not admit',
+    ],
+    [
+      '/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?x=1&at=v2',
+      '/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v2',
+      'an admitted name beside another',
+    ],
+    ['/No/such/address?x=1', '/No/such/address?x=1', 'an address the router does not read'],
+    [
+      `/categories/test-note/edit?file=${'a/'.repeat(63)}a`,
+      `/categories/test-note/edit?file=${'a/'.repeat(63)}a`,
+      'a query that passes as it stands and not as it is written, with its slashes encoded',
+    ],
+  ])('returns from %s to %s: the address as the router writes it (%s)', (here, written) => {
+    window.history.replaceState(null, '', here);
+    expect(client.loginAddress('/api/v1/auth/login')).toBe(
+      `/api/v1/auth/login?return=${encodeURIComponent(written)}`,
     );
   });
 
@@ -253,7 +278,7 @@ describe('requests', () => {
     await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
     expect(navigate.mock.calls).toEqual([
       ['/signed-out'],
-      ['/api/v1/auth/login?return=%2Fsamm%2Fpayments%3Fx%3D1'],
+      ['/api/v1/auth/login?return=%2Fsamm%2Fpayments'],
     ]);
   });
 
@@ -295,7 +320,7 @@ describe('requests', () => {
     expect(navigate).not.toHaveBeenCalled();
     endLogout(json(500, {}));
     await expect(failing).rejects.toMatchObject({ outcome: 'UNEXPECTED' });
-    const login = '/api/v1/auth/login?return=%2Fsamm%2Fpayments%3Fx%3D1';
+    const login = '/api/v1/auth/login?return=%2Fsamm%2Fpayments';
     expect(navigate.mock.calls).toEqual([[login]]);
     await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
     expect(navigate.mock.calls).toEqual([[login], [login]]);
@@ -1038,7 +1063,7 @@ describe('the SAMM and document requests', () => {
   it('leaves for the step-up address and returns to the current address', () => {
     client.stepUp('/api/v1/auth/step-up');
     expect(navigate).toHaveBeenCalledWith(
-      `/api/v1/auth/step-up?return=${encodeURIComponent('/samm/payments?x=1')}`,
+      `/api/v1/auth/step-up?return=${encodeURIComponent('/samm/payments')}`,
     );
   });
 
@@ -1209,9 +1234,7 @@ describe('the local login and the start of the login', () => {
   it('leaves for the own login page when the server names it', async () => {
     fetchMock.mockResolvedValue(json(401, { outcome: 'UNAUTHENTICATED', login: '/login' }));
     await expect(client.getDue()).rejects.toMatchObject({ outcome: 'UNAUTHENTICATED' });
-    expect(navigate).toHaveBeenCalledWith(
-      `/login?return=${encodeURIComponent('/samm/payments?x=1')}`,
-    );
+    expect(navigate).toHaveBeenCalledWith(`/login?return=${encodeURIComponent('/samm/payments')}`);
   });
 });
 
@@ -1290,7 +1313,7 @@ describe('the end of the event stream', () => {
     client.subscribeEvents(() => {});
     await vi.waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
-        `/login?return=${encodeURIComponent('/samm/payments?x=1')}`,
+        `/login?return=${encodeURIComponent('/samm/payments')}`,
       ),
     );
   });
@@ -1302,7 +1325,7 @@ describe('the end of the event stream', () => {
     client.subscribeEvents(() => {});
     await vi.waitFor(() =>
       expect(navigate).toHaveBeenCalledWith(
-        `/api/v1/auth/login?return=${encodeURIComponent('/samm/payments?x=1')}`,
+        `/api/v1/auth/login?return=${encodeURIComponent('/samm/payments')}`,
       ),
     );
   });

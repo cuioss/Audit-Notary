@@ -1123,27 +1123,26 @@ describe('the generic documents lens', () => {
       rule: { type: '[a-z]+', id: '[0-9]+', nesting: 1, reserved: [], query: [] },
     };
     const [list, item] = compileGrammar(file, [
-      { route: 'el.list', pattern: '/{el}/a.b' },
+      { route: 'el.list', pattern: '/{el}/list' },
       { route: 'el.item', pattern: '/{el}/{type}/{item}', query: ['at'] },
     ]);
     expect(list.names).toEqual(['el']);
     expect(list.query).toEqual([]);
-    expect(list.regex.test('/abc/a.b')).toBe(true);
-    // A word of the grammar is read as it is written, never as an expression.
-    expect(list.regex.test('/abc/axb')).toBe(false);
-    expect(list.regex.test('/ab1/a.b')).toBe(false);
+    expect(list.regex.test('/abc/list')).toBe(true);
+    expect(list.regex.test('/abc/lisx')).toBe(false);
+    expect(list.regex.test('/ab1/list')).toBe(false);
     expect(item.names).toEqual(['el', 'type', 'item']);
     expect(item.query).toEqual(['at']);
     expect(item.regex.exec('/abc/thing/12')?.slice(1)).toEqual(['abc', 'thing', '12']);
     expect(item.regex.test('/abc/thing/ab')).toBe(false);
     expect(item.regex.test('/abc/12/12')).toBe(false);
     expect(item.regex.test('/abc/thing/12/more')).toBe(false);
-    // Without a rule every placeholder is a segment.
-    const [plain] = compileGrammar({ segment: '[a-z]+', params: {}, addresses: [] }, [
-      { route: 'el.item', pattern: '/{el}/{type}/{item}' },
-    ]);
-    expect(plain.regex.test('/abc/thing/ab')).toBe(true);
-    expect(plain.regex.test('/abc/thing/12')).toBe(false);
+    // Without a rule no path has the form, so a grammar that reads pairs is one the parser never reaches.
+    expect(() =>
+      compileGrammar({ segment: '[a-z]+', params: {}, addresses: [] }, [
+        { route: 'el.item', pattern: '/{el}/{type}/{item}' },
+      ]),
+    ).toThrow(/nests deeper than the form/);
   });
 
   it('reads an upper case document id, which the default segment would refuse', () => {
@@ -1547,8 +1546,168 @@ describe('parseHref', () => {
   });
 });
 
+describe('the one form of an address', () => {
+  const ULID = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
+
+  it('splits a path into its element, its pairs of a type and an id, and a last single segment', () => {
+    expect(splitForm('/test-note')).toEqual({ element: 'test-note', pairs: [], tail: null });
+    expect(splitForm('/test-note/new')).toEqual({ element: 'test-note', pairs: [], tail: 'new' });
+    expect(splitForm(`/test-note/note/${ULID}`)).toEqual({
+      element: 'test-note',
+      pairs: [{ type: 'note', id: ULID }],
+      tail: null,
+    });
+    expect(splitForm('/el/scope/payments/assessment/A-1/release')).toEqual({
+      element: 'el',
+      pairs: [
+        { type: 'scope', id: 'payments' },
+        { type: 'assessment', id: 'A-1' },
+      ],
+      tail: 'release',
+    });
+  });
+
+  it('nests four pairs and no more', () => {
+    expect(splitForm('/a/b/c/d/e/f/g/h/i')?.pairs).toHaveLength(4);
+    expect(splitForm('/a/b/c/d/e/f/g/h/i/j')?.tail).toBe('j');
+    expect(splitForm('/a/b/c/d/e/f/g/h/i/j/k')).toBeNull();
+  });
+
+  it.each([
+    ['a type in upper case', `/test-note/Note/${ULID}`],
+    ['an element in upper case', '/Test-note'],
+    ['a last segment in upper case', '/test-note/New'],
+    ['an empty segment', '/test-note//x'],
+    ['a trailing slash', '/test-note/'],
+    ['no leading slash', 'test-note/note/x'],
+    ['the start page', '/'],
+    ['a reserved first segment', '/api/v1/session'],
+    ['the first segment of a link to a person', '/persons/person/p-4c1a9e'],
+    ['a route id that is no segment', '/due'],
+    ['the first segment of a fixed lens', '/settings/type/id'],
+    ['the first segment of an address outside the shell', '/login/type/id'],
+  ])('reads no content element from %s', (_, path) => {
+    expect(splitForm(path)).toBeNull();
+  });
+
+  it('reads nothing from a file without the rule', () => {
+    const reader = compileForm({ segment: '[a-z]+', params: {}, addresses: [] });
+    expect(reader.split('/element/type/id')).toBeNull();
+    expect(reader.query).toEqual([]);
+  });
+
+  it('takes the first segments of the listed addresses and the reserved names of a file of its own', () => {
+    const reader = compileForm({
+      segment: '[a-z]+',
+      params: {},
+      addresses: [
+        { route: 'start', pattern: '/' },
+        { route: 'lens', pattern: '/lens/{name}' },
+      ],
+      outsideShell: [{ route: 'out', pattern: '/out' }],
+      rule: { type: '[a-z]+', id: '[A-Z]+', nesting: 1, reserved: ['held'], query: ['at'] },
+    });
+    expect(reader.split('/element/type/ID')).toEqual({
+      element: 'element',
+      pairs: [{ type: 'type', id: 'ID' }],
+      tail: null,
+    });
+    expect(reader.split('/element/type/id')).toBeNull();
+    expect(reader.split('/element/type/ID/type/ID')).toBeNull();
+    for (const taken of ['lens', 'out', 'held']) {
+      expect(reader.split(`/${taken}/type/ID`), taken).toBeNull();
+    }
+    expect(reader.query).toEqual(['at']);
+  });
+
+  it('compiles the grammar of an element: a word as it stands, a type and an id by the patterns of the rule', () => {
+    const [list, fresh, thing] = compileGrammar(canonical, [
+      { route: 'el', pattern: '/{element}' },
+      { route: 'el.new', pattern: '/{element}/{type}/new' },
+      { route: 'el.thing', pattern: '/{element}/{type}/{thing}/a-b/v1.0', query: ['at'] },
+    ]);
+    expect(list.regex.test('/some.element')).toBe(true);
+    expect(list.names).toEqual(['element']);
+    expect(fresh.regex.test('/el/note/new')).toBe(true);
+    expect(fresh.regex.test('/el/Note/new')).toBe(false);
+    expect(thing.regex.exec(`/el/note/${ULID}/a-b/v1.0`)?.slice(1)).toEqual(['el', 'note', ULID]);
+    // A word is matched as it stands: its dot is no wildcard.
+    expect(thing.regex.test(`/el/note/${ULID}/a-b/v1X0`)).toBe(false);
+    expect(thing.query).toEqual(['at']);
+    expect(fresh.query).toEqual([]);
+  });
+
+  it.each([
+    ['a word as the element', '/samm/{type}/{thing}'],
+    ['a word at the place of a type that is no type', '/{element}/a.b'],
+    ['a word at the place of an id that is no id', '/{element}/{type}/a~b'],
+    ['an id placeholder at the place of a type', '/{element}/{thing}'],
+    ['the type placeholder at the place of an id', '/{element}/{type}/{type}'],
+    ['a segment that is half a placeholder', '/{element}/{type}/x{thing}'],
+    ['a placeholder that stands twice', '/{element}/{type}/{parent}/{type}/{child}'],
+    ['more pairs than the form nests', '/{element}/a/b/a/b/a/b/a/b/a/b'],
+  ])('refuses a grammar the parser of the form could never reach: %s', (_, pattern) => {
+    expect(() => compileGrammar(canonical, [{ route: 'el', pattern }])).toThrow(/pattern of el/);
+  });
+
+  it('compiles a pattern of the deepest nesting of the form, with its last single segment', () => {
+    const [deepest] = compileGrammar(canonical, [
+      { route: 'el', pattern: '/{element}/a/{a}/b/{b}/c/{c}/d/{d}/release' },
+    ]);
+    expect(deepest.regex.test('/el/a/1/b/2/c/3/d/4/release')).toBe(true);
+    expect(splitForm('/el/a/1/b/2/c/3/d/4/release')?.pairs).toHaveLength(4);
+  });
+
+  it('lists the routes of the document categories: the listed ones, then those of the generic grammar', () => {
+    expect(CATEGORY_ROUTES).toEqual([
+      ...routesUnder('categories'),
+      ...CATEGORY_GRAMMAR.map((entry) => entry.route),
+    ]);
+    expect(parseAddress(`/test-note/note/${ULID}`)?.route).toBe('categories.document');
+    expect(parseAddress('/unknown')?.route).toBe('categories.category');
+  });
+});
+
+describe('checkReturn and the one form', () => {
+  const ULID = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
+
+  it.each([
+    '/unknown',
+    '/test-note',
+    `/test-note/note/${ULID}`,
+    `/test-note/note/${ULID}?at=v1`,
+    `/test-note/note/${ULID}/release`,
+    '/nothing/here/at-all',
+  ])(
+    'passes %s: the check is one of the form and knows no content element and no type',
+    (value) => {
+      expect(checkReturn(value)).toBe(value);
+    },
+  );
+
+  it.each([
+    `/test-note/note/${ULID}?kind=note`,
+    `/test-note/note/${ULID}?at=latest`,
+    `/test-note/note/${ULID}?at=v1&at=v2`,
+    '/api/v1/auth/login',
+    '/persons/person/p-4c1a9e',
+    '/test-note/Note/x',
+    '/a/b/c/d/e/f/g/h/i/j/k',
+  ])('replaces %s by the start page', (value) => {
+    expect(checkReturn(value)).toBe('/');
+  });
+
+  it('bounds a return at the length the file names', () => {
+    expect(MAX_RETURN_LENGTH).toBe(canonical.maxLength);
+    const fits = `/e/t/${'a'.repeat(128)}/t/${'b'.repeat(128)}/t/${'c'.repeat(128)}/t/${'d'.repeat(114)}`;
+    expect(fits).toHaveLength(MAX_RETURN_LENGTH);
+    expect(checkReturn(fits)).toBe(fits);
+    expect(checkReturn(`${fits}d`)).toBe('/');
+  });
+});
+
 describe('isAppAddress', () => {
-  it('passes an address a grammar reads, with its query', () => {
+  it('passes an address the parser reads, with its query', () => {
     expect(isAppAddress('/samm')).toBe(true);
     expect(isAppAddress('/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B?at=v1')).toBe(true);
     expect(isAppAddress('/categories/test-note/edit')).toBe(true);
@@ -1558,6 +1717,13 @@ describe('isAppAddress', () => {
     const formed = '/nothing/here/at/all/x';
     expect(checkReturn(formed)).toBe(formed);
     expect(isAppAddress(formed)).toBe(false);
+  });
+
+  it('refuses a path below the reports that names no report, which shows the not-found view', () => {
+    expect(parseAddress('/reports/not-a-report')?.route).toBe('reports.report');
+    expect(isAppAddress('/reports/not-a-report')).toBe(false);
+    expect(isAppAddress('/reports/risk-register')).toBe(true);
+    expect(isAppAddress('/reports')).toBe(true);
   });
 
   it('refuses what is no plain same-origin path, an address outside the shell and no address at all', () => {

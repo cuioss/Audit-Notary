@@ -109,7 +109,8 @@
       open = false;
       reset();
       // The server names the address of the editor; it is followed only when it is an address of the app.
-      onnavigate(isAppAddress(created.address) ? created.address : editAddress(created.id));
+      const named = isAppAddress(created.address) && created.address !== '/';
+      onnavigate(named ? created.address : editAddress(created.id));
     } catch (error) {
       if (mine !== attempt) return;
       if (isApiError(error) && error.outcome === 'ID_TAKEN') {
