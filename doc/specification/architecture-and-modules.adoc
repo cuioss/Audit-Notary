@@ -171,8 +171,10 @@ declare, is refused by the validation before it takes effect
 (xref:configuration.adoc#_validation[Configuration, Validation]), never at run time. A document category has no entry:
 it is shown in the generic documents view and read by the generic parser. The registry of the web app
 is `web-app/src/lib/modules/registry.ts`: it holds the view, the addresses, the parts and the names of the settings of each
-module, and a test compares the parts and the settings with the module files of the mock. Not built yet: the configuration
-views, and the generic parser, so the addresses of a module are its routes of `canonical-addresses.json`.
+module, and a test compares the parts and the settings with the module files of the mock. The grammars are data,
+`web-app/src/lib/modules/grammars.json`: the generic one of a document category, and none of a module. Not built yet: the
+configuration views, and the grammar of a module, so the addresses of a module are its routes of
+`canonical-addresses.json`.
 
 [#AUN-GEN-2]
 == AUN-GEN-2: One Rule Set for Both Interfaces

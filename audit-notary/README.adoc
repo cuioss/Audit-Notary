@@ -34,7 +34,9 @@ with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for 
 |The login (`LoginService`, `LoginFlowProducer`; `response_mode=query` through Token Sheriff's request options, the
 provider metadata from its discovery cache), the pending logins
 (`LoginTransactions`), the session (`SessionStore`, `UserSession`, cleaned by `SessionJanitor`), the rights per content element from the
-groups claim (`RightsMapper`), the check of the `return` address against the canonical addresses (`ReturnAddresses`).
+groups claim (`RightsMapper`), the check of the `return` address against the listed addresses and the one form
+`/<element>/<type>/<id>` of `canonical-addresses.json` (`ReturnAddresses`; `ReturnCasesTest` reads the cases of
+`web-app/src/test/return-cases.json`, as the web app and the mock do).
 Everything here but `RightsMapper` and the canonical-address rules is to be replaced by Token Sheriff's session layer
 and gains no new capability (ADR-0004).
 

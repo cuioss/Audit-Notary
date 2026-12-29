@@ -380,7 +380,7 @@ Examples:
   because it is part of every link.
 * *The web address has the same form*, `/samm/scope/<scope>/assessment/<ulid>`; a version is a query,
   `?at=<version>`. xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] states the form; `canonical-addresses.json`
-  then keeps the fixed lenses and the generic rule, and the login's return check uses the same parser
+  then keeps the fixed lenses and the generic rule, and the login's return check is one of that form
   (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]).
 
 [#_the_move]
@@ -653,8 +653,9 @@ rewrites to the content element
 |3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
 address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
-reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; open are the links to documents, their
-resolution through the map and the web addresses
+reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner, and of the web addresses:
+the rule in `canonical-addresses.json`, the generic parser, the login's return check and the addresses of the document
+categories; open are the links to documents, their resolution through the map and the web addresses of the modules
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository

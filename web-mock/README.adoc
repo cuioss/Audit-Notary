@@ -135,6 +135,8 @@ the mock (`GET /mock/scenarios`), the others serve one flow or one area and are 
 `ProfilesTest` read the files, not the table; whether a check or a generated index keeps it complete is an open question of
 `doc/concepts/web-app.adoc`). The state counts and the users
 are those of the files; a test (`ProfilesTest`) serves every primary profile and walks the flows of the others.
+`ServedAddressesTest` walks every answer the profiles serve and fails for an `address` the check of a login's `return`
+refuses, and for the address of a document whose type is not the document's `kind`.
 
 [cols="2,1,1,2,3"]
 |===
@@ -498,7 +500,8 @@ navigate to the callback, which answers `400 UNKNOWN_TRANSACTION`; a browser nav
   `GET /api/v1/auth/login?return=<address>` signs in as the scenario's user without an identity provider: it sets the
   cookie `audit-notary-mock-session` (`HttpOnly`, `SameSite=Strict`, `Path=/`; not `Secure`, the mock runs
   on plain HTTP) and answers a page that navigates to the checked `return` by `<meta http-equiv="refresh">`, no
-  script. A `return` that is not a canonical address becomes `/` (the pages outside the shell, such as `/login`, are no
+  script. A `return` that is neither a listed address nor one of the form `/<element>/<type>/<id>` becomes `/` (the
+  pages outside the shell, such as `/login`, are no
   valid `return`). Every other `/api/v1` request without session answers `401 UNAUTHENTICATED` with `login`:
   `/api/v1/auth/login` with `oidc`, `/login` with `local`. With `local` the login start creates no session: it answers
   `302` to `/login?return=<checked address>`, and `POST /j_security_check` (form body `j_username`, `j_password`; `404`

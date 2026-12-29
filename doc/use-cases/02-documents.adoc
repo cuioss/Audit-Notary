@@ -53,7 +53,7 @@ xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`list_documents`, `s
 xref:../specification/architecture-and-modules.adoc#AUN-GEN-3[AUN-GEN-3] (the index rebuilt from Git).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App].
 Built: the search of the command palette (`CommandPalette`, `GET /api/v1/search`) and the list of a category at
-`/categories/<category>` (`DocumentListColumn`, the filters by type and state in the browser). Mock: `workshop` (ten
+`/<category>` (`DocumentListColumn`, the filters by type and state in the browser). Mock: `workshop` (ten
 notes of `test-notes`, two documents of `meeting-minutes`, `category-two`, `category-switched-off`,
 `category-only-switched-off`, `note-search-refused`), `read-only`.
 
@@ -84,7 +84,7 @@ xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (references),
 xref:../specification/directory.adoc#AUN-DIR-7[AUN-DIR-7] (former members),
 xref:../specification/web-app.adoc#AUN-WEB-8[AUN-WEB-8] (output rendered and sanitised by the server).
 Design:: xref:../concepts/web-app.adoc#_security_of_the_page[Web App, Security of the Page].
-Built: the sheet of a document at `/categories/<category>/<document>` (`DocumentSheet`, read-only when the document is
+Built: the sheet of a document at `/<category>/<type>/<document>` (`DocumentSheet`, read-only when the document is
 frozen (released once and refusing every save, such as a SAMM assessment; a released document of a type that supports
 another release stays editable, and its next save starts the next version), when an earlier state is read, when the
 person has no right to edit it or when its category is switched off; `?at=` with `RevisionPicker`; the signed history in the margin). Mock:
@@ -147,7 +147,9 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 Design:: xref:../concepts/web-app.adoc#_forms_from_schemas[Web App, Forms from Schemas],
 xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Drafts, Saving and Conflicts].
 Built: `DocumentSheet` with `SchemaForm` and the shared `DocumentController` (the draft within seconds, *Save for
-everyone*), `NewDocumentSheet` at `/categories/<category>/new`, the AsciiDoc preview (`RenderedHtml`) and the question
+everyone*), `NewDocumentSheet` at `/<category>/<type>/new` (`/<category>/new` offers the document types, or is the form
+where the
+category has one), the AsciiDoc preview (`RenderedHtml`) and the question
 before a page with typed content is left (`LeaveGuard`). Mock: `workshop` (`note-created`, `note-invalid`,
 `note-git-unavailable`, `preview-hostile`, `preview-unavailable`, `note-save-password`), `read-only`.
 
@@ -347,7 +349,7 @@ release), xref:../specification/configuration.adoc#AUN-CONF-1[AUN-CONF-1] (`anch
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc[`git-store`].
 Changes:: <<change-reviewed-revision>>, <<change-back-to-editing>>.
 Design:: xref:../concepts/web-app.adoc#_review_and_release[Web App, Review and Release].
-Built: the release page at `/categories/<category>/<document>/release` (`DocumentReleaseView` on `ReleaseFlow` and
+Built: the release page at `/<category>/<type>/<document>/release` (`DocumentReleaseView` on `ReleaseFlow` and
 `DiffRecord`; the act reads *Release* only; `ReleaseSeal` after it); the same flow serves SAMM, threat models,
 incidents and the ISMS on their own addresses. Mock: `workshop` (`note-release-step-up`, `note-release-stepped-up`,
 `note-release-done`, `note-release-password`, `note-release-wrong-password`, `note-release-changed`,

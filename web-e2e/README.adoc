@@ -667,9 +667,10 @@ of a head, the violations and an overtaken save, the changes of a commit, the se
 installation and the expired repositories of the start page (the entries, the question, its refusals and the password); axe on each page
 
 |`a11y-sweep.spec.js`
-|Runs in the sweep target (`-Pe2e-sweeps`, project `sweeps`). The accessibility sweep, driven by one table (`helpers/sweep-views.js`): every canonical address of
-`canonical-addresses.json` in one or more representative states (the first test fails when a route has no row, or a row
-is at another route). Each row goes through five passes: axe in both themes and both languages; the keyboard (every
+|Runs in the sweep target (`-Pe2e-sweeps`, project `sweeps`). The accessibility sweep, driven by one table (`helpers/sweep-views.js`): every canonical address, a listed one of
+`canonical-addresses.json` and one of a grammar of `grammars.json`, in one or more representative states (the first test
+fails when a route has no row, or a row is at another route). Each row goes through five passes: axe in both themes and
+both languages; the keyboard (every
 control is reached by Tab, in the order of the document, with a visible focus ring; a control that a group reaches with
 the arrow keys, such as the tabs, is out of the walk); reduced motion (`reducedMotion: 'reduce'`: no animation or
 transition with a duration, no smooth scrolling, no running animation, also after the first keys); the phone at 390 px

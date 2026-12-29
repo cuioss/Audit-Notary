@@ -236,8 +236,8 @@ one:
 
 . A generic documents view, *Documents*, shows the categories that have no lens of their own (document categories and
   the test category `test-note`); each of them that is switched on has an entry of its own in the rail. The addresses
-  are `/categories/<category>` (the documents), `…/new`, `…/<document>` and `…/<document>/release`; the definition and
-  the editor of a category take `…/edit`.
+  are `/<category>` (the documents), `/<category>/new`, `/<category>/<type>/new`, `/<category>/<type>/<document>` and
+  `…/<document>/release`; the definition and the editor of a category take `/categories/<category>/edit`.
 
 . An address may admit a few query parameters as part of its canonical form: `?at=<revision>` on a document reads it as
   it was at a release or a commit, read-only.
