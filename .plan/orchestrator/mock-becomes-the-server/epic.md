@@ -117,6 +117,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 14, the native integration tests (owner, proposal 2): `/land-spec` reads their result at its merge commit, as it reads the end-to-end results; they do not become a required check. Follow-up: the same small plan as item 3.
   - 4, the seven minor defects of the test server (owner, proposal 1): one small plan after PLAN-03 and before step 4, because PLAN-03 changes `test-server/src/` too. Until then the analysis of PLAN-03 checks by hand the rows it changes in `answers.txt`. Follow-up: that plan, cut when PLAN-03 has landed.
   - 5, the four minor defects of the placement validation (owner, proposal 1): the same small plan as item 4, because PLAN-03 changes the packages `config` and `service` too.
+  - 8, the dependencies (owner, proposal 1): `git-directory` and `git-forms` are approved for the build of Audit Notary, with `snakeyaml-engine` and `dev.harrel:json-schema`, which they bring. Both enter in step 4, because `git-directory` depends on `git-forms`. The renderer for AsciiDoc is not part of it.
 
 ## Open Defects
 
@@ -150,7 +151,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — step 12 is not staged]
   [decided 2026-12-29 — _Decisions_, handle-open item 7]
 
-- **Dependencies to approve**, each before its step: `git-directory` (step 4), `git-forms` (step 5), a renderer for AsciiDoc (step 6). The first two are named in `architecture-and-modules.adoc` and are not in the build. The specification names Asciidoctor's safe mode and no library; whether one runs in the native image is not checked.
+- **A renderer for AsciiDoc to approve** before step 6. The specification names Asciidoctor's safe mode and no library; whether one runs in the native image is not checked. `git-directory` and `git-forms` are approved (_Decisions_, handle-open item 8) and not yet in the build; whether they run in the native image is not checked either, and step 4 proves it.
+  [decided 2026-12-29 for the two libraries — _Decisions_, handle-open item 8; the renderer is open]
 - **Step-up in production** waits for a release of Token Sheriff and for a plan that adopts it. The 25 plans of its epic `client-framework-aspects` have shipped, the session module and the BFF extension among them; the newest release is 0.9.10 (2026-11-23), which `pom.xml` uses, and 0.9.11 is not cut. The test login can stand in for it, so the steps go on; a release in production can not.
   [decided 2026-12-29 — _Decisions_, handle-open item 9]
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
