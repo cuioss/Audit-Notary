@@ -860,7 +860,7 @@ class IsmsTest {
                     () -> assertEquals("Unpatched build agents", references.get("isms-register:risk/R-042").path("title").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-02",
                             references.get("threat-models:threat-model/payment-api-checkout-flow#T-02").path("title").asText()),
-                    () -> assertEquals("/samm/payments/2026-q2/sm",
+                    () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/sm",
                             references.get("samm-assessments:assessment/payments-2026-q2#sm").path("address").asText()));
             // the references a value names resolve, the reference files of the earlier steps stay
             List<JsonNode> reads = new ArrayList<>();
@@ -900,7 +900,7 @@ class IsmsTest {
                     .collect(Collectors.toMap(item -> item.path("id").asText(), item -> item));
             assertAll(
                     () -> assertEquals("samm-gap", gap.path("origin").path("kind").asText()),
-                    () -> assertEquals("/samm/" + gaps.path("scope").asText() + "/" + gaps.path("assessment").path("id").asText() + "/sm",
+                    () -> assertEquals("/samm/scope/" + gaps.path("scope").asText() + "/assessment/" + gaps.path("assessment").path("id").asText() + "/practice/sm",
                             gap.path("origin").path("address").asText()),
                     () -> assertEquals("samm-assessments:assessment/" + gaps.path("assessment").path("document").asText() + "#sm",
                             gap.path("origin").path("ref").asText()),

@@ -15,11 +15,11 @@ const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const ADDRESSES = [
   ['/', 'due-view', 'Due', 'Due'],
   ['/samm', 'samm-view', 'SAMM', 'SAMM'],
-  ['/samm/payments/2026-q4/sm', 'samm-view', 'SAMM', 'SAMM'],
+  ['/samm/scope/payments/assessment/2026-q4/practice/sm', 'samm-view', 'SAMM', 'SAMM'],
   // The forms of the SAMM completion: `new` is reserved in the place of a scope and of an assessment.
-  ['/samm/new', 'samm-view', 'SAMM', 'SAMM'],
-  ['/samm/shop/new', 'samm-view', 'SAMM', 'SAMM'],
-  ['/samm/payments/2026-q4/release', 'release-view', 'SAMM', 'Release'],
+  ['/samm/scope/new', 'samm-view', 'SAMM', 'SAMM'],
+  ['/samm/scope/shop/assessment/new', 'samm-view', 'SAMM', 'SAMM'],
+  ['/samm/scope/payments/assessment/2026-q4/release', 'release-view', 'SAMM', 'Release'],
   ['/threat-models', 'threat-models-view', 'Threat models', 'Threat models'],
   ['/threat-models/payment-api', 'threat-models-view', 'Threat models', 'Threat models'],
   ['/threat-models/report-scheduler/new', 'threat-models-view', 'Threat models', 'Threat models'],
@@ -340,7 +340,7 @@ test.describe('the shell at 1024 px', () => {
    * status of a sheet stand clear of the height it really has (shell/barHeight.ts).
    */
   test('grows the top bar around its controls at a 32 px default font', async ({ page }) => {
-    await login(page, '/samm/payments/2026-q4/sm');
+    await login(page, '/samm/scope/payments/assessment/2026-q4/practice/sm');
     await expect(page.getByTestId('sign-out')).toBeVisible();
     // The status of the sheet is measured below, and the shell is drawn before the sheet is read.
     await expect(page.locator('.sheet__status')).toBeVisible();

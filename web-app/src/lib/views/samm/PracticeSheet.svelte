@@ -332,7 +332,9 @@
   let next = $derived(
     position >= 0 && position < order.length - 1 ? order[position + 1].practice : null,
   );
-  let base = $derived(scope && assessment ? `/samm/${scope.id}/${assessment.slug}` : '');
+  let base = $derived(
+    scope && assessment ? `/samm/scope/${scope.id}/assessment/${assessment.slug}` : '',
+  );
 
   // Closing the sheet keeps every unsaved change as a draft, whether or not a draft timer is still running.
   onDestroy(() => controller.destroy());
@@ -574,7 +576,7 @@
       <nav class="pager" aria-label={$t('practice.pager')}>
         {#if previous}
           <Link
-            href="{base}/{previous.id}"
+            href="{base}/practice/{previous.id}"
             look="secondary"
             shortcut="practice-previous"
             data-testid="practice-previous">{$t('practice.previous', { name: previous.name })}</Link
@@ -584,7 +586,7 @@
         {/if}
         {#if next}
           <Link
-            href="{base}/{next.id}"
+            href="{base}/practice/{next.id}"
             look="secondary"
             shortcut="practice-next"
             data-testid="practice-next">{$t('practice.next', { name: next.name })}</Link
@@ -602,7 +604,11 @@
         />
         {#if frozen && canEdit && scope}
           <!-- The way on from a frozen assessment: a new one (rest-api.adoc, SAMM Requests, A Frozen Assessment). -->
-          <Link href="/samm/{scope.id}/new" look="primary" data-testid="start-new-assessment">
+          <Link
+            href="/samm/scope/{scope.id}/assessment/new"
+            look="primary"
+            data-testid="start-new-assessment"
+          >
             {$t('samm.frozen.start')}
           </Link>
         {:else if !readonly}

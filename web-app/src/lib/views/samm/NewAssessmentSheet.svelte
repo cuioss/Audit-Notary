@@ -217,7 +217,7 @@
       // The server names the address; one that is no address of this app is not followed.
       const address = parseAddress(answer.address)
         ? answer.address
-        : `/samm/${scope.id}/${answer.id}`;
+        : `/samm/scope/${scope.id}/assessment/${answer.id}`;
       if (!destroyed) onnavigate(address, { replace: true });
     } catch (error) {
       if (isApiError(error) && error.outcome === 'VALIDATION') errors = error.errors;
@@ -239,7 +239,7 @@
   <Sheet testId="new-assessment-no-right">
     <EmptyState icon="state.lock" title={$t('samm.new.assessment.no-right')}>
       {#snippet actions()}
-        <Link href={scope ? `/samm/${scope.id}` : '/samm'}>{$t('samm.new.back')}</Link>
+        <Link href={scope ? `/samm/scope/${scope.id}` : '/samm'}>{$t('samm.new.back')}</Link>
       {/snippet}
     </EmptyState>
   </Sheet>
@@ -255,7 +255,7 @@
       body={$t('samm.new.no-model.body')}
     >
       {#snippet actions()}
-        <Link href="/samm/{scope.id}">{$t('samm.new.back')}</Link>
+        <Link href="/samm/scope/{scope.id}">{$t('samm.new.back')}</Link>
       {/snippet}
     </EmptyState>
   </Sheet>
@@ -277,7 +277,9 @@
           body={$t('samm.new.assessment.open.body')}
         >
           {#snippet actions()}
-            <Link href="/samm/{scope.id}/{open.id}">{$t('samm.new.assessment.open.link')}</Link>
+            <Link href="/samm/scope/{scope.id}/assessment/{open.id}"
+              >{$t('samm.new.assessment.open.link')}</Link
+            >
           {/snippet}
         </Notice>
       </div>

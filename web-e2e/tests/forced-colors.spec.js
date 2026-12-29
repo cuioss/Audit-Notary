@@ -13,8 +13,8 @@ import { loginToSamm } from './helpers/samm.js';
  */
 test.use({ forcedColors: 'active' });
 
-const ASSESSMENT = '/samm/payments/2026-q4';
-const PRACTICE = '/samm/payments/2026-q4/sm';
+const ASSESSMENT = '/samm/scope/payments/assessment/2026-q4';
+const PRACTICE = '/samm/scope/payments/assessment/2026-q4/practice/sm';
 
 /**
  * @param page the page

@@ -880,7 +880,7 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
     await open('test-note', { ...CLEAN_NOTE });
     const frame = field('Related document').closest('.field') as HTMLElement;
     const link = await within(frame).findByRole('link', { name: 'Payments 2026 Q4' });
-    expect(link).toHaveAttribute('href', '/samm/payments/2026-q4');
+    expect(link).toHaveAttribute('href', '/samm/scope/payments/assessment/2026-q4');
     // What the reference resolves to is part of the field's description (UA-043).
     expect(field('Related document')).toHaveAccessibleDescription(/Payments 2026 Q4/);
   });

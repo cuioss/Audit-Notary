@@ -402,7 +402,7 @@ describe('Button with a reason', () => {
 
 describe('Link with a look', () => {
   it('looks like a button and stays a link', () => {
-    render(Link, { href: '/samm/release', look: 'primary', children: textSnippet('Review') });
+    render(Link, { href: '/samm/scope/release', look: 'primary', children: textSnippet('Review') });
     const link = screen.getByRole('link', { name: 'Review' });
     expect(link).toHaveClass('link--button', 'link--primary');
     expect(link).not.toHaveClass('link--quiet');

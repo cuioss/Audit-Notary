@@ -10,17 +10,17 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
  */
 
 /** The canonical addresses. */
-export const NEW_SCOPE_ADDRESS = '/samm/new';
+export const NEW_SCOPE_ADDRESS = '/samm/scope/new';
 export const SAMM_ADDRESS = '/samm';
 
 /** @returns the canonical address of the form of a new assessment of a scope */
 export function newAssessmentAddress(scope) {
-  return `/samm/${scope}/new`;
+  return `/samm/scope/${scope}/assessment/new`;
 }
 
 /** @returns the canonical address of an assessment, or of one of its practices */
 export function assessmentAddress(scope, assessment, practice) {
-  return `/samm/${scope}/${assessment}${practice ? `/${practice}` : ''}`;
+  return `/samm/scope/${scope}/assessment/${assessment}${practice ? `/practice/${practice}` : ''}`;
 }
 
 /** The paths of the requests at the mock. */
@@ -64,14 +64,18 @@ export function releasePath(document) {
 
 /** What the mock answers to a create (the creates are fixed: the body is not read, README.adoc, Limits). */
 export const CREATED = {
-  scope: { id: 'mobile', document: 'mobile', address: '/samm/mobile' },
-  shop: { id: '2026-q4', document: 'shop-2026-q4', address: '/samm/shop/2026-q4' },
+  scope: { id: 'mobile', document: 'mobile', address: '/samm/scope/mobile' },
+  shop: { id: '2026-q4', document: 'shop-2026-q4', address: '/samm/scope/shop/assessment/2026-q4' },
   organisation: {
     id: '2026-h2',
     document: 'organisation-2026-h2',
-    address: '/samm/organisation/2026-h2',
+    address: '/samm/scope/organisation/assessment/2026-h2',
   },
-  mobile: { id: '2026-q4', document: 'mobile-2026-q4', address: '/samm/mobile/2026-q4' },
+  mobile: {
+    id: '2026-q4',
+    document: 'mobile-2026-q4',
+    address: '/samm/scope/mobile/assessment/2026-q4',
+  },
 };
 
 /** The pinned model versions, the default first. */
@@ -154,7 +158,7 @@ export async function choose(page, testId, label) {
  * The picker of who is assessed in a new scope, a catalog picker (a combobox) of the teams or of the services: the
  * element that holds its input (test id `new-scope-subject`), its chip and its list, and no other combobox.
  *
- * @param page the page, at `/samm/new`
+ * @param page the page, at `/samm/scope/new`
  * @returns the holder of the picker
  */
 export function subjectPicker(page) {
@@ -164,7 +168,7 @@ export function subjectPicker(page) {
 /**
  * Chooses who is assessed in a new scope, an entry of the picker's catalog, by its name through the combobox.
  *
- * @param page the page, at `/samm/new`
+ * @param page the page, at `/samm/scope/new`
  * @param name the entry's name as the picker shows it
  */
 export async function chooseSubject(page, name) {
@@ -175,7 +179,7 @@ export async function chooseSubject(page, name) {
  * Types a title, chooses a team and the targets of the created scope of the mock (`sm` 2, `ta` 2.5 due 2027-03-31,
  * `sb` 1.5), the values the data file shows afterwards.
  *
- * @param page the page, at `/samm/new`
+ * @param page the page, at `/samm/scope/new`
  */
 export async function fillNewScope(page) {
   await page.getByTestId('new-scope-title').fill('Mobile Apps');

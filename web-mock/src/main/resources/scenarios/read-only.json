@@ -156,7 +156,7 @@
             "kind": "release",
             "lens": "samm",
             "title": "Payments 2026 Q4 assessment",
-            "address": "/samm/payments/2026-q4/release",
+            "address": "/samm/scope/payments/assessment/2026-q4/release",
             "due": "2026-12-04"
           },
           {
@@ -1203,7 +1203,7 @@
         "outcome": "CREATED",
         "id": "mobile",
         "document": "mobile",
-        "address": "/samm/mobile",
+        "address": "/samm/scope/mobile",
         "at": "2026-11-26T09:30:00Z",
         "parts": {
           "data": {
@@ -1238,7 +1238,7 @@
         "id": "2026-q4",
         "document": "shop-2026-q4",
         "scope": "shop",
-        "address": "/samm/shop/2026-q4",
+        "address": "/samm/scope/shop/assessment/2026-q4",
         "state": "draft",
         "at": "2026-11-26T09:35:00Z",
         "parts": {}
@@ -1255,7 +1255,7 @@
         "id": "2026-h2",
         "document": "organisation-2026-h2",
         "scope": "organisation",
-        "address": "/samm/organisation/2026-h2",
+        "address": "/samm/scope/organisation/assessment/2026-h2",
         "state": "draft",
         "at": "2026-11-26T09:36:00Z",
         "parts": {}

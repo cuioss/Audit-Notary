@@ -340,8 +340,8 @@ describe('TopBar', () => {
 describe('TopBar breadcrumb', () => {
   it('links the lens and the inner steps and marks the last step current', () => {
     breadcrumb.set([
-      { label: 'Payments', href: '/samm/payments' },
-      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
+      { label: 'Payments', href: '/samm/scope/payments' },
+      { label: '2026 Q4', href: '/samm/scope/payments/assessment/2026-q4' },
     ]);
     render(TopBar, {
       title: 'SAMM',
@@ -351,14 +351,14 @@ describe('TopBar breadcrumb', () => {
     expect(screen.getByRole('link', { name: 'SAMM' })).toHaveAttribute('href', '/samm');
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute(
       'href',
-      '/samm/payments',
+      '/samm/scope/payments',
     );
     expect(screen.getByText('2026 Q4')).toHaveAttribute('aria-current', 'page');
     breadcrumb.set([]);
   });
 
   it('names the first step by the lens, not by the title, and shows no link without a path', () => {
-    breadcrumb.set([{ label: 'Payments', href: '/samm/payments' }]);
+    breadcrumb.set([{ label: 'Payments', href: '/samm/scope/payments' }]);
     const { unmount } = render(TopBar, {
       title: 'Release',
       root: { name: 'Due', href: '/' },
@@ -374,15 +374,15 @@ describe('TopBar breadcrumb', () => {
 
   it('keeps the element of a step by its address when the steps before it change', async () => {
     breadcrumb.set([
-      { label: 'Payments', href: '/samm/payments' },
-      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
-      { label: 'Governance', href: '/samm/payments/2026-q4/governance' },
+      { label: 'Payments', href: '/samm/scope/payments' },
+      { label: '2026 Q4', href: '/samm/scope/payments/assessment/2026-q4' },
+      { label: 'Governance', href: '/samm/scope/payments/assessment/2026-q4/practice/governance' },
     ]);
     render(TopBar, { title: 'SAMM', root: { name: 'SAMM', href: '/samm' }, onSearch: () => {} });
     const step = screen.getByRole('link', { name: '2026 Q4' }).closest('li');
     breadcrumb.set([
-      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
-      { label: 'Governance', href: '/samm/payments/2026-q4/governance' },
+      { label: '2026 Q4', href: '/samm/scope/payments/assessment/2026-q4' },
+      { label: 'Governance', href: '/samm/scope/payments/assessment/2026-q4/practice/governance' },
     ]);
     await tick();
     expect(screen.queryByRole('link', { name: 'Payments' })).toBeNull();
@@ -392,8 +392,8 @@ describe('TopBar breadcrumb', () => {
 
   it('draws its steps as quiet links that underline, cut their words and turn to the primary ink', () => {
     breadcrumb.set([
-      { label: 'Payments', href: '/samm/payments' },
-      { label: '2026 Q4', href: '/samm/payments/2026-q4' },
+      { label: 'Payments', href: '/samm/scope/payments' },
+      { label: '2026 Q4', href: '/samm/scope/payments/assessment/2026-q4' },
     ]);
     render(TopBar, { title: 'SAMM', root: { name: 'SAMM', href: '/samm' }, onSearch: () => {} });
     for (const name of ['SAMM', 'Payments']) {
@@ -474,10 +474,7 @@ describe('BottomBar', () => {
     expect(screen.getByTestId('bottom-more')).toHaveClass('bottom-bar__item--active');
     await fireEvent.click(screen.getByTestId('bottom-more'));
     expect(screen.getByRole('link', { name: /Reports/ })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('link', { name: /Test notes/ })).toHaveAttribute(
-      'href',
-      '/test-note',
-    );
+    expect(screen.getByRole('link', { name: /Test notes/ })).toHaveAttribute('href', '/test-note');
   });
 
   it('follows the list: without a module the next entry moves into the bar', async () => {

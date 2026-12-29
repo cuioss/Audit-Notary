@@ -50,7 +50,11 @@
   <ul class="column__list" data-testid="scope-list">
     {#each scopes.scopes as entry (entry.id)}
       <li>
-        <RowLink href="/samm/{entry.id}" selected={entry.id === selected} testId="scope-{entry.id}">
+        <RowLink
+          href="/samm/scope/{entry.id}"
+          selected={entry.id === selected}
+          testId="scope-{entry.id}"
+        >
           <span class="row__title">{entry.title}</span>
           <span class="row__meta"
             >{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span
@@ -78,7 +82,7 @@
   </ul>
   {#if canCreate}
     <p class="column__act">
-      <Link href="/samm/new" shortcut="create" data-testid="new-scope-link"
+      <Link href="/samm/scope/new" shortcut="create" data-testid="new-scope-link"
         >{$t('samm.new.scope.act')}</Link
       >
     </p>

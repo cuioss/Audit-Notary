@@ -976,7 +976,7 @@ class ProfilesTest {
                 assertAll(
                         () -> assertTrue(byRef.get("samm-assessments:assessment/payments-2026-q4").path("found")
                                 .asBoolean()),
-                        () -> assertEquals("/samm/payments/2026-q4/sm",
+                        () -> assertEquals("/samm/scope/payments/assessment/2026-q4/practice/sm",
                                 byRef.get("samm-assessments:assessment/payments-2026-q4#sm").path("address").asText()),
                         () -> assertTrue(byRef.get("catalogs/service/ledger").path("retired").asBoolean()),
                         () -> assertTrue(byRef.get("test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G").path("found")
@@ -1632,7 +1632,7 @@ class ProfilesTest {
                         () -> assertEquals("payments-2026-q4", released.path("assessment").path("document").asText()),
                         () -> assertEquals("samm-assessments:assessment/payments-2026-q4#sm", gapOf(released, "sm").path("reference").asText()),
                         () -> assertEquals(gapOf(released, "sm").path("reference").asText(), draft.path("origin").path("ref").asText()),
-                        () -> assertEquals("/samm/payments/2026-q4/sm", draft.path("origin").path("address").asText()),
+                        () -> assertEquals("/samm/scope/payments/assessment/2026-q4/practice/sm", draft.path("origin").path("address").asText()),
                         () -> assertEquals("catalogs/team/payments", draft.path("fields").path("/owner").asText()));
                 client.send("POST", "/mock/goto/scope-created", null, Map.of());
                 var mobile = json(client.get("/api/v1/samm/mobile/gaps"));

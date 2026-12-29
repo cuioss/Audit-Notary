@@ -4,14 +4,14 @@
       "ref": "samm-assessments:assessment/payments-2026-q4",
       "found": true,
       "title": "Payments 2026 Q4",
-      "address": "/samm/payments/2026-q4",
+      "address": "/samm/scope/payments/assessment/2026-q4",
       "retired": false
     },
     {
       "ref": "samm-assessments:assessment/payments-2026-q4#sm",
       "found": true,
       "title": "Payments 2026 Q4",
-      "address": "/samm/payments/2026-q4/sm",
+      "address": "/samm/scope/payments/assessment/2026-q4/practice/sm",
       "retired": false
     },
     {
@@ -109,14 +109,14 @@
       "ref": "samm-assessments:assessment/payments-2026-q2#st",
       "found": true,
       "title": "Payments 2026 Q2, Security Testing",
-      "address": "/samm/payments/2026-q2/st",
+      "address": "/samm/scope/payments/assessment/2026-q2/practice/st",
       "retired": false
     },
     {
       "ref": "samm-assessments:assessment/payments-2026-q2#sm",
       "found": true,
       "title": "Payments 2026 Q2, Strategy and Metrics",
-      "address": "/samm/payments/2026-q2/sm",
+      "address": "/samm/scope/payments/assessment/2026-q2/practice/sm",
       "retired": false
     },
     {

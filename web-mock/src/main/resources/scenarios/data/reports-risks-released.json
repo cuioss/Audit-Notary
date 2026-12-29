@@ -108,7 +108,7 @@
       "reference": {
         "ref": "samm-assessments:assessment/payments-2026-q2#st",
         "title": "Payments 2026 Q2, Security Testing",
-        "address": "/samm/payments/2026-q2/st"
+        "address": "/samm/scope/payments/assessment/2026-q2/practice/st"
       },
       "address": "/isms/risks/r-015"
     },

@@ -602,7 +602,7 @@ test.describe('the person picker, its list open', () => {
 const OPEN_TOOLTIPS = [
   [
     'the tooltip of a seal lobe',
-    '/samm/payments/2026-q4',
+    '/samm/scope/payments/assessment/2026-q4',
     'samm-view',
     async (page) => {
       await page.getByTestId('maturity-seal').locator('a[data-practice="sm"]').focus();

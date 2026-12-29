@@ -192,7 +192,7 @@ describe('NewScopeSheet', () => {
       modelVersion: 'v2.2.0',
       targets: { sm: { target: 2 }, ta: { target: 2.5, due: '2027-03-31' } },
     });
-    expect(onnavigate).toHaveBeenCalledWith('/samm/mobile', { replace: true });
+    expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true });
     expect(oncreated).toHaveBeenCalled();
     expect(state()).toBe('scope-created');
   });
@@ -337,7 +337,7 @@ describe('NewScopeSheet', () => {
     await chooseKind('organisation');
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() =>
-      expect(onnavigate).toHaveBeenCalledWith('/samm/mobile', { replace: true }),
+      expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true }),
     );
   });
 
@@ -367,7 +367,7 @@ describe('NewAssessmentSheet', () => {
     expect(screen.getByText('Starting an assessment needs the edit right.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the scopes' })).toHaveAttribute(
       'href',
-      '/samm/shop',
+      '/samm/scope/shop',
     );
   });
 
@@ -411,7 +411,9 @@ describe('NewAssessmentSheet', () => {
       modelVersion: 'v2.2.0',
       assessors: ['p-2b7f10'],
     });
-    expect(onnavigate).toHaveBeenCalledWith('/samm/shop/2026-q4', { replace: true });
+    expect(onnavigate).toHaveBeenCalledWith('/samm/scope/shop/assessment/2026-q4', {
+      replace: true,
+    });
     expect(state()).toBe('shop-assessment-created');
   });
 
@@ -488,7 +490,7 @@ describe('NewAssessmentSheet', () => {
     expect(notice).toHaveTextContent('Payments 2026 Q4 is still open');
     expect(within(notice).getByRole('link', { name: 'Open the assessment' })).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q4',
+      '/samm/scope/payments/assessment/2026-q4',
     );
     await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
     expect(screen.getByTestId('create-assessment')).toHaveAttribute('aria-disabled', 'true');
@@ -506,7 +508,7 @@ describe('NewAssessmentSheet', () => {
     const notice = await screen.findByTestId('open-notice');
     expect(within(notice).getByRole('link', { name: 'Open the assessment' })).toHaveAttribute(
       'href',
-      '/samm/shop/2026-q4',
+      '/samm/scope/shop/assessment/2026-q4',
     );
     expect(oncreated).toHaveBeenCalled();
   });
@@ -854,7 +856,10 @@ describe('ScopeSheet, the roadmap', () => {
     const { models } = await useProfile('workshop');
     const shop = await apiClient.getSammScope('shop');
     const { unmount } = render(ScopeSheet, { scope: shop, models });
-    expect(screen.getByTestId('start-assessment')).toHaveAttribute('href', '/samm/shop/new');
+    expect(screen.getByTestId('start-assessment')).toHaveAttribute(
+      'href',
+      '/samm/scope/shop/assessment/new',
+    );
     unmount();
     const payments = await apiClient.getSammScope('payments');
     const second = render(ScopeSheet, { scope: payments, models });
@@ -1030,7 +1035,7 @@ describe('the entries to the forms', () => {
     const { models } = await useProfile('workshop');
     const scopes = await apiClient.getSammScopes();
     const first = render(SammOverview, { scopes, models, canCreate: true });
-    expect(screen.getByTestId('new-scope')).toHaveAttribute('href', '/samm/new');
+    expect(screen.getByTestId('new-scope')).toHaveAttribute('href', '/samm/scope/new');
     first.unmount();
     const second = render(SammOverview, { scopes, models, canCreate: false });
     expect(screen.getByTestId('new-scope')).toHaveAttribute('aria-disabled', 'true');
@@ -1049,7 +1054,7 @@ describe('the entries to the forms', () => {
     await useProfile('workshop');
     const scopes = await apiClient.getSammScopes();
     const first = render(ScopeListColumn, { scopes, selected: null, canCreate: true });
-    expect(screen.getByTestId('new-scope-link')).toHaveAttribute('href', '/samm/new');
+    expect(screen.getByTestId('new-scope-link')).toHaveAttribute('href', '/samm/scope/new');
     first.unmount();
     render(ScopeListColumn, { scopes, selected: null });
     expect(screen.queryByTestId('new-scope-link')).not.toBeInTheDocument();
@@ -1346,7 +1351,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     // The way on is a new assessment.
     expect(screen.getByTestId('start-new-assessment')).toHaveAttribute(
       'href',
-      '/samm/payments/new',
+      '/samm/scope/payments/assessment/new',
     );
     expect(screen.getByText('Evidence')).toBeInTheDocument();
   });
@@ -1384,7 +1389,7 @@ describe('AssessmentSheet, frozen and refused comparison', () => {
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('start-new-assessment')).toHaveAttribute(
       'href',
-      '/samm/payments/new',
+      '/samm/scope/payments/assessment/new',
     );
   });
 

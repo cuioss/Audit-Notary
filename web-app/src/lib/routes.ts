@@ -201,13 +201,17 @@ function placeOf(file: CanonicalFile, index: number, typed: boolean): string {
  *
  * @param file the content of `canonical-addresses.json`
  * @param grammar the addresses of the element, in the order they are read
+ * @param element the id of the module whose grammar this is: the first segment of each of its patterns is then that id
+ * and not a placeholder; absent for the generic grammar of a document category
  * @returns the addresses, each with an anchored expression
  * @throws Error for a pattern that nests deeper than the form, for a segment that is neither a whole placeholder nor a
- * word of its place, and for a placeholder name that stands twice
+ * word of its place, for a placeholder name that stands twice, and for a pattern of a module that does not start with
+ * the module's id
  */
 export function compileGrammar(
   file: CanonicalFile,
   grammar: readonly ElementAddress[],
+  element?: string,
 ): CompiledAddress[] {
   // The patterns come from the bundled file, not from input.
   // eslint-disable-next-line security/detect-non-literal-regexp
@@ -223,7 +227,7 @@ export function compileGrammar(
     }
     try {
       const source = segments
-        .map((segment, index) => `/${segmentSource(file, words, segment, index, names)}`)
+        .map((segment, index) => `/${segmentSource(file, words, segment, index, names, element)}`)
         .join('');
       // The patterns come from the bundled file and from the grammars of the release, not from input.
       // eslint-disable-next-line security/detect-non-literal-regexp
@@ -242,6 +246,7 @@ export function compileGrammar(
  * @param segment a segment of a grammar's pattern
  * @param index its place, the element at 0
  * @param names the placeholder names read so far, to which the name of a placeholder is added
+ * @param element the id of the module whose grammar this is, or nothing for the generic grammar
  * @returns the source of the expression that matches the segment
  * @throws Error for a segment that is neither a whole placeholder nor a word of its place, and for a name read twice
  */
@@ -251,8 +256,16 @@ function segmentSource(
   segment: string,
   index: number,
   names: string[],
+  element?: string,
 ): string {
   const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
+  // A module's grammar starts with the module's id and with nothing else: the parser hands it the paths of that element.
+  if (index === 0 && element !== undefined) {
+    if (segment !== element) {
+      throw new Error(`the first segment "${segment}" is not the element ${element}`);
+    }
+    return segment.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  }
   // The segments after the element alternate: a type, or the last single segment, stands at an odd place.
   const typed = index % 2 === 1;
   if (name === undefined) {
@@ -281,7 +294,7 @@ const CATEGORY = compileGrammar(canonical as CanonicalFile, CATEGORY_GRAMMAR);
 const MODULES = new Map(
   Object.entries(MODULE_GRAMMARS).map(([id, grammar]) => [
     id,
-    compileGrammar(canonical as CanonicalFile, grammar),
+    compileGrammar(canonical as CanonicalFile, grammar, id),
   ]),
 );
 /** Every address that is written by its route id: the listed ones and those of the grammars. */

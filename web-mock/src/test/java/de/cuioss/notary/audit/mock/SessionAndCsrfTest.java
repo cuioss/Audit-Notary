@@ -68,7 +68,7 @@ class SessionAndCsrfTest {
     @DisplayName("login sets an HttpOnly, SameSite=Strict cookie and navigates without script")
     void shouldSetCookieOnLogin() {
         // Act
-        var response = client.get("/api/v1/auth/login?return=/samm/payments");
+        var response = client.get("/api/v1/auth/login?return=/samm/scope/payments");
         // Assert
         String cookie = response.headers().firstValue("Set-Cookie").orElseThrow();
         assertAll(
@@ -76,7 +76,7 @@ class SessionAndCsrfTest {
                 () -> assertTrue(cookie.startsWith(MockEngine.SESSION_COOKIE + "="), cookie),
                 () -> assertTrue(cookie.contains("HttpOnly")),
                 () -> assertTrue(cookie.contains("SameSite=Strict")),
-                () -> assertTrue(response.body().contains("content=\"0;url=/samm/payments\"")),
+                () -> assertTrue(response.body().contains("content=\"0;url=/samm/scope/payments\"")),
                 () -> assertFalse(response.body().contains("<script")));
     }
 

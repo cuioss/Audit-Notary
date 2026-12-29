@@ -3,12 +3,7 @@ import { tick } from 'svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
-import {
-  KEY_HINTS_KEY,
-  keyHints,
-  reloadKeyHints,
-  setKeyHints,
-} from '../../components/shortcuts';
+import { KEY_HINTS_KEY, keyHints, reloadKeyHints, setKeyHints } from '../../components/shortcuts';
 import { ApiError } from '../../api/errors';
 import type { SammAssessment, SammComparison, SammModel, SammScope, Status } from '../../api/types';
 import { formatDate } from '../../format';
@@ -117,7 +112,7 @@ describe('SammOverview', () => {
     );
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute(
       'href',
-      '/samm/payments',
+      '/samm/scope/payments',
     );
   });
 
@@ -512,9 +507,7 @@ describe('ScopeSheet', () => {
   it('moves the focus to the targets once a retried read of the model succeeds', async () => {
     const { scope } = await fixture('workshop');
     clearModels();
-    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(
-      new ApiError('GIT_UNAVAILABLE', 503),
-    );
+    vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503));
     render(ScopeSheet, { scope });
     const retry = await screen.findByTestId('model-retry');
     retry.focus();
@@ -690,8 +683,8 @@ describe('AssessmentSheet', () => {
     const table = screen.getByTestId('maturity-table');
     for (const practice of practices) {
       const row = table.querySelector(`tr[data-practice="${practice.id}"]`)!;
-      const [a, b, score, target, change] = [...row.querySelectorAll('td')].map(
-        (cell) => cell.textContent!.trim(),
+      const [a, b, score, target, change] = [...row.querySelectorAll('td')].map((cell) =>
+        cell.textContent!.trim(),
       );
       const tip = tips.get(practice.id)!;
       expect(tip).toContain(`Stream A ${a} of 3, stream B ${b} of 3.`);
@@ -759,7 +752,7 @@ describe('AssessmentSheet', () => {
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('assessment-review')).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q4/release',
+      '/samm/scope/payments/assessment/2026-q4/release',
     );
     expect(await screen.findByTestId('since-list')).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('maturity-view-table'));
@@ -826,7 +819,7 @@ describe('PracticeSheet', () => {
     expect(screen.getByText('Nothing changed since the last save.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Next:/ })).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q4/pc',
+      '/samm/scope/payments/assessment/2026-q4/practice/pc',
     );
     expect(screen.queryByRole('link', { name: /^Previous:/ })).not.toBeInTheDocument();
   });
@@ -836,7 +829,7 @@ describe('PracticeSheet', () => {
     render(PracticeSheet, { scope, assessment, model, practiceId: 'pc' });
     expect(screen.getByRole('link', { name: /^Previous:/ })).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q4/sm',
+      '/samm/scope/payments/assessment/2026-q4/practice/sm',
     );
   });
 
@@ -960,7 +953,8 @@ describe('PracticeSheet', () => {
     for (const activity of container.querySelectorAll('.question__activity')) {
       expect(activity).not.toHaveAttribute('lang');
     }
-    for (const group of screen.getAllByRole('radiogroup')) expect(group).not.toHaveAttribute('lang');
+    for (const group of screen.getAllByRole('radiogroup'))
+      expect(group).not.toHaveAttribute('lang');
   });
 
   it('marks no text when the model is in the language of the interface', async () => {
@@ -1155,7 +1149,9 @@ describe('PracticeSheet', () => {
       }
     }
     expect(first).toBeGreaterThan(0);
-    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('save-everyone')),
+    );
   });
 
   it('moves the focus on from a conflict decided by taking the other side, to the evidence and then the save act (UA-004)', async () => {
@@ -1203,7 +1199,9 @@ describe('PracticeSheet', () => {
     evidenceActs[1].focus();
     await fireEvent.click(evidenceActs[1]);
     await vi.waitFor(() => expect(screen.queryByTestId('conflict-evidence')).toBeNull());
-    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('save-everyone')));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByTestId('save-everyone')),
+    );
     expect(screen.getByTestId('evidence')).toHaveTextContent('Runbook of Jordan');
   });
 
@@ -1213,7 +1211,10 @@ describe('PracticeSheet', () => {
     HTMLElement.prototype.scrollIntoView = scroll;
     vi.stubGlobal(
       'matchMedia',
-      vi.fn((query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)', media: query })),
+      vi.fn((query: string) => ({
+        matches: query === '(prefers-reduced-motion: reduce)',
+        media: query,
+      })),
     );
     try {
       const { scope, assessment, model } = await fixture('workshop');

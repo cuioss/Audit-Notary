@@ -12,8 +12,8 @@ test.beforeEach(async ({ request }) => {
 test('a deep link without session returns to the same address after the login', async ({
   page,
 }) => {
-  await page.goto('/samm/payments/2026-q4');
-  await expect(page).toHaveURL('/samm/payments/2026-q4');
+  await page.goto('/samm/scope/payments/assessment/2026-q4');
+  await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4');
   await expect(
     page.getByRole('link', { name: 'Your entry, signed in as Alex Example' }),
   ).toBeVisible();

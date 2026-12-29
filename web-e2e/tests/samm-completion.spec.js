@@ -109,7 +109,7 @@ test.describe('the fixtures of this spec', () => {
 
   test('the steps of a target are the ones the page offers', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, '/samm/payments');
+    await loginToSamm(page, '/samm/scope/payments');
     const options = page.getByTestId('targets-sm-target').locator('option');
     await expect(options).toHaveCount(TARGET_STEPS.length + 1);
     expect(await options.evaluateAll((all) => all.map((option) => option.value))).toEqual([
@@ -404,7 +404,7 @@ test.describe('a new scope', () => {
   });
 });
 
-const SCOPE = '/samm/payments';
+const SCOPE = '/samm/scope/payments';
 
 test.describe('the targets of a scope', () => {
   test('are changed on the page, kept there without a draft and saved for everyone as the part targets', async ({
@@ -690,7 +690,7 @@ test.describe('a new assessment', () => {
   }) => {
     await useScenario(request, 'workshop');
     await clearActs(request);
-    await loginToSamm(page, '/samm/shop');
+    await loginToSamm(page, '/samm/scope/shop');
     const start = page.getByTestId('start-assessment');
     await expect(start).toHaveAttribute('href', newAssessmentAddress('shop'));
     await start.click();
@@ -742,7 +742,7 @@ test.describe('a new assessment', () => {
       assessors: [JORDAN.pseudonym],
     });
     // The scope now shows the draft as open: another assessment cannot be started.
-    await page.goto('/samm/shop');
+    await page.goto('/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -911,7 +911,7 @@ test.describe('a new assessment', () => {
 
   test('is not offered to a reader, and says why', async ({ page, request }) => {
     await useScenario(request, 'read-only');
-    await loginToSamm(page, '/samm/shop');
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'Starting an assessment needs the edit right.',
@@ -924,7 +924,7 @@ test.describe('a new assessment', () => {
 
   test('says when no model version is pinned', async ({ page, request }) => {
     await useScenario(request, 'workshop#models-none');
-    await loginToSamm(page, '/samm/shop');
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'No model version is pinned, so no assessment can be started.',
@@ -937,7 +937,7 @@ test.describe('a new assessment', () => {
 
   test('says in German what it asks and who the first assessor is', async ({ page, request }) => {
     await useScenario(request, 'workshop#shop-assessment-created');
-    await loginToSamm(page, '/samm/shop');
+    await loginToSamm(page, '/samm/scope/shop');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
@@ -1413,7 +1413,7 @@ test.describe('the trend of a scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, '/samm/shop');
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Overall score over time' })).toHaveCount(0);
     const trend = await (await page.request.get(trendPath('shop'))).json();
@@ -1421,7 +1421,7 @@ test.describe('the trend of a scope', () => {
     await useScenario(request, 'workshop#scope-created');
     const created = await (await page.request.get(trendPath('mobile'))).json();
     expect(created.points).toEqual([]);
-    await loginToSamm(page, '/samm/mobile');
+    await loginToSamm(page, '/samm/scope/mobile');
     await expect(page.getByTestId('assessments-none')).toHaveText(
       'No assessment has been started for this scope yet.',
     );

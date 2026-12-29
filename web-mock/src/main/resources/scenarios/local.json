@@ -246,14 +246,14 @@
             "kind": "review",
             "lens": "samm",
             "title": "Payments 2026 Q4: Strategy and Metrics",
-            "address": "/samm/payments/2026-q4/sm",
+            "address": "/samm/scope/payments/assessment/2026-q4/practice/sm",
             "due": "2026-11-27"
           },
           {
             "kind": "release",
             "lens": "samm",
             "title": "Payments 2026 Q4 assessment",
-            "address": "/samm/payments/2026-q4/release",
+            "address": "/samm/scope/payments/assessment/2026-q4/release",
             "due": "2026-12-04"
           },
           {

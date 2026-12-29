@@ -755,7 +755,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals(List.of("Payments 2025 Q4", "Payments 2026 Q2", "Payments 2026 Q4",
                                 "Security Testing of the payments scope is below its target"), titles),
                         () -> assertEquals("samm-assessments", answer.path("results").get(0).path("repository").asText()),
-                        () -> assertEquals("/samm/payments/2025-q4", answer.path("results").get(0).path("address").asText()),
+                        () -> assertEquals("/samm/scope/payments/assessment/2025-q4", answer.path("results").get(0).path("address").asText()),
                         () -> assertEquals("assessment", answer.path("results").get(0).path("kind").asText()));
             }
         }

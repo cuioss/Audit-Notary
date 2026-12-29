@@ -64,14 +64,19 @@
     <p class="column__loading">{$t('common.loading')}</p>
   {/if}
 {:else}
-  <ColumnHead kind="scope" kindLabel={$t('kind.scope')} title={scope.title} href="/samm/{scope.id}">
+  <ColumnHead
+    kind="scope"
+    kindLabel={$t('kind.scope')}
+    title={scope.title}
+    href="/samm/scope/{scope.id}"
+  >
     {#snippet meta()}{valueLabel(scope.subject.kind, subjectLabels, $currentLocale)}{/snippet}
   </ColumnHead>
   <ul class="column__list" role="list" data-testid="assessment-list">
     {#each scope.assessments as entry (entry.id)}
       <li>
         <RowLink
-          href="/samm/{scope.id}/{entry.id}"
+          href="/samm/scope/{scope.id}/assessment/{entry.id}"
           selected={entry.id === selected}
           testId="assessment-{entry.id}"
         >

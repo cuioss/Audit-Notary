@@ -32,15 +32,19 @@ describe('parseAddress', () => {
     ['/', 'due', {}],
     ['/welcome', 'welcome', {}],
     ['/samm', 'samm', {}],
-    ['/samm/payments', 'samm.scope', { scope: 'payments' }],
-    ['/samm/payments/2026-q4', 'samm.assessment', { scope: 'payments', assessment: '2026-q4' }],
+    ['/samm/scope/payments', 'samm.scope', { scope: 'payments' }],
     [
-      '/samm/payments/2026-q4/sm',
+      '/samm/scope/payments/assessment/2026-q4',
+      'samm.assessment',
+      { scope: 'payments', assessment: '2026-q4' },
+    ],
+    [
+      '/samm/scope/payments/assessment/2026-q4/practice/sm',
       'samm.practice',
       { scope: 'payments', assessment: '2026-q4', practice: 'sm' },
     ],
     [
-      '/samm/payments/2026-q4/release',
+      '/samm/scope/payments/assessment/2026-q4/release',
       'samm.release',
       { scope: 'payments', assessment: '2026-q4' },
     ],
@@ -63,7 +67,7 @@ describe('parseAddress', () => {
     expect(parseAddress('/samm/')).toEqual({ route: 'samm', params: {} });
   });
 
-  it.each(['/Unknown', '/incidents/26/x', '/samm/Payments', '/samm/a/b/c/d', '//evil'])(
+  it.each(['/Unknown', '/incidents/26/x', '/samm/Scope/payments', '/samm/a/b/c/d', '//evil'])(
     'answers null for %s',
     (path) => {
       expect(parseAddress(path)).toBeNull();
@@ -75,7 +79,7 @@ describe('formatAddress', () => {
   it('writes every route back to the path it was read from', () => {
     const samples = [
       '/',
-      '/samm/payments/2026-q4/sm',
+      '/samm/scope/payments/assessment/2026-q4/practice/sm',
       '/incidents/2026/inc-0007/release',
       '/catalogs/role',
     ];
@@ -170,12 +174,14 @@ describe('the addresses outside the shell', () => {
 });
 
 describe('checkReturn', () => {
-  it.each(['/', '/samm/payments/2026-q4', '/settings/appearance', '/incidents/2026/inc-0007'])(
-    'lets the canonical address %s pass',
-    (address) => {
-      expect(checkReturn(address)).toBe(address);
-    },
-  );
+  it.each([
+    '/',
+    '/samm/scope/payments/assessment/2026-q4',
+    '/settings/appearance',
+    '/incidents/2026/inc-0007',
+  ])('lets the canonical address %s pass', (address) => {
+    expect(checkReturn(address)).toBe(address);
+  });
 
   it.each([
     null,
@@ -185,9 +191,9 @@ describe('checkReturn', () => {
     '//evil.example/x',
     'https://evil.example/',
     '/samm\\x',
-    '/samm/x\u0007',
+    '/samm/scope/x\u0007',
     '/Unknown',
-    '/samm/payments?x=1',
+    '/samm/scope/payments?x=1',
     '/login',
     '/signed-out',
     '/login-problem',
@@ -240,17 +246,21 @@ describe('the directory and the catalogs', () => {
 
 describe('the SAMM completion', () => {
   it.each([
-    ['/samm/new', 'samm.new', {}],
-    ['/samm/payments/new', 'samm.assessment.new', { scope: 'payments' }],
-    ['/samm/payments', 'samm.scope', { scope: 'payments' }],
-    ['/samm/payments/2026-q4', 'samm.assessment', { scope: 'payments', assessment: '2026-q4' }],
+    ['/samm/scope/new', 'samm.new', {}],
+    ['/samm/scope/payments/assessment/new', 'samm.assessment.new', { scope: 'payments' }],
+    ['/samm/scope/payments', 'samm.scope', { scope: 'payments' }],
     [
-      '/samm/payments/2026-q4/release',
+      '/samm/scope/payments/assessment/2026-q4',
+      'samm.assessment',
+      { scope: 'payments', assessment: '2026-q4' },
+    ],
+    [
+      '/samm/scope/payments/assessment/2026-q4/release',
       'samm.release',
       { scope: 'payments', assessment: '2026-q4' },
     ],
     [
-      '/samm/payments/2026-q4/new',
+      '/samm/scope/payments/assessment/2026-q4/practice/new',
       'samm.practice',
       { scope: 'payments', assessment: '2026-q4', practice: 'new' },
     ],
@@ -268,16 +278,20 @@ describe('the SAMM completion', () => {
   });
 
   it('reserves new as a scope and as an assessment: it is never read as an id', () => {
-    expect(parseAddress('/samm/new')?.route).toBe('samm.new');
-    expect(parseAddress('/samm/payments/new')?.route).toBe('samm.assessment.new');
-    expect(parseAddress('/samm/new/2026-q4')?.params.scope).toBe('new');
-    expect(parseAddress('/samm/new/')?.route).toBe('samm.new');
+    expect(parseAddress('/samm/scope/new')?.route).toBe('samm.new');
+    expect(parseAddress('/samm/scope/payments/assessment/new')?.route).toBe('samm.assessment.new');
+    expect(parseAddress('/samm/scope/new/assessment/2026-q4')?.params.scope).toBe('new');
+    expect(parseAddress('/samm/scope/new/')?.route).toBe('samm.new');
   });
 
   it('admits no query on the new pages', () => {
-    expect(parseAddress('/samm/new', '?at=v1')).toEqual({ route: 'samm.new', params: {} });
-    expect(checkReturn('/samm/new?at=v1')).toBe('/');
-    expect(checkReturn('/samm/payments/new?kind=x')).toBe('/');
+    expect(parseAddress('/samm/scope/new', '?at=v1')).toEqual({ route: 'samm.new', params: {} });
+    // The check of a return knows the form and no grammar: a name of the rule passes it, and the router drops it.
+    expect(checkReturn('/samm/scope/new?at=v1')).toBe('/samm/scope/new?at=v1');
+    expect(formatAddress({ route: 'samm.new', params: {}, query: { at: 'v1' } })).toBe(
+      '/samm/scope/new',
+    );
+    expect(checkReturn('/samm/scope/payments/assessment/new?kind=x')).toBe('/');
   });
 });
 
@@ -1468,7 +1482,7 @@ describe('checkReturn with a query', () => {
     '/categories?kind=note',
     '/categories?at=v1',
     `${document}/release?file=a`,
-    '/samm/payments?at=v1',
+    '/samm/scope/payments?scope=payments',
     '/login?return=%2F',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
@@ -1516,7 +1530,7 @@ describe('checkReturn with a query', () => {
 
 describe('parseHref', () => {
   it('reads an address given as one string, the way a Due item or a link names it', () => {
-    expect(parseHref('/samm/payments')?.route).toBe('samm.scope');
+    expect(parseHref('/samm/scope/payments')?.route).toBe('samm.scope');
     expect(parseHref('/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1')?.query).toEqual({
       at: 'v1',
     });
@@ -1623,7 +1637,7 @@ describe('the one form of an address', () => {
   });
 
   it.each([
-    ['a word as the element', '/samm/{type}/{thing}'],
+    ['a word as the element', '/el/{type}/{thing}'],
     ['a word at the place of a type that is no type', '/{element}/a.b'],
     ['a word at the place of an id that is no id', '/{element}/{type}/a~b'],
     ['an id placeholder at the place of a type', '/{element}/{thing}'],
@@ -1633,6 +1647,26 @@ describe('the one form of an address', () => {
     ['more pairs than the form nests', '/{element}/a/b/a/b/a/b/a/b/a/b'],
   ])('refuses a grammar the parser of the form could never reach: %s', (_, pattern) => {
     expect(() => compileGrammar(canonical, [{ route: 'el', pattern }])).toThrow(/pattern of el/);
+  });
+
+  it('reads the grammar of a module by its id as the first segment, and by nothing else there', () => {
+    const [root, part] = compileGrammar(
+      canonical,
+      [
+        { route: 'el', pattern: '/el' },
+        { route: 'el.part', pattern: '/el/part/{part}' },
+      ],
+      'el',
+    );
+    expect(root.regex.test('/el')).toBe(true);
+    expect(root.names).toEqual([]);
+    expect(part.regex.exec(`/el/part/${ULID}`)?.slice(1)).toEqual([ULID]);
+    expect(part.regex.test(`/other/part/${ULID}`)).toBe(false);
+    for (const pattern of ['/{element}/part/{part}', '/other/part/{part}']) {
+      expect(() => compileGrammar(canonical, [{ route: 'el', pattern }], 'el'), pattern).toThrow(
+        /is not the element el/,
+      );
+    }
   });
 
   it('compiles a pattern of the deepest nesting of the form, with its last single segment', () => {

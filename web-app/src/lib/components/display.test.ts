@@ -79,9 +79,7 @@ describe('CatalogLabel', () => {
       marks: true,
       testId: 'odd',
     });
-    expect(swatchOf('odd')?.style.getPropertyValue('--label-swatch')).toBe(
-      'var(--color-neutral)',
-    );
+    expect(swatchOf('odd')?.style.getPropertyValue('--label-swatch')).toBe('var(--color-neutral)');
     expect(screen.getByTestId('odd').querySelector('.label__name')?.children.length).toBe(2);
     expect(screen.getByTestId('odd-marks')).toHaveTextContent(
       'Colour not shown and Icon not shown',
@@ -168,7 +166,12 @@ describe('IconButton', () => {
   });
 
   it('keeps the attributes it is given and its pressed state on the button', () => {
-    render(IconButton, { icon: 'act.back', label: 'Show icons only', pressed: true, 'data-testid': 'toggle' });
+    render(IconButton, {
+      icon: 'act.back',
+      label: 'Show icons only',
+      pressed: true,
+      'data-testid': 'toggle',
+    });
     const button = screen.getByTestId('toggle');
     expect(button.tagName).toBe('BUTTON');
     expect(button).toHaveAttribute('type', 'button');
@@ -321,7 +324,10 @@ describe('GridCell', () => {
     const table = document.createElement('table');
     const row = table.createTBody().insertRow();
     document.body.append(table);
-    render(GridCell, { target: row, props: { label, children: textSnippet('2.50'), testId: 'cell' } });
+    render(GridCell, {
+      target: row,
+      props: { label, children: textSnippet('2.50'), testId: 'cell' },
+    });
     return screen.getByTestId('cell');
   }
 
@@ -353,7 +359,11 @@ describe('GridCell', () => {
     expect(declarationsOf('components/GridTable.svelte', '.grid :global(.grid__label)')).toEqual({
       display: 'none',
     });
-    const stacked = declarationsOf('components/GridTable.svelte', '.grid :global(.grid__label)', STACKED);
+    const stacked = declarationsOf(
+      'components/GridTable.svelte',
+      '.grid :global(.grid__label)',
+      STACKED,
+    );
     const generated = declarationsOf(
       'components/GridTable.svelte',
       '.grid :global(td[data-label])::before',
@@ -371,12 +381,12 @@ describe('ColumnHead', () => {
       kind: 'scope',
       kindLabel: 'Scope',
       title: 'Payments',
-      href: '/samm/payments',
+      href: '/samm/scope/payments',
       meta: textSnippet('4 assessments'),
     });
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute(
       'href',
-      '/samm/payments',
+      '/samm/scope/payments',
     );
     expect(container.querySelector('.column-head__meta')).toHaveTextContent('4 assessments');
   });
@@ -511,7 +521,7 @@ describe('ReasonBadge', () => {
 describe('RowLink', () => {
   it('marks the selected row as current', () => {
     render(RowLink, {
-      href: '/samm/payments',
+      href: '/samm/scope/payments',
       selected: true,
       label: 'Payments',
       testId: 'row',
@@ -523,7 +533,7 @@ describe('RowLink', () => {
   });
 
   it('leaves other rows plain', () => {
-    render(RowLink, { href: '/samm/shop', children: textSnippet('Shop') });
+    render(RowLink, { href: '/samm/scope/shop', children: textSnippet('Shop') });
     expect(screen.getByRole('link', { name: 'Shop' })).not.toHaveAttribute('aria-current');
   });
 });
@@ -955,7 +965,7 @@ describe('MaturitySeal', () => {
           streams: [2, 1],
           score: 1.5,
           target: 2,
-          href: '/samm/payments/payments-2026-q4/sm',
+          href: '/samm/scope/payments/assessment/payments-2026-q4/practice/sm',
           label: 'Strategy and Metrics, 1.5 of 3, target 2',
           tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
         },

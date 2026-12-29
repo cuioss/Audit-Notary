@@ -6,9 +6,9 @@ vi.doMock('./modules/grammars.json', () => ({
   default: {
     modules: {
       sample: [
-        { route: 'sample', pattern: '/{module}' },
-        { route: 'sample.new', pattern: '/{module}/part/new' },
-        { route: 'sample.part', pattern: '/{module}/part/{part}', query: ['at'] },
+        { route: 'sample', pattern: '/sample' },
+        { route: 'sample.new', pattern: '/sample/part/new' },
+        { route: 'sample.part', pattern: '/sample/part/{part}', query: ['at'] },
       ],
     },
     category: [
@@ -23,11 +23,11 @@ const { ROUTES, checkReturn, formatAddress, isAppAddress, parseAddress, routesUn
 
 describe('the router with the grammar of a module and of a document category', () => {
   it('reads an address of a module by the grammar of that module, a word before a placeholder', () => {
-    expect(parseAddress('/sample')).toEqual({ route: 'sample', params: { module: 'sample' } });
+    expect(parseAddress('/sample')).toEqual({ route: 'sample', params: {} });
     expect(parseAddress('/sample/part/new')?.route).toBe('sample.new');
     expect(parseAddress('/sample/part/P-1', '?at=v2&kind=x')).toEqual({
       route: 'sample.part',
-      params: { module: 'sample', part: 'P-1' },
+      params: { part: 'P-1' },
       query: { at: 'v2' },
     });
     // The grammar of the module is the only one that reads its addresses: no document of a category stands there.
@@ -53,7 +53,7 @@ describe('the router with the grammar of a module and of a document category', (
   it('writes what it reads, and refuses an address the parser would hand to another grammar', () => {
     const part = {
       route: 'sample.part',
-      params: { module: 'sample', part: 'P-1' },
+      params: { part: 'P-1' },
       query: { at: 'v2' },
     };
     expect(formatAddress(part)).toBe('/sample/part/P-1?at=v2');
@@ -65,12 +65,9 @@ describe('the router with the grammar of a module and of a document category', (
       );
     }
     // A value that is a word of the grammar is read by the address of that word.
-    expect(() =>
-      formatAddress({ route: 'sample.part', params: { module: 'sample', part: 'new' } }),
-    ).toThrow(/value refused by sample.part/);
-    expect(() =>
-      formatAddress({ route: 'sample.part', params: { module: 'notes', part: 'P-1' } }),
-    ).toThrow(/value refused by sample.part/);
+    expect(() => formatAddress({ route: 'sample.part', params: { part: 'new' } })).toThrow(
+      /value refused by sample.part/,
+    );
   });
 
   it('tells an address a grammar reads from one that only has the form', () => {

@@ -378,7 +378,7 @@ class SammCompletionTest {
     class Creates {
 
         @Test
-        @DisplayName("POST /samm/scopes answers 201 CREATED, moves to scope-created, and the list and the scope read show Mobile Apps")
+        @DisplayName("POST /samm/scope/scopes answers 201 CREATED, moves to scope-created, and the list and the scope read show Mobile Apps")
         void shouldCreateAScope() {
             try (var client = start("workshop")) {
                 var response = client.change("POST", SAMM + "scopes", "{}");
@@ -390,7 +390,7 @@ class SammCompletionTest {
                         () -> assertEquals("CREATED", created.path("outcome").asText()),
                         () -> assertEquals("mobile", created.path("id").asText()),
                         () -> assertEquals("mobile", created.path("document").asText()),
-                        () -> assertEquals("/samm/mobile", created.path("address").asText()),
+                        () -> assertEquals("/samm/scope/mobile", created.path("address").asText()),
                         () -> assertEquals("2026-11-26T09:30:00Z", created.path("at").asText()),
                         () -> assertEquals("c41e07d", created.path("parts").path("data").path("blob").asText()),
                         () -> assertEquals("9a02f5b", created.path("parts").path("targets").path("blob").asText()),
@@ -456,7 +456,7 @@ class SammCompletionTest {
                         () -> assertEquals(slug, created.path("id").asText()),
                         () -> assertEquals(document, created.path("document").asText()),
                         () -> assertEquals(scope, created.path("scope").asText()),
-                        () -> assertEquals("/samm/" + scope + "/" + slug, created.path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + scope + "/assessment/" + slug, created.path("address").asText()),
                         () -> assertEquals("draft", created.path("state").asText()),
                         () -> assertEquals(at, created.path("at").asText()),
                         () -> assertEquals(0, created.path("parts").size()),
@@ -519,12 +519,12 @@ class SammCompletionTest {
         void shouldAnswerCanonicalAddresses() {
             var addresses = CanonicalAddresses.load(MockClient.MAPPER, CLASS_LOADER);
             assertAll(
-                    () -> assertTrue(addresses.isCanonical("/samm/mobile")),
-                    () -> assertTrue(addresses.isCanonical("/samm/shop/2026-q4")),
-                    () -> assertTrue(addresses.isCanonical("/samm/organisation/2026-h2")),
-                    () -> assertTrue(addresses.isCanonical("/samm/mobile/2026-q4")),
-                    () -> assertTrue(addresses.isCanonical("/samm/new")),
-                    () -> assertTrue(addresses.isCanonical("/samm/shop/new")));
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/mobile")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/shop/assessment/2026-q4")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/organisation/assessment/2026-h2")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/mobile/assessment/2026-q4")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/new")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/shop/assessment/new")));
         }
     }
 
@@ -937,7 +937,7 @@ class SammCompletionTest {
                         () -> assertEquals(201, assessment.statusCode()),
                         () -> assertEquals("2026-q4", json(assessment).path("id").asText()),
                         () -> assertEquals("mobile-2026-q4", json(assessment).path("document").asText()),
-                        () -> assertEquals("/samm/mobile/2026-q4", json(assessment).path("address").asText()),
+                        () -> assertEquals("/samm/scope/mobile/assessment/2026-q4", json(assessment).path("address").asText()),
                         () -> assertEquals("2026-11-26T09:40:00Z", json(assessment).path("at").asText()),
                         () -> assertEquals("assessment-created", afterAssessment),
                         () -> assertEquals("2026-q4", list.get(0).path("open").path("assessment").asText()),

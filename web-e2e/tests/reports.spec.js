@@ -574,7 +574,7 @@ test.describe('the trend of every scope', () => {
       ]);
     // Each row head is the assessment, which opens it.
     await table.getByRole('link', { name: 'Payments 2026 Q2' }).click();
-    await expect(page).toHaveURL('/samm/payments/2026-q2');
+    await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q2');
   });
 
   test('opens one scope by business function from the picker, from the table and from the dashboard', async ({
@@ -778,10 +778,10 @@ test.describe('the trend of one scope', () => {
     await expect(page.getByTestId('samm-compare-view')).toBeVisible();
     await page.goBack();
     await page.getByRole('link', { name: 'Open the scope in SAMM' }).click();
-    await expect(page).toHaveURL('/samm/payments');
+    await expect(page).toHaveURL('/samm/scope/payments');
     await page.goBack();
     await page.getByTestId('trend-point-2025-q4').getByRole('link').click();
-    await expect(page).toHaveURL('/samm/payments/2025-q4');
+    await expect(page).toHaveURL('/samm/scope/payments/assessment/2025-q4');
   });
 
   test('draws a scope with one released assessment, and says there is nothing to draw for one with none', async ({

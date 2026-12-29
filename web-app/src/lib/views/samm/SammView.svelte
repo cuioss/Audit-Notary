@@ -38,7 +38,7 @@
    * scopes are always the first level; the object on the right is the overview of every scope, a scope, an
    * assessment with its maturity seal, or a practice as the workshop's sheet.
    *
-   * Two addresses open a form instead of a record: `/samm/new` a new scope and `/samm/{scope}/new` a new assessment of the
+   * Two addresses open a form instead of a record: `/samm/scope/new` a new scope and `/samm/scope/{scope}/assessment/new` a new assessment of the
    * scope; nothing is stored before the person creates it (rest-api.adoc, SAMM Requests, The Addresses).
    *
    * Data is read per address and again when the event stream reports a save to the open assessment or to the scope's
@@ -359,7 +359,7 @@
         kind: 'scope',
         kindLabel: $t('kind.scope'),
         title: $t('samm.new.scope.title'),
-        href: '/samm/new',
+        href: '/samm/scope/new',
       });
       return chain;
     }
@@ -380,7 +380,7 @@
       // A scope whose read failed is named by its id: the page says that it was chosen, never "Loading…".
       title: scope?.title ?? (reads.has('scope') ? params.scope : loading),
       pending: !scope && !reads.has('scope'),
-      href: `/samm/${params.scope}`,
+      href: `/samm/scope/${params.scope}`,
     });
     if (isNewAssessment) {
       chain.push({
@@ -388,7 +388,7 @@
         kind: 'assessment',
         kindLabel: $t('kind.assessment'),
         title: $t('samm.new.assessment.title'),
-        href: `/samm/${params.scope}/new`,
+        href: `/samm/scope/${params.scope}/assessment/new`,
       });
       return chain;
     }
@@ -400,7 +400,7 @@
         // The assessment is named from its scope: without the scope it is named by its id.
         title: summary?.title ?? (reads.has('scope') ? params.assessment : loading),
         pending: !summary && !reads.has('scope'),
-        href: `/samm/${params.scope}/${params.assessment}`,
+        href: `/samm/scope/${params.scope}/assessment/${params.assessment}`,
       });
     }
     if (params.practice) {
@@ -411,7 +411,7 @@
         // The practice is named from the model of its assessment: without one of them it is named by its id.
         title: practiceEntry?.practice.name ?? (practiceUnreadable ? params.practice : loading),
         pending: !practiceEntry && !practiceUnreadable,
-        href: `/samm/${params.scope}/${params.assessment}/${params.practice}`,
+        href: `/samm/scope/${params.scope}/assessment/${params.assessment}/practice/${params.practice}`,
       });
     }
     return chain;

@@ -190,7 +190,7 @@ class RiskDraftTest {
         assertEquals(GAP_ORIGIN, body.at("/origin/ref").asText());
         assertEquals("samm-gap", body.at("/origin/kind").asText());
         assertEquals("Assessment H1, Strategy and Metrics", body.at("/origin/title").asText());
-        assertEquals("/samm/organisation/h1/sm", body.at("/origin/address").asText());
+        assertEquals("/samm/scope/organisation/assessment/h1/practice/sm", body.at("/origin/address").asText());
         assertEquals("Strategy and Metrics of the Organisation scope is below its target",
                 body.at("/fields/~1title").asText());
         assertEquals("The released assessment Assessment H1 scores 1 for Strategy and Metrics; the target of the scope"

@@ -645,7 +645,7 @@ function riskDraftAnswer(context: HandlerContext): Response {
             ref: origin,
             kind: 'samm-gap',
             title: `${assessmentTitle}, ${practiceName}`,
-            address: `/samm/${scopeId}/${asText(assessment.id)}/${practice}`,
+            address: `/samm/scope/${scopeId}/assessment/${asText(assessment.id)}/practice/${practice}`,
           },
           fields: {
             ...(german

@@ -97,7 +97,7 @@
       "kind": "assessment",
       "title": "Payments 2026 Q4",
       "state": "draft",
-      "address": "/samm/payments/2026-q4"
+      "address": "/samm/scope/payments/assessment/2026-q4"
     },
     {
       "repository": "samm-assessments",
@@ -106,7 +106,7 @@
       "kind": "assessment",
       "title": "Payments 2026 Q2",
       "state": "released",
-      "address": "/samm/payments/2026-q2"
+      "address": "/samm/scope/payments/assessment/2026-q2"
     },
     {
       "repository": "samm-assessments",
@@ -115,7 +115,7 @@
       "kind": "assessment",
       "title": "Payments 2025 Q4",
       "state": "released",
-      "address": "/samm/payments/2025-q4"
+      "address": "/samm/scope/payments/assessment/2025-q4"
     },
     {
       "repository": "samm-assessments",
@@ -124,7 +124,7 @@
       "kind": "assessment",
       "title": "Identity Platform 2026 Q4",
       "state": "in-review",
-      "address": "/samm/identity/2026-q4"
+      "address": "/samm/scope/identity/assessment/2026-q4"
     },
     {
       "repository": "samm-assessments",
@@ -133,7 +133,7 @@
       "kind": "assessment",
       "title": "Web shop 2026 Q3",
       "state": "released",
-      "address": "/samm/shop/2026-q3"
+      "address": "/samm/scope/shop/assessment/2026-q3"
     },
     {
       "repository": "samm-assessments",
@@ -142,7 +142,7 @@
       "kind": "assessment",
       "title": "Organisation 2026 H1",
       "state": "released",
-      "address": "/samm/organisation/2026-h1"
+      "address": "/samm/scope/organisation/assessment/2026-h1"
     },
     {
       "repository": "meeting-minutes",

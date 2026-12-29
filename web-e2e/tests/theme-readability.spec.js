@@ -152,11 +152,11 @@ const VIEWS = [
   ['workshop', '/', 'due-view'],
   ['empty', '/', 'due-view'],
   ['workshop', '/samm', 'samm-overview'],
-  ['workshop', '/samm/payments', 'scope-sheet'],
-  ['workshop', '/samm/payments/2026-q4', 'assessment-sheet'],
-  ['workshop', '/samm/payments/2026-q4/sm', 'practice-sheet'],
-  ['read-only', '/samm/payments/2026-q4/sm', 'practice-sheet'],
-  ['release', '/samm/payments/2026-q4/release', 'release-view'],
+  ['workshop', '/samm/scope/payments', 'scope-sheet'],
+  ['workshop', '/samm/scope/payments/assessment/2026-q4', 'assessment-sheet'],
+  ['workshop', '/samm/scope/payments/assessment/2026-q4/practice/sm', 'practice-sheet'],
+  ['read-only', '/samm/scope/payments/assessment/2026-q4/practice/sm', 'practice-sheet'],
+  ['release', '/samm/scope/payments/assessment/2026-q4/release', 'release-view'],
   ['workshop', '/threat-models', 'threat-evaluation-table'],
   ['release', '/threat-models', 'threat-forbidden', withoutRail],
   ['release', '/threat-models', 'not-found-view'],
@@ -811,7 +811,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets of a scope',
     'workshop',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'targets-ta-target',
     async () => {},
@@ -819,7 +819,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets that were changed',
     'workshop',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'save-targets',
     async (page) => {
@@ -829,7 +829,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'a conflict of the targets',
     'workshop#targets-conflict',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'conflict-target-ta',
     async (page) => {
@@ -840,7 +840,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets that were refused',
     'workshop#targets-invalid',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'targets-failure',
     async (page) => {
@@ -852,7 +852,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets read only',
     'read-only',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'targets',
     async () => {},
@@ -860,7 +860,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the trend with the versions it leaves out',
     'workshop',
-    '/samm/payments',
+    '/samm/scope/payments',
     'scope-sheet',
     'trend-omitted',
     async (page) => {
@@ -3149,7 +3149,7 @@ const RISK_STATES = [
   german([
     'the gaps of a scope',
     'workshop',
-    '/samm/payments',
+    '/samm/scope/payments',
     'samm-view',
     'gaps-table',
     // The long list is folded: the audit draws all of it, the link of a gap that has a risk among them.
@@ -3161,7 +3161,7 @@ const RISK_STATES = [
   [
     'the gaps of a scope of a person who may only read',
     'read-only',
-    '/samm/payments',
+    '/samm/scope/payments',
     'samm-view',
     'gaps-table',
     async () => {},
@@ -3169,7 +3169,7 @@ const RISK_STATES = [
   [
     'the gaps of a scope that cannot be read',
     'workshop',
-    '/samm/payments',
+    '/samm/scope/payments',
     'samm-view',
     'gaps-failure',
     async (page) => {
