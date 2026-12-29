@@ -185,7 +185,7 @@ final class RiskDraft {
         ObjectNode body = object();
         body.putObject("origin").put("ref", origin).put("kind", "samm-gap")
                 .put(TITLE, assessmentTitle + ", " + practiceName)
-                .put(ADDRESS, "/samm/" + scopeId + "/" + assessment.path("id").asText() + "/" + practice);
+                .put(ADDRESS, "/samm/scope/" + scopeId + "/assessment/" + assessment.path("id").asText() + "/practice/" + practice);
         ObjectNode fields = body.putObject("fields");
         if (german) {
             fields.put(TITLE_POINTER, practiceName + " im Bereich " + scopeTitle + " liegt unter dem Ziel");

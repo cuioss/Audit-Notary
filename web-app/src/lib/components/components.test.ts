@@ -397,7 +397,7 @@ describe('an act of a binding (shortcut)', () => {
   it('as a link, carries the create binding’s key and its tooltip, and follows the key as a click does', () => {
     const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
     render(Link, {
-      href: '/samm/new',
+      href: '/samm/scope/new',
       look: 'primary',
       shortcut: 'create',
       onclick,
@@ -416,7 +416,7 @@ describe('an act of a binding (shortcut)', () => {
   it('as a link of a binding that holds on focus only, names its keys but mounts no scope of its own', () => {
     const onclick = vi.fn((event: MouseEvent) => event.preventDefault());
     render(Link, {
-      href: '/samm/payments/sm',
+      href: '/samm/scope/payments/assessment/sm',
       shortcut: 'practice-next',
       onclick,
       'data-testid': 'next',
@@ -1125,9 +1125,13 @@ describe('Link', () => {
   });
 
   it('sets the title of an entry in the ink of the text only on request, in the ink of links under the pointer', () => {
-    render(Link, { href: '/samm/payments', titleInk: true, children: textSnippet('Payments') });
+    render(Link, {
+      href: '/samm/scope/payments',
+      titleInk: true,
+      children: textSnippet('Payments'),
+    });
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveClass('link--title-ink');
-    render(Link, { href: '/samm/orders', children: textSnippet('Orders') });
+    render(Link, { href: '/samm/scope/orders', children: textSnippet('Orders') });
     expect(screen.getByRole('link', { name: 'Orders' })).not.toHaveClass('link--title-ink');
     expect(declarationsOf('components/Link.svelte', '.link--title-ink')).toEqual({
       color: 'var(--color-text-primary)',

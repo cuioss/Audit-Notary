@@ -67,13 +67,13 @@ describe('LoginView with local test accounts (profile local)', () => {
   it('logs in and goes to the checked return address', async () => {
     const scenario = await outside('local');
     const go = vi.spyOn(apiClient, 'go').mockImplementation(() => {});
-    render(LoginView, { search: '?return=%2Fsamm%2Fpayments' });
+    render(LoginView, { search: '?return=%2Fsamm%2Fscope%2Fpayments' });
     await fireEvent.input(screen.getByTestId('login-username'), { target: { value: 'alex' } });
     await fireEvent.input(screen.getByTestId('login-password'), {
       target: { value: 'local-password' },
     });
     await fireEvent.click(screen.getByTestId('login-submit'));
-    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/samm/payments'));
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith('/samm/scope/payments'));
     expect(scenario.state()).toBe('ready');
   });
 
@@ -275,17 +275,20 @@ describe('a session without a right (profile no-rights)', () => {
     expect(request).not.toHaveBeenCalled();
   });
 
-  it.each(['/samm', '/samm/payments/2026-q4', '/threat-models', '/incidents', '/catalogs'])(
-    'shows the empty state for %s, with no request that would be refused',
-    async (pathname) => {
-      await inside('no-rights');
-      const request = vi.fn(scenarioFetch('no-rights').fetch);
-      vi.stubGlobal('fetch', request);
-      render(AppRouter, { pathname, onnavigate: () => {} });
-      expect(screen.getByTestId('no-rights-view')).toBeInTheDocument();
-      expect(request).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    '/samm',
+    '/samm/scope/payments/assessment/2026-q4',
+    '/threat-models',
+    '/incidents',
+    '/catalogs',
+  ])('shows the empty state for %s, with no request that would be refused', async (pathname) => {
+    await inside('no-rights');
+    const request = vi.fn(scenarioFetch('no-rights').fetch);
+    vi.stubGlobal('fetch', request);
+    render(AppRouter, { pathname, onnavigate: () => {} });
+    expect(screen.getByTestId('no-rights-view')).toBeInTheDocument();
+    expect(request).not.toHaveBeenCalled();
+  });
 
   it('keeps the settings and an unknown address as they are, and never offers another login', async () => {
     await inside('no-rights');

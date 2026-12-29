@@ -432,7 +432,7 @@
       "because": "a dot as the element"
     },
     {
-      "return": "/samm/",
+      "return": "/settings/",
       "accepted": false,
       "because": "a trailing slash after a listed address"
     },
@@ -450,6 +450,16 @@
       "return": "/categories/test-note",
       "accepted": false,
       "because": "the form of a category's address that is no longer used"
+    },
+    {
+      "return": "/samm/scope/payments/assessment/2026-q4/practice/sm",
+      "accepted": true,
+      "because": "an address of a module, three pairs deep"
+    },
+    {
+      "return": "/samm/payments/2026-q4",
+      "accepted": true,
+      "because": "the form only, no grammar: the web app shows the not-found view for it"
     },
     {
       "return": "/categories/test-note/new",

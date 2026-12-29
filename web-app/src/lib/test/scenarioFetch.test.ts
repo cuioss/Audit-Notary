@@ -377,7 +377,7 @@ describe('scenarioFetch', () => {
       expect(body.origin).toMatchObject({
         ref: origin,
         kind: 'samm-gap',
-        address: '/samm/organisation/2026-h1/sm',
+        address: '/samm/scope/organisation/assessment/2026-h1/practice/sm',
       });
       expect(body.origin.title).toMatch(/^Organisation 2026 H1, \S/);
       expect(body.fields['/title']).toMatch(/ scope is below its target$/);

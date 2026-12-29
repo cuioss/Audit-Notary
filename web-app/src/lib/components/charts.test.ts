@@ -638,7 +638,7 @@ describe('MaturitySeal explains itself (WCAG 2.1 SC 1.4.13)', () => {
           streams: [2, 1],
           score: 1.5,
           target: 2,
-          href: '/samm/payments/2026-q4/sm',
+          href: '/samm/scope/payments/assessment/2026-q4/practice/sm',
           label: 'Strategy and Metrics: 1.5 of 3, target 2',
           tip: 'Strategy and Metrics, business function Governance.\nTarget 2.',
         },

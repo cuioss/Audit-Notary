@@ -29,12 +29,12 @@ class CanonicalAddressesTest {
             CanonicalAddressesTest.class.getClassLoader());
 
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/payments", "/samm/payments/2026-q4",
-            "/samm/payments/2026-q4/sm", "/samm/a/b/release", "/threat-models/payment-gateway/checkout-flow",
+    @ValueSource(strings = {"/", "/welcome", "/samm", "/samm/scope/payments", "/samm/scope/payments/assessment/2026-q4",
+            "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/a/assessment/b/release", "/threat-models/payment-gateway/checkout-flow",
             "/incidents/2026/inc-0007", "/isms/risks/r-012", "/isms/documents/policy-01", "/catalogs/team/payments",
             "/reports/trends", "/settings/appearance", "/settings/profile", "/catalogs", "/catalogs/service",
             "/catalogs/service/new", "/catalogs/service/payment-api", "/directory/import", "/directory/persons",
-            "/samm/new", "/samm/payments/new", "/samm/payments/2026-q4/release"})
+            "/samm/scope/new", "/samm/scope/payments/assessment/new", "/samm/scope/payments/assessment/2026-q4/release"})
     @DisplayName("keeps a canonical return address")
     void shouldKeepCanonical(String address) {
         assertEquals(address, addresses.checkReturn(address));
@@ -42,8 +42,8 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d",
-            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/A", "/samm/x?y=1", "/samm/x#y", "/samm/\u0007", "/samm/../x"})
+    @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d/e/f/g/h/i/j/k",
+            "/incidents/26/x", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -82,7 +82,7 @@ class CanonicalAddressesTest {
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%", "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=%zz",
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G#x",
             "/test-note/new?kind=NOTE", "/test-note/new?kind=a&kind=b",
-            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/payments?at=v1"})
+            "/test-note/new#x", "/categories?kind=note", "/categories?at=v1", "/samm/scope/payments?scope=payments"})
     @DisplayName("replaces a return address with a name the address does not admit, a bad or repeated value or a fragment by /")
     void shouldReplaceDocumentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -270,8 +270,8 @@ class CanonicalAddressesTest {
     @Test
     @DisplayName("matches the whole path only")
     void shouldAnchorWholePath() {
-        assertTrue(addresses.isCanonical("/samm/payments"));
-        assertFalse(addresses.isCanonical("/samm/payments/"));
+        assertTrue(addresses.isCanonical("/samm/scope/payments"));
+        assertFalse(addresses.isCanonical("/samm/scope/payments/"));
         assertFalse(addresses.isCanonical("/x/samm/"));
         assertFalse(addresses.isCanonical("x/samm"));
     }

@@ -1252,7 +1252,7 @@ class DirectoryAndCatalogsTest {
                 assertAll(
                         () -> assertEquals(201, response.statusCode()),
                         () -> assertEquals("CREATED", json(response).path("outcome").asText()),
-                        () -> assertEquals("/samm/shop/2026-q4", json(response).path("address").asText()),
+                        () -> assertEquals("/samm/scope/shop/assessment/2026-q4", json(response).path("address").asText()),
                         () -> assertEquals(json(expected), json(response)),
                         () -> assertEquals("shop-assessment-created", stateOf(large)));
             }

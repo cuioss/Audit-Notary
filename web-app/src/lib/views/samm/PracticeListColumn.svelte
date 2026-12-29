@@ -41,7 +41,7 @@
     kind="assessment"
     kindLabel={$t('kind.assessment')}
     title={assessment.title}
-    href="/samm/{scope.id}/{assessment.slug}"
+    href="/samm/scope/{scope.id}/assessment/{assessment.slug}"
   >
     {#snippet meta()}
       <StatusLabel tone={stateTone(assessment.state)} label={$t(`workflow.${assessment.state}`)} />
@@ -60,7 +60,7 @@
             {@const target = scope.targets[practice.id]?.target ?? null}
             <li>
               <RowLink
-                href="/samm/{scope.id}/{assessment.slug}/{practice.id}"
+                href="/samm/scope/{scope.id}/assessment/{assessment.slug}/practice/{practice.id}"
                 selected={practice.id === selected}
                 testId="practice-{practice.id}"
               >

@@ -186,7 +186,7 @@
       created = true;
       oncreated?.();
       // The server names the address; one that is no address of this app is not followed.
-      const address = parseAddress(answer.address) ? answer.address : `/samm/${answer.id}`;
+      const address = parseAddress(answer.address) ? answer.address : `/samm/scope/${answer.id}`;
       // The person may have left while the request ran: the page they went to is not replaced then.
       if (!destroyed) onnavigate(address, { replace: true });
     } catch (error) {

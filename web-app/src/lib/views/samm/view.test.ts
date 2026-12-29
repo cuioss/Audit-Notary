@@ -66,7 +66,7 @@ describe('SammView', () => {
     );
     const view = render(SammView, { params: { scope: 'payments' } });
     await vi.waitFor(() =>
-      expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/payments' }]),
+      expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/scope/payments' }]),
     );
     await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
     // The read of the assessment failed, which the notice says; the practice has no name yet and is not named by its id.
@@ -285,7 +285,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     render(SammView, { params: { scope: 'payments' } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
-    expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/payments' }]);
+    expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/scope/payments' }]);
   });
 
   it('shows an assessment as its sheet', async () => {
@@ -304,7 +304,7 @@ describe('SammView', () => {
     expect(await screen.findByTestId('practice-sheet')).toBeInTheDocument();
     expect(get(breadcrumb).at(-1)).toEqual({
       label: 'Strategy and Metrics',
-      href: '/samm/payments/2026-q4/sm',
+      href: '/samm/scope/payments/assessment/2026-q4/practice/sm',
     });
     expect(read).toHaveBeenCalledTimes(1);
 
@@ -447,12 +447,12 @@ describe('SammView', () => {
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Stale');
   });
 
-  it('opens the form of a new scope at /samm/new and names it in the breadcrumb', async () => {
+  it('opens the form of a new scope at /samm/scope/new and names it in the breadcrumb', async () => {
     await useProfile('workshop');
     const onnavigate = vi.fn();
     render(SammView, { route: 'samm.new', params: {}, onnavigate });
     expect(await screen.findByTestId('new-scope-sheet')).toBeInTheDocument();
-    expect(get(breadcrumb)).toEqual([{ label: 'New scope', href: '/samm/new' }]);
+    expect(get(breadcrumb)).toEqual([{ label: 'New scope', href: '/samm/scope/new' }]);
   });
 
   it('creates the scope, reads the scopes again and moves to its address', async () => {
@@ -465,12 +465,12 @@ describe('SammView', () => {
     await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() =>
-      expect(onnavigate).toHaveBeenCalledWith('/samm/mobile', { replace: true }),
+      expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true }),
     );
     expect(scopes).toHaveBeenCalledTimes(2);
   });
 
-  it('opens the form of a new assessment at /samm/{scope}/new', async () => {
+  it('opens the form of a new assessment at /samm/scope/{scope}/assessment/new', async () => {
     await useProfile('workshop');
     render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
     expect(await screen.findByTestId('new-assessment-sheet')).toBeInTheDocument();
@@ -493,7 +493,7 @@ describe('SammView', () => {
     const overview = await screen.findByTestId('new-scope');
     const clicks = vi.fn((event: Event) => event.preventDefault());
     for (const act of [column, overview]) {
-      expect(act).toHaveAttribute('href', '/samm/new');
+      expect(act).toHaveAttribute('href', '/samm/scope/new');
       expect(act).toHaveAttribute('aria-keyshortcuts', 'N');
       act.addEventListener('click', clicks);
     }

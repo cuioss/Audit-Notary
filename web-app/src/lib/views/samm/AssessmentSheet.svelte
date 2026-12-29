@@ -70,7 +70,9 @@
     scope && assessment ? previousRelease(scope.assessments, assessment.slug) : null,
   );
   let canEdit = $derived(canEditSamm($session));
-  let base = $derived(scope && assessment ? `/samm/${scope.id}/${assessment.slug}` : '');
+  let base = $derived(
+    scope && assessment ? `/samm/scope/${scope.id}/assessment/${assessment.slug}` : '',
+  );
 
   // A comparison says what changed between two complete assessments; against a draft that is half answered it would
   // report every open question as a loss.
@@ -128,7 +130,7 @@
           streams: own.streams,
           score: own.score,
           target: scope.targets[practice.id]?.target ?? null,
-          href: `${base}/${practice.id}`,
+          href: `${base}/practice/${practice.id}`,
           label:
             practice.target === null
               ? $t('samm.seal.practice', { name: practice.name, score: practice.score })
@@ -260,7 +262,11 @@
           </Link>
         {:else if assessment.state === 'released' && canEdit}
           <!-- A released assessment is frozen; the way on is a new one (rest-api.adoc, SAMM Requests). -->
-          <Link href="/samm/{scope.id}/new" look="primary" data-testid="start-new-assessment">
+          <Link
+            href="/samm/scope/{scope.id}/assessment/new"
+            look="primary"
+            data-testid="start-new-assessment"
+          >
             {$t('samm.frozen.start')}
           </Link>
         {/if}
@@ -350,7 +356,7 @@
               {#each fn.practices as practice (practice.id)}
                 <tr data-practice={practice.id}>
                   <th scope="row" lang={modelLang}
-                    ><Link href="{base}/{practice.id}">{practice.name}</Link></th
+                    ><Link href="{base}/practice/{practice.id}">{practice.name}</Link></th
                   >
                   <td class="num">{practice.streams[0]}</td>
                   <td class="num">{practice.streams[1]}</td>
@@ -406,7 +412,8 @@
           {#each gaps as gap (gap.practice)}
             <li class="gap">
               <span class="gap__name" lang={modelLang}
-                ><Link href="{base}/{gap.practice}">{practiceName(gap.practice)}</Link></span
+                ><Link href="{base}/practice/{gap.practice}">{practiceName(gap.practice)}</Link
+                ></span
               >
               <ScoreMeter
                 value={gap.score}

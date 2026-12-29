@@ -1144,7 +1144,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     );
     await expect(page.getByTestId('new-risk-origin-open')).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q2/sm',
+      '/samm/scope/payments/assessment/2026-q2/practice/sm',
     );
     await expect(page.getByTestId('new-document-sheet')).toContainText('Not saved yet.');
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue(
@@ -1183,7 +1183,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await expect(page.getByTestId('gaps-section')).toBeVisible();
     await expect(page.getByTestId('gaps-section')).toContainText('Gaps');
     await expect(page.getByTestId('gaps-table')).toBeVisible();
@@ -1209,7 +1209,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     // The gap sm of the organisation's assessment: no fixed draft of the mock names it, the draft is built from the gap.
     const gap = 'samm-assessments:assessment/organisation-2026-h1#sm';
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/organisation', 'samm-view');
+    await loginTo(page, '/samm/scope/organisation', 'samm-view');
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('href', newRiskAddress(gap));
     expect(await followAddRisk(page, page.getByTestId('gap-create-sm'))).toBe('form');
     await expect(page).toHaveURL(newRiskAddress(gap));
@@ -1221,7 +1221,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('the link of a gap that has a risk opens that risk', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await page.getByTestId('gaps-toggle').click();
     await page.getByTestId('gap-risk-st').click();
     await expect(page).toHaveURL(riskAddress(FROM_GAP));
@@ -1267,7 +1267,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     await useScenario(request, 'read-only');
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await expect(page.getByTestId('gaps-section')).toBeVisible();
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('gaps-section')).toContainText(
@@ -1292,7 +1292,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('a scope without a released assessment has no gaps section', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/identity', 'samm-view');
+    await loginTo(page, '/samm/scope/identity', 'samm-view');
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
     await expect(page.getByTestId('gaps-section')).toHaveCount(0);
     await expect(page.getByTestId('gaps-failure')).toHaveCount(0);
@@ -1301,7 +1301,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   test('a scope whose gaps cannot be read says so in the section', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await refuseRead(page, '**/api/v1/samm/*/gaps', 503, { outcome: 'GIT_UNAVAILABLE' });
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await expect(page.getByTestId('gaps-failure')).toContainText(
       'The Git server cannot be reached',
     );
@@ -1314,7 +1314,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await patchRead(page, '**/api/v1/samm/*/gaps', (body) => ({ ...body, gaps: [] }));
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await expect(page.getByTestId('gaps-none')).toContainText(
       'Every practice with a target has reached it.',
     );
@@ -1323,7 +1323,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('the gaps section is written in German', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/payments', 'samm-view');
+    await loginTo(page, '/samm/scope/payments', 'samm-view');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('gaps-section')).toContainText('Lücken');
     await expect(page.getByTestId('gap-create-sm')).toHaveText('Risiko anlegen');

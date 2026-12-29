@@ -66,7 +66,7 @@
         >
       {:else}
         <!-- The same act as the scope column's link: the create key follows either, both open the form of a new scope. -->
-        <Link href="/samm/new" look="primary" shortcut="create" data-testid="new-scope">
+        <Link href="/samm/scope/new" look="primary" shortcut="create" data-testid="new-scope">
           {$t('samm.new.scope.act')}
         </Link>
       {/if}
@@ -94,7 +94,9 @@
         <tr>
           <th scope="row">
             <span class="cell">
-              <span class="register__name"><Link href="/samm/{entry.id}">{entry.title}</Link></span>
+              <span class="register__name"
+                ><Link href="/samm/scope/{entry.id}">{entry.title}</Link></span
+              >
               <span class="register__meta"
                 >{valueLabel(entry.subject.kind, subjectLabels, $currentLocale)}</span
               >
@@ -103,7 +105,9 @@
           <td data-label={$t('samm.overview.latest')}>
             {#if entry.latest}
               <span class="cell">
-                <Link href="/samm/{entry.id}/{entry.latest.assessment}">{entry.latest.title}</Link>
+                <Link href="/samm/scope/{entry.id}/assessment/{entry.latest.assessment}"
+                  >{entry.latest.title}</Link
+                >
                 <span class="register__meta">{formatDate(entry.latest.date, $currentLocale)}</span>
               </span>
             {:else}
@@ -126,7 +130,9 @@
           <td data-label={$t('samm.overview.open')}>
             {#if entry.open}
               <span class="cell">
-                <Link href="/samm/{entry.id}/{entry.open.assessment}">{entry.open.title}</Link>
+                <Link href="/samm/scope/{entry.id}/assessment/{entry.open.assessment}"
+                  >{entry.open.title}</Link
+                >
                 <StatusLabel
                   tone={stateTone(entry.open.state)}
                   label={$t(`workflow.${entry.open.state}`)}

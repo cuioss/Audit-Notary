@@ -353,7 +353,11 @@
             {$t('samm.scope.start')}
           </Button>
         {:else}
-          <Link href="/samm/{scope.id}/new" look="secondary" data-testid="start-assessment">
+          <Link
+            href="/samm/scope/{scope.id}/assessment/new"
+            look="secondary"
+            data-testid="start-assessment"
+          >
             {$t('samm.scope.start')}
           </Link>
         {/if}
@@ -424,7 +428,9 @@
         {#each scope.assessments as entry (entry.id)}
           <li class="entry">
             <span class="entry__title"
-              ><Link href="/samm/{scope.id}/{entry.id}" touchTarget>{entry.title}</Link></span
+              ><Link href="/samm/scope/{scope.id}/assessment/{entry.id}" touchTarget
+                >{entry.title}</Link
+              ></span
             >
             <StatusLabel tone={stateTone(entry.state)} label={$t(`workflow.${entry.state}`)} />
             <span class="entry__meta">{formatDate(entry.date, $currentLocale, 'long')}</span>

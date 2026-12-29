@@ -231,7 +231,7 @@ describe('the form that starts from a gap', () => {
     );
     expect(screen.getByTestId('new-risk-origin-open')).toHaveAttribute(
       'href',
-      '/samm/payments/2026-q2/sm',
+      '/samm/scope/payments/assessment/2026-q2/practice/sm',
     );
     expect(screen.getByTestId('save-state')).toHaveTextContent('The suggestion stays on this page');
     expect(

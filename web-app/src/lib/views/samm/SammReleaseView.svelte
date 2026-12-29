@@ -55,7 +55,7 @@
     scope?.assessments.find((entry) => entry.id === params.assessment) ?? null,
   );
   let previous = $derived(scope ? previousRelease(scope.assessments, params.assessment) : null);
-  let base = $derived(`/samm/${params.scope}/${params.assessment}`);
+  let base = $derived(`/samm/scope/${params.scope}/assessment/${params.assessment}`);
   let rights = $derived(
     $session?.rights.find((right) => right.repository === 'samm-assessments')?.actions ?? [],
   );
@@ -166,7 +166,7 @@
     breadcrumb.set(
       !missing && scope && summary
         ? [
-            { label: scope.title, href: `/samm/${scope.id}` },
+            { label: scope.title, href: `/samm/scope/${scope.id}` },
             { label: summary.title, href: base },
             { label: $t('lens.release'), href: `${base}/release` },
           ]

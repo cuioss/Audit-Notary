@@ -1089,7 +1089,7 @@
             "outcome": "CREATED",
             "id": "mobile",
             "document": "mobile",
-            "address": "/samm/mobile",
+            "address": "/samm/scope/mobile",
             "at": "2026-11-26T09:30:00Z",
             "parts": {
               "data": {
@@ -1211,7 +1211,7 @@
             "id": "2026-q4",
             "document": "mobile-2026-q4",
             "scope": "mobile",
-            "address": "/samm/mobile/2026-q4",
+            "address": "/samm/scope/mobile/assessment/2026-q4",
             "state": "draft",
             "at": "2026-11-26T09:40:00Z",
             "parts": {}

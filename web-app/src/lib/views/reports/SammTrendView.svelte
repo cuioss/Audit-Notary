@@ -302,7 +302,9 @@
             {#each chosen.points as point (point.assessment)}
               <tr data-testid="trend-point-{point.assessment}">
                 <th scope="row">
-                  <Link href="/samm/{chosen.scope}/{point.assessment}">{point.title}</Link>
+                  <Link href="/samm/scope/{chosen.scope}/assessment/{point.assessment}"
+                    >{point.title}</Link
+                  >
                 </th>
                 <td data-label={$t('reports.trend.col.date')}
                   >{formatDate(point.date, $currentLocale)}</td
@@ -335,7 +337,8 @@
           <Link href={compareAddress(chosen.scope)} data-testid="trend-compare" touchTarget
             >{$t('reports.trend.compare')}</Link
           >
-          <Link href="/samm/{chosen.scope}" touchTarget>{$t('reports.trend.open-scope')}</Link>
+          <Link href="/samm/scope/{chosen.scope}" touchTarget>{$t('reports.trend.open-scope')}</Link
+          >
         </p>
       </section>
     {:else}
@@ -401,7 +404,9 @@
               {#each scope.points as point (point.assessment)}
                 <tr data-testid="trend-row-{scope.scope}-{point.assessment}">
                   <th scope="row">
-                    <Link href="/samm/{scope.scope}/{point.assessment}">{point.title}</Link>
+                    <Link href="/samm/scope/{scope.scope}/assessment/{point.assessment}"
+                      >{point.title}</Link
+                    >
                   </th>
                   <td data-label={$t('reports.trend.col.scope')}>
                     <Link href={trendAddress(scope.scope)}>{scope.title}</Link>

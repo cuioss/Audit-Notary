@@ -33,7 +33,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     const link = await within(read('Related document').value).findByRole('link', {
       name: 'Payments 2026 Q4',
     });
-    expect(link).toHaveAttribute('href', '/samm/payments/2026-q4');
+    expect(link).toHaveAttribute('href', '/samm/scope/payments/assessment/2026-q4');
   });
 
   it('shows the marks: retired, not found, not yet bound, former and unknown', async () => {

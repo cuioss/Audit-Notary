@@ -99,7 +99,10 @@ describe('SammReleaseView', () => {
       'Payments 2026 Q4 is released',
     );
     expect(screen.getByText('Released by Noor Haddad', { exact: false })).toBeInTheDocument();
-    expect(screen.getByTestId('release-open')).toHaveAttribute('href', '/samm/payments/2026-q4');
+    expect(screen.getByTestId('release-open')).toHaveAttribute(
+      'href',
+      '/samm/scope/payments/assessment/2026-q4',
+    );
     expect(scenario.state()).toBe('released');
   });
 
@@ -291,9 +294,7 @@ describe('SammReleaseView', () => {
 
   it('shows a failure to load with its retry, which reads the release again', async () => {
     await prepare('release');
-    const read = vi
-      .spyOn(apiClient, 'getSammScope')
-      .mockRejectedValueOnce(new TypeError('down'));
+    const read = vi.spyOn(apiClient, 'getSammScope').mockRejectedValueOnce(new TypeError('down'));
     render(SammReleaseView, { params: PARAMS });
     expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
     await fireEvent.click(screen.getByTestId('release-read-retry'));
@@ -306,7 +307,9 @@ describe('SammReleaseView', () => {
     'shows a refusal NOT_FOUND of %s as a failure with its retry, not as an address that leads nowhere',
     async (method) => {
       await prepare('release');
-      const read = vi.spyOn(apiClient, method).mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
+      const read = vi
+        .spyOn(apiClient, method)
+        .mockRejectedValueOnce(new ApiError('NOT_FOUND', 404));
       render(SammReleaseView, { params: PARAMS });
       expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
       expect(screen.queryByTestId('not-found-view')).toBeNull();
@@ -380,9 +383,7 @@ describe('SammReleaseView', () => {
     let answer: () => void = () => {};
     vi.spyOn(apiClient, 'getSammScope')
       .mockRejectedValueOnce(new TypeError('down'))
-      .mockImplementationOnce(
-        (id) => new Promise((resolve) => (answer = () => resolve(real(id)))),
-      );
+      .mockImplementationOnce((id) => new Promise((resolve) => (answer = () => resolve(real(id)))));
     render(SammReleaseView, { params: PARAMS });
     expect(await findAlert()).toHaveTextContent('Something went wrong. Try again.');
     const retry = screen.getByTestId('release-read-retry');

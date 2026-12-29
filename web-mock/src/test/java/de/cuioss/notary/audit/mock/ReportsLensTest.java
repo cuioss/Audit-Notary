@@ -784,7 +784,7 @@ class ReportsLensTest {
                         () -> assertEquals("critical", risks.get(2).path("rating").asText()),
                         () -> assertEquals("/threat-models/payment-api/checkout-flow",
                                 risks.get(2).path("reference").path("address").asText()),
-                        () -> assertEquals("/samm/payments/2026-q2/st", risks.get(4).path("reference").path("address").asText()),
+                        () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/st", risks.get(4).path("reference").path("address").asText()),
                         () -> assertTrue(risks.get(0).path("reference").isNull()));
             }
         }

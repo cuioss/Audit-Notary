@@ -19,7 +19,7 @@ const DUE = {
       kind: 'review' as const,
       lens: 'samm' as const,
       title: 'Payments 2026-Q4: Strategy & Metrics',
-      address: '/samm/payments/2026-q4/sm',
+      address: '/samm/scope/payments/assessment/2026-q4/practice/sm',
       due: '2026-12-04',
     },
     {
@@ -41,7 +41,7 @@ describe('DueView', () => {
     expect(screen.getByText('Review in SAMM')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Open Payments 2026-Q4: Strategy & Metrics' }),
-    ).toHaveAttribute('href', '/samm/payments/2026-q4/sm');
+    ).toHaveAttribute('href', '/samm/scope/payments/assessment/2026-q4/practice/sm');
     expect(screen.getByText('December 4, 2026')).toBeInTheDocument();
   });
 
@@ -61,11 +61,11 @@ describe('DueView', () => {
     });
     vi.spyOn(apiClient, 'getDue').mockResolvedValue({
       items: [
-        entry('Later one', '/samm/shop', day(20), 'isms'),
-        entry('Overdue one', '/samm/payments', day(-2), 'threat-models'),
-        entry('Overdue two', '/samm/identity', day(-2), 'samm'),
-        entry('Today one', '/samm/organisation', day(0), 'incidents'),
-        entry('Week one', '/samm/payments/2026-q4', day(3), 'samm'),
+        entry('Later one', '/samm/scope/shop', day(20), 'isms'),
+        entry('Overdue one', '/samm/scope/payments', day(-2), 'threat-models'),
+        entry('Overdue two', '/samm/scope/identity', day(-2), 'samm'),
+        entry('Today one', '/samm/scope/organisation', day(0), 'incidents'),
+        entry('Week one', '/samm/scope/payments/assessment/2026-q4', day(3), 'samm'),
       ],
     });
     render(DueView);
@@ -227,7 +227,7 @@ describe('AppRouter', () => {
     ['/welcome', 'welcome-view'],
     ['/settings', 'settings-view'],
     ['/settings/appearance', 'settings-view'],
-    ['/samm/payments/2026-q4/sm', 'samm-view'],
+    ['/samm/scope/payments/assessment/2026-q4/practice/sm', 'samm-view'],
     ['/threat-models', 'threat-models-view'],
     ['/threat-models/payment-api', 'threat-models-view'],
     ['/threat-models/payment-api/new?recipe=stride', 'threat-models-view'],

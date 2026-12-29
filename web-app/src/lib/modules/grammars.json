@@ -1,6 +1,37 @@
 {
-  "description": "The address grammars below the first segment of an address /<element>/<type>/<id> (doc/specification/web-app.adoc, AUN-WEB-3): modules holds the grammar of each module of the registry (lib/modules/registry.ts) by the module's id, category the generic one of a document category. An address is read by the first pattern that matches, so a pattern with a word stands before the one with a placeholder at its place. Every segment of a pattern is a word or a {name} placeholder: the first one matches the element by the segment pattern of canonical-addresses.json, {type} a type and every other one an id, by the patterns of its rule.",
-  "modules": {},
+  "description": "The address grammars below the first segment of an address /<element>/<type>/<id> (doc/specification/web-app.adoc, AUN-WEB-3): modules holds the grammar of each module of the registry (lib/modules/registry.ts) by the module's id, category the generic one of a document category. An address is read by the first pattern that matches, so a pattern with a word stands before the one with a placeholder at its place. Every segment of a pattern is a word or a {name} placeholder: the first one is the id of the module in a module's grammar and, in the generic one, a placeholder that matches the element by the segment pattern of canonical-addresses.json; {type} a type and every other one an id, by the patterns of its rule.",
+  "modules": {
+    "samm": [
+      {
+        "route": "samm",
+        "pattern": "/samm"
+      },
+      {
+        "route": "samm.new",
+        "pattern": "/samm/scope/new"
+      },
+      {
+        "route": "samm.scope",
+        "pattern": "/samm/scope/{scope}"
+      },
+      {
+        "route": "samm.assessment.new",
+        "pattern": "/samm/scope/{scope}/assessment/new"
+      },
+      {
+        "route": "samm.assessment",
+        "pattern": "/samm/scope/{scope}/assessment/{assessment}"
+      },
+      {
+        "route": "samm.release",
+        "pattern": "/samm/scope/{scope}/assessment/{assessment}/release"
+      },
+      {
+        "route": "samm.practice",
+        "pattern": "/samm/scope/{scope}/assessment/{assessment}/practice/{practice}"
+      }
+    ]
+  },
   "category": [
     {
       "route": "categories.category",

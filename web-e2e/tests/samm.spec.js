@@ -7,7 +7,7 @@ import { login } from './helpers/login.js';
  * The SAMM lens (UC-SAMM-1 … UC-SAMM-6): the chain of columns, the maturity seal, the workshop's practice sheet
  * with drafts, saves, conflicts and saves by others (AUN-WEB-5), and the release with step-up (AUN-WEB-6).
  */
-const PRACTICE = '/samm/payments/2026-q4/sm';
+const PRACTICE = '/samm/scope/payments/assessment/2026-q4/practice/sm';
 const SAVE = '/api/v1/documents/samm-assessments/payments-2026-q4/save';
 
 test('the seal links every practice and the table states the same scores', async ({
@@ -15,13 +15,13 @@ test('the seal links every practice and the table states the same scores', async
   request,
 }) => {
   await useScenario(request, 'workshop');
-  await login(page, '/samm/payments/2026-q4');
+  await login(page, '/samm/scope/payments/assessment/2026-q4');
   const seal = page.getByTestId('maturity-seal');
   await expect(seal.getByRole('link')).toHaveCount(15);
   await page.getByTestId('maturity-view-table').check({ force: true });
   await expect(page.getByTestId('maturity-table')).toContainText('Strategy and Metrics');
   await page.getByTestId('maturity-table').getByRole('link', { name: 'Threat Assessment' }).click();
-  await expect(page).toHaveURL('/samm/payments/2026-q4/ta');
+  await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4/practice/ta');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Threat Assessment');
 });
 
@@ -30,7 +30,7 @@ test('a lobe of the seal explains its figures under the pointer and on focus, an
   request,
 }) => {
   await useScenario(request, 'workshop');
-  await login(page, '/samm/payments/2026-q4');
+  await login(page, '/samm/scope/payments/assessment/2026-q4');
   const lobe = page.getByTestId('maturity-seal').locator('a[data-practice="sm"]');
   const tip = page.getByTestId('seal-tip-sm');
   const name = await lobe.getAttribute('aria-label');
@@ -154,7 +154,7 @@ test('an approver releases: the identity is confirmed first, then the seal', asy
   request,
 }) => {
   await useScenario(request, 'release');
-  await login(page, '/samm/payments/2026-q4/release');
+  await login(page, '/samm/scope/payments/assessment/2026-q4/release');
   await expect(page.getByTestId('release-act')).toHaveText('Release');
   // The first press answers STEP_UP_REQUIRED and leaves for the step-up address, which returns to the release.
   const stepUp = page.waitForResponse(
@@ -164,7 +164,7 @@ test('an approver releases: the identity is confirmed first, then the seal', asy
   await page.getByTestId('release-act').click();
   await stepUp;
   await back;
-  await expect(page).toHaveURL('/samm/payments/2026-q4/release');
+  await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4/release');
   await expect(page.getByTestId('release-act')).not.toHaveAttribute('data-busy', 'true');
   await page.getByTestId('release-act').click();
   await expect(page.getByTestId('release-done')).toContainText('Released as v1');
@@ -174,7 +174,7 @@ test('an approver releases: the identity is confirmed first, then the seal', asy
 
 test('a local user confirms the release with the password', async ({ page, request }) => {
   await useScenario(request, 'release#wrong-password');
-  await login(page, '/samm/payments/2026-q4/release');
+  await login(page, '/samm/scope/payments/assessment/2026-q4/release');
   await expect(page.getByTestId('release-act')).toHaveText('Release');
   await page.getByTestId('release-act').click();
   await page.getByTestId('release-password').fill('wrong');
@@ -189,7 +189,7 @@ test('a local user confirms the release with the password', async ({ page, reque
 
 test('the workshop assessor cannot release and is told why', async ({ page, request }) => {
   await useScenario(request, 'workshop');
-  await login(page, '/samm/payments/2026-q4/release');
+  await login(page, '/samm/scope/payments/assessment/2026-q4/release');
   await expect(page.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
   await expect(page.getByText('Releasing needs the approve right.')).toBeVisible();
 });

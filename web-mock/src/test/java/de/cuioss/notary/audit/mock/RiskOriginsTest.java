@@ -111,7 +111,8 @@ class RiskOriginsTest {
     private static final Pattern RISK_ADDRESS = Pattern.compile("/isms/risks/(r-[A-Za-z0-9._-]+)");
     private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/([^/]+)");
     private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/([^/]+)/([^/]+)");
-    private static final Pattern PRACTICE_ADDRESS = Pattern.compile("/samm/([^/]+)/([^/]+)/([^/]+)");
+    private static final Pattern PRACTICE_ADDRESS = Pattern
+            .compile("/samm/scope/([^/]+)/assessment/([^/]+)(?:/practice/[^/]+|/release)?");
 
     /** An origin an answer offers, with the text its draft must carry in {@code origin.title}. */
     private record Origin(String reference, String title) {
@@ -156,6 +157,8 @@ class RiskOriginsTest {
                 + population + "):\n" + String.join("\n", unanswered));
         assertTrue(population.originsChecked > 0, "the walk found no origin at all (" + population + ")");
         assertTrue(population.linksChecked > 0, "the walk found no link at all (" + population + ")");
+        assertTrue(population.unmapped.stream().noneMatch(address -> address.startsWith("/samm/")),
+                "a link into an assessment is mapped to no read (" + population + ")");
         assertTrue(population.gapDrafts > 0, "no gap origin was answered with a draft (" + population + ")");
         assertTrue(population.threatDrafts > 0, "no threat origin was answered with a draft (" + population + ")");
     }
