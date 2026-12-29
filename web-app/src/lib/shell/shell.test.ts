@@ -518,7 +518,7 @@ describe('CommandPalette', () => {
     expect(screen.getByTestId('search-result-incident-reports')).toBeInTheDocument();
     expect(screen.queryByTestId('search-result-samm')).toBeNull();
     await fireEvent.keyDown(input, { key: 'Enter' });
-    expect(onnavigate).toHaveBeenCalledWith('/incident-reports');
+    expect(onnavigate).toHaveBeenCalledWith('/incidents');
   });
 
   it('says when nothing matches, and opens with Ctrl+K', async () => {

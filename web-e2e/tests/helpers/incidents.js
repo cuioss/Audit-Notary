@@ -14,7 +14,7 @@ import { FULL_LOAD_TIMEOUT } from './login.js';
  */
 
 /** The canonical address of the first column of the lens. */
-export const LENS_ADDRESS = '/incident-reports';
+export const LENS_ADDRESS = '/incidents';
 
 /** The instant the mock reads at: `asOf` of the base state, which the page of a test is pinned to. */
 export const NOW = '2026-11-26T10:00:00Z';

@@ -493,7 +493,7 @@ describe('the incidents', () => {
   const ULID = '01JZA4N7KQ3V8M2D6X9C1B5T0E';
 
   it.each([
-    ['/incident-reports', '', 'incidents', {}, undefined],
+    ['/incidents', '', 'incidents', {}, undefined],
     ['/incident-reports/year/2026', '', 'incidents.year', { year: '2026' }, undefined],
     ['/incident-reports/year/2026/new', '', 'incidents.new', { year: '2026' }, undefined],
     [
@@ -550,15 +550,15 @@ describe('the incidents', () => {
       'incidents.incident',
     );
     expect(moduleOfRoute('incidents.new')?.id).toBe('incident-reports');
-    expect(routesUnder('incident-reports')).toEqual(
-      expect.arrayContaining([
-        'incidents',
-        'incidents.year',
-        'incidents.new',
-        'incidents.incident',
-        'incidents.release',
-      ]),
-    );
+    expect(routesUnder('incident-reports')).toEqual([
+      'incidents.year',
+      'incidents.new',
+      'incidents.incident',
+      'incidents.release',
+    ]);
+    for (const route of ['incidents', ...routesUnder('incident-reports')]) {
+      expect(moduleOfRoute(route)?.id, route).toBe('incident-reports');
+    }
   });
 
   it('writes the admitted names in the order of the file and refuses a bad value', () => {
@@ -600,7 +600,7 @@ describe('the incidents', () => {
   });
 
   it.each([
-    '/incident-reports',
+    '/incidents',
     '/incident-reports/year/2026',
     '/incident-reports/year/2026/new',
     `/incident-reports/year/2026/incident/${ULID}`,
@@ -620,6 +620,7 @@ describe('the incidents', () => {
     `/incident-reports/year/2026/incident/${ULID}?stage=a&stage=b`,
     `/incident-reports/year/2026/incident/${ULID}?at=zzz`,
     '/incident-reports/Year/2026',
+    '/incidents?at=v1',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
   });
@@ -636,7 +637,6 @@ describe('the incidents', () => {
       `/incident-reports/year/2026/incident/${ULID}/release`,
     ],
     ['/incident-reports/year/2026?stage=review', '/incident-reports/year/2026'],
-    ['/incident-reports?at=v1', '/incident-reports'],
   ])(
     'lets %s pass as a return, and the router reads it without the query',
     (candidate, written) => {

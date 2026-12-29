@@ -33,10 +33,6 @@
     ],
     "incident-reports": [
       {
-        "route": "incidents",
-        "pattern": "/incident-reports"
-      },
-      {
         "route": "incidents.year",
         "pattern": "/incident-reports/year/{year}"
       },

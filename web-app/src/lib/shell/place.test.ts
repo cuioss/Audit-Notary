@@ -20,7 +20,7 @@ describe('the place of an address', () => {
       answer: 'view',
       entry: 'incident-reports',
       title: 'Incident reports',
-      root: { name: 'Incident reports', href: '/incident-reports' },
+      root: { name: 'Incident reports', href: '/incidents' },
     });
   });
 
