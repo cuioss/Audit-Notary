@@ -69,13 +69,13 @@ const GRAMMAR_ROUTES = [...Object.values(GRAMMARS.modules).flat(), ...GRAMMARS.c
 function routeOfForm(path) {
   const rule = CANONICAL.rule;
   const element = path.split('/')[1] ?? '';
-  const taken = [
+  const taken = new Set([
     ...rule.reserved,
     ...[...CANONICAL.addresses, ...CANONICAL.outsideShell].map(
       ({ pattern }) => pattern.split('/')[1] ?? '',
     ),
-  ];
-  if (taken.includes(element)) return null;
+  ]);
+  if (taken.has(element)) return null;
   const grammar = GRAMMARS.modules[element] ?? GRAMMARS.category;
   for (const { route, pattern } of grammar) {
     const source = pattern

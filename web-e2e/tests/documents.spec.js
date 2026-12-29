@@ -911,7 +911,7 @@ test.describe('a new document (UC-DOC-3)', () => {
     await clearActs(request);
     await login(page, LENS);
     await page.getByTestId('new-document').click();
-    await expect(page).toHaveURL(`${LENS}/new`);
+    await expect(page).toHaveURL(`${LENS}/note/new`);
     await expect(page.getByTestId('new-document-sheet')).toBeVisible();
     await expect(page.getByTestId('save-everyone')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('save-state')).toContainText('Not saved yet');

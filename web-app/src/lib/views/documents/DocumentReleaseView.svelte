@@ -47,6 +47,7 @@
   import { formatDate, formatDateTime } from '../../format';
   import { currentLocale, messagesStore, t } from '../../i18n';
   import { formatAddress } from '../../routes';
+  import { unseenElement } from '../../shell/place';
   import { session } from '../../stores/app';
   import { breadcrumb } from '../../stores/breadcrumb';
   import { elementName } from '../../stores/rail';
@@ -71,7 +72,7 @@
    * switched-off category stays readable and offers no release.
    */
   interface Props {
-    /** The values of the address: `category` and `document`. */
+    /** The values of the address: `category`, `type` and `document`. */
     params: Record<string, string>;
     /** What a lens with addresses of its own hands in; without it the address names the category and the document. */
     lens?: DocumentLens;
@@ -155,11 +156,14 @@
     try {
       const list = await apiClient.listCategories();
       const found = list.categories.find((entry) => entry.id === params.category);
-      // A category that is not generic is no address of this lens.
+      // A category that is not generic is no address of this lens. The shell answers such an address as an unknown
+      // one, as it does below the documents view: the title and the rail tell no element the person cannot see apart.
       if (!found || !found.generic) {
         missing = true;
+        unseenElement.set(params.category ?? null);
         return;
       }
+      unseenElement.set(null);
       category = found;
       await readRecord(found);
     } catch (error) {
@@ -187,6 +191,7 @@
 
   onDestroy(() => {
     latest += 1;
+    if (!lens) unseenElement.set(null);
     breadcrumb.set([]);
   });
 

@@ -18,7 +18,6 @@
   import SchemaForm from '../../forms/SchemaForm.svelte';
   import { jsonEqual } from '../../forms/schema';
   import { messagesStore, t } from '../../i18n';
-  import { formatAddress } from '../../routes';
   import { StepUpHandler } from '../../stepup/stepUp';
   import StepUpDialog from '../../stepup/StepUpDialog.svelte';
   import { stillReading } from '../../reads/failures.svelte';
@@ -211,12 +210,7 @@
       {#each category.kinds as option (option.id)}
         <li>
           <Link
-            href={newAddress
-              ? newAddress(option.id)
-              : formatAddress({
-                  route: 'categories.new',
-                  params: { category: category.id, type: option.id },
-                })}
+            href={newAddress ? newAddress(option.id) : `/${category.id}/${option.id}/new`}
             look="secondary"
             data-testid="choose-{option.id}"
           >

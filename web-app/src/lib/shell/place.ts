@@ -15,6 +15,7 @@ import {
   lensOf,
   parseHref,
   routeTitleKey,
+  routesUnder,
   type Address,
 } from '../routes';
 import { session } from '../stores/app';
@@ -101,7 +102,9 @@ export const placeOf: Readable<(address: Address | null) => Place> = derived(
       }
       const title = translate(routeTitleKey(route));
       if (CATEGORY_ROUTES.includes(route)) {
-        if (params.category !== undefined && params.category === unseen) return unknown;
+        // The definitions under `/categories` name a category as well, and keep their place.
+        const element = !routesUnder('categories').includes(route);
+        if (element && params.category !== undefined && params.category === unseen) return unknown;
         const root = { name: translate('lens.categories'), href: CATEGORIES_ADDRESS };
         return { answer: how, entry: params.category ?? null, title, root };
       }

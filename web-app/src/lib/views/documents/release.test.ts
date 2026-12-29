@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import type { DocumentRead } from '../../api/types';
+import { unseenElement } from '../../shell/place';
 import { status } from '../../stores/app';
 import { findAlert, findStatusNotice, getAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
@@ -609,9 +610,29 @@ describe('when the release cannot be taken', () => {
 describe('addresses that are no release', () => {
   it('is the not-found view for a category that is not generic or unknown', async () => {
     await useProfile('workshop');
-    render(DocumentReleaseView, { params: { category: 'samm', type: 'note', document: N4 } });
+    const view = render(DocumentReleaseView, {
+      params: { category: 'samm', type: 'note', document: N4 },
+    });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
+    // The shell is told, so that the title and the rail answer as for an unknown address.
+    expect(get(unseenElement)).toBe('samm');
+    view.unmount();
+    expect(get(unseenElement)).toBeNull();
+    render(DocumentReleaseView, {
+      params: { category: 'nothing-like-it', type: 'note', document: N4 },
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(get(unseenElement)).toBe('nothing-like-it');
+  });
+
+  it('tells the shell nothing for a document that is missing in a category the person sees', async () => {
+    await useProfile('workshop');
+    render(DocumentReleaseView, {
+      params: { category: 'test-note', type: 'note', document: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(get(unseenElement)).toBeNull();
   });
 
   it('is the not-found view for a document that does not exist', async () => {

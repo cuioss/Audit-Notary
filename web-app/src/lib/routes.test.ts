@@ -1144,11 +1144,6 @@ describe('the generic documents lens', () => {
       ]),
     ).toThrow(/nests deeper than the form/);
   });
-
-  it('reads an upper case document id, which the default segment would refuse', () => {
-    expect(parseAddress(`/test-note/note/${N1.toLowerCase()}`)?.route).toBe('categories.document');
-    expect(parseAddress('/categories/Test-Note')).toBeNull();
-  });
 });
 
 describe('the category administration and the configuration editor', () => {

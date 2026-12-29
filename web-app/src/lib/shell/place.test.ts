@@ -39,8 +39,10 @@ describe('the place of an address', () => {
     unseenElement.set('nothing-like-it');
     expect(place('/nothing-like-it')).toEqual(unknown);
     expect(place('/nothing-like-it/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B')).toEqual(unknown);
+    expect(place('/nothing-like-it/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release')).toEqual(unknown);
     // Another element keeps its place, and so do the definitions, which name the category as a parameter too.
     expect(place('/test-note').entry).toBe('test-note');
+    expect(place('/categories/nothing-like-it/edit').answer).toBe('view');
     unseenElement.set(null);
     expect(place('/nothing-like-it').answer).toBe('view');
   });

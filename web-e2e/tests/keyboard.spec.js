@@ -54,7 +54,7 @@ test('the keyboard alone opens the help and the search, goes to a lens, creates 
 
   // N starts a new document of the only document type.
   await page.keyboard.press('n');
-  await expect(page).toHaveURL(`${LENS}/new`);
+  await expect(page).toHaveURL(`${LENS}/note/new`);
   await expect(page.getByTestId('new-document-sheet')).toBeVisible();
   await field(page, '/title').getByRole('textbox').fill('Keyboard drill notes');
   await field(page, '/noted').locator('input').fill('2026-11-26T09:30:00');

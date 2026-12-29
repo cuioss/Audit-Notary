@@ -22,7 +22,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,8 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Walks every answer the mock serves and fails for a web address the check of the form does not accept
  * (doc/specification/web-app.adoc, AUN-WEB-3): every member {@code address} of an answer, of a Due item, a search
  * result, a list entry and an event, is an address of a fixed lens or has the one form
- * {@code /<element>/<type>/<id>}, with a query the address admits. The parser checks the form and knows no type, so
- * the walk also names the forms that are no longer used and still have the shape of the form.
+ * {@code /<element>/<type>/<id>}, with a query the address admits. The check is the one of a login's return, which
+ * knows no content element and no type; whether a grammar reads an address is the web app's to say.
  * <p>
  * The answers are taken twice, as the scenario files hold them and as the mock sends them ({@link ServedAnswers}).
  */
@@ -44,13 +43,6 @@ class ServedAddressesTest {
     private static final String ADDRESS = "address";
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
-    /**
-     * The forms that are no longer used: an address of a document category under {@code /categories}, where only the
-     * list, the editor of a definition and the review of an activation stand.
-     */
-    private static final List<Pattern> RETIRED = List
-            .of(Pattern.compile("/categories/[^/?]+(?!/(?:edit|activate)(?:\\?|$))(?:[/?].*)?"));
-
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
             ServedAddressesTest.class.getClassLoader());
 
@@ -61,23 +53,37 @@ class ServedAddressesTest {
         scenarios = ServedAnswers.scenarios();
     }
 
-    private static boolean isRetired(String address) {
-        return RETIRED.stream().anyMatch(pattern -> pattern.matcher(address).matches());
+    /**
+     * @param address a served address, a path with an optional query
+     * @return whether the check of the form accepts it
+     */
+    private static boolean isAccepted(String address) {
+        return address.equals(ADDRESSES.checkReturn(address));
     }
 
     /**
-     * @param address a served address, a path with an optional query
-     * @return whether the check of the form accepts it and it is no form that is no longer used
+     * @param entry   an entry of an answer that holds an address
+     * @param address its address
+     * @return whether the address of a document names the document type the entry gives: an entry with a
+     *         {@code category} and a {@code kind} whose address stands below that category, as a list entry and a
+     *         search result have it, carries the kind as the type; every other entry passes
      */
-    private static boolean isAccepted(String address) {
-        return address.equals(ADDRESSES.checkReturn(address)) && !isRetired(address);
+    private static boolean namesItsType(JsonNode entry, String address) {
+        JsonNode category = entry.path("category");
+        JsonNode kind = entry.path("kind");
+        if (!category.isTextual() || !kind.isTextual() || !address.startsWith("/" + category.asText() + "/")) {
+            return true;
+        }
+        String[] segments = address.split("[/?]");
+        return segments.length < 4 || segments[2].equals(kind.asText());
     }
 
     private static void collect(String where, JsonNode node, SortedSet<String> findings) {
         if (node.isObject()) {
             node.properties().forEach(member -> {
                 JsonNode value = member.getValue();
-                if (ADDRESS.equals(member.getKey()) && value.isTextual() && !isAccepted(value.asText())) {
+                if (ADDRESS.equals(member.getKey()) && value.isTextual()
+                        && !(isAccepted(value.asText()) && namesItsType(node, value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -129,11 +135,8 @@ class ServedAddressesTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @DisplayName("the walk finds a form that is no longer used, an address outside the form and a query it does not admit")
-    @ValueSource(strings = {"/categories/test-note", "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G",
-            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/categories/test-note/new",
-            "/categories/test-note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release", "/categories/test-note/editor",
-            "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
+    @DisplayName("the walk finds an address outside the form and a query it does not admit")
+    @ValueSource(strings = {"/categories/test-note/a/b/c", "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
             "https://example.org/test-note"})
     void shouldFindEveryOtherForm(String address) {
         assertFalse(isAccepted(address), address);

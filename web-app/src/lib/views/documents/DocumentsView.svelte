@@ -52,11 +52,11 @@
    * empty list.
    */
   interface Props {
-    /** The route id: `categories`, `categories.category`, `categories.new` or `categories.document`. */
+    /** The route id: `categories`, `categories.category`, `categories.choose`, `categories.new` or `categories.document`. */
     route: string;
-    /** The values of the address: `category`, `document`. */
+    /** The values of the address: `category`, `type`, `document`. */
     params: Record<string, string>;
-    /** The admitted query of the address: `kind` of a new document, `at` of an earlier state. */
+    /** The admitted query of the address: `at` of an earlier state. */
     query?: Record<string, string>;
     /**
      * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
@@ -156,13 +156,9 @@
   let switchedOff = $derived(category?.enabled === false);
   /** Whether the address is the form of a new document, of a named document type or with the choice of one. */
   let isNew = $derived(route === 'categories.new' || route === 'categories.choose');
-  let kind = $derived(
-    route === 'categories.new'
-      ? params.type
-      : category && category.kinds.length === 1
-        ? category.kinds[0].id
-        : null,
-  );
+  /** The only document type of a category, which the address without a type opens; `null` where there is a choice. */
+  let onlyKind = $derived(category?.kinds.length === 1 ? category.kinds[0].id : null);
+  let kind = $derived(route === 'categories.new' ? params.type : onlyKind);
   let kindEntry = $derived(category?.kinds.find((entry) => entry.id === kind) ?? null);
   let newSchema = $derived(
     kindEntry ? (schemas?.kinds.find((entry) => entry.id === kindEntry.id)?.schema ?? null) : null,
