@@ -603,8 +603,11 @@ export function checkReturn(candidate: string | null | undefined): string {
   return queryPasses(admitted, search) ? candidate : RETURN_FALLBACK;
 }
 
-/** The routes that read every path below a lens no other address reads, and show the not-found view. */
-const VIEWLESS: readonly string[] = ['reports.report'];
+/**
+ * The routes that read every path below a lens no other address reads: the router shows the not-found view for them,
+ * and a served address of one is no address the app offers.
+ */
+export const VIEWLESS: ReadonlySet<string> = new Set(['reports.report']);
 
 /**
  * Whether a served address is one the app has a view for. An address is the server's and no more than data until it has
@@ -617,7 +620,7 @@ const VIEWLESS: readonly string[] = ['reports.report'];
 export function isAppAddress(address: string | null | undefined): address is string {
   if (!address || checkReturn(address) !== address) return false;
   const read = parseHref(address);
-  return read !== null && !VIEWLESS.includes(read.route);
+  return read !== null && !VIEWLESS.has(read.route);
 }
 
 /**
