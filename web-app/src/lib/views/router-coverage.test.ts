@@ -34,6 +34,14 @@ const SAMPLE_PARAMS: Record<string, string> = {
   section: 'appearance',
 };
 
+/**
+ * The values of the placeholders of a route: a type is a document type of the category of the address, which for the
+ * module ISMS is one of its four (another one is answered with the not-found view).
+ */
+function sampleParams(route: string): Record<string, string> {
+  return route.startsWith('isms.') ? { ...SAMPLE_PARAMS, type: 'policy' } : SAMPLE_PARAMS;
+}
+
 /** The view each canonical route renders; the table must name every route of the file. */
 const VIEW_OF: Record<string, string> = {
   due: 'due-view',
@@ -63,6 +71,8 @@ const VIEW_OF: Record<string, string> = {
   'isms.risk.compare': 'document-compare-view',
   'isms.documents': 'isms-view',
   'isms.documents.new': 'isms-view',
+  'isms.documents.type': 'isms-view',
+  'isms.documents.type.new': 'isms-view',
   'isms.document': 'isms-view',
   'isms.document.compare': 'document-compare-view',
   'isms.document.release': 'release-view',
@@ -112,7 +122,7 @@ describe('no route renders the placeholder', () => {
     'renders %s as %s',
     async (route, testId) => {
       holdEveryRequest();
-      const pathname = formatAddress({ route, params: SAMPLE_PARAMS });
+      const pathname = formatAddress({ route, params: sampleParams(route) });
       render(AppRouter, { pathname, search: '', onnavigate: () => {} });
       expect(await screen.findByTestId(testId)).toBeInTheDocument();
       expect(screen.queryByTestId('lens-view')).toBeNull();

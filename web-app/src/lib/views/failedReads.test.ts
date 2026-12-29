@@ -119,7 +119,11 @@ const LENSES: Lens[] = [
     name: 'ISMS',
     profile: 'workshop',
     view: lens(IsmsView),
-    props: { route: 'isms.document', params: { ismsdocument: POLICY } },
+    props: {
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
+    },
     first: {
       read: 'getRiskList',
       en: 'The risk register could not be read.',
@@ -297,7 +301,11 @@ const PRACTICE_ASSESSMENT = {
   route: 'samm.assessment',
   params: { scope: 'payments', assessment: '2026-q4' },
 };
-const ISMS_POLICY = { route: 'isms.document', params: { ismsdocument: POLICY } };
+const ISMS_POLICY = {
+  route: 'isms.document',
+  params: { type: 'policy', ismsdocument: POLICY },
+  query: { kind: 'policy' },
+};
 const RISK = { route: 'isms.risk', params: { entry: 'r-018' } };
 const MODEL = {
   route: 'threat-models.model',
@@ -602,7 +610,11 @@ describe('a failure of an address that was left', () => {
       'another document',
       IsmsView,
       ISMS_POLICY,
-      { route: 'isms.document', params: { ismsdocument: 'other' } },
+      {
+        route: 'isms.document',
+        params: { type: 'policy', ismsdocument: 'other' },
+        query: { kind: 'policy' },
+      },
       'getDocument',
     ],
     [

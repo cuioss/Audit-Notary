@@ -55,37 +55,71 @@ describe('the category', () => {
 describe('the addresses', () => {
   it.each([
     [documentsAddress(), '/isms/documents'],
-    [documentsAddress('policy'), '/isms/documents?kind=policy'],
-    [newDocumentAddress(), '/isms/documents/new'],
-    [newDocumentAddress('isms-scope'), '/isms/documents/new?kind=isms-scope'],
-    [documentAddress(ID), `/isms/documents/${ID}`],
-    [documentAddress(ID, 'v2'), `/isms/documents/${ID}?at=v2`],
-    [documentAddress(ID, null), `/isms/documents/${ID}`],
-    [releaseAddress(ID), `/isms/documents/${ID}/release`],
-    [compareAddress(ID), `/isms/documents/${ID}/compare`],
-    [compareAddress(ID, 'v1', 'v2'), `/isms/documents/${ID}/compare?from=v1&to=v2`],
-    [compareAddress(ID, 'v2'), `/isms/documents/${ID}/compare?from=v2`],
+    [documentsAddress(null), '/isms/documents'],
+    [documentsAddress('policy'), '/isms/policy'],
+    [newDocumentAddress(), '/isms/new'],
+    [newDocumentAddress(null), '/isms/new'],
+    [newDocumentAddress('isms-scope'), '/isms/isms-scope/new'],
+    [documentAddress('policy', ID), `/isms/policy/${ID}`],
+    [documentAddress('policy', ID, 'v2'), `/isms/policy/${ID}?at=v2`],
+    [documentAddress('policy', ID, null), `/isms/policy/${ID}`],
+    [documentAddress('audit-report', ID), `/isms/audit-report/${ID}`],
+    [releaseAddress('policy', ID), `/isms/policy/${ID}/release`],
+    [compareAddress('policy', ID), `/isms/policy/${ID}/compare`],
+    [compareAddress('policy', ID, 'v1', 'v2'), `/isms/policy/${ID}/compare?from=v1&to=v2`],
+    [compareAddress('policy', ID, 'v2'), `/isms/policy/${ID}/compare?from=v2`],
+    [
+      compareAddress('management-review', ID, 'v1', 'v2'),
+      `/isms/management-review/${ID}/compare?from=v1&to=v2`,
+    ],
   ])('writes %s', (written, expected) => {
     expect(written).toBe(expected);
   });
 
   it('reads every address it writes back to its route', () => {
-    expect(parseHref(documentAddress(ID, 'v2'))).toEqual({
+    expect(parseHref(documentsAddress())).toEqual({ route: 'isms.documents', params: {} });
+    expect(parseHref(documentsAddress('policy'))).toEqual({
+      route: 'isms.documents.type',
+      params: { type: 'policy' },
+    });
+    expect(parseHref(newDocumentAddress())).toEqual({ route: 'isms.documents.new', params: {} });
+    expect(parseHref(newDocumentAddress('policy'))).toEqual({
+      route: 'isms.documents.type.new',
+      params: { type: 'policy' },
+    });
+    expect(parseHref(documentAddress('policy', ID))).toEqual({
       route: 'isms.document',
-      params: { ismsdocument: ID },
+      params: { type: 'policy', ismsdocument: ID },
+    });
+    expect(parseHref(documentAddress('policy', ID, 'v2'))).toEqual({
+      route: 'isms.document',
+      params: { type: 'policy', ismsdocument: ID },
       query: { at: 'v2' },
     });
-    expect(parseHref(compareAddress(ID, 'v1', 'v2'))).toEqual({
+    expect(parseHref(compareAddress('policy', ID))).toEqual({
       route: 'isms.document.compare',
-      params: { ismsdocument: ID },
+      params: { type: 'policy', ismsdocument: ID },
+    });
+    expect(parseHref(compareAddress('policy', ID, 'v1', 'v2'))).toEqual({
+      route: 'isms.document.compare',
+      params: { type: 'policy', ismsdocument: ID },
       query: { from: 'v1', to: 'v2' },
     });
-    expect(parseHref(newDocumentAddress('policy'))?.route).toBe('isms.documents.new');
-    expect(parseHref(releaseAddress(ID))?.route).toBe('isms.document.release');
+    expect(parseHref(releaseAddress('policy', ID))).toEqual({
+      route: 'isms.document.release',
+      params: { type: 'policy', ismsdocument: ID },
+    });
+  });
+
+  it.each(DOCUMENT_KINDS)('reads the addresses of the type %s back to the type', (kind) => {
+    expect(parseHref(documentsAddress(kind))?.params).toEqual({ type: kind });
+    expect(parseHref(newDocumentAddress(kind))?.params).toEqual({ type: kind });
+    expect(parseHref(documentAddress(kind, ID))?.params).toEqual({ type: kind, ismsdocument: ID });
   });
 
   it('keeps `new` apart from a document', () => {
-    expect(parseHref('/isms/documents/new')?.route).toBe('isms.documents.new');
+    expect(parseHref('/isms/new')?.route).toBe('isms.documents.new');
+    expect(parseHref('/isms/policy/new')?.route).toBe('isms.documents.type.new');
   });
 });
 

@@ -91,33 +91,34 @@ export const DOCUMENTS = [
 /** The document `isms-document-created` adds. */
 export const CREATED = {
   id: '01JZB9M1P3R5T7W9Y1B3D5F7H0',
+  kind: 'policy',
   title: 'Incident communication policy',
 };
 
 /** @returns the address of the documents of a type, of every type without one */
 export function documentsAddress(kind) {
-  return kind ? `/isms/documents?kind=${kind}` : '/isms/documents';
+  return kind ? `/isms/${kind}` : '/isms/documents';
 }
 
 /** @returns the address of a document, as it was at a release when one is named */
 export function documentAddress(document, at) {
-  return `/isms/documents/${document.id}${at ? `?at=${at}` : ''}`;
+  return `/isms/${document.kind}/${document.id}${at ? `?at=${at}` : ''}`;
 }
 
 /** @returns the address of the form of a new document of a type, the choice of the type without one */
 export function newAddress(kind) {
-  return `/isms/documents/new${kind ? `?kind=${kind}` : ''}`;
+  return kind ? `/isms/${kind}/new` : '/isms/new';
 }
 
 /** @returns the address of the review and release of a document */
 export function releaseAddress(document) {
-  return `/isms/documents/${document.id}/release`;
+  return `/isms/${document.kind}/${document.id}/release`;
 }
 
 /** @returns the address of the comparison of a document; the pairs of neighbouring releases without `from` */
 export function compareAddress(document, from, to) {
   const query = [from ? `from=${from}` : null, to ? `to=${to}` : null].filter(Boolean);
-  return `/isms/documents/${document.id}/compare${query.length > 0 ? `?${query.join('&')}` : ''}`;
+  return `/isms/${document.kind}/${document.id}/compare${query.length > 0 ? `?${query.join('&')}` : ''}`;
 }
 
 /** @returns the path of a request of a document at the mock; `tail` starts with a `/` */

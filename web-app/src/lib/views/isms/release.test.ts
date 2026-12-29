@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
+import { documentAddress, documentsAddress, releaseAddress } from '../../isms/model';
 import { status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert } from '../../test/notices';
@@ -26,6 +27,13 @@ const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const SECURE_DEVELOPMENT = '01JZB3E5G7J9M1P3R5T7W9Y1B4';
 const AUDIT_2026 = '01JZB6H8K0N2Q4S6V8X0Z2C4E7';
 
+/** The document type of each document, which its address names. */
+const KIND: Record<string, string> = {
+  [POLICY]: 'policy',
+  [SECURE_DEVELOPMENT]: 'policy',
+  [AUDIT_2026]: 'audit-report',
+};
+
 /**
  * @param profile `name` or `name#state`
  * @param id the document
@@ -35,7 +43,7 @@ const AUDIT_2026 = '01JZB6H8K0N2Q4S6V8X0Z2C4E7';
 async function open(profile: string, id: string, lang: 'en' | 'de' = 'en'): Promise<Kit> {
   const kit = await useProfile(profile, lang);
   status.set(await apiClient.getStatus());
-  render(IsmsDocumentReleaseView, { params: { ismsdocument: id } });
+  render(IsmsDocumentReleaseView, { params: { type: KIND[id], ismsdocument: id } });
   await screen.findByTestId('release-view');
   return kit;
 }
@@ -76,13 +84,13 @@ describe('the review', () => {
     await open('workshop', SECURE_DEVELOPMENT);
     await screen.findByTestId('release-record');
     expect(get(breadcrumb)).toEqual([
-      { label: 'ISMS documents', href: '/isms/documents' },
-      { label: 'Secure development policy', href: `/isms/documents/${SECURE_DEVELOPMENT}` },
-      { label: 'Release', href: `/isms/documents/${SECURE_DEVELOPMENT}/release` },
+      { label: 'ISMS documents', href: documentsAddress() },
+      { label: 'Secure development policy', href: documentAddress('policy', SECURE_DEVELOPMENT) },
+      { label: 'Release', href: releaseAddress('policy', SECURE_DEVELOPMENT) },
     ]);
     expect(screen.getByTestId('release-back')).toHaveAttribute(
       'href',
-      `/isms/documents/${SECURE_DEVELOPMENT}`,
+      documentAddress('policy', SECURE_DEVELOPMENT),
     );
   });
 
@@ -154,7 +162,7 @@ describe('the release', () => {
     );
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      `/isms/documents/${SECURE_DEVELOPMENT}`,
+      documentAddress('policy', SECURE_DEVELOPMENT),
     );
     expect(screen.getByTestId('release-open')).toHaveTextContent('Open the released document');
     expect(screen.queryByTestId('release-act')).toBeNull();
@@ -190,14 +198,33 @@ describe('the release', () => {
 describe('the addresses that are no release', () => {
   it('is the not-found view for a document that does not exist', async () => {
     await useProfile('workshop');
-    render(IsmsDocumentReleaseView, { params: { ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' } });
+    render(IsmsDocumentReleaseView, {
+      params: { type: 'policy', ismsdocument: '01JZZZZZZZZZZZZZZZZZZZZZZZ' },
+    });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(get(breadcrumb)).toEqual([]);
   });
 
   it('is the not-found view for a risk number, which is no document of isms-core', async () => {
     await useProfile('workshop');
-    render(IsmsDocumentReleaseView, { params: { ismsdocument: 'R-018' } });
+    render(IsmsDocumentReleaseView, { params: { type: 'policy', ismsdocument: 'R-018' } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
   });
+
+  it.each([
+    [SECURE_DEVELOPMENT, 'audit-report'],
+    [AUDIT_2026, 'policy'],
+  ])(
+    'is the not-found view for a document under another type than its own: %s as %s',
+    async (id, type) => {
+      const kit = await useProfile('workshop');
+      status.set(await apiClient.getStatus());
+      render(IsmsDocumentReleaseView, { params: { type, ismsdocument: id } });
+      expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('release-view')).toBeNull();
+      expect(get(breadcrumb)).toEqual([]);
+      // That is decided before the further reads: no diff is asked for.
+      expect(kit.requests.filter((request) => request.includes('/diff'))).toEqual([]);
+    },
+  );
 });

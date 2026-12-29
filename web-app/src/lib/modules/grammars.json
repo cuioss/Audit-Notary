@@ -77,6 +77,65 @@
         "route": "incidents.release",
         "pattern": "/incident-reports/year/{year}/incident/{incident}/release"
       }
+    ],
+    "isms": [
+      {
+        "route": "isms",
+        "pattern": "/isms"
+      },
+      {
+        "route": "isms.risks",
+        "pattern": "/isms/risks"
+      },
+      {
+        "route": "isms.risks.new",
+        "pattern": "/isms/risks/new",
+        "query": ["origin"]
+      },
+      {
+        "route": "isms.risk",
+        "pattern": "/isms/risks/{entry}",
+        "query": ["at"]
+      },
+      {
+        "route": "isms.risk.release",
+        "pattern": "/isms/risks/{entry}/release"
+      },
+      {
+        "route": "isms.risk.compare",
+        "pattern": "/isms/risks/{entry}/compare",
+        "query": ["from", "to"]
+      },
+      {
+        "route": "isms.documents",
+        "pattern": "/isms/documents"
+      },
+      {
+        "route": "isms.documents.new",
+        "pattern": "/isms/new"
+      },
+      {
+        "route": "isms.documents.type",
+        "pattern": "/isms/{type}"
+      },
+      {
+        "route": "isms.documents.type.new",
+        "pattern": "/isms/{type}/new"
+      },
+      {
+        "route": "isms.document",
+        "pattern": "/isms/{type}/{ismsdocument}",
+        "query": ["at"]
+      },
+      {
+        "route": "isms.document.compare",
+        "pattern": "/isms/{type}/{ismsdocument}/compare",
+        "query": ["from", "to"]
+      },
+      {
+        "route": "isms.document.release",
+        "pattern": "/isms/{type}/{ismsdocument}/release"
+      }
     ]
   },
   "category": [

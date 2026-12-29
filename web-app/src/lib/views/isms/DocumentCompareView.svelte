@@ -54,14 +54,14 @@
   import NotFoundView from '../NotFoundView.svelte';
 
   /**
-   * The comparison of two versions of an ISMS document (UC-ISMS-1, `/isms/documents/{ismsdocument}/compare?from=&to=`): the
+   * The comparison of two versions of an ISMS document (UC-ISMS-1, `/isms/{type}/{ismsdocument}/compare?from=&to=`): the
    * changes between two releases, field by field, in the words of the form (the same record the release page shows). A
    * document is released more than once and "every earlier version stays comparable", so the page offers two pickers over
    * its releases (the later side may be the current state) and, without `from`, the pairs of neighbouring releases. The page
    * only reads; the address says what is compared, so a comparison can be linked and survives a login.
    */
   interface Props {
-    /** The values of the address: `ismsdocument`. */
+    /** The values of the address: `type` and `ismsdocument`. */
     params: Record<string, string>;
     /** The admitted query of the address: `from` and `to`, a release (`v2`) or a commit id; none of them lists the pairs. */
     query?: Record<string, string>;
@@ -74,9 +74,9 @@
   // What differs with the kind of document: where it is kept and the addresses of its pages.
   const repository = $derived(lens?.repository ?? DOCUMENTS_REPOSITORY);
   const documentLink = (id: string, at?: string | null) =>
-    (lens?.documentAddress ?? documentAddress)(id, at);
+    lens ? lens.documentAddress(id, at) : documentAddress(params.type, id, at);
   const compareLink = (id: string, from?: string | null, to?: string | null) =>
-    (lens?.compareAddress ?? compareAddress)(id, from, to);
+    lens ? lens.compareAddress(id, from, to) : compareAddress(params.type, id, from, to);
 
   // One reading of references for the whole record: the names of people and the titles of documents are asked once.
   provideFormServices(createFormServices());
@@ -147,8 +147,9 @@
       }
       const found =
         schemas.value.kinds.find((entry) => entry.id === read.value.kind)?.schema ?? null;
-      // A document type the server serves no schema of is no address of this lens.
-      if (!found) {
+      // A document type the server serves no schema of is no address of this lens, and neither is a document of another
+      // type than the one its address names.
+      if (!found || (!lens && read.value.kind !== params.type)) {
         missing = true;
         return;
       }

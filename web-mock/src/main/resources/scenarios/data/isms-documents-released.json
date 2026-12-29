@@ -17,7 +17,7 @@
         "at": "2026-11-26T10:05:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB3E5G7J9M1P3R5T7W9Y1B4"
+      "address": "/isms/policy/01JZB3E5G7J9M1P3R5T7W9Y1B4"
     },
     {
       "id": "01JZB6H8K0N2Q4S6V8X0Z2C4E7",
@@ -32,7 +32,7 @@
       },
       "release": null,
       "requested": false,
-      "address": "/isms/documents/01JZB6H8K0N2Q4S6V8X0Z2C4E7"
+      "address": "/isms/audit-report/01JZB6H8K0N2Q4S6V8X0Z2C4E7"
     },
     {
       "id": "01JZB7J9M1P3R5T7W9Y1B3D5F8",
@@ -50,7 +50,7 @@
         "at": "2026-06-18T13:00:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB7J9M1P3R5T7W9Y1B3D5F8"
+      "address": "/isms/management-review/01JZB7J9M1P3R5T7W9Y1B3D5F8"
     },
     {
       "id": "01JZB4F6H8K0N2Q4S6V8X0Z2C5",
@@ -68,7 +68,7 @@
         "at": "2026-05-20T14:10:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB4F6H8K0N2Q4S6V8X0Z2C5"
+      "address": "/isms/isms-scope/01JZB4F6H8K0N2Q4S6V8X0Z2C5"
     },
     {
       "id": "01JZB1C3E5G7J9M1P3R5T7W9Y2",
@@ -86,7 +86,7 @@
         "at": "2026-05-20T14:00:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2",
+      "address": "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
       "tags": [
         "catalogs/topic/supplier"
       ]
@@ -107,7 +107,7 @@
         "at": "2025-12-16T13:00:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB5G7J9M1P3R5T7W9Y1B3D6"
+      "address": "/isms/audit-report/01JZB5G7J9M1P3R5T7W9Y1B3D6"
     },
     {
       "id": "01JZB8K0N2Q4S6V8X0Z2C4E6G9",
@@ -125,7 +125,7 @@
         "at": "2025-12-09T15:00:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB8K0N2Q4S6V8X0Z2C4E6G9"
+      "address": "/isms/management-review/01JZB8K0N2Q4S6V8X0Z2C4E6G9"
     },
     {
       "id": "01JZB2D4F6H8K0N2Q4S6V8X0Z3",
@@ -143,7 +143,7 @@
         "at": "2025-10-28T08:45:00Z"
       },
       "requested": false,
-      "address": "/isms/documents/01JZB2D4F6H8K0N2Q4S6V8X0Z3"
+      "address": "/isms/policy/01JZB2D4F6H8K0N2Q4S6V8X0Z3"
     }
   ],
   "truncated": false

@@ -170,14 +170,14 @@
             "kind": "review",
             "lens": "isms",
             "title": "Scope of the ISMS",
-            "address": "/isms/documents/01JZB4F6H8K0N2Q4S6V8X0Z2C5",
+            "address": "/isms/isms-scope/01JZB4F6H8K0N2Q4S6V8X0Z2C5",
             "due": "2026-11-20"
           },
           {
             "kind": "review",
             "lens": "isms",
             "title": "Access control policy",
-            "address": "/isms/documents/01JZB2D4F6H8K0N2Q4S6V8X0Z3",
+            "address": "/isms/policy/01JZB2D4F6H8K0N2Q4S6V8X0Z3",
             "due": "2026-12-08"
           },
           {
@@ -4954,7 +4954,7 @@
         "outcome": "CREATED",
         "id": "01JZB9M1P3R5T7W9Y1B3D5F7H0",
         "repository": "isms-core",
-        "address": "/isms/documents/01JZB9M1P3R5T7W9Y1B3D5F7H0",
+        "address": "/isms/policy/01JZB9M1P3R5T7W9Y1B3D5F7H0",
         "state": "draft",
         "version": 1,
         "at": "2026-11-26T09:41:00Z",

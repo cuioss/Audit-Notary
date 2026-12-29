@@ -3,6 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import {
+  compareAddress,
+  documentAddress,
+  documentsAddress,
+  releaseAddress,
+} from '../../isms/model';
 import IsmsView from './IsmsView.svelte';
 
 /**
@@ -25,6 +31,17 @@ const AUDIT_2025 = '01JZB5G7J9M1P3R5T7W9Y1B3D6';
 const AUDIT_2026 = '01JZB6H8K0N2Q4S6V8X0Z2C4E7';
 const MANAGEMENT_REVIEW_H1 = '01JZB7J9M1P3R5T7W9Y1B3D5F8';
 
+/** The document type of each document, which its address names: the module hands it to the view as `kind`. */
+const KIND: Record<string, string> = {
+  [POLICY]: 'policy',
+  [ACCESS]: 'policy',
+  [SECURE_DEVELOPMENT]: 'policy',
+  [SCOPE]: 'isms-scope',
+  [AUDIT_2025]: 'audit-report',
+  [AUDIT_2026]: 'audit-report',
+  [MANAGEMENT_REVIEW_H1]: 'management-review',
+};
+
 /**
  * @param profile `name` or `name#state`
  * @param id the document
@@ -42,8 +59,8 @@ async function open(
   const onnavigate = vi.fn();
   render(IsmsView, {
     route: 'isms.document',
-    params: { ismsdocument: id },
-    query: at ? { at } : {},
+    params: { type: KIND[id], ismsdocument: id },
+    query: at ? { kind: KIND[id], at } : { kind: KIND[id] },
     onnavigate,
   });
   await screen.findByTestId('document-sheet');
@@ -64,8 +81,8 @@ describe('when the schema cannot be read', () => {
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503, [], {}));
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     await fireEvent.click(await screen.findByTestId('reads-retry'));
@@ -128,11 +145,51 @@ describe('reading a document', () => {
     await useProfile('release');
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: POLICY },
-      query: {},
+      params: { type: 'policy', ismsdocument: POLICY },
+      query: { kind: 'policy' },
       onnavigate: vi.fn(),
     });
     expect((await screen.findAllByTestId('isms-forbidden')).length).toBeGreaterThan(0);
+  });
+});
+
+describe('a document under another type than its own', () => {
+  it.each([
+    [POLICY, 'audit-report'],
+    [SCOPE, 'policy'],
+    [AUDIT_2025, 'management-review'],
+  ])('is the not-found view: %s as %s', async (id, kind) => {
+    await useProfile('workshop');
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { type: kind, ismsdocument: id },
+      query: { kind },
+      onnavigate: vi.fn(),
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(screen.queryByTestId('document-sheet')).toBeNull();
+    expect(screen.queryByTestId('isms-view')).toBeNull();
+  });
+
+  it('is the not-found view for a document whose address names no type, and reads nothing', async () => {
+    await useProfile('workshop');
+    const getDocument = vi.spyOn(apiClient, 'getDocument');
+    render(IsmsView, {
+      route: 'isms.document',
+      params: { ismsdocument: POLICY },
+      onnavigate: vi.fn(),
+    });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(getDocument).not.toHaveBeenCalled();
+  });
+
+  it('leads back to the list of the type the address names', async () => {
+    await open('workshop', SCOPE);
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    const links = [...document.querySelectorAll('a[href^="/isms/"]')].map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(links).toContain(documentsAddress('isms-scope'));
   });
 });
 
@@ -176,7 +233,7 @@ describe('the releases to compare', () => {
   it('offers the latest pair of releases to compare', async () => {
     await open('workshop', POLICY);
     const link = await screen.findByTestId('compare-link');
-    expect(link).toHaveAttribute('href', `/isms/documents/${POLICY}/compare?from=v2&to=v3`);
+    expect(link).toHaveAttribute('href', compareAddress('policy', POLICY, 'v2', 'v3'));
     expect(link).toHaveTextContent('Compare v2 and v3');
   });
 
@@ -210,7 +267,7 @@ describe('the earlier states', () => {
     const picker = await screen.findByTestId('revision-select');
     await vi.waitFor(() => expect(within(picker).getAllByRole('option').length).toBeGreaterThan(2));
     await fireEvent.change(picker, { target: { value: 'v2' } });
-    expect(kit.onnavigate).toHaveBeenCalledWith(`/isms/documents/${POLICY}?at=v2`, {
+    expect(kit.onnavigate).toHaveBeenCalledWith(documentAddress('policy', POLICY, 'v2'), {
       keepFocus: true,
     });
   });
@@ -228,7 +285,7 @@ describe('the earlier states', () => {
     expect(screen.queryByTestId('transition-bar')).toBeNull();
     expect(within(screen.getByTestId('revision-notice')).getByRole('link')).toHaveAttribute(
       'href',
-      `/isms/documents/${POLICY}`,
+      documentAddress('policy', POLICY),
     );
     // The way back is said once on the screen, in the notice (UA-069): the picker beside it draws no second link.
     await screen.findByTestId('revision-select');
@@ -242,7 +299,7 @@ describe('the steps of the workflow', () => {
     await open('workshop', SECURE_DEVELOPMENT);
     expect(screen.getByTestId('document-state')).toHaveTextContent('In review');
     const release = screen.getByTestId('transition-isms.release');
-    expect(release).toHaveAttribute('href', `/isms/documents/${SECURE_DEVELOPMENT}/release`);
+    expect(release).toHaveAttribute('href', releaseAddress('policy', SECURE_DEVELOPMENT));
     expect(release).toHaveTextContent(/^Release$/);
     expect(screen.getByTestId('step-up-note')).toHaveTextContent(
       'You confirm your identity once more before the release.',

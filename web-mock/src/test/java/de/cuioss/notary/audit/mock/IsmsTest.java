@@ -267,16 +267,17 @@ class IsmsTest {
                 addresses.add(row.path("address").asText());
             });
             data("isms-documents.json").path("documents").forEach(row -> {
-                assertEquals("/isms/documents/" + row.path("id").asText(), row.path("address").asText());
+                assertEquals("/isms/" + row.path("kind").asText() + "/" + row.path("id").asText(), row.path("address").asText());
                 addresses.add(row.path("address").asText());
             });
             for (String reference : List.of("samm-assessments:assessment/payments-2026-q2#sm", "threat-models:threat-model/payment-api-checkout-flow#T-02")) {
                 addresses.add("/isms/risks/new?origin=" + encode(reference));
             }
-            DOCUMENTS.values().forEach(id -> addresses.add("/isms/documents/" + id + "/compare?from=v1&to=v2"));
-            addresses.addAll(List.of("/isms", "/isms/risks", "/isms/risks/new", "/isms/risks/r-004?at=v1", "/isms/documents?kind=policy",
-                    "/isms/documents/new?kind=policy", "/isms/documents/" + DOCUMENTS.get("isms-scope") + "?at=v1",
-                    "/isms/risks/r-018/release", "/isms/documents/" + DOCUMENTS.get("secure-development-policy") + "/release"));
+            data("isms-documents.json").path("documents")
+                    .forEach(row -> addresses.add(row.path("address").asText() + "/compare?from=v1&to=v2"));
+            addresses.addAll(List.of("/isms", "/isms/risks", "/isms/risks/new", "/isms/risks/r-004?at=v1", "/isms/documents", "/isms/policy", "/isms/new",
+                    "/isms/policy/new", "/isms/isms-scope/" + DOCUMENTS.get("isms-scope") + "?at=v1",
+                    "/isms/risks/r-018/release", "/isms/policy/" + DOCUMENTS.get("secure-development-policy") + "/release"));
             addresses.forEach(address -> assertEquals(address, ADDRESSES.checkReturn(address), address));
             assertEquals(8, data("isms-register.json").path("risks").size());
             assertEquals(8, data("isms-documents.json").path("documents").size());
@@ -855,7 +856,7 @@ class IsmsTest {
                     () -> assertTrue(references.get("isms-register:risk/R-009").path("found").asBoolean()),
                     () -> assertTrue(references.get("isms-register:risk/R-015").path("found").asBoolean()),
                     () -> assertFalse(references.get("isms-register:risk/R-043").path("found").asBoolean(), "the number is not assigned in the base"),
-                    () -> assertEquals("/isms/documents/" + DOCUMENTS.get("information-security-policy"),
+                    () -> assertEquals("/isms/policy/" + DOCUMENTS.get("information-security-policy"),
                             references.get("isms-core:policy/" + DOCUMENTS.get("information-security-policy")).path("address").asText()),
                     () -> assertEquals("Unpatched build agents", references.get("isms-register:risk/R-042").path("title").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-02",
@@ -936,7 +937,7 @@ class IsmsTest {
                     boolean isRisk = "risk".equals(read.path("kind").asText());
                     var item = MockClient.MAPPER.createObjectNode().put("kind", "review").put("lens", "isms")
                             .put("title", isRisk ? "Risk " + read.path("id").asText() + ": " + read.path("title").asText() : read.path("title").asText())
-                            .put("address", isRisk ? "/isms/risks/" + read.path("id").asText().toLowerCase() : "/isms/documents/" + read.path("id").asText())
+                            .put("address", isRisk ? "/isms/risks/" + read.path("id").asText().toLowerCase() : "/isms/" + read.path("kind").asText() + "/" + read.path("id").asText())
                             .put("due", due);
                     expected.add(item);
                 }
@@ -994,7 +995,7 @@ class IsmsTest {
                             () -> assertEquals(read.path("title"), entry.path("title")),
                             () -> assertEquals(read.path("state"), entry.path("state")),
                             () -> assertEquals(read.path("kind"), entry.path("kind")),
-                            () -> assertEquals(isRisk ? "/isms/risks/" + entry.path("id").asText().toLowerCase() : "/isms/documents/" + entry.path("id").asText(),
+                            () -> assertEquals(isRisk ? "/isms/risks/" + entry.path("id").asText().toLowerCase() : "/isms/" + entry.path("kind").asText() + "/" + entry.path("id").asText(),
                                     entry.path("address").asText()));
                 }
                 Set<String> repositories = new HashSet<>();

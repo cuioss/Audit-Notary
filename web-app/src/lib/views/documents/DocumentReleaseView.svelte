@@ -12,6 +12,8 @@
     category: Category;
     /** The id of the document. */
     document: string;
+    /** The document type the address names, when it names one: a document of another type is not found. */
+    kind?: string;
     /** The address of the document. */
     documentAddress: string;
     /** The address of its release page. */
@@ -107,9 +109,11 @@
     try {
       const loaded = await findDocument(apiClient, current, documentId);
       if (read !== latest) return;
-      // A document of another type than the one the generic address names is no address of this lens: that is decided
+      // A document of another type than the one the address names is no address of this lens: that is decided
       // before the further reads, so that a failure of one of them does not stand in its place.
-      if (!lens && loaded.kind !== params.type) {
+      if (
+        lens ? lens.kind !== undefined && loaded.kind !== lens.kind : loaded.kind !== params.type
+      ) {
         missing = true;
         return;
       }
