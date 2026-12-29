@@ -38,8 +38,8 @@
    * scopes are always the first level; the object on the right is the overview of every scope, a scope, an
    * assessment with its maturity seal, or a practice as the workshop's sheet.
    *
-   * Two addresses open a form instead of a record: `/samm/scope/new` a new scope and `/samm/scope/{scope}/assessment/new` a new assessment of the
-   * scope; nothing is stored before the person creates it (rest-api.adoc, SAMM Requests, The Addresses).
+   * Two addresses open a form instead of a record: `/samm/scope/new` a new scope and
+   * `/samm/scope/{scope}/assessment/new` a new assessment of the scope; nothing is stored before the person creates it (rest-api.adoc, SAMM Requests, The Addresses).
    *
    * Data is read per address and again when the event stream reports a save to the open assessment or to the scope's
    * targets, a creation, or a transition (a submit or a release by someone else), so what another assessor did refreshes

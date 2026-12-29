@@ -22,10 +22,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,6 +57,8 @@ class ServedAddressesTest {
      * listed among them, and the modules with a grammar of their own.
      */
     private static Set<String> modules = Set.of();
+    /** The grammar of every module that has one: a served address of such a module is one its grammar reads. */
+    private static Map<String, List<Pattern>> grammars = Map.of();
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
@@ -64,6 +70,7 @@ class ServedAddressesTest {
     static void loadScenarios() {
         scenarios = ServedAnswers.scenarios();
         modules = notCategories();
+        grammars = moduleGrammars();
     }
 
     /**
@@ -112,12 +119,54 @@ class ServedAddressesTest {
         return found;
     }
 
+    /**
+     * @return the anchored patterns of every module that has a grammar, by the module's id: a word as it stands,
+     *         {@code {type}} by the pattern of a type and every other placeholder by the pattern of an id
+     */
+    private static Map<String, List<Pattern>> moduleGrammars() {
+        Map<String, List<Pattern>> found = new TreeMap<>();
+        try (var listed = ServedAddressesTest.class.getClassLoader().getResourceAsStream(CanonicalAddresses.RESOURCE)) {
+            JsonNode rule = MockClient.MAPPER.readTree(listed).path("rule");
+            for (var module : MockClient.MAPPER.readTree(GRAMMARS.toFile()).path("modules").properties()) {
+                List<Pattern> patterns = new ArrayList<>();
+                for (JsonNode entry : module.getValue()) {
+                    StringBuilder source = new StringBuilder();
+                    for (String segment : entry.path("pattern").asText().substring(1).split("/")) {
+                        source.append('/');
+                        if (!segment.startsWith("{")) {
+                            source.append(Pattern.quote(segment));
+                        } else {
+                            source.append("(?:").append(rule.path("{type}".equals(segment) ? "type" : "id").asText())
+                                    .append(')');
+                        }
+                    }
+                    patterns.add(Pattern.compile(source.toString()));
+                }
+                found.put(module.getKey(), patterns);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return found;
+    }
+
+    /**
+     * @param address a served address
+     * @return whether the grammar of its module reads it; an address of an element without a grammar passes
+     */
+    private static boolean isReadByItsGrammar(String address) {
+        String path = address.split("\\?", 2)[0];
+        List<Pattern> grammar = grammars.get(path.split("/").length > 1 ? path.split("/")[1] : "");
+        return grammar == null || grammar.stream().anyMatch(pattern -> pattern.matcher(path).matches());
+    }
+
     private static void collect(String where, JsonNode node, SortedSet<String> findings) {
         if (node.isObject()) {
             node.properties().forEach(member -> {
                 JsonNode value = member.getValue();
                 if (ADDRESS.equals(member.getKey()) && value.isTextual()
-                        && !(isAccepted(value.asText()) && namesItsType(node, value.asText()))) {
+                        && !(isAccepted(value.asText()) && namesItsType(node, value.asText())
+                                && isReadByItsGrammar(value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -201,4 +250,22 @@ class ServedAddressesTest {
         assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
         assertEquals(0, findings.size(), () -> report(findings));
     }
+    @ParameterizedTest
+    @ValueSource(strings = {"/samm", "/samm/scope/new", "/samm/scope/payments",
+            "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/payments/assessment/2026-q4/release",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/due"})
+    @DisplayName("takes an address the grammar of its module reads, and every address of an element without a grammar")
+    void shouldTakeAnAddressOfTheGrammar(String address) {
+        assertTrue(isReadByItsGrammar(address), address);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/samm/payments", "/samm/payments/2026-q4", "/samm/payments/2026-q4/sm", "/samm/new",
+            "/samm/scope", "/samm/scope/payments/assessment/2026-q4/practice", "/samm/scope/payments/target/x"})
+    @DisplayName("finds an address of a module that has the form and that the grammar of the module does not read")
+    void shouldFindAnAddressOutsideTheGrammar(String address) {
+        assertTrue(isAccepted(address), address);
+        assertFalse(isReadByItsGrammar(address), address);
+    }
+
 }

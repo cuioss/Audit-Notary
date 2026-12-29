@@ -144,6 +144,28 @@ function firstSegment(pattern: string): string {
  * @param file the content of `canonical-addresses.json`
  * @returns the reader; one that reads nothing for a file without `rule`
  */
+/**
+ * @param file the content of `canonical-addresses.json`
+ * @returns the first segments that are no content element: the names the rule reserves and the first segment of every
+ * listed address
+ */
+function takenSegments(file: CanonicalFile): Set<string> {
+  return new Set([
+    ...(file.rule?.reserved ?? []),
+    ...[...file.addresses, ...(file.outsideShell ?? [])].map(({ pattern }) =>
+      firstSegment(pattern),
+    ),
+  ]);
+}
+
+/**
+ * @param word a word of a grammar
+ * @returns the source of the expression that matches it as it stands
+ */
+function escapeWord(word: string): string {
+  return word.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+}
+
 export function compileForm(file: CanonicalFile): FormReader {
   const rule = file.rule;
   if (!rule) return { split: () => null, query: [] };
@@ -153,12 +175,7 @@ export function compileForm(file: CanonicalFile): FormReader {
   const type = new RegExp(`^(?:${rule.type})$`);
   const id = new RegExp(`^(?:${rule.id})$`);
   /* eslint-enable security/detect-non-literal-regexp */
-  const taken = new Set([
-    ...rule.reserved,
-    ...[...file.addresses, ...(file.outsideShell ?? [])].map(({ pattern }) =>
-      firstSegment(pattern),
-    ),
-  ]);
+  const taken = takenSegments(file);
   return {
     query: rule.query,
     split(path: string): FormParts | null {
@@ -194,7 +211,8 @@ function placeOf(file: CanonicalFile, index: number, typed: boolean): string {
 
 /**
  * Compiles the grammar of a content element: every segment of a pattern is a word of the grammar or a placeholder. The
- * first segment is the placeholder of the element, matched by the segment pattern; after it the places alternate as the
+ * first segment is the id of the module in a module's grammar and, in the generic grammar of a document category, the
+ * placeholder of the element, matched by the segment pattern; after it the places alternate as the
  * form does, so `{type}` or a word of the type pattern stands at a place of a type, where the last single segment
  * stands as well, and every other placeholder or a word of the id pattern at a place of an id. A grammar the parser of
  * the form could never reach is refused when it is compiled.
@@ -205,8 +223,8 @@ function placeOf(file: CanonicalFile, index: number, typed: boolean): string {
  * and not a placeholder; absent for the generic grammar of a document category
  * @returns the addresses, each with an anchored expression
  * @throws Error for a pattern that nests deeper than the form, for a segment that is neither a whole placeholder nor a
- * word of its place, for a placeholder name that stands twice, and for a pattern of a module that does not start with
- * the module's id
+ * word of its place, for a placeholder name that stands twice, for a pattern of a module that does not start with the
+ * module's id, and for a module whose id is no element of the form
  */
 export function compileGrammar(
   file: CanonicalFile,
@@ -219,6 +237,13 @@ export function compileGrammar(
   const words = { type: whole(file.rule?.type), id: whole(file.rule?.id) };
   // The element, then the pairs of the rule, then one last single segment: a longer pattern is one no path of the form has.
   const longest = 2 * (file.rule?.nesting ?? 0) + 2;
+  // A module whose id the form does not read as an element has a grammar no path reaches.
+  if (
+    element !== undefined &&
+    (!whole(file.segment).test(element) || takenSegments(file).has(element))
+  ) {
+    throw new Error(`the module ${element} is no element of the form`);
+  }
   return grammar.map(({ route, pattern, query }) => {
     const names: string[] = [];
     const segments = pattern.split('/').slice(1);
@@ -258,21 +283,21 @@ function segmentSource(
   names: string[],
   element?: string,
 ): string {
-  const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
   // A module's grammar starts with the module's id and with nothing else: the parser hands it the paths of that element.
   if (index === 0 && element !== undefined) {
     if (segment !== element) {
       throw new Error(`the first segment "${segment}" is not the element ${element}`);
     }
-    return segment.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    return escapeWord(segment);
   }
+  const name = /^\{([a-z][a-z0-9]*)\}$/.exec(segment)?.[1];
   // The segments after the element alternate: a type, or the last single segment, stands at an odd place.
   const typed = index % 2 === 1;
   if (name === undefined) {
     if (index === 0 || !(typed ? words.type : words.id).test(segment)) {
       throw new Error(`segment "${segment}" is no word of its place`);
     }
-    return segment.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+    return escapeWord(segment);
   }
   if (index > 0 && typed !== (name === 'type')) {
     throw new Error(`placeholder {${name}} stands at the wrong place`);

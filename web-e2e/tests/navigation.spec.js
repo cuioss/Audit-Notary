@@ -399,6 +399,21 @@ test('an unknown address answers with the not-found view', async ({ page }) => {
   await expect(page.getByTestId('due-view')).toBeVisible();
 });
 
+test('an address of SAMM outside its grammar is not found, and nothing redirects', async ({
+  page,
+}) => {
+  await login(page, '/samm');
+  for (const address of [
+    '/samm/payments/2026-q4',
+    '/samm/payments',
+    '/samm/scope/payments/target/sm',
+  ]) {
+    await page.goto(address);
+    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`${address}$`));
+  }
+});
+
 test('the generic address of the lens Reports is no report', async ({ page }) => {
   await login(page, '/reports');
   await page.goto('/reports/trends');

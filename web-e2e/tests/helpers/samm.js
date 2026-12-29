@@ -194,7 +194,7 @@ export async function fillNewScope(page) {
 /**
  * Fills the required fields of a new assessment.
  *
- * @param page the page, at `/samm/<scope>/new`
+ * @param page the page, at `/samm/scope/<scope>/assessment/new`
  * @param title the title
  * @param date the date, `YYYY-MM-DD`
  */

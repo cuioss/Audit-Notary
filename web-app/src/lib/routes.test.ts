@@ -73,6 +73,36 @@ describe('parseAddress', () => {
       expect(parseAddress(path)).toBeNull();
     },
   );
+
+  it.each([
+    '/samm/payments',
+    '/samm/new',
+    '/samm/payments/2026-q4',
+    '/samm/payments/new',
+    '/samm/payments/2026-q4/sm',
+    '/samm/payments/2026-q4/release',
+    '/samm/scope',
+    '/samm/scope/payments/assessment',
+    '/samm/scope/payments/assessment/2026-q4/practice',
+    '/samm/scope/payments/release',
+    '/samm/scope/payments/assessment/2026-q4/release/x',
+    '/samm/scope/payments/target/x',
+  ])('reads no address of SAMM outside its grammar: %s', (path) => {
+    expect(parseAddress(path)).toBeNull();
+    expect(isAppAddress(path)).toBe(false);
+  });
+
+  it('passes the form of an address the grammar does not read through the return check, and offers no link to it', () => {
+    expect(checkReturn('/samm/payments/2026-q4')).toBe('/samm/payments/2026-q4');
+    expect(isAppAddress('/samm/payments/2026-q4')).toBe(false);
+  });
+
+  it('reads an id of SAMM in upper case, as the pattern of an id admits it', () => {
+    expect(parseAddress('/samm/scope/Payments')).toEqual({
+      route: 'samm.scope',
+      params: { scope: 'Payments' },
+    });
+  });
 });
 
 describe('formatAddress', () => {
@@ -282,9 +312,15 @@ describe('the SAMM completion', () => {
     expect(parseAddress('/samm/scope/payments/assessment/new')?.route).toBe('samm.assessment.new');
     expect(parseAddress('/samm/scope/new/assessment/2026-q4')?.params.scope).toBe('new');
     expect(parseAddress('/samm/scope/new/')?.route).toBe('samm.new');
+    expect(() => formatAddress({ route: 'samm.scope', params: { scope: 'new' } })).toThrow(
+      /value refused by samm.scope/,
+    );
+    expect(() =>
+      formatAddress({ route: 'samm.assessment', params: { scope: 'payments', assessment: 'new' } }),
+    ).toThrow(/value refused by samm.assessment/);
   });
 
-  it('admits no query on the new pages', () => {
+  it('admits no query on the new pages in the router; the return check, of the form only, lets a name of the rule pass', () => {
     expect(parseAddress('/samm/scope/new', '?at=v1')).toEqual({ route: 'samm.new', params: {} });
     // The check of a return knows the form and no grammar: a name of the rule passes it, and the router drops it.
     expect(checkReturn('/samm/scope/new?at=v1')).toBe('/samm/scope/new?at=v1');
@@ -1666,6 +1702,13 @@ describe('the one form of an address', () => {
       expect(() => compileGrammar(canonical, [{ route: 'el', pattern }], 'el'), pattern).toThrow(
         /is not the element el/,
       );
+    }
+    // A module under a reserved name, under the segment of a listed address or outside the pattern of a segment.
+    for (const element of ['api', 'reports', 'El']) {
+      expect(
+        () => compileGrammar(canonical, [{ route: 'x', pattern: `/${element}` }], element),
+        element,
+      ).toThrow(/is no element of the form/);
     }
   });
 

@@ -378,7 +378,7 @@ class SammCompletionTest {
     class Creates {
 
         @Test
-        @DisplayName("POST /samm/scope/scopes answers 201 CREATED, moves to scope-created, and the list and the scope read show Mobile Apps")
+        @DisplayName("POST /samm/scopes answers 201 CREATED, moves to scope-created, and the list and the scope read show Mobile Apps")
         void shouldCreateAScope() {
             try (var client = start("workshop")) {
                 var response = client.change("POST", SAMM + "scopes", "{}");
