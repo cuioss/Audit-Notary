@@ -108,7 +108,7 @@ tests get their data: from answers recorded from the test server.
 
 ## Dependencies and Sequencing
 
-- Depends on: PLAN-02, PLAN-05
+- Depends on: PLAN-02, PLAN-05, PLAN-06
 - Overlaps with: every plan of the mock; no plan of `configurable-content-implementation` that changes the mock runs beside it.
 - Adjacent to: PLAN-07 of `configurable-content-implementation`, which edits the rail.
 

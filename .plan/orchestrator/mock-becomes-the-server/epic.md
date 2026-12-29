@@ -83,6 +83,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
+- PLAN-06 — the eleven minor defects of the test server and of the placement validation (handle-open items 4, 5 and 18); eleven files, none of `web-app`, `web-mock` or `web-e2e`. It runs beside the last part of PLAN-06 of the other epic, which has the same number, and lands before PLAN-03, which depends on it.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -122,6 +123,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 15, the minors of PLAN-05 (85): the three gaps in step 3 of _After the merge_ of `/land-spec`, the head comment of `e2e-sweeps.yml` and the missing citation stay in `landings/PLAN-05.md`. None hides a failure: a cancelled job is reported as missing. The next plan that changes these files takes them.
   - 16, a page of the five modules starts the long end-to-end run (80): accepted. Two of the last 27 merges that started it changed pages only, and an exception for pages would have to stand in every list of the paths.
   - 17, the renderer for AsciiDoc (90): it is chosen and approved when step 6 is cut; nothing before needs it.
+  - 18, the order of the small plan (owner, proposal 1): it runs before PLAN-03, not after it as items 4 and 5 say. PLAN-03 waits for PLAN-06 of the other epic, whose open branches change none of these files, and PLAN-03 is the first plan that rests on the answers list. The check by hand of the rows PLAN-03 changes falls away. Staged as PLAN-06.
 
 ## Open Defects
 
@@ -135,12 +137,12 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
 > ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
-- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. The owner decided on a small plan after PLAN-03 and before step 4.
-  [keep: open_item — the small plan after PLAN-03 is not staged]
-  [decided 2026-12-29 — _Decisions_, handle-open item 4]
-- **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. The owner decided that the small plan of the test server defects takes them.
-  [keep: open_item — the small plan after PLAN-03 is not staged]
-  [decided 2026-12-29 — _Decisions_, handle-open item 5]
+- **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. PLAN-06 carries them.
+  [keep: open_item — PLAN-06 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open items 4 and 18]
+- **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. PLAN-06 carries them.
+  [keep: open_item — PLAN-06 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open items 5 and 18]
 
 ## Watches
 
