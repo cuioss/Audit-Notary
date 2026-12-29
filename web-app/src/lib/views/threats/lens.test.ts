@@ -21,6 +21,8 @@ import {
   type Kit,
 } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
+import * as threatAddresses from '../../threats/model';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The lens Threat models against the profiles of the mock (AUN-TEST-1): the evaluation as the first column, a service
@@ -88,7 +90,7 @@ describe('the evaluation, the first column', () => {
     const link = await screen.findByTestId('threat-new-report-scheduler');
     expect(link).toHaveTextContent('New threat model');
     expect(link).toHaveAccessibleName('New threat model for Report scheduler');
-    expect(link).toHaveAttribute('href', '/threat-models/report-scheduler/new');
+    expect(link).toHaveAttribute('href', threatAddresses.newAddress('report-scheduler'));
   });
 
   it('leaves the act out for a person who may only read', async () => {
@@ -160,14 +162,17 @@ describe('a service', () => {
   it('lists its models with their state, their review and their threats', async () => {
     await open('workshop', 'threat-models.service', { service: 'payment-api' });
     const row = await screen.findByTestId('model-checkout-flow');
-    expect(row).toHaveAttribute('href', '/threat-models/payment-api/checkout-flow');
+    expect(row).toHaveAttribute(
+      'href',
+      threatAddresses.modelAddress('payment-api', 'checkout-flow'),
+    );
     expect(row).toHaveTextContent('Payment API, checkout flow');
     expect(row).toHaveTextContent('Released as v3');
     expect(row).toHaveTextContent('Due in 5 days');
     expect(row).toHaveTextContent('3 open threats, 2 untreated');
     expect(screen.getByTestId('new-threat-model-link')).toHaveAttribute(
       'href',
-      '/threat-models/payment-api/new',
+      threatAddresses.newAddress('payment-api'),
     );
   });
 
@@ -205,7 +210,10 @@ describe('a service', () => {
       service: 'report-scheduler',
     });
     const link = await screen.findByTestId('continue-quick-start');
-    expect(link).toHaveAttribute('href', '/threat-models/report-scheduler/new?recipe=quick-start');
+    expect(link).toHaveAttribute(
+      'href',
+      threatAddresses.newAddress('report-scheduler', 'quick-start'),
+    );
   });
 
   it('names a started recipe by the title the page names, in its language, never by its id (UA-063)', async () => {
@@ -468,7 +476,10 @@ describe('the sheet of a model', () => {
     await openSheet();
     const note = screen.getByTestId('threat-transferred-T-07');
     expect(note).toHaveTextContent('Transferred to risk R-009');
-    expect(within(note).getByRole('link')).toHaveAttribute('href', '/isms/risks/r-009');
+    expect(within(note).getByRole('link')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-009'),
+    );
   });
 
   it('marks the open threat that nothing treats and counts the countermeasures of the others', async () => {

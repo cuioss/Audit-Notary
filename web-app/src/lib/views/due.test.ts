@@ -9,6 +9,7 @@ import { queryAlert } from '../test/notices';
 import type { DueItem } from '../api/types';
 import { N2, N4, N5, resetKit, useProfile } from './documents/testkit';
 import DueView from './DueView.svelte';
+import * as riskAddresses from '../isms/risks';
 
 /**
  * The Due lens with the items of the document lifecycle (UC-DOC-8, UC-DOC-9) against the `workshop` profile: a release
@@ -296,8 +297,11 @@ describe('the reviews of the ISMS', () => {
     render(DueView);
     await screen.findByTestId('due-list');
     const risk = entryOf('Risk R-007: Signing keys held by a single administrator');
-    expect(within(risk).getByRole('link')).toHaveAttribute('href', '/isms/risks/r-007');
-    expect(parseHref('/isms/risks/r-007')?.route).toBe('isms.risk');
+    expect(within(risk).getByRole('link')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-007'),
+    );
+    expect(parseHref(riskAddresses.riskAddress('r-007'))?.route).toBe('isms.risk');
   });
 
   it('is read in German', async () => {

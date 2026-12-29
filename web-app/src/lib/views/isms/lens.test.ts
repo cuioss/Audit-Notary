@@ -18,6 +18,7 @@ import {
   type Kit,
 } from '../documents/testkit';
 import IsmsView from './IsmsView.svelte';
+import * as ismsModel from '../../isms/model';
 
 /**
  * The lens ISMS, its documents (UC-ISMS-1), against the profiles of the mock (AUN-TEST-1): the types as the first column,
@@ -117,7 +118,10 @@ describe('the types, the first column', () => {
 
   it('leads to the risk register, which the next part of the lens builds', async () => {
     await open('workshop', 'isms');
-    expect(await screen.findByTestId('register-link')).toHaveAttribute('href', '/isms/risks');
+    expect(await screen.findByTestId('register-link')).toHaveAttribute(
+      'href',
+      ismsModel.REGISTER_ADDRESS,
+    );
     expect(screen.getByTestId('register-link')).toHaveTextContent('Risk register');
   });
 

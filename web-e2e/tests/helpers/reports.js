@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
 import { FULL_LOAD_TIMEOUT } from './login.js';
+import * as threatAddresses from './threats.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -182,7 +183,7 @@ export const MODELS = [
     status: 'Overdue by 177 days',
     badge: true,
     counts: ['2', '2', '0'],
-    address: '/threat-models/customer-portal/portal',
+    address: threatAddresses.modelAddress('customer-portal', 'portal'),
   },
   {
     service: 'identity-provider',
@@ -192,7 +193,7 @@ export const MODELS = [
     status: 'Overdue by 43 days',
     badge: true,
     counts: ['4', '3', '0'],
-    address: '/threat-models/identity-provider/login-flow',
+    address: threatAddresses.modelAddress('identity-provider', 'login-flow'),
   },
   {
     service: 'payment-api',
@@ -202,7 +203,7 @@ export const MODELS = [
     status: 'Due in 5 days',
     badge: true,
     counts: ['3', '2', '1'],
-    address: '/threat-models/payment-api/checkout-flow',
+    address: threatAddresses.modelAddress('payment-api', 'checkout-flow'),
   },
   {
     service: 'reporting',
@@ -212,7 +213,7 @@ export const MODELS = [
     status: 'In date',
     badge: false,
     counts: ['0', '0', '0'],
-    address: '/threat-models/reporting/report-generation',
+    address: threatAddresses.modelAddress('reporting', 'report-generation'),
   },
   {
     service: 'customer-db',
@@ -222,7 +223,7 @@ export const MODELS = [
     status: 'In date',
     badge: false,
     counts: ['1', '0', '0'],
-    address: '/threat-models/customer-db/storage',
+    address: threatAddresses.modelAddress('customer-db', 'storage'),
   },
   {
     service: 'notification-service',
@@ -232,7 +233,7 @@ export const MODELS = [
     status: 'Not released yet',
     badge: false,
     counts: ['3', '3', '0'],
-    address: '/threat-models/notification-service/notification-flows',
+    address: threatAddresses.modelAddress('notification-service', 'notification-flows'),
   },
 ];
 

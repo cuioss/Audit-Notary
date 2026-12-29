@@ -12,6 +12,8 @@ import {
   SCENARIO_DIR,
   SHELL_REQUESTS,
 } from './scenarioFetch';
+import * as threatAddresses from '../threats/model';
+import * as riskAddresses from '../isms/risks';
 
 /**
  * The scenario fetch of the unit tests follows the rules of the mock's `ScenarioLoader` and `MockEngine`.
@@ -457,7 +459,7 @@ describe('scenarioFetch', () => {
         ref: `${CHECKOUT}#T-01`,
         kind: 'threat',
         title: 'Payment API, checkout flow: T-01',
-        address: '/threat-models/payment-api/checkout-flow',
+        address: threatAddresses.modelAddress('payment-api', 'checkout-flow'),
       });
       expect(body.fields['/title']).toBe('Tampering with the amount in the checkout request');
       expect(body.fields['/description']).toBe(
@@ -467,7 +469,12 @@ describe('scenarioFetch', () => {
     });
 
     it('answers ORIGIN_HAS_RISK for a gap with a risk and for a transferred threat', async () => {
-      const risk = { id: 'R-015', entry: 'r-015', title: 'Testing', address: '/isms/risks/r-015' };
+      const risk = {
+        id: 'R-015',
+        entry: 'r-015',
+        title: 'Testing',
+        address: riskAddresses.riskAddress('r-015'),
+      };
       const gap = await handle('samm-assessments:assessment/a-1#st', {
         '/api/v1/samm/a/gaps': {
           gaps: [{ reference: 'samm-assessments:assessment/a-1#st', risk }],
@@ -492,7 +499,12 @@ describe('scenarioFetch', () => {
         status: 409,
         body: {
           outcome: 'ORIGIN_HAS_RISK',
-          risk: { id: 'R-009', entry: 'r-009', title: 'Replay', address: '/isms/risks/r-009' },
+          risk: {
+            id: 'R-009',
+            entry: 'r-009',
+            title: 'Replay',
+            address: riskAddresses.riskAddress('r-009'),
+          },
         },
       });
       // in the scenario the transferred threat answers its risk as well

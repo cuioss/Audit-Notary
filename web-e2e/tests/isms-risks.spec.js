@@ -47,6 +47,7 @@ import {
 } from './helpers/isms-risks.js';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { patchRead } from './helpers/samm.js';
+import * as threatAddresses from './helpers/threats.js';
 
 /**
  * The risk register of the lens ISMS (UC-ISMS-2, UC-ISMS-3, UC-SAMM-6, UC-TM-3, AUN-WEB-3, AUN-WEB-4, AUN-WEB-6,
@@ -1334,7 +1335,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 });
 
 test.describe('a new risk from a threat of a threat model (UC-TM-3)', () => {
-  const MODEL = '/threat-models/payment-api/checkout-flow';
+  const MODEL = threatAddresses.modelAddress('payment-api', 'checkout-flow');
 
   test('a threat that is open with no countermeasure offers the transfer, a transferred one says where it went', async ({
     page,
@@ -1394,7 +1395,11 @@ test.describe('a new risk from a threat of a threat model (UC-TM-3)', () => {
     // T-01 of the login flow is open with no countermeasure: no fixed draft of the mock names it, the draft is built from it.
     const threat = 'threat-models:threat-model/identity-provider-login-flow#T-01';
     await useScenario(request, 'workshop');
-    await loginTo(page, '/threat-models/identity-provider/login-flow', 'threat-models-view');
+    await loginTo(
+      page,
+      threatAddresses.modelAddress('identity-provider', 'login-flow'),
+      'threat-models-view',
+    );
     await expect(page.getByTestId('threat-transfer-T-01')).toHaveAttribute(
       'href',
       newRiskAddress(threat),

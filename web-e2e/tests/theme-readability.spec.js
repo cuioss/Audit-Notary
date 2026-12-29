@@ -143,6 +143,7 @@ import {
   reviewDeletion,
   typeMaxAge,
 } from './helpers/configuration.js';
+import * as threatAddresses from './helpers/threats.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set
@@ -160,14 +161,18 @@ const VIEWS = [
   ['workshop', '/threat-models', 'threat-evaluation-table'],
   ['release', '/threat-models', 'threat-forbidden', withoutRail],
   ['release', '/threat-models', 'not-found-view'],
-  ['workshop', '/threat-models/payment-api', 'model-list'],
-  ['workshop', '/threat-models/report-scheduler/new', 'new-threat-model-sheet'],
-  ['workshop', '/threat-models/payment-api/checkout-flow', 'threat-model-sheet'],
-  ['workshop', '/threat-models/payment-api/checkout-flow?at=v1', 'threat-model-sheet'],
-  ['read-only', '/threat-models/payment-api/checkout-flow', 'threat-model-sheet'],
+  ['workshop', threatAddresses.serviceAddress('payment-api'), 'model-list'],
+  ['workshop', threatAddresses.newAddress('report-scheduler'), 'new-threat-model-sheet'],
+  ['workshop', threatAddresses.modelAddress('payment-api', 'checkout-flow'), 'threat-model-sheet'],
+  [
+    'workshop',
+    threatAddresses.modelAddress('payment-api', 'checkout-flow', 'v1'),
+    'threat-model-sheet',
+  ],
+  ['read-only', threatAddresses.modelAddress('payment-api', 'checkout-flow'), 'threat-model-sheet'],
   [
     'workshop#threat-model-in-review',
-    '/threat-models/payment-api/checkout-flow/release',
+    threatAddresses.releaseAddress('payment-api', 'checkout-flow'),
     'release-record',
   ],
   ['workshop', '/reports', 'reports-view'],
@@ -1298,7 +1303,7 @@ const THREAT_STATES = [
   [
     'a model that was never released',
     'workshop',
-    '/threat-models/notification-service/notification-flows',
+    threatAddresses.modelAddress('notification-service', 'notification-flows'),
     'threat-model-sheet',
     'review-status',
     async () => {},

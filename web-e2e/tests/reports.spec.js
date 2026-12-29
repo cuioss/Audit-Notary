@@ -37,6 +37,7 @@ import {
   tokenColour,
   trendAddress,
 } from './helpers/reports.js';
+import * as threatAddresses from './helpers/threats.js';
 
 /**
  * The lens Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3, rest-api.adoc, Reports Requests): the dashboard, the trend of the SAMM
@@ -1205,14 +1206,14 @@ test.describe('the threat evaluation', () => {
       .poll(() => rowsOf(page, 'threat-evaluation-without-table'))
       .toEqual(WITHOUT_MODEL.map((entry) => [entry.name, entry.owner, 'Normal', entry.state]));
     await page.getByTestId('threat-without-report-scheduler').getByRole('link').click();
-    await expect(page).toHaveURL('/threat-models/report-scheduler');
+    await expect(page).toHaveURL(threatAddresses.serviceAddress('report-scheduler'));
   });
 
   test('a model opens its sheet in the lens Threat models', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToReports(page, THREATS_ADDRESS, 'threat-evaluation-view');
     await page.getByTestId('threat-row-payment-api-checkout-flow').getByRole('link').click();
-    await expect(page).toHaveURL('/threat-models/payment-api/checkout-flow');
+    await expect(page).toHaveURL(threatAddresses.modelAddress('payment-api', 'checkout-flow'));
   });
 
   test('a person without the right to read the threat models is told so and sees no table', async ({

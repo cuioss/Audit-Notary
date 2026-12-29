@@ -14,6 +14,7 @@ import { modelSchemaOf, threatStatusesOf } from '../../threats/model';
 import CountermeasureEditor from './CountermeasureEditor.svelte';
 import ThreatDiffValue from './ThreatDiffValue.svelte';
 import ThreatTable from './ThreatTable.svelte';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The most threats a model holds, as the table reads it: the real 200 (proven in `threats/model.test.ts`) unless a test
@@ -147,7 +148,7 @@ describe('ThreatTable', () => {
     });
     expect(within(screen.getByTestId('threat-transferred-T-01')).getByRole('link')).toHaveAttribute(
       'href',
-      '/isms/risks/r-9',
+      riskAddresses.riskAddress('r-9'),
     );
     expect(screen.getByTestId('threat-transferred-T-02')).toHaveTextContent('Transferred to risk');
     expect(within(screen.getByTestId('threat-transferred-T-02')).queryByRole('link')).toBeNull();
@@ -534,9 +535,9 @@ describe('ThreatTable', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Edit T-01' }));
     const unchanged = editorOf('threats-field-name');
     // Unchanged: Escape stays the browser's own close request, and Cancel closes without asking.
-    expect(await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' })).toBe(
-      true,
-    );
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' }),
+    ).toBe(true);
     await fireEvent.click(screen.getByTestId('threats-cancel'));
     await waitFor(() => expect(unchanged).not.toHaveAttribute('open'));
     expect(screen.queryByTestId('dialog-discard-keep')).toBeNull();
@@ -545,9 +546,9 @@ describe('ThreatTable', () => {
     const dialog = editorOf('threats-field-name');
     await fireEvent.click(screen.getByTestId('threats-category-tampering'));
     await change('threats-field-name', 'Changed');
-    expect(await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' })).toBe(
-      false,
-    );
+    expect(
+      await fireEvent.keyDown(screen.getByTestId('threats-field-name'), { key: 'Escape' }),
+    ).toBe(false);
     const keep = await within(dialog).findByTestId('dialog-discard-keep');
     await waitFor(() => expect(keep).toHaveFocus());
     await fireEvent.click(keep);
@@ -1025,7 +1026,9 @@ describe('ThreatDiffValue', () => {
       list: 'threats',
       entry: threat('T-07', { categories: ['Spoofing', 'Information Disclosure'] }),
     });
-    expect(screen.getByTestId('diff-entry')).toHaveTextContent('Identitätsvortäuschung und Informationspreisgabe');
+    expect(screen.getByTestId('diff-entry')).toHaveTextContent(
+      'Identitätsvortäuschung und Informationspreisgabe',
+    );
   });
 
   it('reads a countermeasure with its threat, its status and its issues', () => {

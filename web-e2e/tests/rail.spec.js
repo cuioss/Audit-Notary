@@ -3,6 +3,7 @@ import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { useLanguage } from './helpers/documents.js';
 import { gotoShell, login } from './helpers/login.js';
 import { broadcast, gotoState, useScenario } from './helpers/mock.js';
+import * as threatAddresses from './helpers/threats.js';
 
 /**
  * The one list of the configuration in its four places (AUN-WEB-3, AUN-WEB-9): the rail, the phone's bar with "More", the
@@ -127,8 +128,8 @@ test('a module that is switched off is in none of the places, and its addresses 
   const unknown = await page.getByRole('main').innerText();
   for (const address of [
     '/threat-models',
-    '/threat-models/payment-api/checkout-flow',
-    '/threat-models/payment-api/checkout-flow/release',
+    threatAddresses.modelAddress('payment-api', 'checkout-flow'),
+    threatAddresses.releaseAddress('payment-api', 'checkout-flow'),
   ]) {
     await gotoShell(page, address);
     await expect(page.getByTestId('not-found-view')).toBeVisible();

@@ -47,6 +47,7 @@ import {
   threatsOf,
   treatmentOf,
 } from './model';
+import * as riskAddresses from '../isms/risks';
 
 /**
  * What the lens Threat models knows of a threat model, without a component (rest-api.adoc, Threat Model Requests).
@@ -104,7 +105,10 @@ describe('the addresses', () => {
 
 describe('the risk a threat became', () => {
   it('reads the reference and the address of the entry, which is in lower case', () => {
-    expect(riskOf('isms-register:risk/R-009')).toEqual({ id: 'R-009', href: '/isms/risks/r-009' });
+    expect(riskOf('isms-register:risk/R-009')).toEqual({
+      id: 'R-009',
+      href: riskAddresses.riskAddress('r-009'),
+    });
   });
 
   it('knows no risk in a text that is no such reference', () => {

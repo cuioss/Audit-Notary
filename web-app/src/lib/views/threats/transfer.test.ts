@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * Carrying a threat into the risk register (UC-TM-3) from the sheet of a threat model, against the profile `workshop`
@@ -59,7 +60,7 @@ describe('which threats offer the transfer', () => {
   it('links the risk of a transferred threat to the sheet of the risk', async () => {
     await open();
     const link = screen.getByTestId('threat-transferred-T-07').querySelector('a');
-    expect(link).toHaveAttribute('href', '/isms/risks/r-009');
+    expect(link).toHaveAttribute('href', riskAddresses.riskAddress('r-009'));
   });
 
   it('follows the saved state of the threat: an accepted threat that is saved offers it', async () => {

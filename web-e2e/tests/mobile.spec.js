@@ -153,6 +153,7 @@ import {
   toggleOf,
   typeMaxAge,
 } from './helpers/configuration.js';
+import * as threatAddresses from './helpers/threats.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -1597,7 +1598,9 @@ test.describe('at 390 px', () => {
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'threat models wizard last page (phone)');
     await page.getByTestId('create-model').click();
-    await expect(page).toHaveURL(`/threat-models/report-scheduler/scheduler-overview`);
+    await expect(page).toHaveURL(
+      threatAddresses.modelAddress('report-scheduler', 'scheduler-overview'),
+    );
     await expect(page.getByTestId('threat-model-sheet')).toBeVisible();
     await expectNoSideways(page);
   });

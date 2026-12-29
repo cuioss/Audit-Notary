@@ -6,6 +6,7 @@ import { findAlert, getAlert } from '../../test/notices';
 import { mockMessages } from '../../test/scenarioFetch';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import ThreatModelsView from './ThreatModelsView.svelte';
+import * as threatAddresses from '../../threats/model';
 
 /**
  * The recipe wizard of a new threat model against the profiles of the mock (AUN-TEST-1, UC-TM-1): the choice of a recipe,
@@ -92,7 +93,10 @@ describe('the choice of a recipe', () => {
     expect(quick).toHaveTextContent('4 steps');
     expect(screen.getByTestId('recipe-stride')).toHaveTextContent('6 steps');
     const link = screen.getByTestId('recipe-open-quick-start');
-    expect(link).toHaveAttribute('href', '/threat-models/report-scheduler/new?recipe=quick-start');
+    expect(link).toHaveAttribute(
+      'href',
+      threatAddresses.newAddress('report-scheduler', 'quick-start'),
+    );
     expect(link).toHaveTextContent('Start');
     expect(link).toHaveAccessibleName('Start Quick start');
     expect(screen.queryByTestId('recipe-started-quick-start')).toBeNull();
@@ -195,7 +199,7 @@ describe('the choice of a recipe', () => {
     );
     expect(screen.getByTestId('recipe-choose')).toHaveAttribute(
       'href',
-      '/threat-models/report-scheduler/new',
+      threatAddresses.newAddress('report-scheduler'),
     );
   });
 
@@ -544,7 +548,7 @@ describe('the last page and the create', () => {
     });
     await waitFor(() =>
       expect(kit.onnavigate).toHaveBeenCalledWith(
-        '/threat-models/report-scheduler/scheduler-overview',
+        threatAddresses.modelAddress('report-scheduler', 'scheduler-overview'),
         {
           replace: true,
         },

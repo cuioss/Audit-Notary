@@ -6,6 +6,7 @@ import type { SammModel, SammScope } from '../../api/types';
 import { clearModels, loadModel } from '../../samm/store';
 import { resetKit, useProfile } from '../documents/testkit';
 import ScopeSheet from './ScopeSheet.svelte';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The gaps of a scope in its sheet (UC-SAMM-6) against the `workshop`, `read-only` and `release` profiles (AUN-TEST-1): the
@@ -84,7 +85,7 @@ describe('the gaps of a scope', () => {
     await screen.findByTestId('gaps-table');
     await showAll();
     const open_ = screen.getByTestId('gap-risk-st');
-    expect(open_).toHaveAttribute('href', '/isms/risks/r-015');
+    expect(open_).toHaveAttribute('href', riskAddresses.riskAddress('r-015'));
     expect(open_).toHaveTextContent('R-015');
     expect(open_).toHaveAccessibleName('Open the risk R-015');
     expect(screen.getByTestId('gap-st')).toHaveTextContent(

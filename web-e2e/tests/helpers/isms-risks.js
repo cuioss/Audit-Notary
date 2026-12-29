@@ -4,6 +4,7 @@ import { chooseCatalogEntry } from './catalogs.js';
 import { pinClock } from './incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
+import * as threatAddresses from './threats.js';
 
 /**
  * What the register of risks of the lens ISMS (UC-ISMS-2) needs of the page and of the mock (web-mock/README.adoc, ISMS):
@@ -135,7 +136,7 @@ export const THREAT_T07 = 'threat-models:threat-model/payment-api-checkout-flow#
 export const THREAT_T03 = 'threat-models:threat-model/payment-api-checkout-flow#T-03';
 
 /** The address of the threat model whose threats offer the transfer. */
-export const CHECKOUT_MODEL = '/threat-models/payment-api/checkout-flow';
+export const CHECKOUT_MODEL = threatAddresses.modelAddress('payment-api', 'checkout-flow');
 
 /** @returns the address of the register */
 export function registerAddress() {
