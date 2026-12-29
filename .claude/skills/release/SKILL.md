@@ -7,11 +7,6 @@ allowed-tools: Bash, Read, Edit, Write, AskUserQuestion
 
 # Release Skill
 
-Shipped by `cui-java-module-template`; `customize.sh` sets the repository slug below. Derived from
-API-Sheriff's release runbook (`cuioss/API-Sheriff`, `.claude/skills/release/SKILL.md`), which also
-covers a container-image lane (GHCR, Trivy, Cosign). Extend this file when the repository gains one
-or other release-coupled content.
-
 Always pass `--repo cuioss/Audit-Notary` to `gh` (the repository's own slug).
 Temporary files go under `.plan/temp/`.
 
@@ -24,8 +19,7 @@ the `release` job's `if:` there. Step 3(i) states the guarded shape it must stil
 exactly two triggers, so there are exactly two release paths (table below).
 
 The `release` job also excludes `github.repository == 'cuioss/cui-java-module-template'`, so the
-template itself never releases. That literal must stay unchanged in derived repositories, and
-`customize.sh` leaves `release.yml` alone for that reason.
+template itself never releases. Leave that literal unchanged.
 
 | Path | When it publishes | Role |
 |---|---|---|
