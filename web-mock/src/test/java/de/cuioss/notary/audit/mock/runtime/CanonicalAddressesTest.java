@@ -178,6 +178,7 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/isms/risks/new/release", "/isms/risks?at=v1", "/isms/risks/r-018/release?at=v1",
+            "/isms/risks/r-012/release?at=v2",
             "/isms/documents?at=v1", "/isms/policy/new/release", "/isms/policy/new/compare",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?from=v1",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?at=v1",
@@ -209,7 +210,7 @@ class CanonicalAddressesTest {
             "/reports/risk-register?scope=payments", "/reports/risk-register?as-of=",
             "/reports/risk-register?as-of=%2Fetc", "/reports/risk-register?as-of=a&as-of=b",
             "/reports/risk-register?as-of=2026-03-01#x", "/reports?as-of=2026-03-01",
-            "/isms/risks/r-012?at=zzz", "/isms/risks/r-012?as-of=2026-03-01", "/isms/risks/r-012/release?at=v2"})
+            "/isms/risks/r-012?at=zzz", "/isms/risks/r-012?as-of=2026-03-01"})
     @DisplayName("replaces a return address of the Reports lens with a name it does not admit or a bad value by /")
     void shouldReplaceReportAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
