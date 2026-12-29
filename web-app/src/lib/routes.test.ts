@@ -1703,6 +1703,12 @@ describe('the one form of an address', () => {
         /is not the element el/,
       );
     }
+    // A pattern without its leading slash is none, also when the segment after its first one is the element.
+    for (const pattern of ['other/el', 'el']) {
+      expect(() => compileGrammar(canonical, [{ route: 'el', pattern }], 'el'), pattern).toThrow(
+        /does not start with a slash/,
+      );
+    }
     // A module under a reserved name, under the segment of a listed address or outside the pattern of a segment.
     for (const element of ['api', 'reports', 'El']) {
       expect(

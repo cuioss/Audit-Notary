@@ -224,7 +224,7 @@ function placeOf(file: CanonicalFile, index: number, typed: boolean): string {
  * @returns the addresses, each with an anchored expression
  * @throws Error for a pattern that nests deeper than the form, for a segment that is neither a whole placeholder nor a
  * word of its place, for a placeholder name that stands twice, for a pattern of a module that does not start with the
- * module's id, and for a module whose id is no element of the form
+ * module's id, for a pattern without its leading slash, and for a module whose id is no element of the form
  */
 export function compileGrammar(
   file: CanonicalFile,
@@ -246,6 +246,9 @@ export function compileGrammar(
   }
   return grammar.map(({ route, pattern, query }) => {
     const names: string[] = [];
+    if (!pattern.startsWith('/')) {
+      throw new Error(`pattern of ${route} does not start with a slash: ${pattern}`);
+    }
     const segments = pattern.split('/').slice(1);
     if (segments.length > longest) {
       throw new Error(`pattern of ${route} nests deeper than the form: ${pattern}`);

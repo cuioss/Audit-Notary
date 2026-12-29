@@ -410,7 +410,7 @@ test('an address of SAMM outside its grammar is not found, and nothing redirects
   ]) {
     await page.goto(address);
     await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${address}$`));
+    await expect(page).toHaveURL(address);
   }
 });
 
