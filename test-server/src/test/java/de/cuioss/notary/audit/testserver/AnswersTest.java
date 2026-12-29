@@ -47,22 +47,37 @@ class AnswersTest {
 
     private static final Path SCENARIOS = Path.of("../web-mock/src/main/resources/scenarios");
     private static final Path REST_API = Path.of("../doc/specification/rest-api.adoc");
-    private static final Pattern SPECIFIED = Pattern.compile("^\\|`([A-Z]+ /[^`?]*)");
+    /** The first cell of a row of the specification, which may start with an anchor: {@code |[[_the_rail]]`GET ...`}. */
+    private static final Pattern SPECIFIED = Pattern.compile("^\\|(?:\\[\\[[^\\]]*]])?`([A-Z]+ /[^`?]*)");
     private static final String EVENTS = "GET /api/v1/events";
     private static final String STATUS = "GET /api/v1/status";
+    private static final String RAIL = "GET /api/v1/rail";
+    private static final String ISMS_CORE = "GET /api/v1/documents/isms-core";
     private static final String ROUTES = "routes";
 
-    /** The rows the application answers whose additions the scenario scripts under the key of the request. */
+    /**
+     * The rows the application answers whose additions the scenario scripts under the key of the request, while the
+     * row says that it has additions.
+     */
     private static final Set<String> ADDITIONS_FROM_THE_ROUTE = Set.of(STATUS);
 
     private final Answers answers = Answers.load();
+
+    /** The scenario files of {@code web-mock}. */
+    static List<Path> scenarioFiles() {
+        try (var files = Files.list(SCENARIOS)) {
+            return files.filter(path -> path.toString().endsWith(".json")).sorted().toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     /** The requests the scenarios answer: the keys of their routes and links, without the query. */
     static Set<String> scenarioRequests() {
         var mapper = new ObjectMapper();
         Set<String> requests = new TreeSet<>();
-        try (var files = Files.list(SCENARIOS)) {
-            for (var file : files.filter(path -> path.toString().endsWith(".json")).toList()) {
+        try {
+            for (var file : scenarioFiles()) {
                 JsonNode scenario = mapper.readTree(file.toFile());
                 scenario.path(ROUTES).fieldNames().forEachRemaining(key -> requests.add(withoutQuery(key)));
                 for (JsonNode state : scenario.path("states")) {
@@ -155,11 +170,28 @@ class AnswersTest {
         return requests.stream().filter(request -> find(answers, request).isEmpty()).toList();
     }
 
+    /** The requests that are no row as they are written, although a row with a placeholder may match them. */
+    static List<String> notARow(Answers answers, Set<String> requests) {
+        Set<String> keys = keys(answers);
+        return requests.stream().filter(request -> !keys.contains(request)).toList();
+    }
+
+    /** The rows that are none of the requests as they are written. */
+    static List<String> notARequest(Answers answers, Set<String> requests) {
+        return keys(answers).stream().filter(key -> !requests.contains(key)).toList();
+    }
+
+    private static Set<String> keys(Answers answers) {
+        Set<String> keys = new TreeSet<>();
+        answers.rows().forEach(row -> keys.add(row.key()));
+        return keys;
+    }
+
     /** The requests a scenario scripts although their row says that the application answers. */
     static List<String> scriptedBesideTheApplication(Answers answers, Set<String> scenarioRequests) {
         return scenarioRequests.stream().filter(request -> find(answers, request)
-                .filter(row -> row.who() == Who.APPLICATION || row.who() == Who.APPLICATION_WITH_ADDITIONS)
-                .filter(row -> !ADDITIONS_FROM_THE_ROUTE.contains(row.key())).isPresent()).toList();
+                .filter(row -> row.who() == Who.APPLICATION || row.who() == Who.APPLICATION_WITH_ADDITIONS
+                        && !ADDITIONS_FROM_THE_ROUTE.contains(row.key())).isPresent()).toList();
     }
 
     /** The rows that name the application although it has no resource method for them. */
@@ -183,6 +215,12 @@ class AnswersTest {
         return new Answers(answers.rows().stream().filter(row -> !row.key().equals(key)).toList());
     }
 
+    private static Answers with(Answers answers, Row added) {
+        var rows = new ArrayList<>(without(answers, added.key()).rows());
+        rows.add(added);
+        return new Answers(rows);
+    }
+
     @Test
     @DisplayName("every request a scenario answers and every request of the specification has a row")
     void everyRequestHasARow() {
@@ -197,6 +235,30 @@ class AnswersTest {
     void rowTakenOut() {
         assertEquals(List.of("GET /api/v1/due"), withoutRow(without(answers, "GET /api/v1/due"), scenarioRequests()));
         assertEquals(List.of(EVENTS), withoutRow(without(answers, EVENTS), specifiedRequests()));
+    }
+
+    @Test
+    @DisplayName("the rows and the requests of the specification are the same, by method and path as written")
+    void rowsAreTheRequestsOfTheSpecification() {
+        assertEquals(List.of(), notARow(answers, specifiedRequests()));
+        assertEquals(List.of(), notARequest(answers, specifiedRequests()));
+    }
+
+    @Test
+    @DisplayName("a row taken out is found although a row with a placeholder matches its request, and so is a row too many")
+    void rowBehindAPlaceholder() {
+        var taken = without(answers, ISMS_CORE);
+        var added = with(answers, new Row("GET", "/api/v1/no-such-request", Who.SCRIPTED, List.of()));
+
+        assertEquals(List.of(), withoutRow(taken, specifiedRequests()));
+        assertEquals(List.of(ISMS_CORE), notARow(taken, specifiedRequests()));
+        assertEquals(List.of("GET /api/v1/no-such-request"), notARequest(added, specifiedRequests()));
+    }
+
+    @Test
+    @DisplayName("a row of the specification that starts with an anchor is read")
+    void rowWithAnAnchor() {
+        assertTrue(specifiedRequests().contains(RAIL));
     }
 
     @Test
@@ -216,6 +278,15 @@ class AnswersTest {
     }
 
     @Test
+    @DisplayName("the route of the status is allowed beside the application only while its row has additions")
+    void statusWithoutAdditions() {
+        var alone = with(answers, new Row("GET", "/api/v1/status", Who.APPLICATION, List.of()));
+
+        assertTrue(scenarioRequests().contains(STATUS));
+        assertEquals(List.of(STATUS), scriptedBesideTheApplication(alone, scenarioRequests()));
+    }
+
+    @Test
     @DisplayName("the application answers every row that names it")
     void applicationAnswersItsRows() {
         assertTrue(applicationRequests().contains(STATUS));
@@ -228,7 +299,7 @@ class AnswersTest {
         var moved = new ArrayList<>(without(answers, "GET /api/v1/due").rows());
         moved.add(new Row("GET", "/api/v1/rail", Who.APPLICATION, List.of()));
 
-        assertEquals(List.of("GET /api/v1/rail"), notAnswered(new Answers(moved), applicationRequests()));
+        assertEquals(List.of(RAIL), notAnswered(new Answers(moved), applicationRequests()));
     }
 
     @Test

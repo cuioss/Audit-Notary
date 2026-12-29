@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
+import java.util.SequencedSet;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -32,12 +33,13 @@ import java.util.stream.Stream;
  * @param root          the mapping of the file
  * @param rules         the rules of the Git library
  * @param aliases       the aliases of {@code repositories}; {@code null} when it is no list
- * @param elements      the ids of the content elements of {@code categories}; {@code null} when it is no list
+ * @param elements      the ids of the content elements of {@code categories}, in its order; {@code null} when it is
+ *                      no list
  * @param documentTypes the document types of a content element; empty when they could not be read
  * @param unresolved    the pointers of the values with a placeholder that has no value
  */
 record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<String> aliases,
-@Nullable Set<String> elements, Function<String, Optional<Set<String>>> documentTypes, Set<String> unresolved) {
+@Nullable SequencedSet<String> elements, Function<String, Optional<Set<String>>> documentTypes, Set<String> unresolved) {
 
     private static final String REPOSITORY = "repository";
     private static final String PATH = "path";
@@ -68,9 +70,9 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
             }
         }
         if (placement.isMapping()) {
-            Stream.concat(FIXED.stream(), elements == null ? Stream.empty() : elements.stream())
-                    .filter(id -> !entries.containsKey(id)).forEach(id -> placement.child(id)
-                    .report(ViolationCode.ENTRY_MISSING, "placement must have an entry for " + id));
+            // A content element with the id of a fixed entry is in both lists, and is named once.
+            Stream.concat(FIXED.stream(), elements == null ? Stream.empty() : elements.stream()).distinct()
+                    .filter(id -> !entries.containsKey(id)).forEach(id -> missing(placement.child(id), id));
         }
         // The person entries come first, so that the entry whose path holds their files is the one refused.
         asked.sort(Comparator.comparing(entry -> !PlacementMap.PERSONS.equals(entry.subject())));
@@ -79,16 +81,27 @@ record PlacementReader(YamlNode root, RepositoryRules rules, @Nullable Set<Strin
         return new PlacementMap(entries, rules);
     }
 
+    /** Reports the entry that is missing, and the content element that would share it as well. */
+    private void missing(YamlNode node, String id) {
+        node.report(ViolationCode.ENTRY_MISSING, "placement must have an entry for " + id);
+        reserved(node, id);
+    }
+
+    /** Reports a content element with the id of a fixed entry, at that entry, present or not. */
+    private void reserved(YamlNode node, String key) {
+        if (elements != null && FIXED.contains(key) && elements.contains(key)) {
+            // One entry cannot place both, and two keys of one name are no YAML.
+            node.report(ViolationCode.RESERVED_ID, "is the entry of " + key + ", which no content element can be");
+        }
+    }
+
     /** Whether the key names something the configuration places. */
     private boolean isSubject(YamlNode node, String key) {
         if (elements == null) {
             return true;
         }
         if (FIXED.contains(key)) {
-            if (elements.contains(key)) {
-                // One entry cannot place both, and two keys of one name are no YAML.
-                node.report(ViolationCode.RESERVED_ID, "is the entry of " + key + ", which no content element can be");
-            }
+            reserved(node, key);
             return true;
         }
         if (elements.contains(key)) {

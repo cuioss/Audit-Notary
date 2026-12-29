@@ -14,6 +14,8 @@ import de.cuioss.tools.logging.CuiLogger;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -103,8 +105,9 @@ public class ConfigurationLoader {
         var fetchInterval = policy.fetchInterval();
         var contentReader = new ContentReader(root, files, SharedNames.fromClassPath());
         var content = contentReader.read();
-        var elements = root.child("categories").isList() ? content.elements().stream().map(ContentSettings.Element::id)
-                .collect(Collectors.toUnmodifiableSet()) : null;
+        // In the order of categories, so that the violations of the content elements come in that order on every start.
+        var elements = root.child("categories").isList() ? Collections.unmodifiableSequencedSet(content.elements()
+                .stream().map(ContentSettings.Element::id).collect(Collectors.toCollection(LinkedHashSet::new))) : null;
         var rights = policy.rights(elements);
         var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
                 contentReader::documentTypes, unresolved).read();

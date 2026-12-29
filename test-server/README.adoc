@@ -34,9 +34,10 @@ Stop_); the menu is the same script. The test server takes the port of the mock,
 |===
 |Option |Default |Meaning
 
-|`-s <name>` or `<name>#<state>`
+|`-s <name>`, `<name>#<state>` or `<file>.json`
 |`workshop`
-|The scenario, and optionally its state
+|The scenario, and optionally its state. A scenario file is read relative to the directory `start.sh` is called from,
+and takes a state as a name does (`<file>.json#<state>`)
 
 |`-p <port>`
 |`$AUDIT_NOTARY_MOCK_PORT` or `7420`
@@ -69,6 +70,12 @@ Stop_); the menu is the same script. The test server takes the port of the mock,
   sets it to `http://127.0.0.1:$AUDIT_NOTARY_WEB_PORT` (`5173` by default), the address of the dev server.
 
 * *Data:* `target/data-<port>`.
+
+* *Host and configuration:* `start.sh` passes the host `127.0.0.1` and the configuration directory `config` on the
+  command line, as it passes the port. The variables `QUARKUS_HTTP_HOST` and `AUDIT_NOTARY_CONFIG_DIR` of the shell
+  therefore change neither: the test login asks for no credentials, so the server is reachable from the loopback
+  address only. A system property comes before a variable of the environment
+  (https://quarkus.io/guides/config-reference#configuration-sources[Quarkus, Configuration Sources]).
 
 == The Answers
 

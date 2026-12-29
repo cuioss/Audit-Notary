@@ -353,6 +353,18 @@ class LibraryRepositoryRulesTest {
     }
 
     @Test
+    @DisplayName("placements: a key that serves as the path and has another form is PATTERN at the entry, which needs a path")
+    void placementsKeyAsPath() {
+        var entry = new RepositoryRules.Placement("/a", "/a", "a", "content", "a.b", null);
+
+        var findings = new LibraryRepositoryRules().placements(List.of(entry), Set.of());
+
+        assertEquals(List.of(new RepositoryRules.Finding("/a", ViolationCode.PATTERN, "has a key that cannot serve as "
+                + "the path, which the Git library takes as segments of [a-z0-9-]+, separated by /: the entry needs a "
+                + "path")), findings);
+    }
+
+    @Test
     @DisplayName("placements: the days of one subject, each refusal once, and every refusal of one list")
     void placementsDays() {
         assertEquals(List.of("/b ROLLOVER_DAY"), findings(placement("/a", "a", "content", "a", null),

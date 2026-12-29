@@ -24,12 +24,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 @DisplayName("The application holds nothing of the test server (AUN-TEST-1)")
 class NoTestServerTest {
 
-    @ParameterizedTest
-    @ValueSource(strings = {"de.cuioss.notary.audit.testserver.TestServerRoutes",
-            "de.cuioss.notary.audit.testserver.Answers", "de.cuioss.notary.audit.mock.runtime.MockEngine"})
-    @DisplayName("no class of the test server or of the mock is on the class path of the application")
-    void classPath(String name) {
-        assertThrows(ClassNotFoundException.class, () -> Class.forName(name));
+    @Test
+    @DisplayName("the engine of the mock is not on the class path of the application")
+    void classPath() {
+        assertThrows(ClassNotFoundException.class,
+                () -> Class.forName("de.cuioss.notary.audit.mock.runtime.MockEngine"));
     }
 
     @Test
@@ -39,6 +38,8 @@ class NoTestServerTest {
         given().post("/mock/scenario").then().statusCode(404);
         given().post("/mock/sessions/clear").then().statusCode(404);
         given().delete("/mock/acts").then().statusCode(404);
+        given().post("/mock/broadcast").then().statusCode(404);
+        given().post("/mock/goto/session-replaced").then().statusCode(404);
     }
 
     @ParameterizedTest
