@@ -1039,10 +1039,10 @@ class IncidentsTest {
                         () -> assertEquals(1, hits.size()),
                         () -> assertEquals(IDS.get("card-data"), hits.get(0).path("id").asText()),
                         () -> assertEquals("incident-reports", hits.get(0).path("category").asText()),
-                        () -> assertEquals("/incidents/2026/" + IDS.get("card-data"), hits.get(0).path("address").asText()),
+                        () -> assertEquals("/incident-reports/year/2026/incident/" + IDS.get("card-data"), hits.get(0).path("address").asText()),
                         () -> assertNotNull(found),
                         () -> assertEquals("Card data exposed in the checkout log", found.path("title").asText()),
-                        () -> assertEquals("/incidents/2026/" + IDS.get("card-data"), found.path("address").asText()));
+                        () -> assertEquals("/incident-reports/year/2026/incident/" + IDS.get("card-data"), found.path("address").asText()));
             }
         }
 

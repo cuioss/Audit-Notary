@@ -84,7 +84,7 @@
     {
       "element": "incident-reports",
       "source": "module",
-      "address": "/incident-reports",
+      "address": "/incidents",
       "repositories": [
         "isms-incidents-<year>"
       ],

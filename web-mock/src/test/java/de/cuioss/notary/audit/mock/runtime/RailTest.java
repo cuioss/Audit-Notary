@@ -211,7 +211,7 @@ class RailTest {
                     () -> assertEquals(List.of("element", "source", "display", "address"),
                             incidents.properties().stream().map(Map.Entry::getKey).toList()),
                     () -> assertEquals("module", incidents.path("source").asText()),
-                    () -> assertEquals("/incident-reports", incidents.path("address").asText()),
+                    () -> assertEquals("/incidents", incidents.path("address").asText()),
                     () -> assertEquals("category", groups.get(1).path("entries").get(0).path("source").asText()),
                     () -> assertEquals("/test-note", groups.get(1).path("entries").get(0).path("address").asText()));
         }

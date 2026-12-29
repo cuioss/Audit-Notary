@@ -13,7 +13,7 @@ const READY = [
   ['due', 'Due', '/'],
   ['samm', 'SAMM', '/samm'],
   ['threat-models', 'Threat models', '/threat-models'],
-  ['incident-reports', 'Incident reports', '/incident-reports'],
+  ['incident-reports', 'Incident reports', '/incidents'],
   ['isms', 'ISMS', '/isms'],
   ['test-note', 'Test notes', '/test-note'],
   ['catalogs', 'Catalogs', '/catalogs'],
