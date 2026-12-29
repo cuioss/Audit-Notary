@@ -37,7 +37,10 @@ Built of this page, in the mock and in the web app:
   the key `rail` of the configuration (<<_rail_phone_bar_and_search>>);
 
 * the module registry of the web app (<<_the_module_registry>>): each module with its view, its addresses, its parts and the
-  names of its settings. Its configuration views are not built.
+  names of its settings. Its configuration views are not built;
+
+* the rule of the address form in `canonical-addresses.json`, the generic parser, the return check of a login in the web
+  app, the server and the mock, and the addresses of the document categories in that form (<<_addresses>>).
 
 Built in the mock only:
 
@@ -51,7 +54,7 @@ Built in the server only:
   `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
-Nothing else is built yet: the addresses do not have the form of <<_addresses>>, and the server reads these files, shows
+Nothing else is built yet: the addresses of the modules do not have the form of <<_addresses>>, and the server reads these files, shows
 nothing of them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are
 open: the migration that writes `content-language`, and the display block in the files of a category that the mock
 serves.

@@ -192,15 +192,17 @@ and `persons`
 `compileForm` of `src/lib/routes.ts` reads the rule and `splitForm` splits a path by it; `parseAddress` reads a listed
 address first and hands every other path of the form to the grammar of its element, a module's of `grammars.json` by the
 module's id or the generic one of a document category. `compileGrammar` refuses a grammar whose pattern nests deeper than
-the form, holds a segment that is no word of its place, or names a placeholder twice.
+the form, holds a segment that is no word of its place, holds a placeholder at the wrong place (`{type}` where an id
+stands, or another one where a type stands), or names a placeholder twice.
 
 The check of a login's `return` (`checkReturn` of the web app, `ReturnAddresses` of the server, `CanonicalAddresses` of
 the
 mock) is one of the form only (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]). It
 knows no content element and no type: an address of the form that names nothing passes, and the web app shows the
 not-found view for it. The tests of the three read one table of cases, `web-app/src/test/return-cases.json`, which proves
-them equal. The web app offers a served `address` as a link only when it passes that check, the parser reads it and its
-route has a view (`isAppAddress`).
+them equal. The web app offers the served `address` of a rail entry, of a search result, of a link of a threat model, of
+a link of a report and of a created category as a link only when it passes that check, the parser reads it and its route
+has a view (`isAppAddress`); the other lists link the address as served.
 
 [#_addresses_built_today]
 === Addresses Built Today
@@ -267,8 +269,7 @@ Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
 Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor
 of a category, with the allowed query `file`) and `/categories/<category>/activate` (the review of an activation), and the lens
 *Settings* has `/settings/configuration` (the configuration editor, with the allowed query `at`, a commit of the history);
-`categories` is no content element, so an address `/categories/<category>/<document>` is none and shows the not-found
-view. The list of the definitions and the creation of a category are acts of the
+`categories` is no content element, so no document has an address under `/categories`. The list of the definitions and the creation of a category are acts of the
 lens *Documents*, not addresses.
 
 Provisionally (<<AUN-WEB-13>>): the lens *Settings* has `/settings/content` (the
