@@ -231,8 +231,8 @@ class PlacementRulesTest {
 
     /** What has an entry beside the content elements: the configuration area, the catalogs and the person entries. */
     static List<String> fixedEntries() {
-        assertEquals(List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS, PlacementMap.PERSONS),
-                PlacementReader.FIXED);
+        assertEquals(
+                PlacementReader.FIXED, List.of(PlacementMap.CONFIGURATION, PlacementMap.CATALOGS, PlacementMap.PERSONS));
         return PlacementReader.FIXED;
     }
 
