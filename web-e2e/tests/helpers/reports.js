@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
 import { FULL_LOAD_TIMEOUT } from './login.js';
+import * as threatAddresses from './threats.js';
+import * as riskAddresses from './isms-risks.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -182,7 +184,7 @@ export const MODELS = [
     status: 'Overdue by 177 days',
     badge: true,
     counts: ['2', '2', '0'],
-    address: '/threat-models/customer-portal/portal',
+    address: threatAddresses.modelAddress('customer-portal', 'portal'),
   },
   {
     service: 'identity-provider',
@@ -192,7 +194,7 @@ export const MODELS = [
     status: 'Overdue by 43 days',
     badge: true,
     counts: ['4', '3', '0'],
-    address: '/threat-models/identity-provider/login-flow',
+    address: threatAddresses.modelAddress('identity-provider', 'login-flow'),
   },
   {
     service: 'payment-api',
@@ -202,7 +204,7 @@ export const MODELS = [
     status: 'Due in 5 days',
     badge: true,
     counts: ['3', '2', '1'],
-    address: '/threat-models/payment-api/checkout-flow',
+    address: threatAddresses.modelAddress('payment-api', 'checkout-flow'),
   },
   {
     service: 'reporting',
@@ -212,7 +214,7 @@ export const MODELS = [
     status: 'In date',
     badge: false,
     counts: ['0', '0', '0'],
-    address: '/threat-models/reporting/report-generation',
+    address: threatAddresses.modelAddress('reporting', 'report-generation'),
   },
   {
     service: 'customer-db',
@@ -222,7 +224,7 @@ export const MODELS = [
     status: 'In date',
     badge: false,
     counts: ['1', '0', '0'],
-    address: '/threat-models/customer-db/storage',
+    address: threatAddresses.modelAddress('customer-db', 'storage'),
   },
   {
     service: 'notification-service',
@@ -232,7 +234,7 @@ export const MODELS = [
     status: 'Not released yet',
     badge: false,
     counts: ['3', '3', '0'],
-    address: '/threat-models/notification-service/notification-flows',
+    address: threatAddresses.modelAddress('notification-service', 'notification-flows'),
   },
 ];
 
@@ -312,7 +314,7 @@ export const RISKS_NOW = [
     id: 'R-004',
     rating: 'High',
     version: 3,
-    address: '/isms/risks/r-004',
+    address: riskAddresses.riskAddress({ entry: 'r-004' }),
     review: null,
   },
   {
@@ -320,7 +322,7 @@ export const RISKS_NOW = [
     id: 'R-007',
     rating: 'Low',
     version: 1,
-    address: '/isms/risks/r-007',
+    address: riskAddresses.riskAddress({ entry: 'r-007' }),
     review: 'Overdue by 8 days',
   },
   {
@@ -328,7 +330,7 @@ export const RISKS_NOW = [
     id: 'R-009',
     rating: 'Critical',
     version: 2,
-    address: '/isms/risks/r-009',
+    address: riskAddresses.riskAddress({ entry: 'r-009' }),
     review: null,
   },
   {
@@ -336,7 +338,7 @@ export const RISKS_NOW = [
     id: 'R-012',
     rating: 'High',
     version: 2,
-    address: '/isms/risks/r-012',
+    address: riskAddresses.riskAddress({ entry: 'r-012' }),
     review: 'Due in 19 days',
   },
   {
@@ -344,7 +346,7 @@ export const RISKS_NOW = [
     id: 'R-015',
     rating: 'Medium',
     version: 1,
-    address: '/isms/risks/r-015',
+    address: riskAddresses.riskAddress({ entry: 'r-015' }),
     review: null,
   },
   {
@@ -352,7 +354,7 @@ export const RISKS_NOW = [
     id: 'R-018',
     rating: 'High',
     version: 1,
-    address: '/isms/risks/r-018',
+    address: riskAddresses.riskAddress({ entry: 'r-018' }),
     review: null,
   },
   {
@@ -360,7 +362,7 @@ export const RISKS_NOW = [
     id: 'R-021',
     rating: 'Medium',
     version: 1,
-    address: '/isms/risks/r-021',
+    address: riskAddresses.riskAddress({ entry: 'r-021' }),
     review: null,
   },
 ];

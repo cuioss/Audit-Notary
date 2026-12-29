@@ -17,6 +17,8 @@ import SammCompareView from './SammCompareView.svelte';
 import SammTrendView from './SammTrendView.svelte';
 import ThreatEvaluationTable from './ThreatEvaluationTable.svelte';
 import ThreatEvaluationView from './ThreatEvaluationView.svelte';
+import * as threatAddresses from '../../threats/model';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The lens Reports against the `web-mock` profiles (AUN-TEST-1): the dashboard, the trend of every scope, the comparison of
@@ -630,7 +632,7 @@ describe('ThreatEvaluationView', () => {
     expect(portal).toHaveTextContent('359 days ago');
     expect(within(portal).getByRole('link')).toHaveAttribute(
       'href',
-      '/threat-models/customer-portal/portal',
+      threatAddresses.modelAddress('customer-portal', 'portal'),
     );
     expect(within(table).getByTestId('threat-status-payment-api-checkout-flow')).toHaveTextContent(
       'Due in 5 days',
@@ -665,7 +667,7 @@ describe('ThreatEvaluationView', () => {
     );
     expect(
       within(within(without).getByTestId('threat-without-report-scheduler')).getByRole('link'),
-    ).toHaveAttribute('href', '/threat-models/report-scheduler');
+    ).toHaveAttribute('href', threatAddresses.serviceAddress('report-scheduler'));
   });
 
   it('orders the rows on request', async () => {
@@ -779,7 +781,7 @@ describe('RiskRegisterView', () => {
     expect(row).toHaveTextContent('Payment API, checkout flow: T-07');
     expect(within(table).getByTestId('risk-link-r-009')).toHaveAttribute(
       'href',
-      '/isms/risks/r-009',
+      riskAddresses.riskAddress('r-009'),
     );
     // 2026-11-18 is before today (2026-11-26): the person is told.
     expect(within(table).getByTestId('risk-review-r-007')).toHaveTextContent('Overdue by 8 days');
@@ -807,7 +809,7 @@ describe('RiskRegisterView', () => {
     expect(screen.getByTestId('risk-earlier-commit')).toBeInTheDocument();
     expect(within(table).getByTestId('risk-link-r-004')).toHaveAttribute(
       'href',
-      '/isms/risks/r-004?at=v1',
+      riskAddresses.riskAddress('r-004', 'v1'),
     );
     // A day in the past is only read: no review is flagged.
     expect(within(table).queryByTestId('risk-review-r-004')).toBeNull();

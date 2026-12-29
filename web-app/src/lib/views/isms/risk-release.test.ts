@@ -8,6 +8,8 @@ import { findAlert } from '../../test/notices';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IsmsRiskReleaseView from './IsmsRiskReleaseView.svelte';
 import RiskCompareView from './RiskCompareView.svelte';
+import * as ismsModel from '../../isms/model';
+import * as riskAddresses from '../../isms/risks';
 
 /**
  * The release and the comparison of a risk (UC-ISMS-2; AUN-WEB-6) against the `risk-release-*` states of the `workshop`
@@ -65,11 +67,17 @@ describe('the review', () => {
     await open('workshop', 'r-018');
     await screen.findByTestId('release-record');
     expect(get(breadcrumb)).toEqual([
-      { label: 'Risk register', href: '/isms/risks' },
-      { label: 'No tested restore of the customer database', href: '/isms/risks/r-018' },
-      { label: 'Release', href: '/isms/risks/r-018/release' },
+      { label: 'Risk register', href: ismsModel.REGISTER_ADDRESS },
+      {
+        label: 'No tested restore of the customer database',
+        href: riskAddresses.riskAddress('r-018'),
+      },
+      { label: 'Release', href: riskAddresses.riskReleaseAddress('r-018') },
     ]);
-    expect(screen.getByTestId('release-back')).toHaveAttribute('href', '/isms/risks/r-018');
+    expect(screen.getByTestId('release-back')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-018'),
+    );
     expect(screen.getByTestId('release-back')).toHaveTextContent('Back to the risk');
   });
 
@@ -125,7 +133,10 @@ describe('the release', () => {
       'Seal of the release of No tested restore of the customer database: v2',
     );
     expect(screen.getByTestId('release-tag')).toHaveTextContent('risks/R-018/v2');
-    expect(screen.getByTestId('release-open')).toHaveAttribute('href', '/isms/risks/r-018');
+    expect(screen.getByTestId('release-open')).toHaveAttribute(
+      'href',
+      riskAddresses.riskAddress('r-018'),
+    );
     expect(screen.getByTestId('release-open')).toHaveTextContent('Open the released risk');
     expect(screen.queryByTestId('release-act')).toBeNull();
     expect(
@@ -258,11 +269,11 @@ describe('the comparison of two releases', () => {
     );
     expect(within(screen.getByTestId('compare-side-from')).getByRole('link')).toHaveAttribute(
       'href',
-      '/isms/risks/r-004?at=v1',
+      riskAddresses.riskAddress('r-004', 'v1'),
     );
     expect(within(screen.getByTestId('compare-side-to')).getByRole('link')).toHaveAttribute(
       'href',
-      '/isms/risks/r-004?at=v3',
+      riskAddresses.riskAddress('r-004', 'v3'),
     );
   });
 
@@ -281,7 +292,7 @@ describe('the comparison of two releases', () => {
     await screen.findByTestId('compare-result');
     expect(within(screen.getByTestId('compare-side-to')).getByRole('link')).toHaveAttribute(
       'href',
-      '/isms/risks/r-004',
+      riskAddresses.riskAddress('r-004'),
     );
     expect(screen.getByTestId('record-rating')).toHaveTextContent('Critical');
   });
@@ -290,9 +301,9 @@ describe('the comparison of two releases', () => {
     await compare({ from: 'v2', to: 'v3' });
     await screen.findByTestId('compare-result');
     expect(get(breadcrumb)).toEqual([
-      { label: 'Risk register', href: '/isms/risks' },
-      { label: 'Build agents run unpatched images', href: '/isms/risks/r-004' },
-      { label: 'Compare', href: '/isms/risks/r-004/compare' },
+      { label: 'Risk register', href: ismsModel.REGISTER_ADDRESS },
+      { label: 'Build agents run unpatched images', href: riskAddresses.riskAddress('r-004') },
+      { label: 'Compare', href: riskAddresses.riskCompareAddress('r-004') },
     ]);
   });
 
@@ -304,8 +315,8 @@ describe('the comparison of two releases', () => {
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
     ).toEqual([
-      '/isms/risks/r-004/compare?from=v2&to=v3',
-      '/isms/risks/r-004/compare?from=v1&to=v2',
+      riskAddresses.riskCompareAddress('r-004', 'v2', 'v3'),
+      riskAddresses.riskCompareAddress('r-004', 'v1', 'v2'),
     ]);
   });
 

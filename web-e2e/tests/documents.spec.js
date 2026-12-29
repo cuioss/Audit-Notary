@@ -17,6 +17,7 @@ import {
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
+import * as riskAddresses from './helpers/isms-risks.js';
 
 /**
  * The documents lens (UC-DOC-1 to UC-DOC-4, UC-DOC-6; AUN-WEB-4, AUN-WEB-5): the generic lens of the category
@@ -294,7 +295,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await related.getByRole('textbox').fill('isms-register:risk/R-042');
     await expect(related.getByRole('link', { name: 'Unpatched build agents' })).toHaveAttribute(
       'href',
-      '/isms/risks/r-042',
+      riskAddresses.riskAddress({ entry: 'r-042' }),
     );
     await related.getByRole('textbox').fill('isms-register:risk/R-999');
     await expect(related).toContainText('Not found');

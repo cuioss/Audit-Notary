@@ -37,7 +37,7 @@ export const CHECKOUT = {
   model: 'checkout-flow',
   document: 'payment-api-checkout-flow',
   title: 'Payment API, checkout flow',
-  address: '/threat-models/payment-api/checkout-flow',
+  address: modelAddress('payment-api', 'checkout-flow'),
 };
 
 /** @returns the path of the save of a threat model at the mock */

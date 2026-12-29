@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { acts } from './mock.js';
-import { loginToThreats, newAddress, serviceAddress } from './threats.js';
+import { loginToThreats, modelAddress, newAddress, serviceAddress } from './threats.js';
 
 /**
  * What the recipe wizard of the lens Threat models (`/threat-models/{service}/new`, UC-TM-1) needs of the page and of the
@@ -40,7 +40,7 @@ export const CREATED = {
   model: 'scheduler-overview',
   document: 'report-scheduler-scheduler-overview',
   name: 'Scheduler overview',
-  address: `/threat-models/${SERVICE.id}/scheduler-overview`,
+  address: modelAddress(SERVICE.id, 'scheduler-overview'),
 };
 
 /**
