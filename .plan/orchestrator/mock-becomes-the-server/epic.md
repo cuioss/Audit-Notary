@@ -63,7 +63,7 @@ writes in one plan, because a scripted write is not seen by a real read. The pla
 | Step | Moves to the application | Waits for | Staged |
 |------|--------------------------|-----------|--------|
 | 1 | The test server, the test login, the clock, the ratchet; the reset measured | — | PLAN-01 (landed as #289) |
-| 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map, landed as #286), PLAN-02 (the rights) |
+| 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map, landed as #286), PLAN-02 (the rights, landed as #297) |
 | 3 | The rail, and the recording for the unit tests; the first area to move | 2 | PLAN-03 |
 | 4 | Persons, catalogs and tags; the first login | 3; the dependency `git-directory` | no |
 | 5 | The document categories: list, read, revisions, diff, draft, save, submit, release, search; the Maven module `categories` | 4; the dependency `git-forms` | no |
@@ -82,8 +82,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
-- PLAN-02 — a plan of the server only; PLAN-06 of `configurable-content-implementation` declares ten of the same paths: six pages, `config/SharedNames.java` and three test packages. Whether the two run beside each other is the owner's decision; one after the other needs none. Its deliverable 4 also corrects the pages that still call the map "not built" (`landings/PLAN-04.md`).
-- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`).
+- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -114,7 +113,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The application does not answer `GET /api/v1/rail`** (major before a release): PLAN-03. Taken over from `configurable-content-implementation`, landings/PLAN-05.md, L3-1.
   [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
 
-- **The landing messages of PLAN-04 and PLAN-01 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The landing messages of PLAN-04, PLAN-01 and PLAN-02 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
 - **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. Reported to the owner 2026-12-28; no plan carries it. PLAN-02 and PLAN-03 ask for both results themselves.
   [keep: open_item — three of the places are skills, and the owner has not decided]
@@ -137,9 +136,12 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
 - **The duration of the suite.** The baseline of PLAN-01, as the lane measured it: the default target 15m 52s against 16m 15s with the mock, the start of a test server 4.0 to 5.4 s, one reset of real Git data (200 documents, 3 revisions, 2 repositories) 192.7 ms at the median, with a limit of 300 ms. Every step compares with it.
   [keep: open_item — steps 2 to 13 compare with it]
-- **What the test server hides.** The scenario replaces `degraded`, `repositories`, `user.name`, `rights` and `firstLoginRequired`, which the application answers too (`landings/PLAN-01.md`, L1-1). Until such a member leaves `answers.txt`, the suite does not test the application's value; the step that moves its area takes it out.
+- **What the test server hides.** The scenario replaces `degraded`, `repositories`, `user.name`, `rights` and `firstLoginRequired`, which the application answers too (`landings/PLAN-01.md`, L1-1). `rights` holds the application's rights per element for the scenario's user, and behind them the scripted rows per repository (`landings/PLAN-02.md`). Until such a member leaves `answers.txt`, the suite does not test the application's value; the step that moves its area takes it out.
   [keep: open_item — each step takes out its own members]
 - **The clock of the test server stands still.** _The Target_ says that it is movable; PLAN-01 built the fixed time, which its spec asked for. The first step that needs another day builds the move.
   [keep: open_item — no staged step needs it]
+
+- **No check gates on the native integration tests.** A pull request of the other epic left `ReturnAddressIT` red on `main`, and only the next run that built them saw it (`landings/PLAN-02.md`). Whether a check of `main` should run them is the owner's to say.
+  [keep: open_item — the owner has not decided]
 
 <!-- condensed: history.md -->

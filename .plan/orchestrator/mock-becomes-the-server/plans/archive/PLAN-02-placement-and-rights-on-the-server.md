@@ -62,7 +62,9 @@ element, so neither the rail nor any document can be served before this. PLAN-04
 - OBSERVED: `RightsMapper` stays the application's after Token Sheriff's session layer (ADR-0004, _Decision_), so changing it does not wait for that layer.
   - verdict: corroborated | checked_at: b8dc4c32 | by: mock-becomes-the-server/cleanup | rescoped: n/a | evidence: doc/adr/0004:59 keeps RightsMapper as the application's own; unchanged since f0a9b47e
 - HYPOTHESIS: the web app can ignore the rights per element until its areas move; compare `web-app/src/lib/api/types.ts` and the readers of `session.rights`.
+  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: the readers compare right.repository; access.ts:32 reads only whether the list is empty (landings/PLAN-02.md, L1-2)
 - HYPOTHESIS: the groups of the scenario's user, which the test login puts into the session (`test-server/.../LiveSessions.java`), suffice to grant the rights per element from the test server's configuration.
+  - verdict: corroborated | checked_at: 332e35dd | by: mock-becomes-the-server/analyze | rescoped: n/a | evidence: every scenario group is granted but visitors, on purpose; one grant per group cannot follow each scenario (landings/PLAN-02.md, L1-1, L1-3)
 
 ## Expected Surface
 

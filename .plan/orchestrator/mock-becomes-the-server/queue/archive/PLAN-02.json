@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-02",
+  "slug": "placement-and-rights-on-the-server",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "02-placement-and-rights-on-the-server",
+  "pr": "#297",
+  "landing": "landings/PLAN-02.md",
+  "seq": 2
+}
