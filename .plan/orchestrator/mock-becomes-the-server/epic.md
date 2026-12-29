@@ -83,7 +83,6 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
 - PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
-- PLAN-05 — the path lists and the native integration tests in `/land-spec` (handle-open items 3 and 14); ten files, no source. It runs beside PLAN-06 of the other epic (operator, 2026-12-29) and lands before PLAN-03, which depends on it because both change `testing.adoc` and `doc/development/README.adoc`.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -119,6 +118,10 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 4, the seven minor defects of the test server (owner, proposal 1): one small plan after PLAN-03 and before step 4, because PLAN-03 changes `test-server/src/` too. Until then the analysis of PLAN-03 checks by hand the rows it changes in `answers.txt`. Follow-up: that plan, cut when PLAN-03 has landed.
   - 5, the four minor defects of the placement validation (owner, proposal 1): the same small plan as item 4, because PLAN-03 changes the packages `config` and `service` too.
   - 8, the dependencies (owner, proposal 1): `git-directory` and `git-forms` are approved for the build of Audit Notary, with `snakeyaml-engine` and `dev.harrel:json-schema`, which they bring. Both enter in step 4, because `git-directory` depends on `git-forms`. The renderer for AsciiDoc is not part of it.
+- 2026-12-29 — **handle-open, second run**, threshold 70, after the landing of PLAN-05. Decided by the orchestrator:
+  - 15, the minors of PLAN-05 (85): the three gaps in step 3 of _After the merge_ of `/land-spec`, the head comment of `e2e-sweeps.yml` and the missing citation stay in `landings/PLAN-05.md`. None hides a failure: a cancelled job is reported as missing. The next plan that changes these files takes them.
+  - 16, a page of the five modules starts the long end-to-end run (80): accepted. Two of the last 27 merges that started it changed pages only, and an exception for pages would have to stand in every list of the paths.
+  - 17, the renderer for AsciiDoc (90): it is chosen and approved when step 6 is cut; nothing before needs it.
 
 ## Open Defects
 
@@ -128,12 +131,10 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
   [decided 2026-12-29 — _Decisions_, handle-open item 1]
 
-- **The landing messages of PLAN-04, PLAN-01 and PLAN-02 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The landing messages of PLAN-04, PLAN-01, PLAN-02 and PLAN-05 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
-- **The checks that read the suite on `main` name the old paths** (`landings/PLAN-01.md`, L2-1 and L2-2; major before a release): the release runbook, `releasing.adoc`, `/land-spec`, `/e2e-sweep-findings` and one passage of `web-e2e/README.adoc` look for changes of `web-app`, `web-e2e` and `web-mock` only, while the suite runs against `audit-notary` and `test-server`. PLAN-05 carries it. PLAN-02 and PLAN-03 ask for both results themselves.
-  [keep: open_item — PLAN-05 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open item 3]
+> ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
 - **Seven minor defects in the test server** (`landings/PLAN-01.md`, L3-1 to L3-7): the start script pins neither the host nor the configuration directory, three gaps in the test of the ratchet, `-s` with a relative path, and two tests that pass on a wrong answer. The owner decided on a small plan after PLAN-03 and before step 4.
   [keep: open_item — the small plan after PLAN-03 is not staged]
   [decided 2026-12-29 — _Decisions_, handle-open item 4]
@@ -145,15 +146,13 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:112-122`. What changed since stands here only; every entry here is live.
 
-- **A document type switched off by `exclude-kinds` is accepted as a key of `placement`** (`landings/PLAN-04.md`): the pages say "a document type its element does not have". Whether a switched-off type should be refused is the owner's to say.
-  [keep: open_item — the owner's answer is open]
-  [decided 2026-12-29 — _Decisions_, handle-open item 6]
+> ↪ Archived to history.md § "PLAN-04: a switched-off document type as a key of `placement`" — decided, no change (_Decisions_, handle-open item 6)
 - **Three rules on `placement` wait for the applied configuration**: the alias of a deleted repository, the placement history with a changed `catalogs` entry, and the path of the `configuration` entry. `configuration.adoc`, _State of the Bootstrap_, names them; the step that saves the configuration (12) builds them.
   [keep: open_item — step 12 is not staged]
   [decided 2026-12-29 — _Decisions_, handle-open item 7]
 
 - **A renderer for AsciiDoc to approve** before step 6. The specification names Asciidoctor's safe mode and no library; whether one runs in the native image is not checked. `git-directory` and `git-forms` are approved (_Decisions_, handle-open item 8) and not yet in the build; whether they run in the native image is not checked either, and step 4 proves it.
-  [decided 2026-12-29 for the two libraries — _Decisions_, handle-open item 8; the renderer is open]
+  [decided 2026-12-29 — _Decisions_, handle-open items 8 and 17; the renderer is approved when step 6 is cut]
 - **Step-up in production** waits for a release of Token Sheriff and for a plan that adopts it. The 25 plans of its epic `client-framework-aspects` have shipped, the session module and the BFF extension among them; the newest release is 0.9.10 (2026-11-23), which `pom.xml` uses, and 0.9.11 is not cut. The test login can stand in for it, so the steps go on; a release in production can not.
   [decided 2026-12-29 — _Decisions_, handle-open item 9]
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
@@ -168,8 +167,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — no staged step needs it]
   [decided 2026-12-29 — _Decisions_, handle-open item 13]
 
-- **The native integration tests run and do not gate.** `integration-tests.yml` runs in the merge queue and on `main`; the only required check is `build / conclusion`. #296 failed in both (runs 52416744613 and 52417970636, `ReturnAddressIT`) and was merged all the same, and `/land-spec` does not read that result. PLAN-02 fixed the test (`landings/PLAN-02.md`). The owner decided that `/land-spec` reads the result after the merge; the check stays not required.
-  [keep: open_item — PLAN-05 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open item 14]
+> ↪ Archived to history.md § "PLAN-05: the native integration tests run and do not gate" — `/land-spec` reads them since PLAN-05 (#307)
+
+- **A release does not ask for the native integration tests** (`landings/PLAN-05.md`): Step 0 of the release runbook reads both end-to-end results and nothing of `integration-tests.yml`, whose check is not required either. A release cannot be withdrawn.
+  [keep: open_item — the owner's answer is open]
 
 <!-- condensed: history.md -->
