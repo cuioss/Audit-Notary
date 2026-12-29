@@ -156,7 +156,7 @@ class WebApiTest {
         @Test
         @DisplayName("every canonical address answers the web app's index.html with the policy header")
         void appPage() {
-            var response = given().accept("text/html").get("/samm/payments/2026-q4").then().statusCode(200).extract();
+            var response = given().accept("text/html").get("/samm/scope/payments/assessment/2026-q4").then().statusCode(200).extract();
             assertTrue(response.asString().contains("theme-init.js"));
             var policy = response.header("Content-Security-Policy");
             assertTrue(policy.contains("script-src 'self' 'sha256-"), policy);

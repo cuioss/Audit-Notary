@@ -562,8 +562,9 @@ describe('the incidents', () => {
     expect(routesUnder('incident-reports')).toEqual(
       MODULE_GRAMMARS['incident-reports'].map(({ route }) => route),
     );
+    expect(routesUnder('incident-reports')).toContain('incidents');
     expect(routesUnder('incident-reports')).toContain('incidents.release');
-    for (const route of ['incidents', ...routesUnder('incident-reports')]) {
+    for (const route of routesUnder('incident-reports')) {
       expect(moduleOfRoute(route)?.id, route).toBe('incident-reports');
     }
   });
@@ -657,7 +658,8 @@ describe('the incidents', () => {
   );
 
   // `incidents` is no module and no listed address: such a path has the form of an address of a document category of
-  // that id, which no configuration has, and the view of a category answers it with the not-found view.
+  // that id, which the delivered configuration and the scenarios do not have: the view of a category answers it with the
+  // not-found view.
   it.each([
     ['/incidents', 'categories.category'],
     ['/incidents/2026/new', 'categories.new'],

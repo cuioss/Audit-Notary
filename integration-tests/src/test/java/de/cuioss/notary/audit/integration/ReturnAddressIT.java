@@ -21,7 +21,7 @@ class ReturnAddressIT {
 
     @ParameterizedTest
     @CsvSource({"/incident-reports/year/2026/incident/inc-0007,/incident-reports/year/2026/incident/inc-0007",
-            "%2F%2Fevil.example%2Fx,/",
+            "/incidents/2026/inc-0007,/incidents/2026/inc-0007", "%2F%2Fevil.example%2Fx,/",
             "https%3A%2F%2Fevil.example,/", "/Not/a/view,/", "/api/v1/session,/", "/a/b/c/d/e/f/g/h/i/j/k,/",
             // The check is one of the form and knows no content element: the web app shows the not-found view there.
             "/not/a/view/at/all,/not/a/view/at/all"})

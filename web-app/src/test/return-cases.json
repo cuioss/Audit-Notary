@@ -464,7 +464,22 @@
     {
       "return": "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E",
       "accepted": true,
-      "because": "the form only: no content element has this id, and the web app shows the not-found view for it"
+      "because": "the form only: the delivered configuration has no content element of this id, and the web app shows the not-found view for it"
+    },
+    {
+      "return": "/incident-reports",
+      "accepted": true,
+      "because": "the start address of a module"
+    },
+    {
+      "return": "/incident-reports?at=v1",
+      "accepted": true,
+      "because": "a query name of the rule on an address of the form, whatever the grammar admits there"
+    },
+    {
+      "return": "/incident-reports?at=zzz",
+      "accepted": false,
+      "because": "a value the pattern of the query name does not admit"
     },
     {
       "return": "/samm/payments/2026-q4",

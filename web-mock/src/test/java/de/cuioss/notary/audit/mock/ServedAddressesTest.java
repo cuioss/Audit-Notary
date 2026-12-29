@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -59,6 +61,8 @@ class ServedAddressesTest {
     private static Set<String> modules = Set.of();
     /** The grammar of every module that has one: a served address of such a module is one its grammar reads. */
     private static Map<String, List<Pattern>> grammars = Map.of();
+    /** The ids of the document categories the scenarios know: those that have a schema among the data files. */
+    private static Set<String> categories = Set.of();
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
@@ -71,6 +75,30 @@ class ServedAddressesTest {
         scenarios = ServedAnswers.scenarios();
         modules = notCategories();
         grammars = moduleGrammars();
+        categories = categoriesOfTheData();
+    }
+
+    /**
+     * @return the ids of the document categories that have a schema among the data files
+     */
+    private static Set<String> categoriesOfTheData() {
+        Pattern schema = Pattern.compile("categories-(.+)-schema\\.json");
+        try (var files = Files.list(Path.of("src/main/resources/scenarios/data"))) {
+            return files.map(file -> schema.matcher(file.getFileName().toString())).filter(Matcher::matches)
+                    .map(matcher -> matcher.group(1)).collect(Collectors.toCollection(TreeSet::new));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * @param address a served address
+     * @return whether its first segment is one the scenarios know: the one of a listed address, the id of a module or the
+     *         id of a document category; the form alone admits every other first segment as well
+     */
+    private static boolean isOfAKnownElement(String address) {
+        String[] segments = address.split("[/?]");
+        return segments.length < 2 || modules.contains(segments[1]) || categories.contains(segments[1]);
     }
 
     /**
@@ -166,7 +194,7 @@ class ServedAddressesTest {
                 JsonNode value = member.getValue();
                 if (ADDRESS.equals(member.getKey()) && value.isTextual()
                         && !(isAccepted(value.asText()) && namesItsType(node, value.asText())
-                        && isReadByItsGrammar(value.asText()))) {
+                        && isReadByItsGrammar(value.asText()) && isOfAKnownElement(value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -215,6 +243,22 @@ class ServedAddressesTest {
             "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/release"})
     void shouldPassTheForm(String address) {
         assertTrue(isAccepted(address), address);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk finds an address that has the form and whose first segment names nothing the scenarios know")
+    @ValueSource(strings = {"/incidents", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/no-such-category/note/x"})
+    void shouldFindAnAddressOfNoKnownElement(String address) {
+        assertTrue(isAccepted(address), address);
+        assertFalse(isOfAKnownElement(address), address);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk takes the first segment of a listed address, of a module and of a document category")
+    @ValueSource(strings = {"/", "/due", "/settings/appearance", "/samm/scope/payments", "/incident-reports/year/2026",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1"})
+    void shouldTakeAnAddressOfAKnownElement(String address) {
+        assertTrue(isOfAKnownElement(address), address);
     }
 
     @ParameterizedTest(name = "{0}")

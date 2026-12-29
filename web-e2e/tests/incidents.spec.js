@@ -405,7 +405,7 @@ test.describe('the years and the incidents of a year (UC-IR-1, UC-IR-2)', () => 
       await expect(page.getByTestId('nav-catalogs')).toBeVisible();
       await expect(page.getByTestId('nav-incident-reports')).toHaveCount(0);
       // The answer of an unknown address: it does not say that there is a module, a year or an incident.
-      for (const address of ['/incident-reports', yearAddress(2026), incidentAddress(CARD_DATA)]) {
+      for (const address of [LENS_ADDRESS, yearAddress(2026), incidentAddress(CARD_DATA)]) {
         await page.goto(address);
         await expect(page.getByTestId('not-found-view')).toBeVisible();
         await expect(page.getByTestId('incidents-view')).toHaveCount(0);

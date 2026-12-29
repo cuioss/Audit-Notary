@@ -139,7 +139,7 @@ class CanonicalAddressesTest {
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
             "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/incident-reports?at=v1",
             "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
-    @DisplayName("keeps a return address in the form that the grammar of the incident reports does not read: the check knows the form only")
+    @DisplayName("keeps a return address of the form that no grammar reads, or with a query name of the rule its address does not admit")
     void shouldKeepAnAddressOfTheFormTheGrammarDoesNotRead(String address) {
         assertEquals(address, addresses.checkReturn(address));
     }

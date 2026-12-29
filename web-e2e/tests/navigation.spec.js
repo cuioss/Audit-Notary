@@ -399,7 +399,7 @@ test('an unknown address answers with the not-found view', async ({ page }) => {
   await expect(page.getByTestId('due-view')).toBeVisible();
 });
 
-test('an address outside the grammar of its module is not found, and nothing redirects', async ({
+test('an address no grammar reads, or of an element the configuration does not have, is not found, and nothing redirects', async ({
   page,
 }) => {
   await login(page, '/samm');
@@ -407,6 +407,8 @@ test('an address outside the grammar of its module is not found, and nothing red
     '/incidents',
     '/incidents/2026',
     '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K/release',
+    '/incidents/2026/new',
     '/incident-reports/2026',
     '/incident-reports/year/abc',
     '/incident-reports/year/20261/new',
