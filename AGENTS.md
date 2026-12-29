@@ -18,6 +18,9 @@ POM (`de.cuioss.notary.audit:audit-notary-parent`) are added as they are built; 
 far are in `doc/specification/architecture-and-modules.adoc`, and each module has a `README.adoc`. The specification
 describes the full design: a check or CI job it names may not exist yet.
 
+Plan before changing the module structure or adding a module: the order and the decisions are in
+`doc/specification/architecture-and-modules.adoc` and `doc/adr/`, and the open questions are at the end of each concept.
+
 Every statement about an external product, standard or law cites the source it was checked against; do not add
 unverified statements. The rule holds for code comments as well: a comment that explains why code works around or relies
 on the behavior of an external product cites the documentation it was checked against (URL or section) or drops the
@@ -44,8 +47,11 @@ file name `kinds.yaml` or the JSON key `kind` of the REST API, as `terms.adoc` s
 
 # Pre-commit auto-fix: license headers and every configured OpenRewrite recipe (modernisation, not only
 # formatting). Review every resulting diff and commit it.
-./mvnw -Ppre-commit clean verify -DskipTests
+./mvnw -Ppre-commit clean verify
 ```
+
+The pre-commit run is the quality gate. OpenRewrite runs after compilation, so a run that rewrote sources did not
+compile or test them: run `./mvnw verify` again before committing the rewrites.
 
 The modules, the full set of commands and the CI workflows are in
 [`doc/development/README.adoc`](doc/development/README.adoc).
@@ -146,6 +152,7 @@ merge commit's first parent and no tag exists. Maven Central releases cannot be 
   Sonatype snapshot repository. That is not a release.
 - There is no Maven site and no GitHub Pages (`pages.deploy-at-release: false`); do not add either back
   without the owner's decision.
+- Ask the owner before touching `.github/project.yml`.
 - Any PR that touches `.github/project.yml` starts the Release workflow on merge. The guard must skip it:
   check the run afterwards.
 

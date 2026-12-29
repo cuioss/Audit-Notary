@@ -12,26 +12,10 @@ Claude Code specifics, in addition to the shared guidance above.
 - `/land-spec <spec> effort=<level>` (`.claude/skills/land-spec/SKILL.md`) implements one staged orchestrator spec
   in a single session and lands it; started by the user only. A written multi-step plan for the web app, landed in
   several pull requests, is `/execute-plan` (`.claude/skills/execute-plan/SKILL.md`).
-- Plan before changing the module structure or adding a module: the order and the decisions are in
-  `doc/specification/architecture-and-modules.adoc` and `doc/adr/`, and the open questions are at the end of each
-  concept.
-- Ask before adding any dependency and before touching `.github/project.yml` (see _Releases_ in `AGENTS.md`).
 - Every change to the look or the interaction of the web app goes through the project skill `/audit-notary-design`
   (`.claude/skills/audit-notary-design/SKILL.md`): its rules, its checklist and its screenshot critique.
 
-## Temporary Files
-
-Use `.plan/temp/` for ALL temporary and generated files.
-
-## Tool Usage
-
-- Use proper tools (Edit, Read, Write) instead of shell commands (echo, cat).
-- Verify claims about external products, standards and APIs against their documentation or source before writing
-  them into the documentation.
-
-## Development Notes
-
-### Build Commands
+## Build Commands
 
 Run every Maven build through the wrapper below, never through `./mvnw` directly. `AGENTS.md`, the READMEs and the
 skills write `./mvnw <arguments>` because they serve every reader: pass those arguments as `--command-args`, with the
@@ -47,8 +31,9 @@ commands run as written.
 - E2E (audit-notary-web-e2e-maven): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pe2e -pl web-e2e -am" --canonical e2e` — only on audit-notary-web-e2e-maven
 - Sweeps (audit-notary-web-e2e-maven): `python3 .plan/execute-script.py plan-marshall:build-maven:maven run --command-args "verify -Pe2e-sweeps -pl web-e2e -am" --canonical e2e` — only on audit-notary-web-e2e-maven; on demand and in CI only
 
-The quality gate runs `-Ppre-commit`, which rewrites files (license headers, OpenRewrite recipes): review and commit
-the resulting diff.
-
 Use a Bash timeout of 600000ms for builds, and analyze each build's TOON result (`status`,
 `errors[N]{file,line,message,category}`, `log_file`).
+
+## Tool Usage
+
+- Use proper tools (Edit, Read, Write) instead of shell commands (echo, cat).
