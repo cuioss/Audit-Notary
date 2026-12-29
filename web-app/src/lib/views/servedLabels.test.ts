@@ -101,8 +101,8 @@ describe('the served labels in the forms of the lenses', () => {
     const answer = await serve('isms');
     render(IsmsView, {
       route: 'isms.document',
-      params: { ismsdocument: '01JZB6H8K0N2Q4S6V8X0Z2C4E7' },
-      query: {},
+      params: { type: 'audit-report', ismsdocument: '01JZB6H8K0N2Q4S6V8X0Z2C4E7' },
+      query: { kind: 'audit-report' },
       onnavigate: vi.fn(),
     });
     const form = await screen.findByTestId('document-form');

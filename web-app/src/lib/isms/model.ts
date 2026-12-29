@@ -58,11 +58,9 @@ export function isDocumentKind(kind: string | null | undefined): kind is Documen
  * @returns the address of the list of the documents
  */
 export function documentsAddress(kind?: string | null): string {
-  return formatAddress({
-    route: 'isms.documents',
-    params: {},
-    ...(kind ? { query: { kind } } : {}),
-  });
+  return kind
+    ? formatAddress({ route: 'isms.documents.type', params: { type: kind } })
+    : formatAddress({ route: 'isms.documents', params: {} });
 }
 
 /**
@@ -70,47 +68,56 @@ export function documentsAddress(kind?: string | null): string {
  * @returns the address of the form of a new document
  */
 export function newDocumentAddress(kind?: string | null): string {
-  return formatAddress({
-    route: 'isms.documents.new',
-    params: {},
-    ...(kind ? { query: { kind } } : {}),
-  });
+  return kind
+    ? formatAddress({ route: 'isms.documents.type.new', params: { type: kind } })
+    : formatAddress({ route: 'isms.documents.new', params: {} });
 }
 
 /**
+ * @param kind the document type of the document
  * @param id the document id, a ULID
  * @param at a revision (`v<n>` or a commit id) for the document as it was then; the current state without one
  * @returns the address of the document
  */
-export function documentAddress(id: string, at?: string | null): string {
+export function documentAddress(kind: string, id: string, at?: string | null): string {
   return formatAddress({
     route: 'isms.document',
-    params: { ismsdocument: id },
+    params: { type: kind, ismsdocument: id },
     ...(at ? { query: { at } } : {}),
   });
 }
 
 /**
+ * @param kind the document type of the document
  * @param id the document id
  * @returns the address of the review and release of the document
  */
-export function releaseAddress(id: string): string {
-  return formatAddress({ route: 'isms.document.release', params: { ismsdocument: id } });
+export function releaseAddress(kind: string, id: string): string {
+  return formatAddress({
+    route: 'isms.document.release',
+    params: { type: kind, ismsdocument: id },
+  });
 }
 
 /**
+ * @param kind the document type of the document
  * @param id the document id
  * @param from the earlier revision; none offers the pairs of neighbouring releases
  * @param to the later revision; none is the current state
  * @returns the address of the comparison
  */
-export function compareAddress(id: string, from?: string | null, to?: string | null): string {
+export function compareAddress(
+  kind: string,
+  id: string,
+  from?: string | null,
+  to?: string | null,
+): string {
   const query: Record<string, string> = {};
   if (from) query.from = from;
   if (to) query.to = to;
   return formatAddress({
     route: 'isms.document.compare',
-    params: { ismsdocument: id },
+    params: { type: kind, ismsdocument: id },
     ...(Object.keys(query).length > 0 ? { query } : {}),
   });
 }

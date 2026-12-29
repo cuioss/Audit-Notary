@@ -195,7 +195,7 @@ test.describe('the list of the risk register (UC-ISMS-2)', () => {
     await expect(page.getByTestId('register-count')).toContainText('8 risks');
     await expect(page.getByTestId('register-link')).toContainText('1 in review');
     await page.getByTestId('type-policy').click();
-    await expect(page).toHaveURL('/isms/documents?kind=policy');
+    await expect(page).toHaveURL('/isms/policy');
     await expect(page.getByTestId('document-list')).toBeVisible();
   });
 

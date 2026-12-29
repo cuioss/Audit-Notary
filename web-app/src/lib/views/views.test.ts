@@ -246,13 +246,23 @@ describe('AppRouter', () => {
     ['/test-note/note/01JZ8W1E3G5J7M9P1R3T5X7Z9B/release', 'release-view'],
     ['/isms', 'isms-view'],
     ['/isms/documents', 'isms-view'],
-    ['/isms/documents?kind=policy', 'isms-view'],
-    ['/isms/documents/new?kind=policy', 'isms-view'],
-    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2', 'isms-view'],
-    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v1', 'isms-view'],
-    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'document-compare-view'],
-    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&to=v2', 'document-compare-view'],
-    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'release-view'],
+    ['/isms/new', 'isms-view'],
+    ['/isms/policy', 'isms-view'],
+    ['/isms/policy/new', 'isms-view'],
+    ['/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2', 'isms-view'],
+    ['/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v1', 'isms-view'],
+    ['/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'document-compare-view'],
+    ['/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&to=v2', 'document-compare-view'],
+    ['/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'release-view'],
+    [ismsModel.documentsAddress(), 'isms-view'],
+    [ismsModel.newDocumentAddress(), 'isms-view'],
+    ...ismsModel.DOCUMENT_KINDS.flatMap((kind): [string, string][] => [
+      [ismsModel.documentsAddress(kind), 'isms-view'],
+      [ismsModel.newDocumentAddress(kind), 'isms-view'],
+      [ismsModel.documentAddress(kind, '01JZB1C3E5G7J9M1P3R5T7W9Y2', 'v1'), 'isms-view'],
+      [ismsModel.compareAddress(kind, '01JZB1C3E5G7J9M1P3R5T7W9Y2'), 'document-compare-view'],
+      [ismsModel.releaseAddress(kind, '01JZB1C3E5G7J9M1P3R5T7W9Y2'), 'release-view'],
+    ]),
     [ismsModel.REGISTER_ADDRESS, 'risks-view'],
     [riskAddresses.newRiskAddress(), 'risks-view'],
     [riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'), 'risks-view'],
@@ -282,6 +292,29 @@ describe('AppRouter', () => {
     ['/reports/samm-trend?scope=a&scope=b', 'not-found-view'],
     ['/nowhere/at/all/here/x', 'not-found-view'],
     ['/threat-models/service/payment-api/model/new/release', 'not-found-view'],
+    // A type the ISMS does not have, and below a document `new`, which is the form of a new one and the id of none.
+    ['/isms/foo', 'not-found-view'],
+    ['/isms/foo/new', 'not-found-view'],
+    ['/isms/foo/01JZB1C3E5G7J9M1P3R5T7W9Y2', 'not-found-view'],
+    ['/isms/foo/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'not-found-view'],
+    ['/isms/foo/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'not-found-view'],
+    ['/isms/risk/r-018', 'not-found-view'],
+    ['/isms/new/new', 'not-found-view'],
+    ['/isms/new/release', 'not-found-view'],
+    ['/isms/policy/new/release', 'not-found-view'],
+    ['/isms/policy/new/compare', 'not-found-view'],
+    // `new` below a risk is the form of a new one and the entry of none.
+    ['/isms/risks/new/release', 'not-found-view'],
+    ['/isms/risks/new/compare', 'not-found-view'],
+    // The address a document of the ISMS had is read as the type `documents`, which the ISMS does not have.
+    ['/isms/documents/new', 'not-found-view'],
+    ['/isms/documents/new?kind=policy', 'not-found-view'],
+    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2', 'not-found-view'],
+    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2?at=v1', 'not-found-view'],
+    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare', 'not-found-view'],
+    ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'not-found-view'],
+    ['/isms/documents/new/release', 'not-found-view'],
+    ['/isms/documents/new/compare', 'not-found-view'],
     // The address a document had under /categories is no address, and leads nowhere.
     ['/categories/test-note', 'not-found-view'],
     ['/categories/test-note/01JZ8W1E3G5J7M9P1R3T5X7Z9B', 'not-found-view'],
@@ -313,5 +346,11 @@ describe('AppRouter', () => {
     const [path, search = ''] = pathname.split('?');
     render(AppRouter, { pathname: path, search: search ? `?${search}` : '', onnavigate: () => {} });
     expect(await screen.findByTestId(testId)).toBeInTheDocument();
+    if (testId === 'not-found-view' && path.startsWith('/isms/')) {
+      // The module answers before a view of the documents is drawn, and requests nothing.
+      expect(screen.queryByTestId('isms-view')).toBeNull();
+      expect(apiClient.listDocuments).not.toHaveBeenCalled();
+      expect(apiClient.getDocument).not.toHaveBeenCalled();
+    }
   });
 });

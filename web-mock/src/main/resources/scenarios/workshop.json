@@ -5721,7 +5721,7 @@
             "outcome": "CREATED",
             "id": "01JZB9M1P3R5T7W9Y1B3D5F7H0",
             "repository": "isms-core",
-            "address": "/isms/documents/01JZB9M1P3R5T7W9Y1B3D5F7H0",
+            "address": "/isms/policy/01JZB9M1P3R5T7W9Y1B3D5F7H0",
             "state": "draft",
             "version": 1,
             "at": "2026-11-26T09:41:00Z",

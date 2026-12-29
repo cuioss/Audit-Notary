@@ -39,7 +39,7 @@
   /**
    * The documents of the lens ISMS (UC-ISMS-1): the chain types › documents › document as columns (`TriagePage`). The first
    * column lists the four document types of `isms-core` and the way into the risk register; the second the documents of a
-   * type (`?kind=`) or of every type; the object is the document as a sheet over the form of its type, a new one, or an
+   * type (`/isms/<type>`) or of every type; the object is the document as a sheet over the form of its type, a new one, or an
    * earlier state (`?at=`). The review and release is a page of its own (`IsmsDocumentReleaseView`), the comparison of two
    * releases too (`DocumentCompareView`). The pages of the risk register are those of `RisksView`.
    *
@@ -52,7 +52,7 @@
     route: string;
     /** The values of the address: `ismsdocument`. */
     params: Record<string, string>;
-    /** The admitted query of the address: `kind` of the list and of a new document, `at` of an earlier state. */
+    /** The query the module hands on: `kind`, the document type the address names, and `at` of an earlier state. */
     query?: Record<string, string>;
     /**
      * Opens an address inside the app; `replace` takes the place of the current one in the history, `keepFocus` leaves
@@ -106,13 +106,8 @@
   let canCreate = $derived(rights.includes('edit'));
   let canReadRegister = $derived(actionsOn($session, REGISTER_REPOSITORY).includes('read'));
 
-  /** The document type the lists and the form are about: the address's, or the open document's. */
-  let kind = $derived.by(() => {
-    if (route !== 'isms.document') return query.kind ?? null;
-    // The list knows the type of the document before the read of the document itself has answered.
-    const listed = documents?.list.find((entry) => entry.id === documentId)?.kind;
-    return doc && doc.id === documentId ? doc.kind : (listed ?? null);
-  });
+  /** The document type the lists, the form and the open document are about: the one the address names. */
+  let kind = $derived(query.kind ?? null);
   let formKind = $derived(query.kind ?? null);
   let newSchema = $derived(
     formKind ? (schemas?.kinds.find((entry) => entry.id === formKind)?.schema ?? null) : null,
@@ -126,18 +121,25 @@
   let schema = $derived(
     doc ? (schemas?.kinds.find((entry) => entry.id === doc!.kind)?.schema ?? null) : null,
   );
-  let notFound = $derived(missing || badNew);
+  /** A document whose address names no type: the module hands every document its type, so this is no address. */
+  let untyped = $derived(route === 'isms.document' && kind === null);
+  let notFound = $derived(missing || badNew || untyped);
 
   let latestRead = 0;
 
   async function readDocument() {
     const id = documentId;
     const state = at;
-    if (!id) return;
+    if (!id || untyped) return;
     const read = ++latestRead;
     try {
       const loaded = await apiClient.getDocument(DOCUMENTS_REPOSITORY, id, state);
       if (read !== latestRead) return;
+      // A document of another type than the one its address names is no address of this lens.
+      if (loaded.kind !== kind) {
+        missing = true;
+        return;
+      }
       doc = loaded;
       docKey = `${id}@${state ?? ''}`;
       documentForbidden = false;
@@ -213,6 +215,8 @@
   $effect(() => {
     const id = documentId;
     void at;
+    // The type is part of the address of a document: another one is another address, read anew.
+    void kind;
     untrack(() => {
       latestRead += 1;
       latestRevisions += 1;
@@ -265,7 +269,7 @@
         title: $t('documents.new'),
         href: newDocumentAddress(formKind),
       });
-    } else if (documentId) {
+    } else if (documentId && kind) {
       chain.push({
         key: `document:${documentId}`,
         kind: 'document',
@@ -274,7 +278,7 @@
         // chosen, never "Loading…".
         title: doc?.title ?? (documentUnreadable ? documentId : loading),
         pending: !doc && !documentUnreadable,
-        href: documentAddress(documentId),
+        href: documentAddress(kind, documentId),
       });
     }
     return chain;
@@ -388,8 +392,8 @@
             onrefresh={() => void readDocument()}
             {onnavigate}
             keepFocus
-            addressFor={(ref) => documentAddress(doc!.id, ref)}
-            releaseAddress={releaseAddress(doc.id)}
+            addressFor={(ref) => documentAddress(doc!.kind, doc!.id, ref)}
+            releaseAddress={releaseAddress(doc.kind, doc.id)}
             moreFacts={reviewFact}
             aside={compareBlock}
           />
@@ -404,7 +408,7 @@
 {#snippet compareBlock()}
   <CompareBlock
     revisions={revisions?.list ?? null}
-    address={(from, to) => compareAddress(doc!.id, from, to)}
+    address={(from, to) => compareAddress(doc!.kind, doc!.id, from, to)}
   />
 {/snippet}
 

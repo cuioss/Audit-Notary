@@ -84,12 +84,13 @@ const ADDRESSES = [
   ['/isms/risks/r-004/compare?from=v2&to=v3', 'document-compare-view', 'ISMS', 'ISMS'],
   ['/isms', 'isms-view', 'ISMS', 'ISMS'],
   ['/isms/documents', 'isms-view', 'ISMS', 'ISMS'],
-  ['/isms/documents?kind=policy', 'isms-view', 'ISMS', 'ISMS'],
-  ['/isms/documents/new?kind=policy', 'isms-view', 'ISMS', 'ISMS'],
-  [`/isms/documents/${POLICY}`, 'isms-view', 'ISMS', 'ISMS'],
-  [`/isms/documents/${POLICY}?at=v1`, 'isms-view', 'ISMS', 'ISMS'],
-  [`/isms/documents/${POLICY}/compare?from=v2&to=v3`, 'document-compare-view', 'ISMS', 'ISMS'],
-  [`/isms/documents/${POLICY}/release`, 'release-view', 'ISMS', 'Release'],
+  ['/isms/policy', 'isms-view', 'ISMS', 'ISMS'],
+  ['/isms/new', 'isms-view', 'ISMS', 'ISMS'],
+  ['/isms/policy/new', 'isms-view', 'ISMS', 'ISMS'],
+  [`/isms/policy/${POLICY}`, 'isms-view', 'ISMS', 'ISMS'],
+  [`/isms/policy/${POLICY}?at=v1`, 'isms-view', 'ISMS', 'ISMS'],
+  [`/isms/policy/${POLICY}/compare?from=v2&to=v3`, 'document-compare-view', 'ISMS', 'ISMS'],
+  [`/isms/policy/${POLICY}/release`, 'release-view', 'ISMS', 'Release'],
   // The generic documents lens (rest-api.adoc, The Generic Documents Lens). `/categories` is no entry here: with one
   // category the lens opens it in place of this address (the test below).
   ['/test-note', 'documents-view', 'Documents', 'Documents'],
@@ -430,6 +431,13 @@ test('an address no grammar reads, or of an element the configuration does not h
     '/threat-models/payment-api/new',
     '/threat-models/service/payment-api/model/new/release',
     '/samm/scope/payments/target/sm',
+    `/isms/documents/${POLICY}`,
+    `/isms/documents/${POLICY}/release`,
+    `/isms/documents/${POLICY}/compare`,
+    '/isms/documents/new',
+    '/isms/nonsense',
+    '/isms/policy/new/release',
+    `/isms/audit-report/${POLICY}`,
   ]) {
     await page.goto(address);
     await expect(page.getByTestId('not-found-view')).toBeVisible();

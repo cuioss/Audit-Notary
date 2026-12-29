@@ -5,7 +5,7 @@ import type { DocumentList, DocumentSummary } from '../api/types';
 import { emptyTagFilter } from '../catalogs/tags';
 import { ReadFailures } from '../reads/failures.svelte';
 import { IsmsLists, type ListLoad } from './lists.svelte';
-import { DOCUMENTS_REPOSITORY } from './model';
+import { DOCUMENTS_REPOSITORY, documentAddress } from './model';
 
 /**
  * @param id the id of the document
@@ -23,7 +23,7 @@ function row(id: string, tags: string[] = []): DocumentSummary {
     updatedBy: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
     release: null,
     requested: false,
-    address: `/isms/documents/${id}`,
+    address: documentAddress('policy', id),
     tags,
   };
 }
