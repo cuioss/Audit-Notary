@@ -12,7 +12,7 @@
     "name": "Identity Provider"
   },
   "model": "login-flow",
-  "address": "/threat-models/identity-provider/login-flow",
+  "address": "/threat-models/service/identity-provider/model/login-flow",
   "parts": {
     "data": {
       "blob": "02e7ecb",

@@ -285,7 +285,7 @@
             "kind": "review",
             "lens": "threat-models",
             "title": "Payment API: checkout flow",
-            "address": "/threat-models/payment-api/checkout-flow",
+            "address": "/threat-models/service/payment-api/model/checkout-flow",
             "due": "2026-12-01"
           },
           {
@@ -1963,7 +1963,7 @@
         "outcome": "CREATED",
         "model": "scheduler-overview",
         "document": "report-scheduler-scheduler-overview",
-        "address": "/threat-models/report-scheduler/scheduler-overview",
+        "address": "/threat-models/service/report-scheduler/model/scheduler-overview",
         "state": "draft",
         "version": 1,
         "at": "2026-11-26T09:41:00Z",
@@ -1997,7 +1997,7 @@
         "outcome": "CREATED",
         "model": "gateway-overview",
         "document": "notification-gateway-gateway-overview",
-        "address": "/threat-models/notification-gateway/gateway-overview",
+        "address": "/threat-models/service/notification-gateway/model/gateway-overview",
         "state": "draft",
         "version": 1,
         "at": "2026-11-26T09:43:00Z",

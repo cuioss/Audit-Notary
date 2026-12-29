@@ -23,7 +23,7 @@
       "model": "login-flow",
       "document": "identity-provider-login-flow",
       "title": "Identity Provider, login flow",
-      "address": "/threat-models/identity-provider/login-flow",
+      "address": "/threat-models/service/identity-provider/model/login-flow",
       "state": "released",
       "version": 2,
       "lastReview": "2026-04-14",

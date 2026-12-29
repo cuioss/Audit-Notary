@@ -50,7 +50,7 @@ describe('parseAddress', () => {
       { scope: 'payments', assessment: '2026-q4' },
     ],
     [
-      '/threat-models/gateway/checkout',
+      '/threat-models/service/gateway/model/checkout',
       'threat-models.model',
       { service: 'gateway', model: 'checkout' },
     ],
@@ -344,42 +344,42 @@ describe('the threat models', () => {
   it.each([
     ['/threat-models', '', 'threat-models', {}, undefined],
     [
-      '/threat-models/payment-api',
+      '/threat-models/service/payment-api',
       '',
       'threat-models.service',
       { service: 'payment-api' },
       undefined,
     ],
     [
-      '/threat-models/payment-api/new',
+      '/threat-models/service/payment-api/model/new',
       '',
       'threat-models.new',
       { service: 'payment-api' },
       undefined,
     ],
     [
-      '/threat-models/payment-api/new',
+      '/threat-models/service/payment-api/model/new',
       '?recipe=stride-light',
       'threat-models.new',
       { service: 'payment-api' },
       { recipe: 'stride-light' },
     ],
     [
-      '/threat-models/payment-api/checkout-flow',
+      '/threat-models/service/payment-api/model/checkout-flow',
       '',
       'threat-models.model',
       { service: 'payment-api', model: 'checkout-flow' },
       undefined,
     ],
     [
-      '/threat-models/payment-api/checkout-flow',
+      '/threat-models/service/payment-api/model/checkout-flow',
       '?at=v2',
       'threat-models.model',
       { service: 'payment-api', model: 'checkout-flow' },
       { at: 'v2' },
     ],
     [
-      '/threat-models/payment-api/checkout-flow/release',
+      '/threat-models/service/payment-api/model/checkout-flow/release',
       '',
       'threat-models.release',
       { service: 'payment-api', model: 'checkout-flow' },
@@ -398,15 +398,21 @@ describe('the threat models', () => {
 
   it('reads the new page before the model, so that new is never a model', () => {
     expect(ROUTES.indexOf('threat-models.new')).toBeLessThan(ROUTES.indexOf('threat-models.model'));
-    expect(parseAddress('/threat-models/payment-api/new')?.route).toBe('threat-models.new');
-    expect(parseAddress('/threat-models/new')?.params).toEqual({ service: 'new' });
-    expect(parseAddress('/threat-models/new')?.route).toBe('threat-models.service');
-    expect(parseAddress('/threat-models/payment-api/new/release')).toBeNull();
-    expect(parseAddress('/threat-models/payment-api/new-2')?.params).toEqual({
+    expect(parseAddress('/threat-models/service/payment-api/model/new')?.route).toBe(
+      'threat-models.new',
+    );
+    expect(parseAddress('/threat-models/service/new')?.params).toEqual({ service: 'new' });
+    expect(parseAddress('/threat-models/service/new')?.route).toBe('threat-models.service');
+    // Below the place of the new page, `new` is an id like any other: the release of a model of that id is read.
+    expect(parseAddress('/threat-models/service/payment-api/model/new/release')).toEqual({
+      route: 'threat-models.release',
+      params: { service: 'payment-api', model: 'new' },
+    });
+    expect(parseAddress('/threat-models/service/payment-api/model/new-2')?.params).toEqual({
       service: 'payment-api',
       model: 'new-2',
     });
-    expect(parseAddress('/threat-models/payment-api/new-2/release')?.route).toBe(
+    expect(parseAddress('/threat-models/service/payment-api/model/new-2/release')?.route).toBe(
       'threat-models.release',
     );
     expect(moduleOfRoute('threat-models.new')?.id).toBe('threat-models');
@@ -428,9 +434,9 @@ describe('the threat models', () => {
         params: { service: 'payment-api' },
         query: { recipe: 'stride-light' },
       }),
-    ).toBe('/threat-models/payment-api/new?recipe=stride-light');
+    ).toBe('/threat-models/service/payment-api/model/new?recipe=stride-light');
     expect(formatAddress({ route: 'threat-models.new', params: { service: 'payment-api' } })).toBe(
-      '/threat-models/payment-api/new',
+      '/threat-models/service/payment-api/model/new',
     );
     expect(
       formatAddress({
@@ -438,7 +444,7 @@ describe('the threat models', () => {
         params: { service: 'payment-api', model: 'checkout-flow' },
         query: { at: 'v2' },
       }),
-    ).toBe('/threat-models/payment-api/checkout-flow?at=v2');
+    ).toBe('/threat-models/service/payment-api/model/checkout-flow?at=v2');
     expect(() =>
       formatAddress({
         route: 'threat-models.new',
@@ -449,14 +455,18 @@ describe('the threat models', () => {
   });
 
   it('ignores a name the address does not admit and refuses a bad or repeated value', () => {
-    expect(parseAddress('/threat-models/payment-api/new', '?kind=x')).toEqual({
+    expect(parseAddress('/threat-models/service/payment-api/model/new', '?kind=x')).toEqual({
       route: 'threat-models.new',
       params: { service: 'payment-api' },
     });
-    expect(parseAddress('/threat-models/payment-api/new', '?recipe=A')).toBeNull();
-    expect(parseAddress('/threat-models/payment-api/new', '?recipe=a&recipe=b')).toBeNull();
-    expect(parseAddress('/threat-models/payment-api/checkout-flow', '?at=zzz')).toBeNull();
-    expect(parseAddress('/threat-models/payment-api', '?recipe=a')).toEqual({
+    expect(parseAddress('/threat-models/service/payment-api/model/new', '?recipe=A')).toBeNull();
+    expect(
+      parseAddress('/threat-models/service/payment-api/model/new', '?recipe=a&recipe=b'),
+    ).toBeNull();
+    expect(
+      parseAddress('/threat-models/service/payment-api/model/checkout-flow', '?at=zzz'),
+    ).toBeNull();
+    expect(parseAddress('/threat-models/service/payment-api', '?recipe=a')).toEqual({
       route: 'threat-models.service',
       params: { service: 'payment-api' },
     });
@@ -464,30 +474,79 @@ describe('the threat models', () => {
 
   it.each([
     '/threat-models',
-    '/threat-models/payment-api',
-    '/threat-models/payment-api/new',
-    '/threat-models/payment-api/new?recipe=stride-light',
-    '/threat-models/payment-api/checkout-flow',
-    '/threat-models/payment-api/checkout-flow?at=v2',
-    '/threat-models/payment-api/checkout-flow?at=4be0c3a',
-    '/threat-models/payment-api/checkout-flow/release',
+    '/threat-models/service/payment-api',
+    '/threat-models/service/payment-api/model/new',
+    '/threat-models/service/payment-api/model/new?recipe=stride-light',
+    '/threat-models/service/payment-api/model/checkout-flow',
+    '/threat-models/service/payment-api/model/checkout-flow?at=v2',
+    '/threat-models/service/payment-api/model/checkout-flow?at=4be0c3a',
+    '/threat-models/service/payment-api/model/checkout-flow/release',
   ])('lets %s pass as a return', (address) => {
     expect(checkReturn(address)).toBe(address);
   });
 
   it.each([
-    '/threat-models/payment-api/new?recipe=',
-    '/threat-models/payment-api/new?recipe=Stride',
-    '/threat-models/payment-api/new?recipe=a&recipe=b',
-    '/threat-models/payment-api/new?at=v1',
-    '/threat-models/payment-api/new#x',
-    '/threat-models/payment-api/checkout-flow?recipe=stride-light',
-    '/threat-models/payment-api/checkout-flow?at=zzz',
-    '/threat-models/payment-api/checkout-flow/release?at=v1',
-    '/threat-models/payment-api?recipe=stride-light',
-    '/threat-models?at=v1',
+    '/threat-models/service/payment-api/model/new?recipe=',
+    '/threat-models/service/payment-api/model/new?recipe=Stride',
+    '/threat-models/service/payment-api/model/new?recipe=a&recipe=b',
+    '/threat-models/service/payment-api/model/new#x',
+    '/threat-models/service/payment-api/model/checkout-flow?at=zzz',
+    '/threat-models/service/payment-api?kind=policy',
+    '/threat-models/Service/payment-api',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
+  });
+
+  // The return check knows the form and no grammar: a query name of the rule passes on every address of the form.
+  it.each([
+    [
+      '/threat-models/service/payment-api/model/new?at=v1',
+      '/threat-models/service/payment-api/model/new',
+    ],
+    [
+      '/threat-models/service/payment-api/model/checkout-flow?recipe=stride-light',
+      '/threat-models/service/payment-api/model/checkout-flow',
+    ],
+    [
+      '/threat-models/service/payment-api/model/checkout-flow/release?at=v1',
+      '/threat-models/service/payment-api/model/checkout-flow/release',
+    ],
+    [
+      '/threat-models/service/payment-api?recipe=stride-light',
+      '/threat-models/service/payment-api',
+    ],
+    ['/threat-models?at=v1', '/threat-models'],
+  ])(
+    'lets %s pass as a return, and the router reads it without the query',
+    (candidate, written) => {
+      expect(checkReturn(candidate)).toBe(candidate);
+      const [path, search] = candidate.split('?');
+      const address = parseAddress(path, `?${search}`);
+      expect(address).not.toBeNull();
+      expect(formatAddress(address!)).toBe(written);
+    },
+  );
+
+  it.each([
+    '/threat-models/payment-api',
+    '/threat-models/payment-api/checkout-flow',
+    '/threat-models/payment-api/checkout-flow/release',
+    '/threat-models/payment-api/new',
+    '/threat-models/service',
+    '/threat-models/service/payment-api/model',
+    '/threat-models/service/payment-api/checkout-flow',
+  ])('reads %s, the earlier form or a path outside the grammar, as no address', (path) => {
+    expect(parseAddress(path)).toBeNull();
+    expect(isAppAddress(path)).toBe(false);
+    // It has the form all the same, and the check of a return knows nothing else.
+    expect(checkReturn(path)).toBe(path);
+  });
+
+  it('reads an id of the threat models in upper case, as the pattern of an id admits it', () => {
+    expect(parseAddress('/threat-models/service/Payment-API/model/Checkout-Flow')).toEqual({
+      route: 'threat-models.model',
+      params: { service: 'Payment-API', model: 'Checkout-Flow' },
+    });
   });
 });
 

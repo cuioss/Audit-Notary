@@ -86,19 +86,19 @@ const mitigation = (id: string, about: string): OtmMitigation => ({
 
 describe('the addresses', () => {
   it('writes the canonical address of every page of the lens', () => {
-    expect(serviceAddress('payment-api')).toBe('/threat-models/payment-api');
-    expect(newAddress('payment-api')).toBe('/threat-models/payment-api/new');
+    expect(serviceAddress('payment-api')).toBe('/threat-models/service/payment-api');
+    expect(newAddress('payment-api')).toBe('/threat-models/service/payment-api/model/new');
     expect(newAddress('payment-api', 'stride')).toBe(
-      '/threat-models/payment-api/new?recipe=stride',
+      '/threat-models/service/payment-api/model/new?recipe=stride',
     );
     expect(modelAddress('payment-api', 'checkout-flow')).toBe(
-      '/threat-models/payment-api/checkout-flow',
+      '/threat-models/service/payment-api/model/checkout-flow',
     );
     expect(modelAddress('payment-api', 'checkout-flow', 'v2')).toBe(
-      '/threat-models/payment-api/checkout-flow?at=v2',
+      '/threat-models/service/payment-api/model/checkout-flow?at=v2',
     );
     expect(releaseAddress('payment-api', 'checkout-flow')).toBe(
-      '/threat-models/payment-api/checkout-flow/release',
+      '/threat-models/service/payment-api/model/checkout-flow/release',
     );
   });
 });

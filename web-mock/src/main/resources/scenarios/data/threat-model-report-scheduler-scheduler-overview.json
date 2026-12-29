@@ -12,7 +12,7 @@
     "name": "Report scheduler"
   },
   "model": "scheduler-overview",
-  "address": "/threat-models/report-scheduler/scheduler-overview",
+  "address": "/threat-models/service/report-scheduler/model/scheduler-overview",
   "parts": {
     "data": {
       "blob": "2fe521c",

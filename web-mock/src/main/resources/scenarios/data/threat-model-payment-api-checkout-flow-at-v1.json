@@ -12,7 +12,7 @@
     "name": "Payment API"
   },
   "model": "checkout-flow",
-  "address": "/threat-models/payment-api/checkout-flow",
+  "address": "/threat-models/service/payment-api/model/checkout-flow",
   "parts": {
     "data": {
       "blob": "1ba0f69",

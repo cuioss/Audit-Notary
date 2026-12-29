@@ -9,7 +9,7 @@
       "protectionNeed": "very-high",
       "reviewInterval": "P6M",
       "model": "portal",
-      "address": "/threat-models/customer-portal/portal",
+      "address": "/threat-models/service/customer-portal/model/portal",
       "state": "released",
       "version": 2,
       "lastReview": "2025-12-02",
@@ -32,7 +32,7 @@
       "protectionNeed": "very-high",
       "reviewInterval": "P6M",
       "model": "login-flow",
-      "address": "/threat-models/identity-provider/login-flow",
+      "address": "/threat-models/service/identity-provider/model/login-flow",
       "state": "released",
       "version": 2,
       "lastReview": "2026-04-14",
@@ -55,7 +55,7 @@
       "protectionNeed": "very-high",
       "reviewInterval": "P6M",
       "model": "checkout-flow",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "state": "draft",
       "version": 3,
       "lastReview": "2026-06-01",
@@ -78,7 +78,7 @@
       "protectionNeed": "normal",
       "reviewInterval": "P24M",
       "model": "report-generation",
-      "address": "/threat-models/reporting/report-generation",
+      "address": "/threat-models/service/reporting/model/report-generation",
       "state": "released",
       "version": 1,
       "lastReview": "2025-03-10",
@@ -101,7 +101,7 @@
       "protectionNeed": "very-high",
       "reviewInterval": "P6M",
       "model": "storage",
-      "address": "/threat-models/customer-db/storage",
+      "address": "/threat-models/service/customer-db/model/storage",
       "state": "released",
       "version": 1,
       "lastReview": "2026-09-29",
@@ -124,7 +124,7 @@
       "protectionNeed": "normal",
       "reviewInterval": "P24M",
       "model": "notification-flows",
-      "address": "/threat-models/notification-service/notification-flows",
+      "address": "/threat-models/service/notification-service/model/notification-flows",
       "state": "draft",
       "version": null,
       "lastReview": null,
@@ -153,7 +153,7 @@
         "name": "Mobile Apps"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/notification-gateway"
+      "address": "/threat-models/service/notification-gateway"
     },
     {
       "service": {
@@ -167,7 +167,7 @@
         "name": "Security Office"
       },
       "protectionNeed": "normal",
-      "address": "/threat-models/report-scheduler"
+      "address": "/threat-models/service/report-scheduler"
     }
   ]
 }

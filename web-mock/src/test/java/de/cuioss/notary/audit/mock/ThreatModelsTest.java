@@ -413,7 +413,7 @@ class ThreatModelsTest {
                     () -> assertTrue(resolved.path("found").asBoolean()),
                     () -> assertEquals(reference.path("title"), resolved.path("title")),
                     () -> assertEquals(reference.path("address"), resolved.path("address")),
-                    () -> assertEquals("/threat-models/payment-api/checkout-flow", resolved.path("address").asText()));
+                    () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow", resolved.path("address").asText()));
         }
 
         @Test
@@ -426,7 +426,7 @@ class ThreatModelsTest {
                                 .asText()),
                         () -> assertEquals(entry.get(2), read.path("model").asText()),
                         () -> assertEquals(entry.get(1), read.path("service").path("id").asText()),
-                        () -> assertEquals("/threat-models/" + entry.get(1) + "/" + entry.get(2), read.path("address").asText()),
+                        () -> assertEquals("/threat-models/service/" + entry.get(1) + "/model/" + entry.get(2), read.path("address").asText()),
                         () -> assertEquals(entry.getFirst(), entry.get(1) + "-" + entry.get(2)),
                         () -> assertEquals("catalogs/service/" + entry.get(1), read.path("parts").path("data").path("value")
                                 .path("service").asText()),
@@ -444,11 +444,11 @@ class ThreatModelsTest {
                 }
             }
             for (var service : SERVICES) {
-                assertCanonical("/threat-models/" + service);
+                assertCanonical("/threat-models/service/" + service);
             }
-            assertCanonical("/threat-models/report-scheduler/new?recipe=quick-start");
-            assertCanonical("/threat-models/report-scheduler/scheduler-overview");
-            assertCanonical("/threat-models/payment-api/checkout-flow/release");
+            assertCanonical("/threat-models/service/report-scheduler/model/new?recipe=quick-start");
+            assertCanonical("/threat-models/service/report-scheduler/model/scheduler-overview");
+            assertCanonical("/threat-models/service/payment-api/model/checkout-flow/release");
         }
 
         @Test
@@ -986,11 +986,11 @@ class ThreatModelsTest {
                         () -> assertEquals("threat-model", entry.path("kind").asText()),
                         () -> assertEquals("Payment API, checkout flow", entry.path("title").asText()),
                         () -> assertEquals("released", entry.path("state").asText()),
-                        () -> assertEquals("/threat-models/payment-api/checkout-flow", entry.path("address").asText()),
+                        () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow", entry.path("address").asText()),
                         () -> assertEquals(List.of("identity-provider-login-flow"), column(login, "id")),
                         () -> assertTrue(reference.path("found").asBoolean()),
                         () -> assertEquals("Payment API, checkout flow: T-07", reference.path("title").asText()),
-                        () -> assertEquals("/threat-models/payment-api/checkout-flow", reference.path("address").asText()));
+                        () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow", reference.path("address").asText()));
             }
         }
 
@@ -1346,7 +1346,7 @@ class ThreatModelsTest {
                         () -> assertEquals("CREATED", json(response).path("outcome").asText()),
                         () -> assertEquals("scheduler-overview", json(response).path("model").asText()),
                         () -> assertEquals("report-scheduler-scheduler-overview", json(response).path("document").asText()),
-                        () -> assertEquals("/threat-models/report-scheduler/scheduler-overview",
+                        () -> assertEquals("/threat-models/service/report-scheduler/model/scheduler-overview",
                                 json(response).path("address").asText()),
                         () -> assertEquals(1, json(response).path("version").asInt()),
                         () -> assertEquals("2026-11-26T09:41:00Z", json(response).path("at").asText()),

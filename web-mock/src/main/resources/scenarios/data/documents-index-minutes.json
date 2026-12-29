@@ -169,7 +169,7 @@
       "kind": "threat-model",
       "title": "Payment API, checkout flow",
       "state": "released",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "tags": [
         "catalogs/topic/supplier",
         "catalogs/topic/retention"
@@ -182,7 +182,7 @@
       "kind": "threat-model",
       "title": "Identity Provider, login flow",
       "state": "released",
-      "address": "/threat-models/identity-provider/login-flow",
+      "address": "/threat-models/service/identity-provider/model/login-flow",
       "tags": [
         "catalogs/topic/key-management"
       ]
@@ -194,7 +194,7 @@
       "kind": "threat-model",
       "title": "Customer Portal",
       "state": "released",
-      "address": "/threat-models/customer-portal/portal"
+      "address": "/threat-models/service/customer-portal/model/portal"
     },
     {
       "repository": "threat-models",
@@ -203,7 +203,7 @@
       "kind": "threat-model",
       "title": "Customer database, storage",
       "state": "released",
-      "address": "/threat-models/customer-db/storage"
+      "address": "/threat-models/service/customer-db/model/storage"
     },
     {
       "repository": "threat-models",
@@ -212,7 +212,7 @@
       "kind": "threat-model",
       "title": "Reporting Service, report generation",
       "state": "released",
-      "address": "/threat-models/reporting/report-generation"
+      "address": "/threat-models/service/reporting/model/report-generation"
     },
     {
       "repository": "threat-models",
@@ -221,7 +221,7 @@
       "kind": "threat-model",
       "title": "Notification service, notification flows",
       "state": "draft",
-      "address": "/threat-models/notification-service/notification-flows"
+      "address": "/threat-models/service/notification-service/model/notification-flows"
     },
     {
       "repository": "isms-incidents-2026",

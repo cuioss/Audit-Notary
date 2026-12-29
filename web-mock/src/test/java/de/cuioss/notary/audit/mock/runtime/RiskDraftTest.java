@@ -371,7 +371,7 @@ class RiskDraftTest {
         var body = answer.body();
         assertEquals("threat", body.at("/origin/kind").asText());
         assertEquals("Payments: T-01", body.at("/origin/title").asText());
-        assertEquals("/threat-models/payments/v3", body.at("/origin/address").asText());
+        assertEquals("/threat-models/service/payments/model/v3", body.at("/origin/address").asText());
         assertEquals("Tampering", body.at("/fields/~1title").asText());
         assertEquals("Data is changed in transit", body.at("/fields/~1description").asText());
         assertEquals("catalogs/team/billing", body.at("/fields/~1owner").asText());
@@ -382,14 +382,14 @@ class RiskDraftTest {
     @DisplayName("drafts an accepted threat with the treatment accept, at the address the read names, and no owner without a service")
     void shouldDraftAnAcceptedThreat() {
         var model = threatModel(threat("{\"status\":\"accepted\"}"), "{\"attributes\":{\"threat\":\"T-01\"}}", "")
-                .replace("\"model\":\"v3\"", "\"model\":\"v3\",\"address\":\"/threat-models/payments/v4\"");
+                .replace("\"model\":\"v3\"", "\"model\":\"v3\",\"address\":\"/threat-models/service/payments/model/v4\"");
         var fake = served(model);
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
 
         assertEquals(200, answer.status());
         assertEquals("accept", answer.body().at("/fields/~1treatment").asText());
-        assertEquals("/threat-models/payments/v4", answer.body().at("/origin/address").asText());
+        assertEquals("/threat-models/service/payments/model/v4", answer.body().at("/origin/address").asText());
         assertTrue(answer.body().at("/fields/~1owner").isMissingNode());
     }
 

@@ -23,7 +23,7 @@
       "model": "portal",
       "document": "customer-portal-portal",
       "title": "Customer Portal",
-      "address": "/threat-models/customer-portal/portal",
+      "address": "/threat-models/service/customer-portal/model/portal",
       "state": "released",
       "version": 2,
       "lastReview": "2025-12-02",

@@ -23,7 +23,7 @@
       "model": "notification-flows",
       "document": "notification-service-notification-flows",
       "title": "Notification service, notification flows",
-      "address": "/threat-models/notification-service/notification-flows",
+      "address": "/threat-models/service/notification-service/model/notification-flows",
       "state": "draft",
       "version": null,
       "lastReview": null,

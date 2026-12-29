@@ -13,22 +13,22 @@ export const LENS_ADDRESS = '/threat-models';
 
 /** @returns the address of the page of a service */
 export function serviceAddress(service) {
-  return `${LENS_ADDRESS}/${service}`;
+  return `${LENS_ADDRESS}/service/${service}`;
 }
 
 /** @returns the address of the sheet of a model, of an earlier state of it with `at` */
 export function modelAddress(service, model, at) {
-  return `${LENS_ADDRESS}/${service}/${model}${at ? `?at=${at}` : ''}`;
+  return `${LENS_ADDRESS}/service/${service}/model/${model}${at ? `?at=${at}` : ''}`;
 }
 
 /** @returns the address of the release of a model */
 export function releaseAddress(service, model) {
-  return `${LENS_ADDRESS}/${service}/${model}/release`;
+  return `${LENS_ADDRESS}/service/${service}/model/${model}/release`;
 }
 
 /** @returns the address of the wizard of a new model, with the recipe when one is named */
 export function newAddress(service, recipe) {
-  return `${LENS_ADDRESS}/${service}/new${recipe ? `?recipe=${recipe}` : ''}`;
+  return `${LENS_ADDRESS}/service/${service}/model/new${recipe ? `?recipe=${recipe}` : ''}`;
 }
 
 /** The model the flows of the lifecycle walk through: the checkout flow of the Payment API. */

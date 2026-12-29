@@ -21,21 +21,31 @@ const ADDRESSES = [
   ['/samm/scope/shop/assessment/new', 'samm-view', 'SAMM', 'SAMM'],
   ['/samm/scope/payments/assessment/2026-q4/release', 'release-view', 'SAMM', 'Release'],
   ['/threat-models', 'threat-models-view', 'Threat models', 'Threat models'],
-  ['/threat-models/payment-api', 'threat-models-view', 'Threat models', 'Threat models'],
-  ['/threat-models/report-scheduler/new', 'threat-models-view', 'Threat models', 'Threat models'],
+  ['/threat-models/service/payment-api', 'threat-models-view', 'Threat models', 'Threat models'],
   [
-    '/threat-models/payment-api/checkout-flow',
+    '/threat-models/service/report-scheduler/model/new',
     'threat-models-view',
     'Threat models',
     'Threat models',
   ],
   [
-    '/threat-models/payment-api/checkout-flow?at=v1',
+    '/threat-models/service/payment-api/model/checkout-flow',
     'threat-models-view',
     'Threat models',
     'Threat models',
   ],
-  ['/threat-models/payment-api/checkout-flow/release', 'release-view', 'Threat models', 'Release'],
+  [
+    '/threat-models/service/payment-api/model/checkout-flow?at=v1',
+    'threat-models-view',
+    'Threat models',
+    'Threat models',
+  ],
+  [
+    '/threat-models/service/payment-api/model/checkout-flow/release',
+    'release-view',
+    'Threat models',
+    'Release',
+  ],
   ['/incident-reports', 'incidents-view', 'Incident reports', 'Incident reports'],
   ['/incident-reports/year/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
   [
@@ -414,6 +424,11 @@ test('an address no grammar reads, or of an element the configuration does not h
     '/incident-reports/year/20261/new',
     '/samm/payments/2026-q4',
     '/samm/payments',
+    '/threat-models/payment-api',
+    '/threat-models/payment-api/checkout-flow',
+    '/threat-models/payment-api/checkout-flow/release',
+    '/threat-models/payment-api/new',
+    '/threat-models/service/payment-api/model/new/release',
     '/samm/scope/payments/target/sm',
   ]) {
     await page.goto(address);

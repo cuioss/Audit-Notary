@@ -12,7 +12,7 @@
     "name": "Customer Portal"
   },
   "model": "portal",
-  "address": "/threat-models/customer-portal/portal",
+  "address": "/threat-models/service/customer-portal/model/portal",
   "parts": {
     "data": {
       "blob": "1fa3163",

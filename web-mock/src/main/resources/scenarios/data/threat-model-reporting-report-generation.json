@@ -12,7 +12,7 @@
     "name": "Reporting Service"
   },
   "model": "report-generation",
-  "address": "/threat-models/reporting/report-generation",
+  "address": "/threat-models/service/reporting/model/report-generation",
   "parts": {
     "data": {
       "blob": "2e9ef31",

@@ -706,7 +706,10 @@ function riskDraftAnswer(context: HandlerContext): Response {
         ref: origin,
         kind: 'threat',
         title: `${asText(modelRead.title)}: ${id}`,
-        address: asText(modelRead.address, `/threat-models/${service}/${asText(modelRead.model)}`),
+        address: asText(
+          modelRead.address,
+          `/threat-models/service/${service}/model/${asText(modelRead.model)}`,
+        ),
       },
       fields: {
         '/title': asText(found.name),

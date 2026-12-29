@@ -12,7 +12,7 @@
     "name": "Notification service"
   },
   "model": "notification-flows",
-  "address": "/threat-models/notification-service/notification-flows",
+  "address": "/threat-models/service/notification-service/model/notification-flows",
   "parts": {
     "data": {
       "blob": "76c998c",

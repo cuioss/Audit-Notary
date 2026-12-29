@@ -109,8 +109,8 @@ class RiskOriginsTest {
     /** The reference of a threat that became a risk, as {@code RISK_REFERENCE} in {@code web-app/src/lib/threats/model.ts}. */
     private static final Pattern TRANSFERRED = Pattern.compile("isms-register:risk/([A-Za-z0-9][A-Za-z0-9._-]{0,63})");
     private static final Pattern RISK_ADDRESS = Pattern.compile("/isms/risks/(r-[A-Za-z0-9._-]+)");
-    private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/([^/]+)");
-    private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/([^/]+)/([^/]+)");
+    private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)");
+    private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)/model/([^/]+)");
     private static final Pattern PRACTICE_ADDRESS = Pattern
             .compile("/samm/scope/([^/]+)/assessment/([^/]+)(?:/practice/[^/]+|/release)?");
 

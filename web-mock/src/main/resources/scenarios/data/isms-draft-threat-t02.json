@@ -3,7 +3,7 @@
     "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
     "kind": "threat",
     "title": "Payment API, checkout flow: T-02",
-    "address": "/threat-models/payment-api/checkout-flow"
+    "address": "/threat-models/service/payment-api/model/checkout-flow"
   },
   "fields": {
     "/title": "Account takeover by credential stuffing at checkout",

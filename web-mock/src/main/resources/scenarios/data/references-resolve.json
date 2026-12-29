@@ -67,7 +67,7 @@
       "ref": "threat-models:threat-model/payment-api-checkout-flow#T-07",
       "found": true,
       "title": "Payment API, checkout flow: T-07",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "retired": false
     },
     {
@@ -123,7 +123,7 @@
       "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
       "found": true,
       "title": "Payment API, checkout flow: T-02",
-      "address": "/threat-models/payment-api/checkout-flow",
+      "address": "/threat-models/service/payment-api/model/checkout-flow",
       "retired": false
     },
     {
