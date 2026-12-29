@@ -270,7 +270,7 @@ class IsmsTest {
                 assertEquals("/isms/" + row.path("kind").asText() + "/" + row.path("id").asText(), row.path("address").asText());
                 addresses.add(row.path("address").asText());
             });
-            for (String reference : List.of("samm-assessments:assessment/payments-2026-q2#sm", "threat-models:threat-model/payment-api-checkout-flow#T-02")) {
+            for (String reference : List.of("samm-assessments:assessment/payments-2026-q2#sm", "threat-models/service/payment-api/model/checkout-flow/threat/T-02")) {
                 addresses.add("/isms/risk/new?origin=" + encode(reference));
             }
             data("isms-documents.json").path("documents")
@@ -847,7 +847,7 @@ class IsmsTest {
                 var transferred = text(threat.path("attributes").path("transferred"));
                 if (transferred != null) {
                     String id = transferred.substring(transferred.lastIndexOf('/') + 1);
-                    assertEquals("threat-models:threat-model/" + model.path("id").asText() + "#" + threat.path("id").asText(),
+                    assertEquals(model.path("address").asText().substring(1) + "/threat/" + threat.path("id").asText(),
                             risk(id).path("parts").path("data").path("value").path("origin").asText());
                 }
             }
@@ -860,7 +860,7 @@ class IsmsTest {
                             references.get("isms/policy/" + DOCUMENTS.get("information-security-policy")).path("address").asText()),
                     () -> assertEquals("Unpatched build agents", references.get("isms/risk/R-042").path("title").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-02",
-                            references.get("threat-models:threat-model/payment-api-checkout-flow#T-02").path("title").asText()),
+                            references.get("threat-models/service/payment-api/model/checkout-flow/threat/T-02").path("title").asText()),
                     () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/sm",
                             references.get("samm-assessments:assessment/payments-2026-q2#sm").path("address").asText()));
             // the references a value names resolve, the reference files of the earlier steps stay
@@ -905,8 +905,8 @@ class IsmsTest {
                             gap.path("origin").path("address").asText()),
                     () -> assertEquals("samm-assessments:assessment/" + gaps.path("assessment").path("document").asText() + "#sm",
                             gap.path("origin").path("ref").asText()),
-                    () -> assertEquals("threat-models:threat-model/" + checkout.path("id").asText() + "#T-02", t02.path("origin").path("ref").asText()),
-                    () -> assertEquals("threat-models:threat-model/" + checkout.path("id").asText() + "#T-09", t09.path("origin").path("ref").asText()),
+                    () -> assertEquals(checkout.path("address").asText().substring(1) + "/threat/T-02", t02.path("origin").path("ref").asText()),
+                    () -> assertEquals(checkout.path("address").asText().substring(1) + "/threat/T-09", t09.path("origin").path("ref").asText()),
                     () -> assertEquals(checkout.path("address").asText(), t02.path("origin").path("address").asText()),
                     () -> assertEquals(checkout.path("address").asText(), t09.path("origin").path("address").asText()),
                     () -> assertEquals(sm.path("reference").asText(), gap.path("origin").path("ref").asText()),

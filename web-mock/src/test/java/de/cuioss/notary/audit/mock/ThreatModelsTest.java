@@ -70,6 +70,8 @@ class ThreatModelsTest {
     private static final String DOCS = "/api/v1/documents/threat-models/";
     private static final String CATEGORY = "/api/v1/categories/threat-models/";
     private static final String CHECKOUT = "payment-api-checkout-flow";
+    /** The link to the threat {@code T-07} of the checkout flow: the address of the model and the threat. */
+    private static final String CHECKOUT_T07 = "threat-models/service/payment-api/model/checkout-flow/threat/T-07";
     private static final String CHECKOUT_ADDRESS = TM + "payment-api/checkout-flow";
     private static final String NOTIFICATIONS = "notification-service-notification-flows";
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
@@ -408,7 +410,7 @@ class ThreatModelsTest {
             var resolved = find(data("references-resolve.json").path("references"), "ref", reference.path("ref").asText());
             assertAll(
                     () -> assertEquals(List.of(CHECKOUT + "#T-07=isms/risk/R-009"), transferred),
-                    () -> assertEquals("threat-models:threat-model/" + CHECKOUT + "#T-07", reference.path("ref").asText()),
+                    () -> assertEquals(CHECKOUT_T07, reference.path("ref").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-07", reference.path("title").asText()),
                     () -> assertTrue(resolved.path("found").asBoolean()),
                     () -> assertEquals(reference.path("title"), resolved.path("title")),
@@ -974,8 +976,8 @@ class ThreatModelsTest {
             try (var client = start("workshop")) {
                 var hits = get(client, "/api/v1/search?q=checkout%20flow").path("results");
                 var login = get(client, "/api/v1/search?q=login%20flow").path("results");
-                var resolved = get(client, "/api/v1/references/resolve?ref=threat-models:threat-model/" + CHECKOUT + "%23T-07");
-                var reference = find(resolved.path("references"), "ref", "threat-models:threat-model/" + CHECKOUT + "#T-07");
+                var resolved = get(client, "/api/v1/references/resolve?ref=" + CHECKOUT_T07);
+                var reference = find(resolved.path("references"), "ref", CHECKOUT_T07);
                 var entry = hits.get(0);
                 assertAll(
                         () -> assertEquals(2, hits.size()),

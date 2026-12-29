@@ -40,9 +40,11 @@ class RiskDraftTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String GAP_ORIGIN = "samm-assessments:assessment/organisation-2026-h1#sm";
-    private static final String THREAT_ORIGIN = "threat-models:threat-model/payments#T-01";
+    private static final String THREAT_ORIGIN = "threat-models/service/payments/model/checkout/threat/T-01";
     private static final String GAPS = "/api/v1/samm/organisation/gaps";
-    private static final String THREAT_MODEL = "/api/v1/documents/threat-models/payments";
+    /** The read of the model the threat origin names, which names the document of the model. */
+    private static final String MODEL_READ = "/api/v1/threat-models/payments/checkout";
+    private static final String THREAT_MODEL = "/api/v1/documents/threat-models/payments-checkout";
 
     /** The answers of a state, by path; a path in {@code unreadable} is listed and answers nothing. */
     private static final class Fake implements RiskDraft.Answers {
@@ -123,9 +125,14 @@ class RiskDraftTest {
         return "{\"kinds\":[" + String.join(",", kinds) + "]}";
     }
 
+    /** The answers of a state whose read of the model names the document of {@link #THREAT_MODEL}. */
+    private static Fake named() {
+        return new Fake().with(MODEL_READ, "{\"id\":\"payments-checkout\"}");
+    }
+
     /** The answers of a state that serves the threat model and the schema of the scenarios. */
     private static Fake served(String model) {
-        return new Fake().with(THREAT_MODEL, model).with(THREAT_MODEL_SCHEMA, schema(kind("threat-model", SERVED_STATUSES)));
+        return named().with(THREAT_MODEL, model).with(THREAT_MODEL_SCHEMA, schema(kind("threat-model", SERVED_STATUSES)));
     }
 
     private static void assertRefused(RiskDraft.Answer answer, int status, String outcome) {
@@ -273,10 +280,16 @@ class RiskDraftTest {
     }
 
     @Test
-    @DisplayName("answers 404 for a threat whose model is unreadable or lacks the threat")
+    @DisplayName("answers 404 for a threat whose model is unreadable, names no document or lacks the threat")
     void shouldNotFindAThreatNobodyOffers() {
         assertRefused(RiskDraft.draft(THREAT_ORIGIN, new Fake()), 404, "NOT_FOUND");
-        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{}").replace("T-01", "T-02"), "", SERVICE));
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, named()), 404, "NOT_FOUND");
+        var nameless = new Fake().with(MODEL_READ, "{}").with(THREAT_MODEL, threatModel(threat("{}"), "", SERVICE));
+        assertRefused(RiskDraft.draft(THREAT_ORIGIN, nameless), 404, "NOT_FOUND");
+        var otherModel = named().with(THREAT_MODEL, threatModel(threat("{}"), "", SERVICE));
+        assertRefused(RiskDraft.draft("threat-models/service/payments/model/refund/threat/T-01", otherModel), 404,
+                "NOT_FOUND");
+        var fake = named().with(THREAT_MODEL, threatModel(threat("{}").replace("T-01", "T-02"), "", SERVICE));
 
         assertRefused(RiskDraft.draft(THREAT_ORIGIN, fake), 404, "NOT_FOUND");
     }
@@ -284,7 +297,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("names the risk a transferred threat became, as the model holds it")
     void shouldRefuseAThreatTransferredAsAnObject() {
-        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{\"transferred\":{\"id\":\"R-009\"}}"), "", SERVICE));
+        var fake = named().with(THREAT_MODEL, threatModel(threat("{\"transferred\":{\"id\":\"R-009\"}}"), "", SERVICE));
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
 
@@ -296,11 +309,11 @@ class RiskDraftTest {
     @DisplayName("builds the risk of a threat transferred by reference, with the title of the register entry when there is one")
     void shouldRefuseAThreatTransferredByReference() {
         var model = threatModel(threat("{\"transferred\":\"isms/risk/R-010\"}"), "", SERVICE);
-        var titled = new Fake().with(THREAT_MODEL, model)
+        var titled = named().with(THREAT_MODEL, model)
                 .with("/api/v1/documents/isms-register/R-010", "{\"title\":\"Tampering of payments\"}");
-        var lowerCaseKey = new Fake().with(THREAT_MODEL, model)
+        var lowerCaseKey = named().with(THREAT_MODEL, model)
                 .with("/api/v1/documents/isms-register/r-010", "{\"title\":\"Not the key of the register\"}");
-        var untitled = new Fake().with(THREAT_MODEL, model);
+        var untitled = named().with(THREAT_MODEL, model);
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, titled);
 
@@ -330,9 +343,9 @@ class RiskDraftTest {
         var mitigations = "{\"attributes\":{\"threat\":\"T-01\"}}";
         var model = threatModel(threat("{\"status\":\"accepted\"}"), mitigations, SERVICE);
         var known = served(model);
-        var otherKindOnly = new Fake().with(THREAT_MODEL, model)
+        var otherKindOnly = named().with(THREAT_MODEL, model)
                 .with(THREAT_MODEL_SCHEMA, schema(kind("other-model", SERVED_STATUSES)));
-        var withoutAccepted = new Fake().with(THREAT_MODEL, model)
+        var withoutAccepted = named().with(THREAT_MODEL, model)
                 .with(THREAT_MODEL_SCHEMA, schema(kind("threat-model", "\"open\",\"mitigated\"")));
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, known);
@@ -348,9 +361,9 @@ class RiskDraftTest {
     @DisplayName("knows no status when the state serves no threat-model schema to the user, and reads every threat as open")
     void shouldReadEveryStatusAsOpenWithoutTheSchema() {
         var accepted = threatModel(threat("{\"status\":\"accepted\"}"), "{\"attributes\":{\"threat\":\"T-01\"}}", SERVICE);
-        var withoutSchema = new Fake().with(THREAT_MODEL, accepted);
-        var unreadableSchema = new Fake().with(THREAT_MODEL, accepted).unreadable(THREAT_MODEL_SCHEMA);
-        var uncountered = new Fake().with(THREAT_MODEL, threatModel(threat("{\"status\":\"accepted\"}"), "", SERVICE));
+        var withoutSchema = named().with(THREAT_MODEL, accepted);
+        var unreadableSchema = named().with(THREAT_MODEL, accepted).unreadable(THREAT_MODEL_SCHEMA);
+        var uncountered = named().with(THREAT_MODEL, threatModel(threat("{\"status\":\"accepted\"}"), "", SERVICE));
 
         assertRefused(RiskDraft.draft(THREAT_ORIGIN, withoutSchema), 409, "ORIGIN_NOT_TRANSFERABLE");
         assertRefused(RiskDraft.draft(THREAT_ORIGIN, unreadableSchema), 409, "ORIGIN_NOT_TRANSFERABLE");
@@ -362,7 +375,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("drafts an open threat without a countermeasure, with no treatment and the owner of its service")
     void shouldDraftAnOpenThreat() {
-        var fake = new Fake().with(THREAT_MODEL, threatModel(threat("{}"), "{\"attributes\":{\"threat\":\"T-02\"}}", SERVICE))
+        var fake = named().with(THREAT_MODEL, threatModel(threat("{}"), "{\"attributes\":{\"threat\":\"T-02\"}}", SERVICE))
                 .with("/api/v1/catalogs/service/payments", "{\"value\":{\"owner\":{\"team\":\"catalogs/team/billing\"}}}");
 
         var answer = RiskDraft.draft(THREAT_ORIGIN, fake);
@@ -406,13 +419,14 @@ class RiskDraftTest {
     }
 
     @Test
-    @DisplayName("accepts the upper-case ids of the documents and answers a gap and a threat of them")
+    @DisplayName("accepts the upper-case ids of the documents and the segments and answers a gap and a threat of them")
     void shouldAcceptUpperCaseDocumentIds() {
         String document = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
         String gapOrigin = "samm-assessments:assessment/" + document + "#sm";
-        String threatOrigin = "threat-models:threat-model/" + document + "#T-01";
+        String threatOrigin = "threat-models/service/S-1/model/M.1_a/threat/T-01";
         var gaps = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + gapOrigin + "\",\"score\":1,\"target\":2,\"risk\":null}"));
-        var threats = new Fake().with("/api/v1/documents/threat-models/" + document, threatModel(threat("{}"), "", SERVICE));
+        var threats = new Fake().with("/api/v1/threat-models/S-1/M.1_a", "{\"id\":\"" + document + "\"}")
+                .with("/api/v1/documents/threat-models/" + document, threatModel(threat("{}"), "", SERVICE));
 
         assertEquals(200, RiskDraft.draft(gapOrigin, gaps).status());
         assertEquals(200, RiskDraft.draft(threatOrigin, threats).status());
@@ -423,18 +437,24 @@ class RiskDraftTest {
     @DisplayName("accepts the dot and the underscore in the id of a threat, as the schema of the threat model does")
     void shouldAcceptTheCharactersOfAThreatId(String id) {
         String model = threatModel(threat("{}").replace("T-01", id), "", SERVICE);
-        var fake = new Fake().with(THREAT_MODEL, model);
+        var fake = named().with(THREAT_MODEL, model);
 
-        var answer = RiskDraft.draft("threat-models:threat-model/payments#" + id, fake);
+        var answer = RiskDraft.draft("threat-models/service/payments/model/checkout/threat/" + id, fake);
 
         assertEquals(200, answer.status());
         assertEquals("Payments: " + id, answer.body().at("/origin/title").asText());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"threat-models:threat-model/payments#", "threat-models:threat-model/payments#_a",
-            "threat-models:threat-model/.payments#T-01", "threat-models:threat-model/payments#T 01",
-            "threat-models:threat-model/payments#T-01/", "samm-assessments:assessment/x#"})
+    @ValueSource(strings = {"threat-models/service/payments/model/checkout/threat/",
+            "threat-models/service/payments/model/checkout/threat/_a",
+            "threat-models/service/.payments/model/checkout/threat/T-01",
+            "threat-models/service/payments/model/.checkout/threat/T-01",
+            "threat-models/service/payments/model/checkout/threat/T 01",
+            "threat-models/service/payments/model/checkout/threat/T-01/", "threat-models/service/payments/model/checkout",
+            "threat-models/service/payments/model/checkout#T-01",
+            "/threat-models/service/payments/model/checkout/threat/T-01", "threat-models:threat-model/payments#T-01",
+            "samm-assessments:assessment/x#"})
     @DisplayName("refuses an origin whose segments are not of the form of the specification")
     void shouldRefuseAnOriginOfAnotherForm(String origin) {
         var answer = RiskDraft.draft(origin, new Fake());

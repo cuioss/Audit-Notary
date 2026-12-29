@@ -68,7 +68,7 @@ class IsmsStatesTest {
     private static final String RELEASES = "/api/v1/releases/";
     private static final String DRAFT = "/api/v1/isms/risks/draft?origin=";
     private static final String GAP = "samm-assessments:assessment/payments-2026-q2#sm";
-    private static final String THREAT = "threat-models:threat-model/payment-api-checkout-flow#T-02";
+    private static final String THREAT = "threat-models/service/payment-api/model/checkout-flow/threat/T-02";
     private static final String THREAT_MODEL = "/api/v1/threat-models/payment-api/checkout-flow";
     private static final String POLICY = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
     private static final String SDP = "01JZB3E5G7J9M1P3R5T7W9Y1B4";
@@ -415,7 +415,7 @@ class IsmsStatesTest {
             var transferredEvaluation = data("reports-threat-evaluation-transferred.json");
             assertAll(
                     () -> assertEquals("isms/risk/" + risk.path("id").asText(), t02.path("attributes").path("transferred").asText()),
-                    () -> assertEquals(THREAT, "threat-models:threat-model/payment-api-checkout-flow#" + t02.path("id").asText()),
+                    () -> assertEquals(THREAT, read.path("address").asText().substring(1) + "/threat/" + t02.path("id").asText()),
                     () -> assertEquals(THREAT, risk.path("parts").path("data").path("value").path("origin").asText()),
                     () -> assertEquals("open", t02.path("attributes").path("status").asText()),
                     () -> assertEquals(List.of(9, 3, 1, 2), figures(read)),

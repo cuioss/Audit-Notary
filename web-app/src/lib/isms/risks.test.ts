@@ -260,9 +260,9 @@ describe('the threats that may be transferred', () => {
     expect(isTransferable(threat('accepted') as never, treating as never, ['open'])).toBe(false);
   });
 
-  it('names the origin of the risk by the document and the threat', () => {
-    expect(threatOrigin('payment-api-checkout-flow', 'T-02')).toBe(
-      'threat-models:threat-model/payment-api-checkout-flow#T-02',
+  it('names the origin of the risk by the address of the model and the threat', () => {
+    expect(threatOrigin('payment-api', 'checkout-flow', 'T-02')).toBe(
+      'threat-models/service/payment-api/model/checkout-flow/threat/T-02',
     );
   });
 });

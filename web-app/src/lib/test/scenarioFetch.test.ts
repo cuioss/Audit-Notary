@@ -338,7 +338,7 @@ describe('scenarioFetch', () => {
   });
 
   describe('the risk-draft handler of the mock', () => {
-    const CHECKOUT = 'threat-models:threat-model/payment-api-checkout-flow';
+    const CHECKOUT = 'threat-models/service/payment-api/model/checkout-flow';
     const draft = async (scenario: ReturnType<typeof scenarioFetch>, origin: string) => {
       const answer = await scenario.fetch(
         `/api/v1/isms/risks/draft?origin=${encodeURIComponent(origin)}`,
@@ -453,10 +453,10 @@ describe('scenarioFetch', () => {
     });
 
     it('builds the draft of an open threat without a countermeasure from the read of its model', async () => {
-      const { status, body } = await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-01`);
+      const { status, body } = await draft(scenarioFetch('workshop'), `${CHECKOUT}/threat/T-01`);
       expect(status).toBe(200);
       expect(body.origin).toEqual({
-        ref: `${CHECKOUT}#T-01`,
+        ref: `${CHECKOUT}/threat/T-01`,
         kind: 'threat',
         title: 'Payment API, checkout flow: T-01',
         address: threatAddresses.modelAddress('payment-api', 'checkout-flow'),
@@ -481,8 +481,9 @@ describe('scenarioFetch', () => {
         },
       });
       expect(gap).toEqual({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
-      const threat = await handle('threat-models:threat-model/m-1#T-7', {
-        '/api/v1/documents/threat-models/m-1': {
+      const threat = await handle('threat-models/service/s-1/model/m-1/threat/T-7', {
+        '/api/v1/threat-models/s-1/m-1': { id: 'd-1' },
+        '/api/v1/documents/threat-models/d-1': {
           parts: {
             model: {
               value: {
@@ -508,14 +509,16 @@ describe('scenarioFetch', () => {
         },
       });
       // in the scenario the transferred threat answers its risk as well
-      expect((await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-07`)).body).toMatchObject({
+      expect(
+        (await draft(scenarioFetch('workshop'), `${CHECKOUT}/threat/T-07`)).body,
+      ).toMatchObject({
         outcome: 'ORIGIN_HAS_RISK',
         risk: { id: 'R-009' },
       });
     });
 
     it('answers ORIGIN_NOT_TRANSFERABLE for a mitigated threat no route lists', async () => {
-      expect(await draft(scenarioFetch('workshop'), `${CHECKOUT}#T-05`)).toEqual({
+      expect(await draft(scenarioFetch('workshop'), `${CHECKOUT}/threat/T-05`)).toEqual({
         status: 409,
         body: { outcome: 'ORIGIN_NOT_TRANSFERABLE' },
       });
@@ -524,14 +527,23 @@ describe('scenarioFetch', () => {
     it('answers 404 NOT_FOUND for an origin the answers do not hold, and 422 for a missing or malformed one', async () => {
       const workshop = scenarioFetch('workshop');
       for (const origin of [
-        `${CHECKOUT}#T-98`,
-        'threat-models:threat-model/no-such-model#T-01',
+        `${CHECKOUT}/threat/T-98`,
+        'threat-models/service/payment-api/model/no-such-model/threat/T-01',
+        'threat-models/service/no-such-service/model/checkout-flow/threat/T-01',
         'samm-assessments:assessment/organisation-2026-h1#zz',
       ]) {
         expect(await draft(workshop, origin), origin).toEqual({
           status: 404,
           body: { outcome: 'NOT_FOUND' },
         });
+      }
+      // a model whose answer names no document, and one whose document no route answers
+      for (const model of [{}, { id: 'd-1' }]) {
+        expect(
+          await handle('threat-models/service/s-1/model/m-1/threat/T-1', {
+            '/api/v1/threat-models/s-1/m-1': model,
+          }),
+        ).toEqual({ status: 404, body: { outcome: 'NOT_FOUND' } });
       }
       expect(await handle(null, {})).toEqual({
         status: 422,
@@ -553,8 +565,9 @@ describe('scenarioFetch', () => {
     it.each(['reviewed', '', 'ACCEPTED', 'open'])(
       'reads the status %j of a threat with no countermeasure as the application does: open, drafted',
       async (status) => {
-        const answer = await handle('threat-models:threat-model/m-1#T-1', {
-          '/api/v1/documents/threat-models/m-1': modelRead({
+        const answer = await handle('threat-models/service/s-1/model/m-1/threat/T-1', {
+          '/api/v1/threat-models/s-1/m-1': { id: 'd-1' },
+          '/api/v1/documents/threat-models/d-1': modelRead({
             id: 'T-1',
             name: 'Tampering',
             attributes: { status },
@@ -568,8 +581,9 @@ describe('scenarioFetch', () => {
     it.each(['reviewed', '', 'mitigated', 'open'])(
       'refuses a threat of the status %j with a countermeasure as not transferable',
       async (status) => {
-        const answer = await handle('threat-models:threat-model/m-1#T-1', {
-          '/api/v1/documents/threat-models/m-1': modelRead(
+        const answer = await handle('threat-models/service/s-1/model/m-1/threat/T-1', {
+          '/api/v1/threat-models/s-1/m-1': { id: 'd-1' },
+          '/api/v1/documents/threat-models/d-1': modelRead(
             { id: 'T-1', name: 'Tampering', attributes: { status } },
             [{ attributes: { threat: 'T-1' } }],
           ),
@@ -578,7 +592,7 @@ describe('scenarioFetch', () => {
       },
     );
 
-    it('accepts the upper-case ids of the documents, the dot and the underscore in the id of a threat', async () => {
+    it('accepts the upper-case ids of the documents and the segments, the dot and the underscore in the id of a threat', async () => {
       const document = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
       const gap = `samm-assessments:assessment/${document}#sm`;
       expect(
@@ -593,7 +607,8 @@ describe('scenarioFetch', () => {
         ).status,
       ).toBe(200);
       for (const id of ['T.1', 'T_1', 'threat.v2_a-b', '1']) {
-        const answer = await handle(`threat-models:threat-model/${document}#${id}`, {
+        const answer = await handle(`threat-models/service/S-1/model/M.1_a/threat/${id}`, {
+          '/api/v1/threat-models/S-1/M.1_a': { id: document },
           [`/api/v1/documents/threat-models/${document}`]: modelRead({
             id,
             name: 'Tampering',
@@ -606,11 +621,16 @@ describe('scenarioFetch', () => {
     });
 
     it.each([
-      'threat-models:threat-model/payments#',
-      'threat-models:threat-model/payments#_a',
-      'threat-models:threat-model/.payments#T-01',
-      'threat-models:threat-model/payments#T 01',
-      'threat-models:threat-model/payments#T-01/',
+      'threat-models/service/payments/model/checkout/threat/',
+      'threat-models/service/payments/model/checkout/threat/_a',
+      'threat-models/service/.payments/model/checkout/threat/T-01',
+      'threat-models/service/payments/model/.checkout/threat/T-01',
+      'threat-models/service/payments/model/checkout/threat/T 01',
+      'threat-models/service/payments/model/checkout/threat/T-01/',
+      'threat-models/service/payments/model/checkout',
+      'threat-models/service/payments/model/checkout#T-01',
+      '/threat-models/service/payments/model/checkout/threat/T-01',
+      'threat-models:threat-model/payments#T-01',
       'samm-assessments:assessment/x#',
     ])('refuses the origin %j of another form than the specification', async (origin) => {
       expect((await handle(origin, {})).body.errors[0].code).toBe('PATTERN');

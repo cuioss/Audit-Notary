@@ -28,7 +28,7 @@
         "issues": [
           "PAY-1502"
         ],
-        "origin": "threat-models:threat-model/payment-api-checkout-flow#T-07",
+        "origin": "threat-models/service/payment-api/model/checkout-flow/threat/T-07",
         "related": [
           "catalogs/service/payment-api"
         ]

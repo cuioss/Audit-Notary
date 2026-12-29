@@ -213,12 +213,15 @@ export function isTransferable(
 }
 
 /**
- * @param document the id of the threat model document
- * @param threat the id of a threat of it
+ * The link to a threat: the address of its model without the leading slash, then the pair `/threat/<id>`.
+ *
+ * @param service the service's address segment
+ * @param model the model's address segment
+ * @param threat the id of a threat of the model
  * @returns the reference a risk made from the threat names as its origin
  */
-export function threatOrigin(document: string, threat: string): string {
-  return `threat-models:threat-model/${document}#${threat}`;
+export function threatOrigin(service: string, model: string, threat: string): string {
+  return `${modelAddress(service, model).slice(1)}/threat/${threat}`;
 }
 
 /**

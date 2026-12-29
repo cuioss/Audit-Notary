@@ -1410,7 +1410,7 @@ class ProfilesTest {
         private static final String ACCESS = "01JZB2D4F6H8K0N2Q4S6V8X0Z3";
         private static final String AUDIT = "01JZB6H8K0N2Q4S6V8X0Z2C4E7";
         private static final String SAMM_ORIGIN = "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23";
-        private static final String THREAT_ORIGIN = "/api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23";
+        private static final String THREAT_ORIGIN = "/api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2F";
 
         private JsonNode file(String name) {
             return IncidentFixtures.data(name);

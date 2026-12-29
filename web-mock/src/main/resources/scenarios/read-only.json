@@ -4510,7 +4510,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-02": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-02": {
       "status": 200,
       "body_file": "isms-draft-threat-t02.json",
       "requires": {
@@ -4518,7 +4518,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-09": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-09": {
       "status": 200,
       "body_file": "isms-draft-threat-t09.json",
       "requires": {
@@ -4542,7 +4542,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-07": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-07": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_HAS_RISK",
@@ -4558,7 +4558,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-03": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_TRANSFERABLE"
@@ -4568,7 +4568,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-04": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-04": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_TRANSFERABLE"
@@ -4598,7 +4598,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-99": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-99": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"

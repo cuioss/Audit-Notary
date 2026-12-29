@@ -15,7 +15,7 @@ beforeEach(() => {
 
 afterEach(resetKit);
 
-const ORIGIN = 'threat-models:threat-model/payment-api-checkout-flow#';
+const ORIGIN = 'threat-models/service/payment-api/model/checkout-flow/threat/';
 
 /**
  * @param profile `name` or `name#state`

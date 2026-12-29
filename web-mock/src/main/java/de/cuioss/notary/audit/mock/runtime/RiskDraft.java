@@ -29,7 +29,7 @@ import java.util.regex.Pattern;
  * <ul>
  * <li>No {@code origin} is {@code 422 VALIDATION} with the pointer {@code /origin} and the code {@code REQUIRED}; a value
  * that is neither {@code samm-assessments:assessment/<document>#<practice>} nor
- * {@code threat-models:threat-model/<document>#<threat>} the code {@code PATTERN}.</li>
+ * {@code threat-models/service/<service>/model/<model>/threat/<threat>} the code {@code PATTERN}.</li>
  * <li>A gap is looked up by its {@code reference} among the gap answers of the state and the scenario
  * ({@code GET /api/v1/samm/<scope>/gaps}); a gap with a {@code risk} is {@code 409 ORIGIN_HAS_RISK} with that risk.
  * Otherwise the draft names the assessment and the practice (its name from the model the answer names,
@@ -39,10 +39,11 @@ import java.util.regex.Pattern;
  * of that model answer: German for {@code de} (the state {@code content-language-de} of {@code workshop} answers the
  * German model variant), English for any other language or when no model is answered.</li>
  * <li>A threat is looked up by its id in the read of the threat model
- * ({@code GET /api/v1/documents/threat-models/<document>}): a transferred one is {@code 409 ORIGIN_HAS_RISK}, one that is
- * neither {@code accepted} nor {@code open} without a countermeasure {@code 409 ORIGIN_NOT_TRANSFERABLE}. Otherwise the
- * draft carries the threat's name and description, the owning team of the model's service, and the treatment
- * {@code accept} for an accepted threat, none for an open one.</li>
+ * ({@code GET /api/v1/documents/threat-models/<document>}), whose document the read of the model names by its
+ * {@code id} ({@code GET /api/v1/threat-models/<service>/<model>}): a transferred one is {@code 409 ORIGIN_HAS_RISK},
+ * one that is neither {@code accepted} nor {@code open} without a countermeasure
+ * {@code 409 ORIGIN_NOT_TRANSFERABLE}. Otherwise the draft carries the threat's name and description, the owning team
+ * of the model's service, and the treatment {@code accept} for an accepted threat, none for an open one.</li>
  * <li>An origin the answers do not hold, or that the user may not read, is {@code 404 NOT_FOUND}.</li>
  * </ul>
  * {@code ORIGIN_NOT_RELEASED} and {@code ORIGIN_NOT_A_GAP} are not derived: a gap answer cannot tell them apart from an
@@ -66,8 +67,21 @@ final class RiskDraft {
     /** A gap origin: the document of the assessment and the practice. */
     private static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
 
-    /** A threat origin: the document of the threat model and the id of the threat. */
-    private static final Pattern THREAT = Pattern.compile("threat-models:threat-model/" + DOCUMENT + "#" + FRAGMENT);
+    /**
+     * An address segment of a service or of a model, as {@code rule.id} of {@code canonical-addresses.json} allows the
+     * id of an address.
+     */
+    private static final String SEGMENT = "([0-9A-Za-z][0-9A-Za-z._-]{0,127})";
+
+    /**
+     * A threat origin: the address of the threat model without the leading slash, its service and its model, then the
+     * id of the threat.
+     */
+    private static final Pattern THREAT = Pattern.compile("threat-models/service/" + SEGMENT + "/model/" + SEGMENT
+            + "/threat/" + FRAGMENT);
+
+    /** The reads of the threat models by service and model, which name the document of a model. */
+    private static final String THREAT_MODELS = "/api/v1/threat-models/";
 
     /** The schema of the category threat models, whose enum names the statuses of a threat the application knows. */
     private static final String THREAT_MODEL_SCHEMA = "/api/v1/categories/threat-models/schema";
@@ -143,7 +157,7 @@ final class RiskDraft {
         }
         Matcher threat = THREAT.matcher(origin);
         if (threat.matches()) {
-            return threatDraft(origin, threat.group(1), threat.group(2), answers);
+            return threatDraft(origin, threat.group(1), threat.group(2), threat.group(3), answers);
         }
         return invalid("PATTERN");
     }
@@ -245,7 +259,15 @@ final class RiskDraft {
                 .filter(team -> !team.isEmpty());
     }
 
-    private static Answer threatDraft(String origin, String document, String id, Answers answers) {
+    /**
+     * The draft of a threat: the read of the model names its document, the read of the document holds the threat.
+     */
+    private static Answer threatDraft(String origin, String service, String segment, String id, Answers answers) {
+        String document = answers.read(THREAT_MODELS + service + "/" + segment).map(model -> model.path("id").asText())
+                .orElse("");
+        if (document.isEmpty()) {
+            return notFound();
+        }
         var read = answers.read("/api/v1/documents/threat-models/" + document);
         if (read.isEmpty()) {
             return notFound();

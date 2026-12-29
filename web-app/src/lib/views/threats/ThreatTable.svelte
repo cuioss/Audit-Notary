@@ -72,8 +72,10 @@
     onchange?: (threats: OtmThreat[], mitigations: OtmMitigation[]) => void;
     /** What the table offers for carrying a threat into the risk register; none draws no act (an earlier state). */
     transfer?: {
-      /** The id of the threat model document, which the origin of the risk names. */
-      document: string;
+      /** The address segment of the model's service, which the origin of the risk names. */
+      service: string;
+      /** The address segment of the model, which the origin of the risk names. */
+      model: string;
       /** Why no threat can be transferred now, `null` when one can. */
       reason: string | null;
     };
@@ -525,7 +527,9 @@
             <span class="meta">{$t('threats.treated.none')}</span>
           {/if}
           {#if transfer && isTransferable(threat, mitigations, statuses)}
-            {@const address = tryNewRiskAddress(threatOrigin(transfer.document, threat.id))}
+            {@const address = tryNewRiskAddress(
+              threatOrigin(transfer.service, transfer.model, threat.id),
+            )}
             {#if transfer.reason || !address}
               <!-- The act reads in the longer German words too: it may take a second line and never leaves the cell. -->
               <Button

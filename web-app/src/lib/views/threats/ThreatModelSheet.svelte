@@ -749,7 +749,8 @@
       transfer={reading
         ? undefined
         : {
-            document: model.id,
+            service: model.service.id,
+            model: model.model,
             reason: !canRecordRisks
               ? $t('threats.transfer.no-right')
               : dirty

@@ -149,7 +149,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/isms", "/isms/risk", "/isms/risk/new",
             "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
-            "/isms/risk/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
+            "/isms/risk/new?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-03",
             "/isms/risk/R-043", "/isms/risk/R-004?at=v3", "/isms/risk/R-018/release", "/isms/risk/new-2",
             "/isms/risk/new-2/release", "/isms/documents", "/isms/management-review", "/isms/new",
             "/isms/policy/new", "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2",
@@ -165,6 +165,8 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/isms/risk/new#x", "/isms/risk/new?kind=policy",
             "/isms/risk/new?origin=", "/isms/risk/new?origin=catalogs%2Fservice%2Fpayment-api",
+            "/isms/risk/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
+            "/isms/risk/new?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow",
             "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
             "/isms/risk/R-004?at=zzz", "/isms/risk/R-004?origin=x",
             "/isms/documents?kind=policy", "/isms/documents?kind=Policy", "/isms/documents/new?kind=policy",

@@ -56,6 +56,9 @@ class ReportsLensTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
     private static final double TOLERANCE = 1e-12;
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
+    /** The reference of a risk of the register: a gap of an assessment, or a threat of a threat model by its address. */
+    private static final Pattern RISK_REFERENCE = Pattern.compile("samm-assessments:assessment/[^/#]+#[^/#]+"
+            + "|threat-models/service/[^/#]+/model/[^/#]+/threat/[^/#]+");
     private static final List<String> SCOPES = List.of("payments", "identity", "shop", "organisation");
     private static final List<String> FUNCTIONS = List.of("governance", "design", "implementation", "verification", "operations");
     private static final ClassLoader CLASS_LOADER = ReportsLensTest.class.getClassLoader();
@@ -890,7 +893,9 @@ class ReportsLensTest {
                 var now = register(client, null).path("risks");
                 now.forEach(risk -> assertEquals("/isms/risk/" + risk.path("id").asText(), risk.path("address").asText()));
                 now.forEach(risk -> assertCanonical(risk.path("address").asText()));
-                now.forEach(risk -> assertTrue(risk.path("reference").isNull() || risk.path("reference").path("ref").asText().contains(":")));
+                now.forEach(risk -> assertTrue(risk.path("reference").isNull()
+                        || RISK_REFERENCE.matcher(risk.path("reference").path("ref").asText()).matches(),
+                        risk.path("reference").path("ref").asText()));
                 assertCanonical("/isms/risk/R-004");
             }
         }
