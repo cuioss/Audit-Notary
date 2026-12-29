@@ -35,7 +35,6 @@
       "query": ["at"]
     },
     { "route": "threat-models.release", "pattern": "/threat-models/{service}/{model}/release" },
-    { "route": "incidents", "pattern": "/incidents" },
     { "route": "isms", "pattern": "/isms" },
     { "route": "isms.risks", "pattern": "/isms/risks" },
     { "route": "isms.risks.new", "pattern": "/isms/risks/new", "query": ["origin"] },

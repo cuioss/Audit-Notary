@@ -27,7 +27,7 @@ class WebLoginIT {
     @Test
     @DisplayName("a login sets HttpOnly Secure cookies, ends at the return address and gives no token to the browser")
     void login() {
-        var login = Stack.login("alex-assessor", "/samm/payments");
+        var login = Stack.login("alex-assessor", "/samm/scope/payments");
         var callback = login.callback();
 
         var cookies = callback.headers().getValues("Set-Cookie");
@@ -38,7 +38,7 @@ class WebLoginIT {
         assertTrue(cookies.stream().anyMatch(value -> value.startsWith(Stack.LOGIN_COOKIE + "=;")
                 && value.contains("Max-Age=0")), cookies.toString());
         var page = callback.asString();
-        assertTrue(page.contains("http-equiv=\"refresh\" content=\"0;url=/samm/payments\""), page);
+        assertTrue(page.contains("http-equiv=\"refresh\" content=\"0;url=/samm/scope/payments\""), page);
         assertFalse(page.contains("<script"), page);
 
         var body = Stack.request().cookie(Stack.SESSION_COOKIE, login.sessionId()).get(Stack.BASE + "/api/v1/session")

@@ -495,7 +495,7 @@ describe('the incidents', () => {
   const ULID = '01JZA4N7KQ3V8M2D6X9C1B5T0E';
 
   it.each([
-    ['/incidents', '', 'incidents', {}, undefined],
+    ['/incident-reports', '', 'incidents', {}, undefined],
     ['/incident-reports/year/2026', '', 'incidents.year', { year: '2026' }, undefined],
     ['/incident-reports/year/2026/new', '', 'incidents.new', { year: '2026' }, undefined],
     [
@@ -562,8 +562,9 @@ describe('the incidents', () => {
     expect(routesUnder('incident-reports')).toEqual(
       MODULE_GRAMMARS['incident-reports'].map(({ route }) => route),
     );
+    expect(routesUnder('incident-reports')).toContain('incidents');
     expect(routesUnder('incident-reports')).toContain('incidents.release');
-    for (const route of ['incidents', ...routesUnder('incident-reports')]) {
+    for (const route of routesUnder('incident-reports')) {
       expect(moduleOfRoute(route)?.id, route).toBe('incident-reports');
     }
   });
@@ -607,7 +608,7 @@ describe('the incidents', () => {
   });
 
   it.each([
-    '/incidents',
+    '/incident-reports',
     '/incident-reports/year/2026',
     '/incident-reports/year/2026/new',
     `/incident-reports/year/2026/incident/${ULID}`,
@@ -627,7 +628,6 @@ describe('the incidents', () => {
     `/incident-reports/year/2026/incident/${ULID}?stage=a&stage=b`,
     `/incident-reports/year/2026/incident/${ULID}?at=zzz`,
     '/incident-reports/Year/2026',
-    '/incidents?at=v1',
   ])('replaces %s by the start page', (candidate) => {
     expect(checkReturn(candidate)).toBe('/');
   });
@@ -644,6 +644,7 @@ describe('the incidents', () => {
       `/incident-reports/year/2026/incident/${ULID}/release`,
     ],
     ['/incident-reports/year/2026?stage=review', '/incident-reports/year/2026'],
+    ['/incident-reports?at=v1', '/incident-reports'],
   ])(
     'lets %s pass as a return, and the router reads it without the query',
     (candidate, written) => {
@@ -656,13 +657,24 @@ describe('the incidents', () => {
     },
   );
 
+  // `incidents` is no module and no listed address: such a path has the form of an address of a document category of
+  // that id, which the delivered configuration and the scenarios do not have: the view of a category answers it with the
+  // not-found view.
+  it.each([
+    ['/incidents', 'categories.category'],
+    ['/incidents/2026/new', 'categories.new'],
+    [`/incidents/2026/${ULID}`, 'categories.document'],
+    [`/incidents/2026/${ULID}/release`, 'categories.release'],
+  ])('reads %s, the earlier form, as no address of the incident reports', (path, route) => {
+    const address = parseAddress(path);
+    expect(address?.route).toBe(route);
+    expect(address?.params.category).toBe('incidents');
+    expect(moduleOfRoute(address!.route)).toBeNull();
+  });
+
   it.each([
     '/incident-reports/year/2026/new/release',
-    '/incident-reports',
     '/incidents/2026',
-    '/incidents/2026/new',
-    `/incidents/2026/${ULID}`,
-    `/incidents/2026/${ULID}/release`,
     '/incident-reports/2026',
     `/incident-reports/2026/${ULID}`,
     `/incident-reports/year/2026/${ULID}`,

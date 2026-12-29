@@ -533,7 +533,7 @@ test.describe('where the release is not offered (UC-IR-3)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await pinClock(page);
-    await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/incidents')}`);
+    await page.goto(`/api/v1/auth/login?return=${encodeURIComponent('/incident-reports')}`);
     await expect(page.getByTestId('incidents-view')).toBeVisible();
     // The mock has no route for an incident it does not know, so the 404 of the contract is answered here.
     await page.route(`**/api/v1/incidents/2026/01JZZZZZZZZZZZZZZZZZZZZZZZ`, (route) =>

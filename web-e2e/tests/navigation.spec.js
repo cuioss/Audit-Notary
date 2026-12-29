@@ -36,7 +36,7 @@ const ADDRESSES = [
     'Threat models',
   ],
   ['/threat-models/payment-api/checkout-flow/release', 'release-view', 'Threat models', 'Release'],
-  ['/incidents', 'incidents-view', 'Incident reports', 'Incident reports'],
+  ['/incident-reports', 'incidents-view', 'Incident reports', 'Incident reports'],
   ['/incident-reports/year/2026', 'incidents-view', 'Incident reports', 'Incident reports'],
   [
     '/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
@@ -261,7 +261,7 @@ test('the rail offers the entries of the configuration and marks the current one
     'Settings',
   ]);
   await page.getByTestId('nav-incident-reports').click();
-  await expect(page).toHaveURL('/incidents');
+  await expect(page).toHaveURL('/incident-reports');
   await expect(page.getByTestId('nav-incident-reports')).toHaveAttribute('aria-current', 'page');
   await page.goBack();
   await expect(page).toHaveURL('/');
@@ -399,13 +399,16 @@ test('an unknown address answers with the not-found view', async ({ page }) => {
   await expect(page.getByTestId('due-view')).toBeVisible();
 });
 
-test('an address outside the grammar of its module is not found, and nothing redirects', async ({
+test('an address no grammar reads, or of an element the configuration does not have, is not found, and nothing redirects', async ({
   page,
 }) => {
   await login(page, '/samm');
   for (const address of [
+    '/incidents',
     '/incidents/2026',
     '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K',
+    '/incidents/2026/01JZ9T4M6Q8S0V2X4B6D8F0H2K/release',
+    '/incidents/2026/new',
     '/incident-reports/2026',
     '/incident-reports/year/abc',
     '/incident-reports/year/20261/new',

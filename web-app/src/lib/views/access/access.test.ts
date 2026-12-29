@@ -279,7 +279,7 @@ describe('a session without a right (profile no-rights)', () => {
     '/samm',
     '/samm/scope/payments/assessment/2026-q4',
     '/threat-models',
-    '/incidents',
+    '/incident-reports',
     '/catalogs',
   ])('shows the empty state for %s, with no request that would be refused', async (pathname) => {
     await inside('no-rights');

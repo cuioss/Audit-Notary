@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +30,7 @@ import java.util.Set;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -59,6 +61,8 @@ class ServedAddressesTest {
     private static Set<String> modules = Set.of();
     /** The grammar of every module that has one: a served address of such a module is one its grammar reads. */
     private static Map<String, List<Pattern>> grammars = Map.of();
+    /** The ids of the document categories the scenarios know: those that have a schema among the data files. */
+    private static Set<String> categories = Set.of();
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
@@ -71,6 +75,33 @@ class ServedAddressesTest {
         scenarios = ServedAnswers.scenarios();
         modules = notCategories();
         grammars = moduleGrammars();
+        categories = categoriesOfTheData();
+    }
+
+    /**
+     * @return the ids of the document categories that have a schema among the data files
+     */
+    private static Set<String> categoriesOfTheData() {
+        Pattern schema = Pattern.compile("categories-(.+)-schema\\.json");
+        try (var files = Files.list(Path.of("src/main/resources/scenarios/data"))) {
+            return files.map(file -> schema.matcher(file.getFileName().toString())).filter(Matcher::matches)
+                    .map(matcher -> matcher.group(1)).collect(Collectors.toCollection(TreeSet::new));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * @param entry   an entry of an answer that holds an address
+     * @param address its address
+     * @return whether the first segment of the address is one the scenarios know: the one of a listed address, the id
+     *         of a module, the id of a document category that has a schema, or the document category the entry itself
+     *         names as its element, as an entry of the rail does; the form alone admits every other first segment as well
+     */
+    private static boolean isOfAKnownElement(JsonNode entry, String address) {
+        String[] segments = address.split("[/?]");
+        return segments.length < 2 || modules.contains(segments[1]) || categories.contains(segments[1])
+                || "category".equals(entry.path("source").asText()) && segments[1].equals(entry.path("element").asText());
     }
 
     /**
@@ -166,7 +197,7 @@ class ServedAddressesTest {
                 JsonNode value = member.getValue();
                 if (ADDRESS.equals(member.getKey()) && value.isTextual()
                         && !(isAccepted(value.asText()) && namesItsType(node, value.asText())
-                        && isReadByItsGrammar(value.asText()))) {
+                        && isReadByItsGrammar(value.asText()) && isOfAKnownElement(node, value.asText()))) {
                     findings.add(where + ": " + value.asText());
                 }
                 collect(where, value, findings);
@@ -218,6 +249,32 @@ class ServedAddressesTest {
     }
 
     @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk finds an address that has the form and whose first segment names nothing the scenarios know")
+    @ValueSource(strings = {"/incidents", "/incidents/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E", "/no-such-category/note/x"})
+    void shouldFindAnAddressOfNoKnownElement(String address) {
+        var ofAModule = MockClient.MAPPER.createObjectNode().put("source", "module").put("element", "incident-reports");
+        assertTrue(isAccepted(address), address);
+        assertFalse(isOfAKnownElement(MockClient.MAPPER.createObjectNode(), address), address);
+        assertFalse(isOfAKnownElement(ofAModule, address), address);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk takes the first segment of a listed address, of a module and of a document category")
+    @ValueSource(strings = {"/", "/settings/appearance", "/samm/scope/payments", "/incident-reports/year/2026",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1"})
+    void shouldTakeAnAddressOfAKnownElement(String address) {
+        assertTrue(isOfAKnownElement(MockClient.MAPPER.createObjectNode(), address), address);
+    }
+
+    @Test
+    @DisplayName("the walk takes the address of an entry that names a document category as its element, and no other one")
+    void shouldTakeTheCategoryAnEntryNames() {
+        var entry = MockClient.MAPPER.createObjectNode().put("source", "category").put("element", "supplier-assessment");
+        assertTrue(isOfAKnownElement(entry, "/supplier-assessment"));
+        assertFalse(isOfAKnownElement(entry, "/incidents"));
+    }
+
+    @ParameterizedTest(name = "{0}")
     @DisplayName("the walk finds an address outside the form and a query it does not admit")
     @ValueSource(strings = {"/categories/test-note/a/b/c", "/test-note/Note/x", "/test-note/note/x?kind=note", "/api/v1/documents", "test-note/note/x",
             "https://example.org/test-note"})
@@ -254,7 +311,7 @@ class ServedAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/samm", "/samm/scope/new", "/samm/scope/payments",
             "/samm/scope/payments/assessment/2026-q4/practice/sm", "/samm/scope/payments/assessment/2026-q4/release",
-            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/due", "/incidents", "/incident-reports/year/2026",
+            "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G?at=v1", "/due", "/incident-reports", "/incident-reports/year/2026",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications"})
     @DisplayName("takes an address the grammar of its module reads, and every address of an element without a grammar")
     void shouldTakeAnAddressOfTheGrammar(String address) {
@@ -264,7 +321,7 @@ class ServedAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/samm/payments", "/samm/payments/2026-q4", "/samm/payments/2026-q4/sm", "/samm/new",
             "/samm/scope", "/samm/scope/payments/assessment/2026-q4/practice", "/samm/scope/payments/target/x",
-            "/incident-reports/2026/x", "/incident-reports/year/2026/incident", "/incident-reports"})
+            "/incident-reports/2026/x", "/incident-reports/year/2026/incident", "/incident-reports/year"})
     @DisplayName("finds an address of a module that has the form and that the grammar of the module does not read")
     void shouldFindAnAddressOutsideTheGrammar(String address) {
         assertTrue(isAccepted(address), address);
