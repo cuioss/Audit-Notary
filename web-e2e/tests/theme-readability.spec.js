@@ -1781,11 +1781,11 @@ for (const theme of ['light', 'dark']) {
  * reads at, so a deadline is open or missed the same way on every run.
  */
 const INCIDENT_STATES = [
-  ['the years', 'workshop', '/incident-reports', 'incidents-view', 'year-list', async () => {}],
+  ['the years', 'workshop', '/incidents', 'incidents-view', 'year-list', async () => {}],
   [
     'the years of a repository that is not set up',
     'workshop#incident-year-missing',
-    '/incident-reports',
+    '/incidents',
     'incidents-view',
     'year-missing',
     async () => {},
@@ -1793,7 +1793,7 @@ const INCIDENT_STATES = [
   [
     'the years with one without a repository',
     'workshop#incident-year-no-entry',
-    '/incident-reports',
+    '/incidents',
     'incidents-view',
     'year-list',
     async () => {},
@@ -1801,7 +1801,7 @@ const INCIDENT_STATES = [
   [
     'the years with an unlimited retention',
     'workshop#incident-retention-unlimited',
-    '/incident-reports',
+    '/incidents',
     'incidents-view',
     'year-list',
     async () => {},
@@ -1809,7 +1809,7 @@ const INCIDENT_STATES = [
   [
     'the years of a person without a right',
     'release',
-    '/incident-reports',
+    '/incidents',
     'incidents-view',
     'years-none',
     async () => {},
@@ -1819,7 +1819,7 @@ const INCIDENT_STATES = [
   [
     'the years of the empty installation',
     'empty',
-    '/incident-reports',
+    '/incidents',
     'incidents-view',
     'years-none',
     async () => {},

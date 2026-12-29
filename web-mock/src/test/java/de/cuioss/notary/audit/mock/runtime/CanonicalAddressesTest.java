@@ -43,7 +43,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"//evil.example", "/\\evil", "https://evil.example/", "evil", "/samm/a/b/c/d/e/f/g/h/i/j/k",
-            "/incident-reports/year/26/incident/x", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
+            "/incident-reports/Year/2026", "/Unknown", "/api/v1/session", "/samm/Scope/a", "/samm/scope/x?y=1", "/samm/scope/x#y", "/samm/\u0007", "/samm/scope/../assessment/x"})
     @DisplayName("replaces any other return value by /")
     void shouldReplaceOthers(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
@@ -124,15 +124,23 @@ class CanonicalAddressesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/incident-reports/year/2026/new?stage=review", "/incident-reports/year/2026/new#x", "/incident-reports/year/2026/new/release",
+    @ValueSource(strings = {"/incident-reports/year/2026/new#x",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=Review",
             "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=a&stage=b",
-            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride", "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz",
-            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
-            "/incident-reports?at=v1"})
-    @DisplayName("replaces a return address of the incidents with a name it does not admit or a bad value by /")
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?at=zzz"})
+    @DisplayName("replaces a return address of the incidents with a bad or repeated value or a fragment by /")
     void shouldReplaceIncidentAddressesWithOtherQueries(String candidate) {
         assertEquals(CanonicalAddresses.FALLBACK, addresses.checkReturn(candidate));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/incident-reports/year/2026/new?stage=review", "/incident-reports/year/2026/new/release",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?recipe=stride",
+            "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E/release?stage=review", "/incident-reports/year/2026?stage=review",
+            "/incident-reports?at=v1", "/incident-reports/2026/01JZA4N7KQ3V8M2D6X9C1B5T0E"})
+    @DisplayName("keeps a return address in the form that the grammar of the incident reports does not read: the check knows the form only")
+    void shouldKeepAnAddressOfTheFormTheGrammarDoesNotRead(String address) {
+        assertEquals(address, addresses.checkReturn(address));
     }
 
     @ParameterizedTest

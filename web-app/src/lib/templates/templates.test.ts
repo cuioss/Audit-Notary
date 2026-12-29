@@ -36,18 +36,18 @@ describe('page templates', () => {
 describe('ColumnHead under a template of columns (UA-095)', () => {
   it('is the h1 of the page where its list is the object of the chain', () => {
     render(ColumnHeadUnderTemplate, {
-      objectHref: '/incident-reports',
+      objectHref: '/incidents',
       title: 'Years',
-      href: '/incident-reports',
+      href: '/incidents',
     });
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Years');
   });
 
   it('stays an h2 beside the sheet of another object', () => {
     render(ColumnHeadUnderTemplate, {
-      objectHref: '/incident-reports/year/2026',
+      objectHref: '/incidents/2026',
       title: 'Years',
-      href: '/incident-reports',
+      href: '/incidents',
     });
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Years');

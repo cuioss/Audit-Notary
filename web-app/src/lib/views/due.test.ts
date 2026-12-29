@@ -158,7 +158,7 @@ describe('the deadlines of an incident', () => {
     expect(missed).toHaveAttribute('data-lens', 'incidents');
     expect(within(missed).getByRole('link')).toHaveAttribute(
       'href',
-      `/incidents/2026/${CARD}?stage=notifications`,
+      `/incident-reports/year/2026/incident/${CARD}?stage=notifications`,
     );
     // A deadline that is missed is overdue, and needs the person.
     expect(within(missed).getByTestId('due-overdue')).toBeInTheDocument();
@@ -184,7 +184,7 @@ describe('the deadlines of an incident', () => {
       kind: 'deadline',
       lens: 'incidents',
       title: 'Something else',
-      address: `/incidents/2026/${CARD}?stage=notifications`,
+      address: `/incident-reports/year/2026/incident/${CARD}?stage=notifications`,
       due: '2026-12-01',
       deadline: { rule: 'gdpr-art33', status: 'OPEN' },
     } satisfies DueItem;

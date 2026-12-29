@@ -1568,7 +1568,9 @@ test.describe('submit (UC-IR-1, UC-DOC-6)', () => {
     await expect(page.getByTestId('transition-incident.submit')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'incident: in review');
     await release.click();
-    await expect(page).toHaveURL(`/incident-reports/year/2026/incident/${CREDENTIAL_STUFFING.id}/release`);
+    await expect(page).toHaveURL(
+      `/incident-reports/year/2026/incident/${CREDENTIAL_STUFFING.id}/release`,
+    );
     await expect(page.getByTestId('release-view')).toBeVisible();
   });
 
