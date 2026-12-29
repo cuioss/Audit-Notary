@@ -151,3 +151,10 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **Four minor defects in the placement validation** (`landings/PLAN-04.md`, L3-1 to L3-4): `ENTRY_MISSING` twice for an element named like a fixed entry, an unspecified order of the `ENTRY_MISSING` records, `PATTERN` for a default path nobody wrote, and a class comment that no longer fits. PLAN-06 carries them.
   [keep: open_item — PLAN-06 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open items 5 and 18]
+
+## PLAN-07: a release does not ask for the native integration tests
+
+- **A release does not ask for the native integration tests** (`landings/PLAN-05.md`): Step 0 of the release runbook reads both end-to-end results and nothing of `integration-tests.yml`, whose check is not required either. A release cannot be withdrawn.
+  PLAN-07 carries it.
+  [keep: open_item — PLAN-07 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 19]

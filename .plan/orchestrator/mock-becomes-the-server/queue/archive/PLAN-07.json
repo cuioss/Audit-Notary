@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-07",
+  "slug": "release-asks-for-the-integration-tests",
+  "workstream": "WS-01",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "07-release-asks-for-the-integration-tests",
+  "pr": "#318",
+  "landing": "landings/PLAN-07.md",
+  "seq": 7
+}

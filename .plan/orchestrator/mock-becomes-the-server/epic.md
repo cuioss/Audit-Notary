@@ -82,9 +82,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
-- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for PLAN-06 of `configurable-content-implementation`, which changes the mock.
+- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for the end of PLAN-06 of `configurable-content-implementation`, which changes the mock. #313 was not its last part: the links to documents (branch `feature/06-links-to-documents`, 64 files, 49 of them in the mock), the ids of SAMM and the pages follow.
 - PLAN-06 — shipped as #312 (`landings/PLAN-06.md`). The answers list is now compared with the specification, method and path as written.
-- PLAN-07 — a release asks for the native integration tests (handle-open item 19); seven documents and skills. It depends on nothing and is needed before the first release.
+- PLAN-07 — shipped as #318 (`landings/PLAN-07.md`). Step 0 of the release runbook reads the job `integration-tests / test` of the newest run that ran the tests.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
 
 **The other epic.** `configurable-content-implementation` was ordered *mock first, then the server*. What that means here:
@@ -126,6 +126,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 17, the renderer for AsciiDoc (90): it is chosen and approved when step 6 is cut; nothing before needs it.
   - 18, the order of the small plan (owner, proposal 1): it runs before PLAN-03, not after it as items 4 and 5 say. PLAN-03 waits for PLAN-06 of the other epic, whose open branches change none of these files, and PLAN-03 is the first plan that rests on the answers list. The check by hand of the rows PLAN-03 changes falls away. Staged as PLAN-06.
   - 19, the native integration tests and a release (owner, proposal 1): a release asks for them, at the release commit or at an earlier one with only documents changed since. Needed before the first release. Staged as PLAN-07, which also takes the three gaps of `/land-spec` and the missing citation of item 15; the head comment of `e2e-sweeps.yml` stays, because a change of that file starts the long end-to-end run.
+- 2026-12-29 — **handle-open, third run**, threshold 70, after the landing of PLAN-07. Decided by the orchestrator:
+  - 20, Path A publishes a merge commit no run has tested (85): accepted, as the runbook states it. That merge adds two version lines and nothing else, the commit below it is tested, the end-to-end results always had the same limit, and the first release is a dispatch of a tested commit. A check of the merge commit itself would need a change of the central release workflow in `cuioss-organization`.
+  - 21, a dispatch that repairs a failed version-bump release stops at Step 0 (85): no change now, because it stops and never lets a release through, and the first release does not meet it. Follow-up: a correction of the runbook before the second release, in the next plan that changes it; a watch carries it.
 
 ## Open Defects
 
@@ -135,7 +138,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
   [decided 2026-12-29 — _Decisions_, handle-open item 1]
 
-- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05 and PLAN-06 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06 and PLAN-07 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
 > ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
@@ -169,9 +172,10 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > ↪ Archived to history.md § "PLAN-05: the native integration tests run and do not gate" — `/land-spec` reads them since PLAN-05 (#307)
 
-- **A release does not ask for the native integration tests** (`landings/PLAN-05.md`): Step 0 of the release runbook reads both end-to-end results and nothing of `integration-tests.yml`, whose check is not required either. A release cannot be withdrawn.
-  PLAN-07 carries it.
-  [keep: open_item — PLAN-07 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open item 19]
+> ↪ Archived to history.md § "PLAN-07: a release does not ask for the native integration tests" — the release runbook asks for them since PLAN-07 (#318, `landings/PLAN-07.md`)
+
+- **A dispatch that repairs a failed version-bump release stops at Step 0** (`landings/PLAN-07.md`, L3-1): the merge of the version-bump PR changes `.github/project.yml` only, so its run skips the integration tests, and the check refuses that file. It waits for the next merge that runs the tests, or for a correction of the runbook. The first release is not affected.
+  [keep: open_item — due before the second release; no staged plan changes the runbook]
+  [decided 2026-12-29 — _Decisions_, handle-open item 21]
 
 <!-- condensed: history.md -->
