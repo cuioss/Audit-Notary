@@ -273,7 +273,7 @@ test.describe('the release', () => {
     await login(page, '/');
     await page.goto('/test-note/note/01JZZZZZZZZZZZZZZZZZZZZZZZ/release');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto('/categories/samm/01JZ8T5C7E9G1J3M5P7R9V1X3Z/release');
+    await page.goto('/no-such-category/note/01JZ8T5C7E9G1J3M5P7R9V1X3Z/release');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 });

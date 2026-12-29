@@ -101,9 +101,9 @@ test.describe('find the documents (UC-DOC-1)', () => {
   test('a category the lens does not show is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await login(page, '/');
-    await page.goto('/categories/no-such-category');
+    await page.goto('/no-such-category');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
-    await page.goto('/categories/no-such-category/new');
+    await page.goto('/no-such-category/new');
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
