@@ -290,13 +290,7 @@ export const SHELL_VIEWS = [
   ],
 
   ['categories', 'categories', 'workshop', '/categories', 'documents-view'],
-  [
-    'categories.category',
-    'categories.category',
-    'workshop',
-    '/test-note',
-    'documents-view',
-  ],
+  ['categories.category', 'categories.category', 'workshop', '/test-note', 'documents-view'],
   [
     'categories.category with tag chips and the open filter',
     'categories.category',
@@ -316,13 +310,7 @@ export const SHELL_VIEWS = [
     filterNotesByGip,
   ],
   ['categories.choose', 'categories.choose', 'workshop', '/test-note/new', 'documents-view'],
-  [
-    'categories.new',
-    'categories.new',
-    'workshop',
-    '/test-note/note/new',
-    'documents-view',
-  ],
+  ['categories.new', 'categories.new', 'workshop', '/test-note/note/new', 'documents-view'],
   [
     'categories.document',
     'categories.document',
