@@ -1899,11 +1899,13 @@ splits at the first
 
 |`web-app/src/test/return-cases.json`
 |The cases of the check of a `return`, each with its outcome: read by `returnCases.test.ts` of the web app and by
-`ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three checks are proven equal
+`ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three checks give the same outcome for every case of
+the table
 
 |`web-mock/.../mock/ServedAddressesTest.java`
-|Walks every answer the mock serves and fails for an `address` the check refuses, and for an entry with a
-`category` and a `kind` whose address under that category names another type
+|Walks the answers of the scenarios, as the files hold them and as the mock sends them to the `GET` requests without a
+placeholder, and fails for an `address` the check refuses, and for an entry of a document category (one with a
+`category` and a `kind`, a module's excepted) whose address under that category names another type
 |===
 
 [#_release_requests]

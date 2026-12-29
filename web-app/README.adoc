@@ -342,9 +342,8 @@ file lists its name (`at`, `kind`, `scope`, `from`, `to`, `recipe`, `stage`, `as
 through the module registry; an address without a view, and one of a module without an entry in the rail, is answered by
 `NotFoundView`, and `router-coverage.test.ts` renders every canonical address and fails when one reaches a
 placeholder. `checkReturn` is the check of a login's `return`, one of the form only: `src/test/return-cases.json` holds
-its
-cases, read by `returnCases.test.ts` and by `ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three checks
-are proven equal. The served `address` of a rail entry, of a search result, of a link of a threat model, of a link of a
+its cases, read by `returnCases.test.ts` and by `ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three
+checks give the same outcome for every case of the table. The served `address` of a rail entry, of a search result, of a link of a threat model, of a link of a
 report and of a created category is a link only when it passes that check, the parser reads it and its route has a view
 (`isAppAddress`).
 

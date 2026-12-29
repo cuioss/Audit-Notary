@@ -199,8 +199,8 @@ The check of a login's `return` (`checkReturn` of the web app, `ReturnAddresses`
 the
 mock) is one of the form only (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]). It
 knows no content element and no type: an address of the form that names nothing passes, and the web app shows the
-not-found view for it. The tests of the three read one table of cases, `web-app/src/test/return-cases.json`, which proves
-them equal. The web app offers the served `address` of a rail entry, of a search result, of a link of a threat model, of
+not-found view for it. The tests of the three read one table of cases, `web-app/src/test/return-cases.json`, so the
+three give the same outcome for every case of it. The web app offers the served `address` of a rail entry, of a search result, of a link of a threat model, of
 a link of a report and of a created category as a link only when it passes that check, the parser reads it and its route
 has a view (`isAppAddress`); the other lists link the address as served.
 

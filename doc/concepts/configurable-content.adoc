@@ -833,7 +833,7 @@ it.
   the mock) reads the same file, so a return address is accepted exactly when it is a listed address or has the form. It
   checks the form, not the configuration: it knows no content element and no type, so a well-formed address that names
   nothing passes, and the web app answers it as an unknown address. One table of cases,
-  `web-app/src/test/return-cases.json`, is read by the tests of all three, which proves them equal.
+  `web-app/src/test/return-cases.json`, is read by the tests of all three, so they give the same outcome for every case of it.
 
 * *A bookmark of a module that was switched off*, or of a document category that was switched off and holds no
   documents, opens the shell's answer for an unknown address, as does an element the user may not read: the answer does

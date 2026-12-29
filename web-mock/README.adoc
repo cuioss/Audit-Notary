@@ -135,8 +135,10 @@ the mock (`GET /mock/scenarios`), the others serve one flow or one area and are 
 `ProfilesTest` read the files, not the table; whether a check or a generated index keeps it complete is an open question of
 `doc/concepts/web-app.adoc`). The state counts and the users
 are those of the files; a test (`ProfilesTest`) serves every primary profile and walks the flows of the others.
-`ServedAddressesTest` walks every answer the profiles serve and fails for an `address` the check of a login's `return`
-refuses, and for an entry with a `category` and a `kind` whose address under that category names another type.
+`ServedAddressesTest` walks the answers of the scenarios, as the files hold them and as the mock sends them to the `GET`
+requests without a placeholder, and fails for an `address` the check of a login's `return` refuses, and for an entry of
+a document category (one with a `category` and a `kind`, a module's excepted) whose address under that category names
+another type.
 
 [cols="2,1,1,2,3"]
 |===
@@ -500,9 +502,10 @@ navigate to the callback, which answers `400 UNKNOWN_TRANSACTION`; a browser nav
   `GET /api/v1/auth/login?return=<address>` signs in as the scenario's user without an identity provider: it sets the
   cookie `audit-notary-mock-session` (`HttpOnly`, `SameSite=Strict`, `Path=/`; not `Secure`, the mock runs
   on plain HTTP) and answers a page that navigates to the checked `return` by `<meta http-equiv="refresh">`, no
-  script. A `return` that is neither a listed address nor one of the form `/<element>/<type>/<id>` becomes `/` (the
-  pages outside the shell, such as `/login`, are no
-  valid `return`). Every other `/api/v1` request without session answers `401 UNAUTHENTICATED` with `login`:
+  script. A `return` the check refuses becomes `/`: the check is the one of the web app and the server, of a
+  listed address or one of the one form with its query
+  (xref:../doc/specification/rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]); the
+  pages outside the shell, such as `/login`, are no valid `return`. Every other `/api/v1` request without session answers `401 UNAUTHENTICATED` with `login`:
   `/api/v1/auth/login` with `oidc`, `/login` with `local`. With `local` the login start creates no session: it answers
   `302` to `/login?return=<checked address>`, and `POST /j_security_check` (form body `j_username`, `j_password`; `404`
   with `oidc`) answers `200` with an empty body and the cookie for a user of `login.users`, `401` with an empty body for
