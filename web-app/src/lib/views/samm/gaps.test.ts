@@ -95,7 +95,7 @@ describe('the gaps of a scope', () => {
     const create = screen.getByTestId('gap-create-sm');
     expect(create).toHaveAttribute(
       'href',
-      '/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm',
+      riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'),
     );
     expect(create).toHaveTextContent('Create risk');
     expect(create).toHaveAccessibleName('Create risk for Strategy and Metrics');

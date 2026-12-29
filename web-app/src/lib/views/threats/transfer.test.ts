@@ -15,7 +15,7 @@ beforeEach(() => {
 
 afterEach(resetKit);
 
-const ORIGIN = 'threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23';
+const ORIGIN = 'threat-models:threat-model/payment-api-checkout-flow#';
 
 /**
  * @param profile `name` or `name#state`
@@ -40,7 +40,7 @@ describe('which threats offer the transfer', () => {
     await open();
     for (const id of ['T-01', 'T-02', 'T-09']) {
       const act = screen.getByTestId(`threat-transfer-${id}`);
-      expect(act).toHaveAttribute('href', `/isms/risks/new?origin=${ORIGIN}${id}`);
+      expect(act).toHaveAttribute('href', riskAddresses.newRiskAddress(`${ORIGIN}${id}`));
       expect(act).toHaveTextContent('Transfer to risk register');
       expect(act).toHaveAccessibleName(`Transfer to risk register: ${id}`);
     }

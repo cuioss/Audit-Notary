@@ -48,6 +48,7 @@ import {
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { patchRead } from './helpers/samm.js';
 import * as threatAddresses from './helpers/threats.js';
+import * as riskAddresses from './helpers/isms-risks.js';
 
 /**
  * The risk register of the lens ISMS (UC-ISMS-2, UC-ISMS-3, UC-SAMM-6, UC-TM-3, AUN-WEB-3, AUN-WEB-4, AUN-WEB-6,
@@ -461,7 +462,7 @@ test.describe('the sheet of a risk (UC-ISMS-2)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToRegister(page);
-    await page.goto(`${REGISTER_ADDRESS}/r-999`);
+    await page.goto(riskAddresses.riskAddress({ entry: 'r-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
     await page.goto(riskAddress(COMPARED, 'v9'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
@@ -759,7 +760,7 @@ test.describe('the review and release of a risk (UC-ISMS-2, AUN-WEB-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#risk-release-transfer-pending');
-    await loginToIsms(page, `${REGISTER_ADDRESS}/r-043/release`, 'release-view');
+    await loginToIsms(page, riskAddresses.riskReleaseAddress({ entry: 'r-043' }), 'release-view');
     await expect(page.getByTestId('release-record')).toBeVisible();
     await page.getByTestId('release-act').click();
     await expect(page.getByTestId('release-view')).toContainText(
@@ -804,7 +805,7 @@ test.describe('the review and release of a risk (UC-ISMS-2, AUN-WEB-6)', () => {
   test('an address of a risk that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
-    await page.goto(`${REGISTER_ADDRESS}/r-999/release`);
+    await page.goto(riskAddresses.riskReleaseAddress({ entry: 'r-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 
@@ -968,7 +969,7 @@ test.describe('the comparison of two releases of a risk (UC-ISMS-2)', () => {
   test('an address of a risk that does not exist is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
-    await page.goto(`${REGISTER_ADDRESS}/r-999/compare`);
+    await page.goto(riskAddresses.riskCompareAddress({ entry: 'r-999' }));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 

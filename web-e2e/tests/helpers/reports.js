@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 import * as threatAddresses from './threats.js';
+import * as riskAddresses from './isms-risks.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -313,7 +314,7 @@ export const RISKS_NOW = [
     id: 'R-004',
     rating: 'High',
     version: 3,
-    address: '/isms/risks/r-004',
+    address: riskAddresses.riskAddress({ entry: 'r-004' }),
     review: null,
   },
   {
@@ -321,7 +322,7 @@ export const RISKS_NOW = [
     id: 'R-007',
     rating: 'Low',
     version: 1,
-    address: '/isms/risks/r-007',
+    address: riskAddresses.riskAddress({ entry: 'r-007' }),
     review: 'Overdue by 8 days',
   },
   {
@@ -329,7 +330,7 @@ export const RISKS_NOW = [
     id: 'R-009',
     rating: 'Critical',
     version: 2,
-    address: '/isms/risks/r-009',
+    address: riskAddresses.riskAddress({ entry: 'r-009' }),
     review: null,
   },
   {
@@ -337,7 +338,7 @@ export const RISKS_NOW = [
     id: 'R-012',
     rating: 'High',
     version: 2,
-    address: '/isms/risks/r-012',
+    address: riskAddresses.riskAddress({ entry: 'r-012' }),
     review: 'Due in 19 days',
   },
   {
@@ -345,7 +346,7 @@ export const RISKS_NOW = [
     id: 'R-015',
     rating: 'Medium',
     version: 1,
-    address: '/isms/risks/r-015',
+    address: riskAddresses.riskAddress({ entry: 'r-015' }),
     review: null,
   },
   {
@@ -353,7 +354,7 @@ export const RISKS_NOW = [
     id: 'R-018',
     rating: 'High',
     version: 1,
-    address: '/isms/risks/r-018',
+    address: riskAddresses.riskAddress({ entry: 'r-018' }),
     review: null,
   },
   {
@@ -361,7 +362,7 @@ export const RISKS_NOW = [
     id: 'R-021',
     rating: 'Medium',
     version: 1,
-    address: '/isms/risks/r-021',
+    address: riskAddresses.riskAddress({ entry: 'r-021' }),
     review: null,
   },
 ];

@@ -38,6 +38,7 @@ import {
   trendAddress,
 } from './helpers/reports.js';
 import * as threatAddresses from './helpers/threats.js';
+import * as riskAddresses from './helpers/isms-risks.js';
 
 /**
  * The lens Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3, rest-api.adoc, Reports Requests): the dashboard, the trend of the SAMM
@@ -256,7 +257,11 @@ test.describe('the fixtures of this spec', () => {
       expect(
         body.risks.map((risk) => risk.address),
         value,
-      ).toEqual(expected.risks.map(([entry, , version]) => `/isms/risks/${entry}?at=v${version}`));
+      ).toEqual(
+        expected.risks.map(([entry, , version]) =>
+          riskAddresses.riskAddress({ entry }, `v${version}`),
+        ),
+      );
     }
     for (const [code, value] of Object.entries(REFUSED_AS_OF)) {
       const { status, body } = await read(`${RISKS_PATH}?as-of=${value}`);
@@ -1345,7 +1350,7 @@ test.describe('the risk register', () => {
       await expect(page.getByTestId(`risk-row-${entry}`)).toContainText(rating);
       await expect(page.getByTestId(`risk-link-${entry}`)).toHaveAttribute(
         'href',
-        `/isms/risks/${entry}?at=v${version}`,
+        riskAddresses.riskAddress({ entry }, `v${version}`),
       );
     }
     // The commit read is the last one before the day: the page says so, and keeps the value in the field.
@@ -1355,7 +1360,7 @@ test.describe('the risk register', () => {
     await expect(page.getByTestId('risk-asof')).toHaveValue('2026-03-01');
     // A risk of that day opens as it was then.
     await page.getByTestId('risk-link-r-004').click();
-    await expect(page).toHaveURL('/isms/risks/r-004?at=v1');
+    await expect(page).toHaveURL(riskAddresses.riskAddress({ entry: 'r-004' }, 'v1'));
   });
 
   test('the register of a day is only read: no review is flagged', async ({ page, request }) => {

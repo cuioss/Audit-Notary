@@ -13,7 +13,6 @@ import LoginProblemView from './LoginProblemView.svelte';
 import LoginView from './LoginView.svelte';
 import NoRightsView from './NoRightsView.svelte';
 import SignedOutView from './SignedOutView.svelte';
-import * as ismsModel from '../../isms/model';
 
 /**
  * The access views (UC-ACC-1, -2, -7, doc/specification/rest-api.adoc, Addresses Outside the Shell and A Session
@@ -162,7 +161,7 @@ describe('LoginView with the identity provider', () => {
     await outside('login-trouble#recovered');
     const start = vi.spyOn(apiClient, 'startLogin').mockImplementation(() => {});
     render(LoginView, { search: '?return=%2Fisms%2Frisks' });
-    expect(start).toHaveBeenCalledWith('oidc', ismsModel.REGISTER_ADDRESS);
+    expect(start).toHaveBeenCalledWith('oidc', '/isms/risks');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Taking you to the login');
     expect(screen.getByTestId('login-continue')).toHaveAttribute(
       'href',

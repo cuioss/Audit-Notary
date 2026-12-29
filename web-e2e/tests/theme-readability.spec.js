@@ -144,6 +144,7 @@ import {
   typeMaxAge,
 } from './helpers/configuration.js';
 import * as threatAddresses from './helpers/threats.js';
+import * as riskAddresses from './helpers/isms-risks.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set
@@ -3072,7 +3073,7 @@ const RISK_STATES = [
   [
     'a release of a risk whose threat model does not name it',
     'workshop#risk-release-transfer-pending',
-    `${REGISTER_ADDRESS}/r-043/release`,
+    riskAddresses.riskReleaseAddress({ entry: 'r-043' }),
     'release-view',
     'release-record',
     async (page) => {

@@ -255,7 +255,7 @@ describe('AppRouter', () => {
     ['/isms/documents/01JZB1C3E5G7J9M1P3R5T7W9Y2/release', 'release-view'],
     [ismsModel.REGISTER_ADDRESS, 'risks-view'],
     [riskAddresses.newRiskAddress(), 'risks-view'],
-    ['/isms/risks/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm', 'risks-view'],
+    [riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'), 'risks-view'],
     [riskAddresses.riskAddress('r-018'), 'risks-view'],
     [riskAddresses.riskAddress('r-018', 'v1'), 'risks-view'],
     [riskAddresses.riskReleaseAddress('r-018'), 'release-view'],
