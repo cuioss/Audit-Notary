@@ -1,6 +1,6 @@
 ---
 name: release
-description: Cut a release along one of exactly two paths — merging a .github/project.yml version bump, which IS the publishing act once the central cuioss-organization version-changed guard lets it through, or a deliberate workflow_dispatch from main, which fires unconditionally. Covers the pre-cut safety assertions that must precede the merge, the post-cut "exactly one of each" verification, and the release-notes house format.
+description: Cut a release along one of exactly two paths — merging a .github/project.yml version bump, which IS the publishing act once the central cuioss-organization version-changed guard lets it through, or a deliberate workflow_dispatch from main, which fires unconditionally. Covers the results a release asks for first (both end-to-end targets and the native integration tests), the pre-cut safety assertions that must precede the merge, the post-cut "exactly one of each" verification, and the release-notes house format.
 user-invocable: true
 allowed-tools: Bash, Read, Edit, Write, AskUserQuestion
 ---
@@ -59,7 +59,12 @@ its first release, which is a Path B dispatch.
 > `exit 1`: that non-zero status is the guard. Shell variables don't survive between blocks, so each
 > block `echo`es what a later block must re-declare.
 
-### Step 0 — Check the sweeps (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
+### Step 0 — Check the sweeps, the default end-to-end target and the native integration tests (MANDATORY, before anything is changed, a Git tag is created or a run is dispatched)
+
+The step has two parts, and the release needs both: the two end-to-end results, which come from the application on the
+JVM, and the native integration tests, which start the native image with Keycloak.
+
+#### The sweeps and the default end-to-end target
 
 The accessibility and theming sweeps and the default end-to-end target run in `.github/workflows/e2e-sweeps.yml`, each
 in its own job, after every merge on `main` that changes a path the workflow starts for: `web-app`, `web-e2e`,
@@ -121,8 +126,128 @@ the `status` at `passed`: it does not stop the release; name the count of each t
   fix; the skill gives this verdict when the run it dispatched in its place is broken as well): it is neither a pass nor a finding. Report it and stop. The next attempt of the release needs no fix pull
   request: it dispatches a new run for both targets as above, waits for it and repeats this step with its results.
 
-No flag, option or sentence lets a release skip this step. A release that cannot get a `passed` result of both targets
-is not released. If `origin/main` moves before the cut, repeat this step for the new commit.
+#### The native integration tests
+
+`.github/workflows/integration-tests.yml` runs the native integration tests in the merge queue and on every push to
+`main`. Its check is not required, so a merge whose tests failed is on `main` all the same. The run of a merge that
+changed documents only skips the tests and is green (the job `check-changes` and the `if` of the job `test` in
+`reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1). So the result is the
+conclusion of the job `integration-tests / test`, never that of the run or of the job `integration-tests / conclusion`,
+and it comes from the newest run that ran the tests, not from the newest run.
+
+```bash
+git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
+RELEASE_SHA=$(git rev-parse --verify --quiet "${RELEASE_SHA:-origin/main}^{commit}") \
+  || { echo "ERROR: the release commit could not be read" >&2; exit 1; }
+GIVEN_RUN="${IT_RUN_ID:-}"; echo "release sha: $RELEASE_SHA"
+job() {  # the conclusion of the job "integration-tests / $2" of the run $1; "none" when the run has no such job
+  gh run view "$1" --repo cuioss/Audit-Notary --json jobs --jq "[.jobs[] | select(.name == \"integration-tests / $2\")
+    | .conclusion] | if length == 1 and .[0] != \"\" then .[0] else \"none\" end" </dev/null
+}
+RUNS=$(gh run list --repo cuioss/Audit-Notary --workflow integration-tests.yml --branch main --event push --limit 40 \
+  --json databaseId,headSha,status --jq '.[] | "\(.databaseId) \(.headSha) \(.status)"') \
+  || { echo "ERROR: the runs could not be listed" >&2; exit 1; }
+NEWEST=""
+while read -r ID SHA STATUS; do  # newest first
+  test -n "$ID" || continue
+  git cat-file -e "$SHA^{commit}" 2>/dev/null \
+    || { echo "run $ID of $SHA is passed over: after the fetch, its commit is not on main"; continue; }
+  git merge-base --is-ancestor "$SHA" "$RELEASE_SHA"; case $? in
+    0) ;; 1) continue ;;  # 1: the run of a commit after the release commit
+    *) echo "ERROR: the history of run $ID could not be read" >&2; exit 1 ;; esac
+  test "$STATUS" = completed || { echo "STOP: run $ID of $SHA is still under way: wait for it with" \
+    "'gh run watch $ID --repo cuioss/Audit-Notary' and repeat this block" >&2; exit 1; }
+  TEST=$(job "$ID" test) || { echo "ERROR: the jobs of run $ID could not be read" >&2; exit 1; }
+  if test "$TEST" = skipped; then
+    CONFIG=$(job "$ID" config) || { echo "ERROR: the jobs of run $ID could not be read" >&2; exit 1; }
+    test "$CONFIG" = success || { echo "STOP: run $ID of $SHA is broken: it skipped the tests because" \
+      "'integration-tests / config' says $CONFIG" >&2; exit 1; }
+    echo "run $ID of $SHA skipped the tests: an earlier run is read"; continue
+  fi
+  NEWEST="$ID $SHA $TEST"; break
+done <<EOF
+$RUNS
+EOF
+test -n "$NEWEST" || { echo "STOP: none of the last 40 push runs on main ran the tests at or before the release" \
+  "commit: no result" >&2; exit 1; }
+read -r NEWEST_ID RUN_SHA TEST <<EOF
+$NEWEST
+EOF
+RUN_ID="${GIVEN_RUN:-$NEWEST_ID}"
+if test "$RUN_ID" != "$NEWEST_ID"; then
+  RUN_SHA=$(gh run view "$RUN_ID" --repo cuioss/Audit-Notary --json headSha,event,headBranch,workflowName \
+    --jq 'select(.event == "push" and .headBranch == "main" and .workflowName == "Integration Tests") | .headSha') \
+    || { echo "ERROR: run $RUN_ID could not be read" >&2; exit 1; }
+  test -n "$RUN_SHA" || { echo "STOP: run $RUN_ID is no run of integration-tests.yml for a push to main" >&2; exit 1; }
+  TEST=$(job "$RUN_ID" test) || { echo "ERROR: the jobs of run $RUN_ID could not be read" >&2; exit 1; }
+fi
+echo "run: $RUN_ID  commit: $RUN_SHA  integration-tests / test: $TEST"
+case "$TEST" in
+  success) ;;
+  failure) echo "STOP: the native integration tests failed in run $RUN_ID of $RUN_SHA" >&2; exit 1 ;;
+  *) echo "STOP: run $RUN_ID of $RUN_SHA has no result of the tests ($TEST): cancelled or broken" >&2; exit 1 ;;
+esac
+git merge-base --is-ancestor "$RUN_SHA" "$RELEASE_SHA" \
+  || { echo "STOP: the run is not on the history of the release commit" >&2; exit 1; }
+CHANGED=$(git -c core.quotepath=off diff --no-renames --name-only "$RUN_SHA" "$RELEASE_SHA" --) \
+  || { echo "ERROR: the changes after the run could not be read" >&2; exit 1; }
+NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/'); case $? in
+  0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
+test -z "$NOT_A_DOCUMENT" || { echo "STOP: a file that is no document changed after the run:" >&2
+  echo "$NOT_A_DOCUMENT" >&2; exit 1; }
+test "$RUN_ID" = "$NEWEST_ID" || { echo "STOP: run $NEWEST_ID is the newest run that ran the tests, not the run" \
+  "given: an older result never covers a newer one" >&2; exit 1; }
+echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and only documents changed after it"
+```
+
+Run as written, the block reads `origin/main`. Another release commit or one named run is given on a line of its own
+before the block, in the same call and with the block unchanged: `RELEASE_SHA=<commit>; IT_RUN_ID=<databaseId>`. A run
+that is given must still be the newest one that ran the tests at or before the release commit.
+
+The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
+an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. The
+block takes the newest push run on `main` at or before the release commit whose job `integration-tests / test` was not
+skipped, prints the run, its commit and the conclusion of the job, and ends with an error in every other case. An older
+`success` never covers a newer run that failed, was cancelled or has no result: the block stops at the first run that
+ran the tests or should have run them. Otherwise:
+
+- **A run still under way:** wait for it with `gh run watch <id> --repo cuioss/Audit-Notary` and repeat the block.
+- **`failure`:** STOP. The release waits until a fix is merged and the run of its merge commit says `success`; then
+  repeat the block. No test or assertion is removed or weakened for it.
+- **A cancelled or broken run** (`cancelled`, `none`, any other answer, or tests skipped because
+  `integration-tests / config` did not succeed): it is neither a pass nor a failure of the tests. GitHub cancels a job
+  that reaches its `timeout-minutes`, 45 in `.github/workflows/integration-tests.yml`
+  ([GitHub Docs: workflow syntax, `jobs.<job_id>.timeout-minutes`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  Repeat the run with `gh run rerun <id> --repo cuioss/Audit-Notary`, wait for it and repeat the block. A re-run uses
+  the commit and the Git ref of the original event
+  ([GitHub Docs: re-running workflows and
+  jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)), so the tests run for the same push. A run that is broken a second time has a cause to find: STOP
+  and report it.
+- **No run:** STOP and put it to the owner. The release is not made.
+- **A file that is no document changed after the run:** STOP. It arises without a failure: the reusable workflow
+  counts more files as documents than this step does (`doc/**`, `.claude/**`, `.github/project.yml`, `.gitignore` and
+  others; `BASE_IGNORED_PATTERNS` in `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of
+  `cuioss/cuioss-organization`, read at v0.54.1), so the run of a merge that changed only such files skips the tests.
+  This step keeps the three patterns: a stop too many costs a run, a pass too many a release. The release waits for
+  the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
+  repeated. Put it to the owner: whether and when such a merge is made is the owner's decision.
+- **A run started by hand is no way out.** The block reads push runs only. A run started with `workflow_dispatch` on a
+  commit that changed documents only skips the tests as well: the workflow gives the filter no `base`, so the filter
+  compares with the default branch, and for a run started by hand on that branch it detects the changes of the last
+  commit only
+  ([`dorny/paths-filter` v4.0.3](https://github.com/dorny/paths-filter/tree/v4.0.3), README, _Supported workflows_).
+
+#### Closing rule
+
+No flag, option or sentence lets a release skip this step or one of its parts. A release that cannot get a `passed`
+result of both end-to-end targets and a `success` of the native integration tests is not released. If `origin/main`
+moves before the cut, repeat both parts for the new commit: the `release sha` both parts printed is the `MAIN_SHA` of
+Step 4.
+
+The commit both parts cover is the commit of `main` the release is cut from. On Path B it is the commit that is
+dispatched. On Path A it is the commit the version-bump PR is merged onto: the merge adds the two version lines of
+`.github/project.yml` and nothing else (Step 1c), and it publishes when it lands, so no run can test the merge commit
+before the release. A version-bump PR that changes anything else is not merged.
 
 ### Step 1 — Determine the version, choose the path, prepare (do NOT merge)
 
@@ -247,6 +372,8 @@ gh run list --repo cuioss/Audit-Notary --commit "$MAIN_SHA" \
 
 - Every required workflow (at least `Maven Build`, including its `sonar-build` job) must be
   `completed`/`success` for `$MAIN_SHA`.
+- `$MAIN_SHA` must be the `release sha` both parts of Step 0 printed. If it is not, `main` moved: repeat Step 0 for
+  it first.
 - An absent, queued or running run is **not a pass**.
 - Path A additionally needs the release PR's own checks green (`gh pr checks <n>`) and a green
   `merge_group` run before the entry lands.
@@ -271,7 +398,7 @@ PREV_RUN_ID=$(gh run list --repo cuioss/Audit-Notary --workflow "Release" --limi
 MAIN_SHA=<from Step 4>
 git fetch origin main || { echo "ERROR: fetch failed" >&2; exit 1; }
 test "$(git rev-parse origin/main)" = "$MAIN_SHA" \
-  || { echo "STOP: origin/main moved - redo Steps 3(iii) and 4" >&2; exit 1; }
+  || { echo "STOP: origin/main moved - redo Step 0 and Steps 3(iii) and 4" >&2; exit 1; }
 gh workflow run "Release" --repo cuioss/Audit-Notary --ref main
 ```
 
@@ -376,6 +503,8 @@ statement of what the project is, how to get it and where the docs are.
 
 Report the following:
 - the version, the path (A/B), and what the guard logged
+- the results of Step 0: the run of `e2e-sweeps.yml` with the `status` and the flaky count of each target, and the run
+  of `integration-tests.yml` with its commit and the conclusion of the job `integration-tests / test`
 - the SHA from Step 3(i)
 - the release URL
 - the exactly-one results of Step 8, including Central status per coordinate
@@ -388,8 +517,10 @@ Report the following:
 
 - **`release.current-version` changes only in a dedicated release PR.** Merging any change to it is a
   Maven Central release.
-- **No release without a clean result of both targets, the sweeps and the default end-to-end target (Step 0).**
-  Failures are fixed first, through `/e2e-sweep-findings`.
+- **No release without a clean result of both targets, the sweeps and the default end-to-end target, and a `success`
+  of the native integration tests (Step 0).** Failures of the two targets are fixed first, through
+  `/e2e-sweep-findings`; a failure of the integration tests is fixed and merged first, and the run of that merge is
+  read.
 - **Two paths only.** The merge path is guarded centrally and never re-implemented locally; the
   dispatch path runs from `main` only and refuses nothing.
 - **All pre-cut assertions (Steps 2–4) run before the merge or dispatch.** Re-assert 3(i), (iii) and

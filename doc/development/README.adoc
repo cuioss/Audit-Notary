@@ -78,7 +78,7 @@ finding; a pull request does not run it. CI runs it after every merge on `main` 
 `web-mock`, `audit-notary`, `test-server` or the workflow itself
 (`e2e-sweeps.yml`, see _Continuous Integration_) together with the default target; the latest failures of both are
 checked and fixed with the project skill `/e2e-sweep-findings`, and a release is made only when the results of both
-targets say `passed` (xref:releasing.adoc[Releasing]). A unit test
+targets say `passed` and the native integration tests passed (xref:releasing.adoc[Releasing]). A unit test
 of the web app has 15 s; the slowest took at most 2.26 s in five full local runs at a load average of 12.6 to 17.6 from
 other projects (not from CI; there is no run of the suite with the scoped queries at a load of 40 or more), and a test that
 comes near the limit is made cheaper, not given more time (_The slowest Vitest files_ under _Build duration_). One file runs alone with `npx vitest run <file>`. The details are in `web-app/README.adoc`,
@@ -283,8 +283,13 @@ reusable workflow in place of these properties is proposed with lever (d),
 https://github.com/cuioss/cuioss-organization/issues/351[cuioss/cuioss-organization#351]. It publishes no report pages.
 Its check is not required, so a failure holds no merge back: `/land-spec` reads the job `integration-tests / test` of
 the run at the merge commit of every pull request it merged and names the result in its landing. A `skipped` job means
-that the tests did not run; for a change of documents only, the job `integration-tests / conclusion` and the run are
-green all the same.
+that the tests did not run; for a change of documents only, the reusable workflow skips the job, and the job
+`integration-tests / conclusion` and the run are green all the same
+(`reusable-maven-integration-tests.yml` of `cuioss/cuioss-organization`, read at v0.54.1: the job `check-changes` and
+the `if` of the job `test`; the files it counts as documents are `BASE_IGNORED_PATTERNS` in
+`.github/actions/build-paths-filter-spec/build_paths_filter_spec.py`). The release runbook releases only when that job
+says `success` in the newest push run on `main` that ran the tests and every file changed after the commit of that run is a document, which the runbook reads more narrowly than
+the workflow: `*.adoc`, `*.md` or a file under `.plan/` (xref:releasing.adoc[Releasing]).
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -331,7 +336,8 @@ for each job (`e2e-sweeps-sweeps` and `e2e-sweeps-default` on a push); the artif
 Docs: artifact retention]). The last step of a job fails it when `sweep-result.json` says `failed` or
 `infrastructure_error`, or is missing. The result contract is in `web-e2e/README.adoc`, _The sweeps in CI_. The colour
 of the run shows the sweeps job only, so the project skills read both artifacts: `/e2e-sweep-findings` handles the
-failures of both targets, the release runbook releases only when both results say `passed`, and `/land-spec` reads the
+failures of both targets, the release runbook releases only when both results say `passed` and the native integration
+tests of `integration-tests.yml` passed, and `/land-spec` reads the
 run at the merge commit of a pull request that changed one of the paths the workflow starts for
 |===
 
@@ -1108,7 +1114,11 @@ lane, the critical path of a pull request is about 6:00 min (`sonar-build`) agai
 `pull_request`. The ruleset `main-branch-protection` requires only `build / conclusion`, and the ruleset
 `main-merge-queue` requires no check, so no pull request waits for a check that does not run. The accepted consequence:
 a pull request does not show a failing integration test; the failure shows in the merge queue or on `main`, and because
-the check is not required, the merge queue does not wait for it.
+the check is not required, the merge queue does not wait for it. Two readers take the place of the check: `/land-spec`
+reads the job `integration-tests / test` at the merge commit of every pull request it merged, and the release runbook
+releases only when that job says `success` in the newest push run on `main` that ran the tests, with nothing but
+documents changed after its commit (the row of `integration-tests.yml` under _Continuous Integration_;
+xref:releasing.adoc[Releasing]).
 
 |(b) Build pull requests on Java 25 only, not on 25 and 27
 |None on the critical path: `build (25)` with 3:39 min (219 s) and `build (27)` with 3:42 min (222 s) run in parallel,
