@@ -21,8 +21,10 @@ class ReturnAddressIT {
 
     @ParameterizedTest
     @CsvSource({"/incidents/2026/inc-0007,/incidents/2026/inc-0007", "%2F%2Fevil.example%2Fx,/",
-            "https%3A%2F%2Fevil.example,/", "/not/a/view/at/all,/"})
-    @DisplayName("only a canonical address is returned to; anything else becomes /")
+            "https%3A%2F%2Fevil.example,/", "/Not/a/view,/", "/api/v1/session,/", "/a/b/c/d/e/f/g/h/i/j/k,/",
+            // The check is one of the form and knows no content element: the web app shows the not-found view there.
+            "/not/a/view/at/all,/not/a/view/at/all"})
+    @DisplayName("only an address of a fixed lens or of the one form is returned to; anything else becomes /")
     void returnAddress(String requested, String expected) {
         var login = Stack.login("alex-assessor", requested);
 

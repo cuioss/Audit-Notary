@@ -24,9 +24,10 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
   inbox and `erasures.yaml`, in the library's layout; the catalogs are not placed there (<<AUN-DIR-4>>,
   xref:data-protection.adoc#AUN-DP-1[AUN-DP-1]).
 
-Not built yet: the `persons` entry of the placement map (ADR-0008), and the person directory's configuration. The
-bootstrap's configuration loader reads no `directory` section and no person provider, so neither the `persons` entry
-nor `directory.persons.provider` is applied by any code.
+Not built yet: the person directory and its configuration. The application reads and validates the `persons` entry of
+the placement map (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]) and stores nothing
+at it. The bootstrap's configuration loader reads no `directory` section and no person provider, so
+`directory.persons.provider` is applied by no code.
 
 [cols="1,2"]
 |===
@@ -50,7 +51,7 @@ login and own-entry changes as below
   role must be picked from the catalogs.
 * When prefilled entries (<<AUN-DIR-8>>) hold one of the entered memberships, the form must show them with name and
   memberships before saving and let the user bind to one of them or create a new entry. Candidates must be offered
-  only to a user whose groups map at least one right on a repository
+  only to a user whose groups map at least one right on a content element, the configuration area or the catalogs
   (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); any other user creates a new entry and learns nothing about
   prefilled entries.
 * The form must show the configured information text (GDPR Art. 13,
@@ -131,8 +132,9 @@ The Default and the Administrator's Choice]).
 `PUT /api/v1/catalogs/{catalog}/{id}` requires `administer-catalogs` on the element `catalogs`; `DELETE` is not
 offered; retiring sets `retired: true`.
 
-Not built yet: the organisation catalogs' entry and the right on `catalogs` (ADR-0008). The bootstrap has no catalog
-placement; the mock answers the catalog requests from the fixture data of its catalogs, not from a repository.
+Not built yet: the storage of the catalogs and their requests. The application reads and validates the `catalogs`
+entry of the placement map and the rights on the element `catalogs`
+(xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]), and stores nothing at the entry; the mock answers the catalog requests from the fixture data of its catalogs, not from a repository.
 
 [#AUN-DIR-5]
 == AUN-DIR-5: Service Catalog

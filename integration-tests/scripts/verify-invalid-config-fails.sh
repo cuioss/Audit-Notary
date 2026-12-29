@@ -51,7 +51,9 @@ for place in 'audit-notary.yaml#/repositories/0/alias' 'audit-notary.yaml#/repos
         'audit-notary.yaml#/repositories/0/confidentiality' 'audit-notary.yaml#/repositories/0/retention' \
         'audit-notary.yaml#/repositories/1/alias' 'audit-notary.yaml#/repositories/2/remote' \
         'audit-notary.yaml#/repositories/3/remote' 'audit-notary.yaml#/repositories/4/remote' \
-        'audit-notary.yaml#/rights/assessors/0/repository' 'audit-notary.yaml#/rights/assessors/0/actions/0' \
+        'audit-notary.yaml#/rights/assessors/0/repository' 'audit-notary.yaml#/rights/assessors/0/element' \
+        'audit-notary.yaml#/rights/assessors/0/actions/0' 'audit-notary.yaml#/rights/assessors/1/element' \
+        'audit-notary.yaml#/rights/assessors/1/actions/0' \
         'audit-notary.yaml#/oidc/issuer' 'audit-notary.yaml#/oidc/client-credential-ref' 'audit-notary.yaml#/web/origin' \
         'audit-notary.yaml#/content-language' 'audit-notary.yaml#/categories' 'audit-notary.yaml#/categories/2/id' \
         'audit-notary.yaml#/rail/groups/0/name/de' 'audit-notary.yaml#/rail/groups/0/entries/1' \

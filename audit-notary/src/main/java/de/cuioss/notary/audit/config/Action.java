@@ -28,8 +28,11 @@ public enum Action {
     /** Releases, with step-up. */
     APPROVE,
 
-    /** Changes of the catalogs, erasure of persons, deletion of expired repositories. */
-    ADMINISTER_CATALOGS;
+    /** Changes of the catalogs, erasure of persons, deletion of expired repositories; only {@code catalogs} takes it. */
+    ADMINISTER_CATALOGS,
+
+    /** Changes under {@code categories/} of the configuration area; only {@code configuration} takes it. */
+    ADMINISTER_CATEGORIES;
 
     /**
      * @return the name used in {@code audit-notary.yaml} and on the wire, e.g. {@code administer-catalogs}

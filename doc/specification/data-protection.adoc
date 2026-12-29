@@ -54,10 +54,15 @@ The default classes and retention periods are defaults; an organisation sets its
 The application creates no repository on a Git server: the operator creates each remote repository and a configuration
 administrator adds it to `repositories` (xref:configuration.adoc#AUN-CONF-2[AUN-CONF-2]).
 
-Not built yet: the placement map and the default of two repositories
-(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]). Until they are, a
-kind names its repository in the `kinds.yaml` of its category, and the mock and the bootstrap use the repositories
-`isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models` and `directory`.
+Not built yet: the use of the placement map
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008]). The application
+reads and validates the map, answers the repository and the path of an element at an instant
+(xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]) and grants its rights per content
+element (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]); it serves no document from the map. In the scripted answers
+of `web-mock` a document type names its repository in the `kinds.yaml` of its document category, and they use the repositories
+`isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models` and `directory`; the test
+server places every content element in the repository they name, and the integration tests run with the default of two
+repositories.
 
 [#AUN-DP-2]
 == AUN-DP-2: References

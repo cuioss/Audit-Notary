@@ -6,10 +6,10 @@ repositories:
     retention: unlimited
 rights:
   assessors:
-    - repository: samm-assessments
+    - element: samm
       actions: [read, edit]
   approvers:
-    - repository: samm-assessments
+    - element: samm
       actions: [read, approve]
 placement:
   configuration:    { repository: samm-assessments, path: configuration }

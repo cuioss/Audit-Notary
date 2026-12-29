@@ -26,7 +26,10 @@ public final class ExampleConfiguration {
     /** The directory. */
     public static final Path DIRECTORY = Path.of("src/test/resources/config");
 
-    /** An {@code audit-notary.yaml} with two {@code https} repositories, which needs the variable {@code CLIENT_ID}. */
+    /**
+     * An {@code audit-notary.yaml} with two {@code https} repositories, of which one holds every content element; it
+     * needs the variable {@code CLIENT_ID}.
+     */
     public static final String VALID = """
             repositories:
               - alias: samm-assessments
@@ -49,11 +52,14 @@ public final class ExampleConfiguration {
               isms: {repository: samm-assessments}
             rights:
               assessors:
-                - repository: samm-assessments
+                - element: samm
                   actions: [read, edit]
               catalog-admins:
-                - repository: directory
+                - element: catalogs
                   actions: [administer-catalogs]
+              category-admins:
+                - element: configuration
+                  actions: [administer-categories]
             oidc:
               issuer: ${IDP_ISSUER:-https://idp.example.org/realms/audit-notary}
               client-id: ${CLIENT_ID}

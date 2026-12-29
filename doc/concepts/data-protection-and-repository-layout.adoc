@@ -98,7 +98,8 @@ application writes. A commit that a configuration administrator pushes carries, 
 that the administrator's Git configuration sets; that is personal data unless the administrator sets a pseudonymous
 author and committer identity, and that choice is what keeps the repository free of personal data.
 
-None of this is built yet: the application and the mock still use six repositories by confidentiality and retention
+The application reads and validates the placement map and grants its rights per content element; it serves no
+document from the map yet. The scripted answers of the mock still use six repositories by confidentiality and retention
 (`isms-core`, `isms-register`, `isms-incidents-<year>`, `samm-assessments`, `threat-models`, `directory`) and a
 `configuration` repository of its own, with rights per repository.
 

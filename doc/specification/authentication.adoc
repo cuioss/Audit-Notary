@@ -111,17 +111,22 @@ whose authorization request cannot be sent (PAR refused) frees its place at once
 [#AUN-AUTH-2]
 == AUN-AUTH-2: Rights
 
-* Rights must be derived from identity-provider groups through a configured mapping to repositories and the actions
-  *read*, *edit*, *approve* and *administer catalogs*.
+* Rights must be derived from identity-provider groups through a configured mapping to the content elements, the
+  configuration area and the organisation catalogs, and the actions *read*, *edit*, *approve*, *administer catalogs*
+  and *administer categories*. A repository must grant no right.
 * The right *administer configuration* must be derived only from the service-level groups of
   `audit-notary.configuration.administrators`, never from the mapping
   (xref:configuration.adoc#AUN-CONF-5[AUN-CONF-5]).
-* Every request must be checked; a request for a repository action without a mapped right, or for a change of the
+* Every request must be checked; a request for an action on an element without a mapped right, or for a change of the
   configuration by a user outside the configuration administrators' groups, must be refused (deny by default).
 * No right may be derived from a directory role.
 
-Rights are granted per repository: that is the state. Rights per content element are the target of
-xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] and not built yet.
+Rights are granted per content element
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_rights_per_content_element[ADR-0008,
+Rights per Content Element]): an entry of `rights` names the id of a content element, `configuration` or `catalogs`,
+and never a repository, so the right on one element grants none on another element of the same repository. The
+application maps the rights per element, lists them in the session, and answers in one place whether a user may read
+an element, which every reading path asks. Not built yet: the reading paths themselves, with their filter by element.
 
 Input with the login provider `local`: the user's roles in the users file (<<AUN-AUTH-6>>).
 
@@ -138,7 +143,7 @@ area; a new mapping applies to every open session from its next request
 |Action |Permits
 
 |`read`
-|Reading documents, index views and diffs of the repository
+|Reading documents, index views and diffs of the element
 
 |`edit`
 |Drafts, saves and transitions that are no release
@@ -147,20 +152,23 @@ area; a new mapping applies to every open session from its next request
 |Releases, with step-up (<<AUN-AUTH-4>>)
 
 |`administer-catalogs`
-|Changes of the catalogs; erasure of persons; deletion of expired repositories
+|Changes of the catalogs; erasure of persons; deletion of expired repositories; granted on `catalogs` only
+
+|`administer-categories`
+|Changes under `categories/` of the configuration area; granted on `configuration` only
 
 |`administer-configuration`
-|Every change of the configuration area; not bound to a repository and not part of the mapping
+|Every change of the configuration area; not bound to an element and not part of the mapping
 |===
 
-A request is permitted only if one of the user's groups maps the action on the target repository, or, for
+A request is permitted only if one of the user's groups maps the action on the target element, or, for
 `administer-configuration`, is one of the configuration administrators' groups. No other source
 (directory role, token scope alone) grants a right.
 
 Provisionally (xref:rest-api.adoc#_category_rights[REST API Register, The Rights and Where the
 Requests Live]): the action *administer categories* (`administer-categories`) permits changes under `categories/` of the
-configuration area, is granted through `rights` on the reserved alias `configuration`, and is listed there in the session
-with `administer-configuration`; a configuration administrator may do whatever it permits. One narrow exception: the
+configuration area, is granted through `rights` on the element `configuration`, and is listed on it in the session;
+the scripted answers of `web-mock` list it, with `administer-configuration`, under the repository `configuration`. A configuration administrator may do whatever it permits. One narrow exception: the
 activation of a document category, or of a document type new to an enabled one, also writes exactly three entries of
 `audit-notary.yaml`, in the commit of the activation and with fixed values only: the new category's entry of `categories`
 with `off: true`, its entry of `placement` with the default path, and the addition of the new document type to the

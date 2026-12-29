@@ -28,6 +28,7 @@ import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
@@ -90,7 +91,8 @@ class WebApiTest {
                     .extract().jsonPath();
             assertEquals("Alex Example", body.getString("user.name"));
             assertEquals(session.csrfToken(), body.getString("csrfToken"));
-            assertEquals("samm-assessments", body.getString("rights[0].repository"));
+            assertEquals("samm", body.getString("rights[0].element"));
+            assertNull(body.getString("rights[0].repository"), "a repository grants no right");
             assertEquals(List.of("read", "edit"), body.getList("rights[0].actions"));
             assertFalse(body.getBoolean("firstLoginRequired"));
         }
