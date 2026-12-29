@@ -147,7 +147,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("refuses an origin that is neither a gap nor a threat")
     void shouldRefuseAnOriginOfNoKnownShape() {
-        var answer = RiskDraft.draft("isms/risk/r-1", new Fake());
+        var answer = RiskDraft.draft("test-notes:note/N-1#part", new Fake());
 
         assertRefused(answer, 422, "VALIDATION");
         assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
