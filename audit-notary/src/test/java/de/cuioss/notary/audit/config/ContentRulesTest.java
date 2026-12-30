@@ -419,13 +419,21 @@ class ContentRulesTest {
     }
 
     @Test
-    @DisplayName("every first segment the rule of an address reserves is reserved for a document category")
-    void reservedByTheRule() throws Exception {
+    @DisplayName("every name the rule of an address reserves and the first segment of every fixed address is reserved for a document category")
+    void reservedByTheAddresses() throws Exception {
         try (var file = getClass().getClassLoader().getResourceAsStream("META-INF/audit-notary/canonical-addresses.json")) {
-            var reserved = new ObjectMapper().readTree(file).path("rule").path("reserved");
+            var addresses = new ObjectMapper().readTree(file);
+            var reserved = addresses.path("rule").path("reserved");
+            var fixed = addresses.path("addresses");
 
             assertTrue(reserved.size() >= 5, "the rule reserves no name");
+            assertTrue(fixed.size() >= 5, "the file lists no address");
             reserved.forEach(name -> assertTrue(ModuleRegistry.RESERVED_IDS.contains(name.asText()), name.asText()));
+            fixed.forEach(address -> {
+                var pattern = address.path("pattern").asText();
+                var first = pattern.split("/", 3).length > 1 ? pattern.split("/", 3)[1] : "";
+                assertTrue(first.isEmpty() || ModuleRegistry.RESERVED_IDS.contains(first), pattern);
+            });
         }
     }
 
