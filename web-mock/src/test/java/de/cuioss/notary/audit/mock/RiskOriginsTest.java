@@ -489,7 +489,7 @@ class RiskOriginsTest {
         if (status == 200) {
             var drafted = body.path("origin");
             if (origin.reference().equals(drafted.path("ref").asText()) && drafted.path("title").asText().contains(origin.title())) {
-                if (origin.reference().startsWith("samm-assessments:")) {
+                if (origin.reference().startsWith("samm/")) {
                     population.gapDrafts++;
                 } else {
                     population.threatDrafts++;

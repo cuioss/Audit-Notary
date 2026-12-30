@@ -20,7 +20,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#sm",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sm",
       "risk": null
     },
     {
@@ -30,7 +30,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#pc",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/pc",
       "risk": null
     },
     {
@@ -40,7 +40,7 @@
       "target": 2,
       "gap": 0.5,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#eg",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/eg",
       "risk": null
     },
     {
@@ -50,7 +50,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#ta",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/ta",
       "risk": null
     },
     {
@@ -60,7 +60,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#sr",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sr",
       "risk": null
     },
     {
@@ -70,7 +70,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#sa",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sa",
       "risk": null
     },
     {
@@ -80,7 +80,7 @@
       "target": 2.5,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#sb",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sb",
       "risk": null
     },
     {
@@ -90,7 +90,7 @@
       "target": 2.5,
       "gap": 0.75,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#sd",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sd",
       "risk": null
     },
     {
@@ -100,7 +100,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#dm",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/dm",
       "risk": null
     },
     {
@@ -110,7 +110,7 @@
       "target": 2,
       "gap": 1.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#aa",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/aa",
       "risk": null
     },
     {
@@ -120,7 +120,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#rt",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/rt",
       "risk": null
     },
     {
@@ -130,7 +130,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#st",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/st",
       "risk": null
     },
     {
@@ -140,7 +140,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#im",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/im",
       "risk": null
     },
     {
@@ -150,7 +150,7 @@
       "target": 2,
       "gap": 0.875,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#em",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/em",
       "risk": null
     },
     {
@@ -160,7 +160,7 @@
       "target": 2,
       "gap": 1.375,
       "due": null,
-      "reference": "samm-assessments:assessment/shop-2026-q3#om",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/om",
       "risk": null
     }
   ]

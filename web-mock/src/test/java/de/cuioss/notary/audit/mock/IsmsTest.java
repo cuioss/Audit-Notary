@@ -40,7 +40,7 @@ import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
-import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
+import static de.cuioss.notary.audit.mock.SammIds.paymentsPractice;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -273,7 +273,7 @@ class IsmsTest {
                 assertEquals("/isms/" + row.path("kind").asText() + "/" + row.path("id").asText(), row.path("address").asText());
                 addresses.add(row.path("address").asText());
             });
-            for (String reference : List.of("samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm", "threat-models/service/payment-api/model/checkout-flow/threat/T-02")) {
+            for (String reference : List.of(paymentsPractice(PAYMENTS_2026_Q2, "sm"), "threat-models/service/payment-api/model/checkout-flow/threat/T-02")) {
                 addresses.add("/isms/risk/new?origin=" + encode(reference));
             }
             data("isms-documents.json").path("documents")
@@ -807,7 +807,7 @@ class IsmsTest {
                             String practice = row.path("practice").asText();
                             double score = point.path("practices").path(practice).asDouble();
                             double target = targets.path("targets").path(practice).path("target").asDouble();
-                            String reference = "samm-assessments:assessment/" + assessment.path("document").asText() + "#" + practice;
+                            String reference = "samm/scope/" + scope + "/assessment/" + assessment.path("id").asText() + "/practice/" + practice;
                             assertEquals(score, row.path("score").asDouble(), practice);
                             assertEquals(target, row.path("target").asDouble(), practice);
                             assertEquals(target - score, row.path("gap").asDouble(), practice);
@@ -865,7 +865,7 @@ class IsmsTest {
                     () -> assertEquals("Payment API, checkout flow: T-02",
                             references.get("threat-models/service/payment-api/model/checkout-flow/threat/T-02").path("title").asText()),
                     () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q2 + "/practice/sm",
-                            references.get("samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm").path("address").asText()));
+                            references.get(paymentsPractice(PAYMENTS_2026_Q2, "sm")).path("address").asText()));
             // the references a value names resolve, the reference files of the earlier steps stay
             List<JsonNode> reads = new ArrayList<>();
             RISKS.keySet().forEach(id -> reads.add(risk(id)));
@@ -906,7 +906,7 @@ class IsmsTest {
                     () -> assertEquals("samm-gap", gap.path("origin").path("kind").asText()),
                     () -> assertEquals("/samm/scope/" + gaps.path("scope").asText() + "/assessment/" + gaps.path("assessment").path("id").asText() + "/practice/sm",
                             gap.path("origin").path("address").asText()),
-                    () -> assertEquals("samm-assessments:assessment/" + gaps.path("assessment").path("document").asText() + "#sm",
+                    () -> assertEquals("samm/scope/" + gaps.path("scope").asText() + "/assessment/" + gaps.path("assessment").path("id").asText() + "/practice/sm",
                             gap.path("origin").path("ref").asText()),
                     () -> assertEquals(checkout.path("address").asText().substring(1) + "/threat/T-02", t02.path("origin").path("ref").asText()),
                     () -> assertEquals(checkout.path("address").asText().substring(1) + "/threat/T-09", t09.path("origin").path("ref").asText()),

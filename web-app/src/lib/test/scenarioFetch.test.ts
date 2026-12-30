@@ -14,7 +14,12 @@ import {
 } from './scenarioFetch';
 import * as threatAddresses from '../threats/model';
 import * as riskAddresses from '../isms/risks';
-import { PAYMENTS_2026_Q2_DOCUMENT, PAYMENTS_2026_Q4_DOCUMENT } from './sammIds';
+import {
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q4,
+  PAYMENTS_2026_Q4_DOCUMENT,
+  paymentsPractice,
+} from './sammIds';
 
 /**
  * The scenario fetch of the unit tests follows the rules of the mock's `ScenarioLoader` and `MockEngine`.
@@ -380,7 +385,7 @@ describe('scenarioFetch', () => {
     };
 
     it('builds the draft of a gap no route lists from the gap answer of its scope', async () => {
-      const origin = 'samm-assessments:assessment/organisation-2026-h1#sm';
+      const origin = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
       const { status, body } = await draft(scenarioFetch('workshop'), origin);
       expect(status).toBe(200);
       expect(body.origin).toMatchObject({
@@ -395,6 +400,9 @@ describe('scenarioFetch', () => {
       expect(body.fields['/treatment']).toBe('mitigate');
     });
 
+    /** The origin of the gap of `gapOfALanguage`: its scope, its assessment and its practice. */
+    const ORGANISATION_H1_SM = 'samm/scope/organisation/assessment/h1/practice/sm';
+
     /** The answers of a gap whose model answer names a language, the same as `gapOfALanguage` of `RiskDraftTest`. */
     const gapOfALanguage = (language: string): Record<string, unknown> => ({
       '/api/v1/samm/organisation/gaps': {
@@ -402,7 +410,7 @@ describe('scenarioFetch', () => {
         assessment: { id: 'h1', title: 'Assessment H1', modelVersion: 'v2' },
         gaps: [
           {
-            reference: 'samm-assessments:assessment/organisation-2026-h1#sm',
+            practice: 'sm',
             score: 1.0,
             target: 2.5,
             risk: null,
@@ -420,10 +428,7 @@ describe('scenarioFetch', () => {
     });
 
     it('writes the gap prefill in English when the model answer is English, as in the base state', async () => {
-      const { status, body } = await handle(
-        'samm-assessments:assessment/organisation-2026-h1#sm',
-        gapOfALanguage('en'),
-      );
+      const { status, body } = await handle(ORGANISATION_H1_SM, gapOfALanguage('en'));
       expect(status).toBe(200);
       expect(body.fields['/title']).toBe(
         'Strategy and Metrics of the Organisation scope is below its target',
@@ -434,10 +439,7 @@ describe('scenarioFetch', () => {
     });
 
     it('writes the gap prefill in German, with a decimal comma, when the model answer is German, as in content-language-de', async () => {
-      const { status, body } = await handle(
-        'samm-assessments:assessment/organisation-2026-h1#sm',
-        gapOfALanguage('de'),
-      );
+      const { status, body } = await handle(ORGANISATION_H1_SM, gapOfALanguage('de'));
       expect(status).toBe(200);
       expect(body.fields['/title']).toBe(
         'Strategy and Metrics im Bereich Organisation liegt unter dem Ziel',
@@ -451,7 +453,7 @@ describe('scenarioFetch', () => {
     });
 
     it('builds the draft of a gap in German in the state content-language-de of workshop', async () => {
-      const origin = 'samm-assessments:assessment/organisation-2026-h1#sm';
+      const origin = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
       const { status, body } = await draft(scenarioFetch('workshop#content-language-de'), origin);
       expect(status).toBe(200);
       expect(body.fields['/title']).toMatch(/ liegt unter dem Ziel$/);
@@ -482,9 +484,11 @@ describe('scenarioFetch', () => {
         title: 'Testing',
         address: riskAddresses.riskAddress('R-015'),
       };
-      const gap = await handle('samm-assessments:assessment/a-1#st', {
+      const gap = await handle('samm/scope/a/assessment/a-1/practice/st', {
         '/api/v1/samm/a/gaps': {
-          gaps: [{ reference: 'samm-assessments:assessment/a-1#st', risk }],
+          scope: 'a',
+          assessment: { id: 'a-1' },
+          gaps: [{ practice: 'st', risk }],
         },
       });
       expect(gap).toEqual({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk } });
@@ -537,7 +541,9 @@ describe('scenarioFetch', () => {
         `${CHECKOUT}/threat/T-98`,
         'threat-models/service/payment-api/model/no-such-model/threat/T-01',
         'threat-models/service/no-such-service/model/checkout-flow/threat/T-01',
-        'samm-assessments:assessment/organisation-2026-h1#zz',
+        'samm/scope/organisation/assessment/2026-h1/practice/zz',
+        'samm/scope/organisation/assessment/2026-h2/practice/sm',
+        'samm/scope/shop/assessment/2026-h1/practice/sm',
       ]) {
         expect(await draft(workshop, origin), origin).toEqual({
           status: 404,
@@ -601,14 +607,14 @@ describe('scenarioFetch', () => {
 
     it('accepts the upper-case ids of the documents and the segments, the dot and the underscore in the id of a threat', async () => {
       const document = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
-      const gap = `samm-assessments:assessment/${document}#sm`;
+      const gap = `samm/scope/${document}/assessment/${document}/practice/sm`;
       expect(
         (
           await handle(gap, {
             '/api/v1/samm/organisation/gaps': {
-              scope: 'organisation',
-              assessment: { id: 'h1', title: 'H1', modelVersion: 'v2' },
-              gaps: [{ reference: gap, score: 1, target: 2, risk: null }],
+              scope: document,
+              assessment: { id: document, title: 'H1', modelVersion: 'v2' },
+              gaps: [{ practice: 'sm', score: 1, target: 2, risk: null }],
             },
           })
         ).status,
@@ -640,7 +646,13 @@ describe('scenarioFetch', () => {
       'threat-models:threat-model/payments#T-01',
       `threat-models/service/${'s'.repeat(65)}/model/checkout/threat/T-01`,
       `threat-models/service/payments/model/${'m'.repeat(65)}/threat/T-01`,
-      'samm-assessments:assessment/x#',
+      'samm-assessments:assessment/x#sm',
+      'samm/scope/x/assessment/y',
+      'samm/scope/x/assessment/y/practice/',
+      'samm/scope/x/assessment/y/practice/sm/',
+      '/samm/scope/x/assessment/y/practice/sm',
+      `samm/scope/${'s'.repeat(65)}/assessment/y/practice/sm`,
+      `samm/scope/x/assessment/${'a'.repeat(65)}/practice/sm`,
     ])('refuses the origin %j of another form than the specification', async (origin) => {
       expect((await handle(origin, {})).body.errors[0].code).toBe('PATTERN');
     });
@@ -655,21 +667,18 @@ describe('scenarioFetch', () => {
     it('lets a route whose key lists the origin override the handler for that one origin', async () => {
       const workshop = scenarioFetch('workshop');
       // The handler cannot tell a gap of an unreleased assessment or a practice without gap from no origin at all.
-      expect(
-        await draft(workshop, `samm-assessments:assessment/${PAYMENTS_2026_Q4_DOCUMENT}#sm`),
-      ).toEqual({
+      expect(await draft(workshop, paymentsPractice(PAYMENTS_2026_Q4, 'sm'))).toEqual({
         status: 409,
         body: { outcome: 'ORIGIN_NOT_RELEASED' },
       });
-      expect(await draft(workshop, 'samm-assessments:assessment/organisation-2026-h1#sb')).toEqual({
+      expect(
+        await draft(workshop, 'samm/scope/organisation/assessment/2026-h1/practice/sb'),
+      ).toEqual({
         status: 409,
         body: { outcome: 'ORIGIN_NOT_A_GAP' },
       });
       // The listed draft of payments 2026 Q2 answers its fixture, not the built draft.
-      const listed = await draft(
-        workshop,
-        `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`,
-      );
+      const listed = await draft(workshop, paymentsPractice(PAYMENTS_2026_Q2, 'sm'));
       const fixture = bodyOf({ body_file: 'isms-draft-gap-sm.json' });
       expect(listed).toEqual({ status: 200, body: fixture });
     });
@@ -841,16 +850,14 @@ describe('scenarioFetch', () => {
       );
     });
 
-    it('decodes a percent-encoded query key as the mock does: the origin of a risk with : / and #', async () => {
+    it('decodes a percent-encoded query key as the mock does: the origin of a risk, its slashes encoded', async () => {
       const scenario = scenarioFetch('workshop');
       const draft = async (origin: string) =>
         await scenario.fetch(`/api/v1/isms/risks/draft?origin=${origin}`);
-      const gap = await draft(`samm-assessments%3Aassessment%2F${PAYMENTS_2026_Q2_DOCUMENT}%23sm`);
+      const gap = await draft(encodeURIComponent(paymentsPractice(PAYMENTS_2026_Q2, 'sm')));
       expect(gap.status).toBe(200);
       expect((await gap.json()).origin.kind).toBe('samm-gap');
-      const refused = await draft(
-        `samm-assessments%3Aassessment%2F${PAYMENTS_2026_Q2_DOCUMENT}%23st`,
-      );
+      const refused = await draft(encodeURIComponent(paymentsPractice(PAYMENTS_2026_Q2, 'st')));
       expect(refused.status).toBe(409);
       expect((await refused.json()).risk.id).toBe('R-015');
       expect((await scenario.fetch('/api/v1/isms/risks/draft')).status).toBe(422);

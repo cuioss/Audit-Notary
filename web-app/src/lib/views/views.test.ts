@@ -15,6 +15,7 @@ import WelcomeView from './WelcomeView.svelte';
 import * as threatAddresses from '../threats/model';
 import * as ismsModel from '../isms/model';
 import * as riskAddresses from '../isms/risks';
+import { PAYMENTS_2026_Q2, paymentsPractice } from '../test/sammIds';
 
 const DUE = {
   items: [
@@ -265,7 +266,7 @@ describe('AppRouter', () => {
     ]),
     [ismsModel.REGISTER_ADDRESS, 'risks-view'],
     [riskAddresses.newRiskAddress(), 'risks-view'],
-    [riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'), 'risks-view'],
+    [riskAddresses.newRiskAddress(paymentsPractice(PAYMENTS_2026_Q2, 'sm')), 'risks-view'],
     [riskAddresses.riskAddress('R-018'), 'risks-view'],
     [riskAddresses.riskAddress('R-018', 'v1'), 'risks-view'],
     [riskAddresses.riskReleaseAddress('R-018'), 'release-view'],

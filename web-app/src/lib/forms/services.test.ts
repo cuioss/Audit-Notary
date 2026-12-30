@@ -3,7 +3,7 @@ import { ApiError } from '../api/errors';
 import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
 import { createFormServices, exceedsRenderLimit, personName } from './services';
 import { useMessages, useProfile } from './testkit';
-import { PAYMENTS_2026_Q4_DOCUMENT } from '../test/sammIds';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -106,19 +106,19 @@ describe('the reading services of a form', () => {
     const kit = useProfile();
     const answers = await Promise.all(
       [
-        `samm-assessments:assessment/${PAYMENTS_2026_Q4_DOCUMENT}`,
+        `samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
         'catalogs/service/ledger',
-        'test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
+        'test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
         'isms/risk/R-999',
         'catalogs/service/payment-api',
-        'unlisted:thing/1',
+        'unlisted/thing/1',
       ].map((ref) => kit.services.reference(ref)),
     );
     expect(kit.requests.filter((request) => request.includes('/references/resolve'))).toHaveLength(
       1,
     );
     expect(kit.requests.find((request) => request.includes('/references/resolve'))).toContain(
-      `ref=samm-assessments%3Aassessment%2F${PAYMENTS_2026_Q4_DOCUMENT}&ref=catalogs%2Fservice%2Fledger`,
+      `ref=samm%2Fscope%2F${PAYMENTS}%2Fassessment%2F${PAYMENTS_2026_Q4}&ref=catalogs%2Fservice%2Fledger`,
     );
     expect(answers.map((answer) => answer.state)).toEqual([
       'found',

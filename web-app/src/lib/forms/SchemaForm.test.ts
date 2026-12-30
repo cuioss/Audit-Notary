@@ -49,9 +49,7 @@ describe('SchemaForm: labels, marks and hints', () => {
   it('shows the help of a field and the hint of a free text, in the order of the schema', async () => {
     await open('test-note');
     expect(screen.getByText('The service the note is about.')).toBeInTheDocument();
-    expect(
-      screen.getByText('A document of the register, as repository:kind/id.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('A document of the register, as element/type/id.')).toBeInTheDocument();
     const summary = field('Summary');
     expect(summary.tagName).toBe('TEXTAREA');
     expect(summary).toHaveAccessibleDescription(/personal details or interview notes/);

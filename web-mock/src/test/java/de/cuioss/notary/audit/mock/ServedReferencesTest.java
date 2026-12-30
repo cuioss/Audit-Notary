@@ -33,8 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Walks every answer the mock serves and fails for a reference to a catalog entry in the form {@code <catalog>:<id>}.
- * A reference to a catalog entry and a tag are {@code catalogs/<catalog>/<id>}
+ * Walks every answer the mock serves and fails for a reference to a catalog entry in the form {@code <catalog>:<id>}
+ * and for a link to a document in the form {@code <alias>:<kind>/<id>}. A reference to a catalog entry and a tag are
+ * {@code catalogs/<catalog>/<id>}, a link to a document is {@code <element>/<type>/<id>}
  * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28 and
  * https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-10).
  * <p>
@@ -43,13 +44,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * reference, and the examples of the schemas as well. It takes the answers twice, as the scenario files hold them and
  * as the mock sends them ({@link ServedAnswers}). The catalogs are the ones the scenarios serve.
  */
-@DisplayName("The references to catalog entries in every served answer")
+@DisplayName("The references to catalog entries and the links to documents in every served answer")
 class ServedReferencesTest {
 
     /** The route that serves one catalog; its last segment is the id of the catalog. */
     private static final Pattern CATALOG_ROUTE = Pattern.compile("GET /api/v1/catalogs/([a-z0-9][a-z0-9-]*)");
     /** How many findings a failure names; the count names the rest. */
     private static final int SHOWN = 25;
+    /** A colon, plain or encoded for a web address. */
+    private static final String COLON = "(?::|%3[Aa])";
+    /**
+     * A link to a document with a colon: an alias, a colon, a kind, a slash and an id, the colon and the slash plain
+     * or encoded for a web address. Two texts of the scenarios have that shape and are no link to a document: an entity
+     * of the import answers of the service catalog, {@code <kind>:<namespace>/<name>} with the kinds
+     * {@code component}, {@code resource} and {@code api}, and the media type of a {@code data:} address.
+     */
+    private static final Pattern COLON_LINK = Pattern.compile("(?<![A-Za-z0-9_/.@-])(?!(?:component|resource|api|data)"
+            + COLON + ")[a-z][a-z0-9-]*" + COLON + "[a-z][a-z0-9-]*(?:/|%2[Ff])[A-Za-z0-9._-]+");
 
     private static List<Scenario> scenarios = List.of();
     private static Pattern oldForm = Pattern.compile("(?!)");
@@ -78,7 +89,8 @@ class ServedReferencesTest {
     /**
      * The old form of a reference to an entry of one of the catalogs: the id of the catalog, a colon, plain or encoded
      * for a web address, and an id. A name that runs on before the catalog and a path that follows the id make it
-     * another text, as in a link to a document whose alias is the name of a catalog ({@code service:note/N-1}).
+     * another text, as in a link to a document whose alias is the name of a catalog ({@code service:note/N-1}), which
+     * {@link #COLON_LINK} finds.
      *
      * @param catalogs the ids of the catalogs
      * @return the pattern, to be found anywhere in a text
@@ -86,11 +98,11 @@ class ServedReferencesTest {
     private static Pattern oldForm(SortedSet<String> catalogs) {
         String names = catalogs.stream().map(Pattern::quote).collect(Collectors.joining("|"));
         return Pattern.compile(
-                "(?<![A-Za-z0-9_/-])(?:" + names + ")(?::|%3[Aa])[A-Za-z0-9_-]+(?![A-Za-z0-9_/#-])(?!%2[Ff])");
+                "(?<![A-Za-z0-9_/-])(?:" + names + ")" + COLON + "[A-Za-z0-9_-]+(?![A-Za-z0-9_/#-])(?!%2[Ff])");
     }
 
     private static boolean hasOldForm(String text) {
-        return oldForm.matcher(text).find();
+        return oldForm.matcher(text).find() || COLON_LINK.matcher(text).find();
     }
 
     /**
@@ -144,7 +156,8 @@ class ServedReferencesTest {
     }
 
     private static String report(SortedSet<String> findings) {
-        return findings.size() + " findings of the old form <catalog>:<id> or of a missing session, the first:\n"
+        return findings.size() + " findings of the form <catalog>:<id> or <alias>:<kind>/<id>, or of a missing session,"
+                + " the first:\n"
                 + findings.stream().limit(SHOWN).collect(Collectors.joining("\n"));
     }
 
@@ -161,16 +174,22 @@ class ServedReferencesTest {
     @ParameterizedTest(name = "{0}")
     @DisplayName("the walk finds the old form")
     @ValueSource(strings = {"team:payments", "company:gip", "see team:payments, then service:ledger.",
-            "/api/v1/documents?tagAll=company%3Agip", "/api/v1/references/resolve?ref=team%3apayments"})
+            "/api/v1/documents?tagAll=company%3Agip", "/api/v1/references/resolve?ref=team%3apayments",
+            "service:note/N-1", "test-notes:note/N-1", "samm-assessments:assessment/payments-2026-q2#sm",
+            "see isms-register:risk/R-042.", "origin=service%3Anote%2FN-1",
+            "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm"})
     void shouldFindTheOldForm(String text) {
         assertTrue(hasOldForm(text), text);
     }
 
     @ParameterizedTest(name = "{0}")
-    @DisplayName("the walk passes the form of the library, a link to a document and a text that only looks alike")
+    @DisplayName("the walk passes the form of the library, an entity of the service catalog and a text that only looks alike")
     @ValueSource(strings = {"catalogs/team/payments", "catalogs/company/gip", "isms/risk/R-042",
-            "service:note/N-1", "samm-assessments:assessment/payments-2026-q2#sm", "subteam:payments", "team: payments",
-            "/api/v1/references/resolve?ref=catalogs%2Fteam%2Fpayments", "origin=service%3Anote%2FN-1"})
+            "samm/scope/payments/assessment/2026-q2/practice/sm", "test-note/note/N-1", "subteam:payments",
+            "team: payments", "/api/v1/references/resolve?ref=catalogs%2Fteam%2Fpayments",
+            "origin=samm%2Fscope%2Fpayments%2Fassessment%2F2026-q2%2Fpractice%2Fsm", "component:default/billing-batch",
+            "resource:default/payments-db", "api:default/payments-openapi", "data:image/svg+xml;base64,AAAA",
+            "https://example.org/a:b/c", "assessments/shop-2026-q3/v1", "note: see/above"})
     void shouldPassEveryOtherForm(String text) {
         assertFalse(hasOldForm(text), text);
     }

@@ -1244,7 +1244,7 @@ export class ApiClient {
   /**
    * The risk the server prepares from a gap or a threat (UC-SAMM-6, UC-TM-3); nothing is stored. PROVISIONAL.
    *
-   * @param origin `samm-assessments:assessment/<id>#<practice>` or
+   * @param origin `samm/scope/<scope>/assessment/<assessment>/practice/<practice>` or
    * `threat-models/service/<service>/model/<model>/threat/<threat>`
    * @returns the origin and the prefilled fields
    * @throws ApiError `NOT_FOUND`, `FORBIDDEN` without `edit` on `isms-register`, `VALIDATION` (`/origin`), and

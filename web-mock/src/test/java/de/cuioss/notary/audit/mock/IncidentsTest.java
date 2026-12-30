@@ -70,6 +70,8 @@ class IncidentsTest {
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER, IncidentFixtures.CLASS_LOADER);
     private static final String ASOF = "2026-11-26T10:00:00Z";
+    /** The link to an incident of 2026 without its id: its address without the leading slash. */
+    private static final String INCIDENT_2026 = "incident-reports/year/2026/incident/";
     /** The level-2 headings of an English report, in order: the keys of the template's headings. */
     private static final List<String> HEADINGS = List.copyOf(TEMPLATE_HEADINGS.sequencedKeySet());
 
@@ -817,10 +819,10 @@ class IncidentsTest {
             var card = IDS.get("card-data");
             boolean found = false;
             for (var ref : resolved) {
-                if (("isms-incidents-2026:incident/" + card).equals(ref.path("ref").asText())) {
+                if ((INCIDENT_2026 + card).equals(ref.path("ref").asText())) {
                     found = true;
                     assertEquals("Card data exposed in the checkout log", ref.path("title").asText());
-                    assertEquals("/incident-reports/year/2026/incident/" + card, ref.path("address").asText());
+                    assertEquals("/" + INCIDENT_2026 + card, ref.path("address").asText());
                     assertTrue(ref.path("found").asBoolean());
                 }
             }
@@ -1027,10 +1029,10 @@ class IncidentsTest {
         void shouldSearchAndResolve() {
             try (var client = start("workshop")) {
                 var hits = get(client, "/api/v1/search?q=card").path("results");
-                var resolved = get(client, "/api/v1/references/resolve?ref=isms-incidents-2026:incident/" + IDS.get("card-data"));
+                var resolved = get(client, "/api/v1/references/resolve?ref=" + INCIDENT_2026 + IDS.get("card-data"));
                 JsonNode reference = null;
                 for (var candidate : resolved.path("references")) {
-                    if (("isms-incidents-2026:incident/" + IDS.get("card-data")).equals(candidate.path("ref").asText())) {
+                    if ((INCIDENT_2026 + IDS.get("card-data")).equals(candidate.path("ref").asText())) {
                         reference = candidate;
                     }
                 }
@@ -1039,10 +1041,10 @@ class IncidentsTest {
                         () -> assertEquals(1, hits.size()),
                         () -> assertEquals(IDS.get("card-data"), hits.get(0).path("id").asText()),
                         () -> assertEquals("incident-reports", hits.get(0).path("category").asText()),
-                        () -> assertEquals("/incident-reports/year/2026/incident/" + IDS.get("card-data"), hits.get(0).path("address").asText()),
+                        () -> assertEquals("/" + INCIDENT_2026 + IDS.get("card-data"), hits.get(0).path("address").asText()),
                         () -> assertNotNull(found),
                         () -> assertEquals("Card data exposed in the checkout log", found.path("title").asText()),
-                        () -> assertEquals("/incident-reports/year/2026/incident/" + IDS.get("card-data"), found.path("address").asText()));
+                        () -> assertEquals("/" + INCIDENT_2026 + IDS.get("card-data"), found.path("address").asText()));
             }
         }
 

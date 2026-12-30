@@ -342,14 +342,44 @@
       "because": "a query name is read decoded, and the value is returned as it came"
     },
     {
-      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y",
+      "return": "/el/type/x?origin=samm%2Fscope%2Fx%2Fassessment%2Fy%2Fpractice%2Fz",
       "accepted": true,
-      "because": "a query value is read decoded, so an encoded colon, slash and number sign pass"
+      "because": "a query value is read decoded, so an encoded slash passes"
+    },
+    {
+      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y",
+      "accepted": false,
+      "because": "a link to a part of an assessment that is written with a colon and a number sign"
     },
     {
       "return": "/el/type/x?origin=samm-assessments:assessment/x#y",
       "accepted": false,
       "because": "a number sign that is not encoded starts a fragment"
+    },
+    {
+      "return": "/el/type/x?origin=samm%2Fscope%2Fx%2Fassessment%2Fy",
+      "accepted": false,
+      "because": "a link that names an assessment and no practice of it"
+    },
+    {
+      "return": "/el/type/x?origin=samm%2Fscope%2Fssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fassessment%2Faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Fpractice%2Fpppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "accepted": true,
+      "because": "a link to a practice whose scope, assessment and practice have the longest length, which the longest query still holds"
+    },
+    {
+      "return": "/el/type/x?origin=samm%2Fscope%2Fsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fassessment%2Fy%2Fpractice%2Fz",
+      "accepted": false,
+      "because": "a link whose scope is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=samm%2Fscope%2Fx%2Fassessment%2Faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%2Fpractice%2Fz",
+      "accepted": false,
+      "because": "a link whose assessment is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=samm%2Fscope%2Fx%2Fassessment%2Fy%2Fpractice%2Fppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+      "accepted": false,
+      "because": "a link whose practice is one character above the longest length"
     },
     {
       "return": "/el/type/x?origin=threat-models%2Fservice%2Fx%2Fmodel%2Fy%2Fthreat%2Fz",
@@ -382,7 +412,7 @@
       "because": "a link whose model is one character above the longest length"
     },
     {
-      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y%2Fthreat-models%2Fservice%2Fx",
+      "return": "/el/type/x?origin=samm%2Fscope%2Fx%2Fassessment%2Fy%2Fpractice%2Fz%2Fthreat-models%2Fservice%2Fx",
       "accepted": false,
       "because": "the first form of a link with more text after it"
     },

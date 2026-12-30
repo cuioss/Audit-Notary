@@ -4,6 +4,7 @@ import { ApiError } from '../api/errors';
 import type { CategorySchema, CategoryStates, RegisterRisk } from '../api/types';
 import { descriptorOptions, enumOptions, enumValues, statesOf } from '../choices/choices';
 import { bodyOf } from '../test/scenarioFetch';
+import { PAYMENTS, PAYMENTS_2026_Q2, paymentsPractice } from '../test/sammIds';
 import { isTransferable, threatOrigin } from '../threats/model';
 import { clearUnrecorded, markUnrecorded, unrecorded } from './pending';
 import {
@@ -29,7 +30,7 @@ import {
  * What the lens ISMS knows of the risk register (rest-api.adoc, ISMS Requests): the addresses, the number and the address
  * segment, the filters, what a refusal of an origin names, and the risks whose transfer is not written yet.
  */
-const GAP = 'samm-assessments:assessment/payments-2026-q2#st';
+const GAP = paymentsPractice(PAYMENTS_2026_Q2, 'st');
 
 /** The schema of the document type `risk` as the mock serves it, whose `enum`s are what the filters offer. */
 const RISK_SCHEMA = (
@@ -87,7 +88,7 @@ describe('the addresses', () => {
     expect(newRiskAddress()).toBe('/isms/risk/new');
     expect(newRiskAddress(null)).toBe('/isms/risk/new');
     expect(newRiskAddress(GAP)).toBe(
-      '/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st',
+      `/isms/risk/new?origin=samm%2Fscope%2F${PAYMENTS}%2Fassessment%2F${PAYMENTS_2026_Q2}%2Fpractice%2Fst`,
     );
   });
 
@@ -247,11 +248,7 @@ describe('the threats that may be transferred', () => {
     expect(isTransferable(threat('open') as never, treating as never, known)).toBe(false);
     expect(isTransferable(threat('mitigated') as never, [], known)).toBe(false);
     expect(
-      isTransferable(
-        threat('accepted', { transferred: 'isms/risk/R-009' }) as never,
-        [],
-        known,
-      ),
+      isTransferable(threat('accepted', { transferred: 'isms/risk/R-009' }) as never, [], known),
     ).toBe(false);
   });
 

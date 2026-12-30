@@ -27,7 +27,7 @@
         "issues": [
           "PAY-1477"
         ],
-        "origin": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#st",
+        "origin": "samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/st",
         "related": [
           "catalogs/service/payment-api"
         ]

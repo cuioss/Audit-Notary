@@ -21,7 +21,7 @@
   interface Props {
     /** What the reference points at. */
     kind: 'catalog' | 'person' | 'docref';
-    /** The held value: `catalogs/<catalog>/<id>`, a pseudonym or `<alias>:<kind>/<id>`. */
+    /** The held value: `catalogs/<catalog>/<id>`, a pseudonym or `<element>/<type>/<id>`. */
     value: string;
     /** The catalog of a catalog reference, or the catalogs a field that names several takes. */
     catalog?: string | string[];

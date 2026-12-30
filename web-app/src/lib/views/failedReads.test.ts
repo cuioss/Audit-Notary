@@ -27,7 +27,7 @@ import { IsmsLists } from '../isms/lists.svelte';
 import RisksView from './isms/RisksView.svelte';
 import SammView from './samm/SammView.svelte';
 import ThreatModelsView from './threats/ThreatModelsView.svelte';
-import { PAYMENTS, PAYMENTS_2026_Q2_DOCUMENT, PAYMENTS_2026_Q4 } from '../test/sammIds';
+import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4, paymentsPractice } from '../test/sammIds';
 
 /**
  * What every lens with a chain of levels does when reads fail (AUN-WEB-3): each failed read is on the page with its own
@@ -314,7 +314,7 @@ const MODEL = {
 };
 
 /** A SAMM gap a risk can be made from. */
-const GAP = `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`;
+const GAP = paymentsPractice(PAYMENTS_2026_Q2, 'sm');
 
 /**
  * Every read of every lens under its name there, at an address that needs it: its request and the sentence that names what
