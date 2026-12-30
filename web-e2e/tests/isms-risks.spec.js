@@ -1394,7 +1394,7 @@ test.describe('a new risk from a threat of a threat model (UC-TM-3)', () => {
     request,
   }) => {
     // T-01 of the login flow is open with no countermeasure: no fixed draft of the mock names it, the draft is built from it.
-    const threat = 'threat-models:threat-model/identity-provider-login-flow#T-01';
+    const threat = 'threat-models/service/identity-provider/model/login-flow/threat/T-01';
     await useScenario(request, 'workshop');
     await loginTo(
       page,
@@ -1427,7 +1427,7 @@ test.describe('a new risk from a threat of a threat model (UC-TM-3)', () => {
     await useScenario(request, 'workshop');
     await loginToIsms(
       page,
-      newRiskAddress('threat-models:threat-model/payment-api-checkout-flow#T-03'),
+      newRiskAddress('threat-models/service/payment-api/model/checkout-flow/threat/T-03'),
       'risks-view',
     );
     await expect(page.getByTestId('risk-origin-refused')).toContainText(

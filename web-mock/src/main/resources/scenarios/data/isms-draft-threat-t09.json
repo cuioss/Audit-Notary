@@ -1,6 +1,6 @@
 {
   "origin": {
-    "ref": "threat-models:threat-model/payment-api-checkout-flow#T-09",
+    "ref": "threat-models/service/payment-api/model/checkout-flow/threat/T-09",
     "kind": "threat",
     "title": "Payment API, checkout flow: T-09",
     "address": "/threat-models/service/payment-api/model/checkout-flow"

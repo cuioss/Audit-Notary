@@ -129,11 +129,11 @@ export const GAP_SM = 'samm-assessments:assessment/payments-2026-q2#sm';
 export const GAP_ST = 'samm-assessments:assessment/payments-2026-q2#st';
 
 /** The reference of the threat `T-02`, which can be transferred, and of `T-07`, which is transferred to `R-009`. */
-export const THREAT_T02 = 'threat-models:threat-model/payment-api-checkout-flow#T-02';
-export const THREAT_T07 = 'threat-models:threat-model/payment-api-checkout-flow#T-07';
+export const THREAT_T02 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-02';
+export const THREAT_T07 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-07';
 
 /** The reference of the threat `T-03`, which cannot be transferred (it is mitigated). */
-export const THREAT_T03 = 'threat-models:threat-model/payment-api-checkout-flow#T-03';
+export const THREAT_T03 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-03';
 
 /** The address of the threat model whose threats offer the transfer. */
 export const CHECKOUT_MODEL = threatAddresses.modelAddress('payment-api', 'checkout-flow');

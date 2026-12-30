@@ -1065,7 +1065,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-99": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-99": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"

@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <ul>
  * <li>the {@code reference} of every gap with {@code risk: null} of a {@code GET /api/v1/samm/{scope}/gaps} answer (the
  * gaps section of a scope);</li>
- * <li>{@code threat-models:threat-model/{document}#{threat}} of every transferable threat of a
+ * <li>{@code threat-models/service/{service}/model/{model}/threat/{threat}} of every transferable threat of a
  * {@code GET /api/v1/documents/threat-models/{document}} read: not transferred, and accepted or open without a
  * countermeasure, the rule of {@code isTransferable} in {@code web-app/src/lib/threats/model.ts}, where a status the
  * application does not know reads as {@code open}. The statuses the application knows are the {@code enum} of a threat's
@@ -236,10 +236,9 @@ class RiskOriginsTest {
                     var answer = client.get(path);
                     if (answer.statusCode() == 200) {
                         population.threatAnswers++;
-                        var matcher = THREAT_MODEL.matcher(path);
-                        assertTrue(matcher.matches(), path);
+                        assertTrue(THREAT_MODEL.matcher(path).matches(), path);
                         var read = json(answer);
-                        threatOrigins(matcher.group(1), read, statuses, origins);
+                        threatOrigins(read, statuses, origins);
                         transferredRisks(read, path, links);
                     }
                 }
@@ -415,8 +414,11 @@ class RiskOriginsTest {
         return statuses;
     }
 
-    /** {@code threat-models:threat-model/{document}#{threat}} of every transferable threat; its draft is titled {@code <model title>: <threat id>}. */
-    private static void threatOrigins(String document, JsonNode read, Set<String> statuses, Map<String, Origin> origins) {
+    /**
+     * The address of the model the read names, without the leading slash, and {@code /threat/{threat}} of every
+     * transferable threat; its draft is titled {@code <model title>: <threat id>}.
+     */
+    private static void threatOrigins(JsonNode read, Set<String> statuses, Map<String, Origin> origins) {
         var model = read.path("parts").path("model").path("value");
         Set<String> countered = new HashSet<>();
         model.path("mitigations").forEach(mitigation -> countered.add(mitigation.path("attributes").path("threat").asText()));
@@ -430,7 +432,7 @@ class RiskOriginsTest {
             boolean transferred = mark.isObject() || mark.isTextual() && !mark.asText().isEmpty();
             boolean transferable = !transferred && ("accepted".equals(status) || OPEN.equals(status) && !countered.contains(id));
             if (transferable) {
-                String reference = "threat-models:threat-model/" + document + "#" + id;
+                String reference = read.path("address").asText().substring(1) + "/threat/" + id;
                 origins.putIfAbsent(reference, new Origin(reference, read.path("title").asText() + ": " + id));
             }
         }

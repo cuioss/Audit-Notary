@@ -332,14 +332,54 @@
       "because": "a query name is read decoded, and the value is returned as it came"
     },
     {
-      "return": "/el/type/x?origin=threat-models%3Athreat-model%2Fx%23y",
+      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y",
       "accepted": true,
       "because": "a query value is read decoded, so an encoded colon, slash and number sign pass"
     },
     {
-      "return": "/el/type/x?origin=threat-models:threat-model/x#y",
+      "return": "/el/type/x?origin=samm-assessments:assessment/x#y",
       "accepted": false,
       "because": "a number sign that is not encoded starts a fragment"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fx%2Fmodel%2Fy%2Fthreat%2Fz",
+      "accepted": true,
+      "because": "a link to a part of a document is the address of the document and a pair of a type and an id, its slashes encoded"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fx%2Fmodel%2Fy",
+      "accepted": false,
+      "because": "a link that names a document and no part of it"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%3Athreat-model%2Fx%23y",
+      "accepted": false,
+      "because": "a link to a part of a threat model that is written with a colon and a number sign"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fmodel%2Fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm%2Fthreat%2Ftttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+      "accepted": true,
+      "because": "a link to a part whose service, model and part have the longest length, which the longest query still holds"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fsssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss%2Fmodel%2Fy%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "a link whose service is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=threat-models%2Fservice%2Fx%2Fmodel%2Fmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "a link whose model is one character above the longest length"
+    },
+    {
+      "return": "/el/type/x?origin=samm-assessments%3Aassessment%2Fx%23y%2Fthreat-models%2Fservice%2Fx",
+      "accepted": false,
+      "because": "the first form of a link with more text after it"
+    },
+    {
+      "return": "/el/type/x?origin=x%2Fthreat-models%2Fservice%2Fx%2Fmodel%2Fy%2Fthreat%2Fz",
+      "accepted": false,
+      "because": "the second form of a link with text before it"
     },
     {
       "return": "/test-note/note/x?at=%FF",

@@ -4539,7 +4539,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-02": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-02": {
       "status": 200,
       "body_file": "isms-draft-threat-t02.json",
       "requires": {
@@ -4547,7 +4547,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-09": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-09": {
       "status": 200,
       "body_file": "isms-draft-threat-t09.json",
       "requires": {
@@ -4571,7 +4571,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-07": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-07": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_HAS_RISK",
@@ -4587,7 +4587,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-03": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_TRANSFERABLE"
@@ -4597,7 +4597,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-04": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-04": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_TRANSFERABLE"
@@ -4627,7 +4627,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-99": {
+    "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-99": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"
@@ -13786,7 +13786,7 @@
               }
             },
             "origin": {
-              "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
+              "ref": "threat-models/service/payment-api/model/checkout-flow/threat/T-02",
               "recorded": true
             }
           },
@@ -13800,7 +13800,7 @@
     "risk-created-from-threat": {
       "description": "R-043 \"Account takeover by credential stuffing at checkout\" was created from the threat T-02 (09:41, high, mitigate, review 2027-05-26) and the transfer was recorded in the threat model: T-02 carries the risk, the model is a draft again (version 4, the release v3 stays), the evaluation counts 9 threats, 3 open, 1 untreated and 2 transferred, and the draft of T-02 answers ORIGIN_HAS_RISK with R-043.",
       "routes": {
-        "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-02": {
+        "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-02": {
           "status": 409,
           "body": {
             "outcome": "ORIGIN_HAS_RISK",
@@ -14078,7 +14078,7 @@
               }
             },
             "origin": {
-              "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
+              "ref": "threat-models/service/payment-api/model/checkout-flow/threat/T-02",
               "recorded": false
             }
           },
@@ -14092,7 +14092,7 @@
     "risk-created-not-recorded": {
       "description": "R-043 was created from the threat T-02 as in risk-created-from-threat, but the threat model could not be written: the risk exists with its origin, the model is unchanged (T-02 is not transferred, 2 untreated). The submit (submit-r043, 200) goes on and moves to risk-release-transfer-pending.",
       "routes": {
-        "GET /api/v1/isms/risks/draft?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-02": {
+        "GET /api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-02": {
           "status": 409,
           "body": {
             "outcome": "ORIGIN_HAS_RISK",
@@ -14226,7 +14226,7 @@
           "body": {
             "outcome": "TRANSFER_PENDING",
             "origin": {
-              "ref": "threat-models:threat-model/payment-api-checkout-flow#T-02",
+              "ref": "threat-models/service/payment-api/model/checkout-flow/threat/T-02",
               "recorded": false
             }
           },

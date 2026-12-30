@@ -32,8 +32,8 @@ import * as riskAddresses from '../../isms/risks';
  * refusals of the create, and the question before the page is left. The day is the mock's, 2026-11-26.
  */
 const GAP_SM = 'samm-assessments:assessment/payments-2026-q2#sm';
-const THREAT_T02 = 'threat-models:threat-model/payment-api-checkout-flow#T-02';
-const THREAT_T09 = 'threat-models:threat-model/payment-api-checkout-flow#T-09';
+const THREAT_T02 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-02';
+const THREAT_T09 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-09';
 
 beforeEach(() => {
   navigation.callback = null;
@@ -355,7 +355,7 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('names the risk that is made from a threat already', async () => {
-    await open('workshop', 'threat-models:threat-model/payment-api-checkout-flow#T-07');
+    await open('workshop', 'threat-models/service/payment-api/model/checkout-flow/threat/T-07');
     expect(await screen.findByTestId('risk-origin-refused')).toHaveTextContent(
       'The risk R-009 is made from it.',
     );
@@ -366,7 +366,7 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('says that a threat that is mitigated, or has a countermeasure, is not transferable', async () => {
-    await open('workshop', 'threat-models:threat-model/payment-api-checkout-flow#T-03');
+    await open('workshop', 'threat-models/service/payment-api/model/checkout-flow/threat/T-03');
     const refused = await screen.findByTestId('risk-origin-refused');
     expect(refused).toHaveTextContent('This threat cannot be transferred');
     expect(screen.queryByTestId('origin-open-risk')).toBeNull();
@@ -387,7 +387,7 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('is the not-found view for an origin that does not exist', async () => {
-    await open('workshop', 'threat-models:threat-model/payment-api-checkout-flow#T-99');
+    await open('workshop', 'threat-models/service/payment-api/model/checkout-flow/threat/T-99');
     expect((await screen.findAllByText('Address not found')).length).toBeGreaterThan(0);
   });
 
@@ -396,7 +396,7 @@ describe('an origin that cannot be made into a risk', () => {
     const view = render(RisksView, {
       route: 'isms.risks.new',
       params: {},
-      query: { origin: 'threat-models:threat-model/payment-api-checkout-flow#T-99' },
+      query: { origin: 'threat-models/service/payment-api/model/checkout-flow/threat/T-99' },
       onnavigate: vi.fn(),
     });
     expect((await screen.findAllByText('Address not found')).length).toBeGreaterThan(0);

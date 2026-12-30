@@ -23,6 +23,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.temporal.ChronoUnit;
@@ -146,6 +148,15 @@ class ReportsLensTest {
         int query = address.indexOf('?');
         String path = query < 0 ? address : address.substring(0, query);
         assertTrue(ADDRESSES.isCanonical(path), address);
+    }
+
+    /**
+     * Whether a reference is an origin of a risk, read by the pattern of the query value {@code origin} of the canonical
+     * addresses: the address of a new risk from that origin passes the check of a return address.
+     */
+    private static boolean isOrigin(String reference) {
+        String address = "/isms/risk/new?origin=" + URLEncoder.encode(reference, StandardCharsets.UTF_8);
+        return address.equals(ADDRESSES.checkReturn(address));
     }
 
     /** The counts of the risks of an answer: by rating, review due within 30 days, review overdue. */
@@ -890,7 +901,11 @@ class ReportsLensTest {
                 var now = register(client, null).path("risks");
                 now.forEach(risk -> assertEquals("/isms/risk/" + risk.path("id").asText(), risk.path("address").asText()));
                 now.forEach(risk -> assertCanonical(risk.path("address").asText()));
-                now.forEach(risk -> assertTrue(risk.path("reference").isNull() || risk.path("reference").path("ref").asText().contains(":")));
+                now.forEach(risk -> assertTrue(risk.path("reference").isNull()
+                        || isOrigin(risk.path("reference").path("ref").asText()),
+                        risk.path("reference").path("ref").asText()));
+                assertTrue(isOrigin("threat-models/service/payment-api/model/checkout-flow/threat/T-02"));
+                assertFalse(isOrigin("threat-models/service/_payment-api/model/checkout-flow/threat/T-02"));
                 assertCanonical("/isms/risk/R-004");
             }
         }
