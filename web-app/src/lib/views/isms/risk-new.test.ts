@@ -24,7 +24,14 @@ import RisksView from './RisksView.svelte';
 import * as threatAddresses from '../../threats/model';
 import * as ismsModel from '../../isms/model';
 import * as riskAddresses from '../../isms/risks';
-import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4, paymentsPractice } from '../../test/sammIds';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q4,
+  paymentsPractice,
+  ORGANISATION,
+  ORGANISATION_2026_H1,
+} from '../../test/sammIds';
 
 /**
  * A new risk (UC-ISMS-2, UC-SAMM-6, UC-TM-3) against the `risk-*` states of the `workshop` profile and against `read-only`
@@ -381,7 +388,10 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('says that a practice that reached its target is no gap', async () => {
-    await open('workshop', 'samm/scope/organisation/assessment/2026-h1/practice/sb');
+    await open(
+      'workshop',
+      `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sb`,
+    );
     expect(await screen.findByTestId('risk-origin-refused')).toHaveTextContent(
       'This practice is no gap',
     );

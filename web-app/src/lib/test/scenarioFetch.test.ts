@@ -19,6 +19,10 @@ import {
   PAYMENTS_2026_Q4,
   PAYMENTS_2026_Q4_DOCUMENT,
   paymentsPractice,
+  SHOP,
+  ORGANISATION,
+  ORGANISATION_2026_H1,
+  ORGANISATION_2026_H2,
 } from './sammIds';
 
 /**
@@ -385,13 +389,13 @@ describe('scenarioFetch', () => {
     };
 
     it('builds the draft of a gap no route lists from the gap answer of its scope', async () => {
-      const origin = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
+      const origin = `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sm`;
       const { status, body } = await draft(scenarioFetch('workshop'), origin);
       expect(status).toBe(200);
       expect(body.origin).toMatchObject({
         ref: origin,
         kind: 'samm-gap',
-        address: '/samm/scope/organisation/assessment/2026-h1/practice/sm',
+        address: `/samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sm`,
       });
       expect(body.origin.title).toMatch(/^Organisation 2026 H1, \S/);
       expect(body.fields['/title']).toMatch(/ scope is below its target$/);
@@ -401,12 +405,12 @@ describe('scenarioFetch', () => {
     });
 
     /** The origin of the gap of `gapOfALanguage`: its scope, its assessment and its practice. */
-    const ORGANISATION_H1_SM = 'samm/scope/organisation/assessment/h1/practice/sm';
+    const ORGANISATION_H1_SM = `samm/scope/${ORGANISATION}/assessment/h1/practice/sm`;
 
     /** The answers of a gap whose model answer names a language, the same as `gapOfALanguage` of `RiskDraftTest`. */
     const gapOfALanguage = (language: string): Record<string, unknown> => ({
-      '/api/v1/samm/organisation/gaps': {
-        scope: 'organisation',
+      [`/api/v1/samm/${ORGANISATION}/gaps`]: {
+        scope: ORGANISATION,
         assessment: { id: 'h1', title: 'Assessment H1', modelVersion: 'v2' },
         gaps: [
           {
@@ -421,7 +425,7 @@ describe('scenarioFetch', () => {
         language,
         functions: [{ practices: [{ id: 'sm', name: 'Strategy and Metrics' }] }],
       },
-      '/api/v1/samm/scopes/organisation': {
+      [`/api/v1/samm/scopes/${ORGANISATION}`]: {
         title: 'Organisation',
         subject: { kind: 'team', id: 'platform' },
       },
@@ -453,7 +457,7 @@ describe('scenarioFetch', () => {
     });
 
     it('builds the draft of a gap in German in the state content-language-de of workshop', async () => {
-      const origin = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
+      const origin = `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sm`;
       const { status, body } = await draft(scenarioFetch('workshop#content-language-de'), origin);
       expect(status).toBe(200);
       expect(body.fields['/title']).toMatch(/ liegt unter dem Ziel$/);
@@ -541,9 +545,9 @@ describe('scenarioFetch', () => {
         `${CHECKOUT}/threat/T-98`,
         'threat-models/service/payment-api/model/no-such-model/threat/T-01',
         'threat-models/service/no-such-service/model/checkout-flow/threat/T-01',
-        'samm/scope/organisation/assessment/2026-h1/practice/zz',
-        'samm/scope/organisation/assessment/2026-h2/practice/sm',
-        'samm/scope/shop/assessment/2026-h1/practice/sm',
+        `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/zz`,
+        `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H2}/practice/sm`,
+        `samm/scope/${SHOP}/assessment/${ORGANISATION_2026_H1}/practice/sm`,
       ]) {
         expect(await draft(workshop, origin), origin).toEqual({
           status: 404,
@@ -611,7 +615,7 @@ describe('scenarioFetch', () => {
       expect(
         (
           await handle(gap, {
-            '/api/v1/samm/organisation/gaps': {
+            [`/api/v1/samm/${ORGANISATION}/gaps`]: {
               scope: document,
               assessment: { id: document, title: 'H1', modelVersion: 'v2' },
               gaps: [{ practice: 'sm', score: 1, target: 2, risk: null }],
@@ -672,7 +676,10 @@ describe('scenarioFetch', () => {
         body: { outcome: 'ORIGIN_NOT_RELEASED' },
       });
       expect(
-        await draft(workshop, 'samm/scope/organisation/assessment/2026-h1/practice/sb'),
+        await draft(
+          workshop,
+          `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sb`,
+        ),
       ).toEqual({
         status: 409,
         body: { outcome: 'ORIGIN_NOT_A_GAP' },

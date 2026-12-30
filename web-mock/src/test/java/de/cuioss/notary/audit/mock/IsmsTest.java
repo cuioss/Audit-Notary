@@ -38,8 +38,10 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
+import static de.cuioss.notary.audit.mock.SammIds.SHOP;
 import static de.cuioss.notary.audit.mock.SammIds.paymentsPractice;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -775,8 +777,8 @@ class IsmsTest {
             // the gaps file, the scope file, the trend file and the count: the three scopes, and the two states of Payments
             // (the targets saved, the release of Q4)
             List<String[]> cases = List.of(new String[]{PAYMENTS, "isms-gaps-payments.json", "samm-scope-payments.json", "samm-trend-payments.json", "15"},
-                    new String[]{"shop", "isms-gaps-shop.json", "samm-scope-shop.json", "samm-trend-shop.json", "15"},
-                    new String[]{"organisation", "isms-gaps-organisation.json", "samm-scope-organisation.json", "samm-trend-organisation.json", "14"},
+                    new String[]{SHOP, "isms-gaps-shop.json", "samm-scope-shop.json", "samm-trend-shop.json", "15"},
+                    new String[]{ORGANISATION, "isms-gaps-organisation.json", "samm-scope-organisation.json", "samm-trend-organisation.json", "14"},
                     new String[]{PAYMENTS, "isms-gaps-payments-targets-saved.json", "samm-scope-payments-targets-saved.json", "samm-trend-payments.json", "14"},
                     new String[]{PAYMENTS, "isms-gaps-payments-released.json", "samm-scope-payments-released.json", "samm-trend-payments-released.json", "13"});
             cases.forEach(fixture -> {

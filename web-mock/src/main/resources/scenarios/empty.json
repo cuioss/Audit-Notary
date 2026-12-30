@@ -1087,9 +1087,9 @@
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "mobile",
-            "document": "mobile",
-            "address": "/samm/scope/mobile",
+            "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+            "document": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+            "address": "/samm/scope/01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "at": "2026-11-26T09:30:00Z",
             "parts": {
               "data": {
@@ -1154,18 +1154,18 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-empty-created.json"
         },
-        "GET /api/v1/samm/scopes/mobile": {
+        "GET /api/v1/samm/scopes/01JZC5H7K9N1Q3S5V7X9Z1B3D6": {
           "body_file": "samm-scope-mobile.json"
         },
-        "GET /api/v1/samm/mobile/trend": {
+        "GET /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/trend": {
           "body": {
-            "scope": "mobile",
+            "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "modelVersion": null,
             "omitted": 0,
             "points": []
           }
         },
-        "POST /api/v1/documents/samm-assessments/mobile/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC5H7K9N1Q3S5V7X9Z1B3D6/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -1203,15 +1203,15 @@
       "links": {
         "create-assessment": {
           "method": "POST",
-          "path": "/api/v1/samm/mobile/assessments",
+          "path": "/api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/assessments",
           "next": "assessment-created",
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "2026-q4",
-            "document": "mobile-2026-q4",
-            "scope": "mobile",
-            "address": "/samm/scope/mobile/assessment/2026-q4",
+            "id": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
+            "document": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
+            "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+            "address": "/samm/scope/01JZC5H7K9N1Q3S5V7X9Z1B3D6/assessment/01JZD9P1R3T5W7Y9B1D3F5H7K0",
             "state": "draft",
             "at": "2026-11-26T09:40:00Z",
             "parts": {}
@@ -1228,7 +1228,7 @@
           "event": "document-created",
           "data": {
             "repository": "samm-assessments",
-            "id": "mobile",
+            "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "kind": "scope"
           }
         }
@@ -1240,26 +1240,26 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-empty-assessment.json"
         },
-        "GET /api/v1/samm/scopes/mobile": {
+        "GET /api/v1/samm/scopes/01JZC5H7K9N1Q3S5V7X9Z1B3D6": {
           "body_file": "samm-scope-mobile-assessment.json"
         },
-        "GET /api/v1/samm/mobile/trend": {
+        "GET /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/trend": {
           "body": {
-            "scope": "mobile",
+            "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "modelVersion": null,
             "omitted": 0,
             "points": []
           }
         },
-        "GET /api/v1/documents/samm-assessments/mobile-2026-q4": {
+        "GET /api/v1/documents/samm-assessments/01JZD9P1R3T5W7Y9B1D3F5H7K0": {
           "body_file": "samm-assessment-mobile-2026-q4.json"
         },
-        "PUT /api/v1/drafts/samm-assessments/mobile-2026-q4": {
+        "PUT /api/v1/drafts/samm-assessments/01JZD9P1R3T5W7Y9B1D3F5H7K0": {
           "body": {
             "outcome": "DRAFT_SAVED"
           }
         },
-        "POST /api/v1/documents/samm-assessments/mobile-2026-q4/save": {
+        "POST /api/v1/documents/samm-assessments/01JZD9P1R3T5W7Y9B1D3F5H7K0/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -1271,7 +1271,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/documents/samm-assessments/mobile/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC5H7K9N1Q3S5V7X9Z1B3D6/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -1293,11 +1293,11 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/mobile/assessments": {
+        "POST /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/assessments": {
           "status": 409,
           "body": {
             "outcome": "ASSESSMENT_OPEN",
-            "assessment": "2026-q4",
+            "assessment": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
             "state": "draft"
           },
           "requires": {
@@ -1324,7 +1324,7 @@
           "event": "document-created",
           "data": {
             "repository": "samm-assessments",
-            "id": "mobile-2026-q4",
+            "id": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
             "kind": "assessment"
           }
         }

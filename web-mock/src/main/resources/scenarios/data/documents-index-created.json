@@ -128,30 +128,30 @@
     },
     {
       "repository": "samm-assessments",
-      "id": "identity-2026-q4",
+      "id": "01JZD4H6K8N0Q2S4V6X8Z0C2E5",
       "category": "samm",
       "kind": "assessment",
       "title": "Identity Platform 2026 Q4",
       "state": "in-review",
-      "address": "/samm/scope/identity/assessment/2026-q4"
+      "address": "/samm/scope/01JZC2E4G6J8M0P2R4T6W8Y0A3/assessment/01JZD4H6K8N0Q2S4V6X8Z0C2E5"
     },
     {
       "repository": "samm-assessments",
-      "id": "shop-2026-q3",
+      "id": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
       "category": "samm",
       "kind": "assessment",
       "title": "Web shop 2026 Q3",
       "state": "released",
-      "address": "/samm/scope/shop/assessment/2026-q3"
+      "address": "/samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6"
     },
     {
       "repository": "samm-assessments",
-      "id": "organisation-2026-h1",
+      "id": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
       "category": "samm",
       "kind": "assessment",
       "title": "Organisation 2026 H1",
       "state": "released",
-      "address": "/samm/scope/organisation/assessment/2026-h1"
+      "address": "/samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8"
     },
     {
       "repository": "threat-models",

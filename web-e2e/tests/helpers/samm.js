@@ -7,6 +7,12 @@ import {
   PAYMENTS_2026_Q2_DOCUMENT,
   PAYMENTS_2026_Q4,
   PAYMENTS_2026_Q4_DOCUMENT,
+  SHOP,
+  ORGANISATION,
+  MOBILE,
+  SHOP_2026_Q4,
+  ORGANISATION_2026_H2,
+  MOBILE_2026_Q4,
 } from './samm-ids.js';
 
 /**
@@ -71,17 +77,21 @@ export function releasePath(document) {
 
 /** What the mock answers to a create (the creates are fixed: the body is not read, README.adoc, Limits). */
 export const CREATED = {
-  scope: { id: 'mobile', document: 'mobile', address: '/samm/scope/mobile' },
-  shop: { id: '2026-q4', document: 'shop-2026-q4', address: '/samm/scope/shop/assessment/2026-q4' },
+  scope: { id: MOBILE, document: MOBILE, address: `/samm/scope/${MOBILE}` },
+  shop: {
+    id: SHOP_2026_Q4,
+    document: SHOP_2026_Q4,
+    address: `/samm/scope/${SHOP}/assessment/${SHOP_2026_Q4}`,
+  },
   organisation: {
-    id: '2026-h2',
-    document: 'organisation-2026-h2',
-    address: '/samm/scope/organisation/assessment/2026-h2',
+    id: ORGANISATION_2026_H2,
+    document: ORGANISATION_2026_H2,
+    address: `/samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H2}`,
   },
   mobile: {
-    id: '2026-q4',
-    document: 'mobile-2026-q4',
-    address: '/samm/scope/mobile/assessment/2026-q4',
+    id: MOBILE_2026_Q4,
+    document: MOBILE_2026_Q4,
+    address: `/samm/scope/${MOBILE}/assessment/${MOBILE_2026_Q4}`,
   },
 };
 

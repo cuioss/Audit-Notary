@@ -15,7 +15,7 @@ import WelcomeView from './WelcomeView.svelte';
 import * as threatAddresses from '../threats/model';
 import * as ismsModel from '../isms/model';
 import * as riskAddresses from '../isms/risks';
-import { PAYMENTS_2026_Q2, paymentsPractice } from '../test/sammIds';
+import { PAYMENTS_2026_Q2, paymentsPractice, IDENTITY, SHOP, ORGANISATION } from '../test/sammIds';
 
 const DUE = {
   items: [
@@ -65,10 +65,10 @@ describe('DueView', () => {
     });
     vi.spyOn(apiClient, 'getDue').mockResolvedValue({
       items: [
-        entry('Later one', '/samm/scope/shop', day(20), 'isms'),
+        entry('Later one', `/samm/scope/${SHOP}`, day(20), 'isms'),
         entry('Overdue one', '/samm/scope/payments', day(-2), 'threat-models'),
-        entry('Overdue two', '/samm/scope/identity', day(-2), 'samm'),
-        entry('Today one', '/samm/scope/organisation', day(0), 'incidents'),
+        entry('Overdue two', `/samm/scope/${IDENTITY}`, day(-2), 'samm'),
+        entry('Today one', `/samm/scope/${ORGANISATION}`, day(0), 'incidents'),
         entry('Week one', '/samm/scope/payments/assessment/2026-q4', day(3), 'samm'),
       ],
     });
