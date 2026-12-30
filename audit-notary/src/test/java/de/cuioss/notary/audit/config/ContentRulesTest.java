@@ -388,7 +388,7 @@ class ContentRulesTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Note_v2", "note.v2", "-note", "note v2",
+    @ValueSource(strings = {"Note_v2", "note.v2", "-note", "note v2", "\"note \"", "\" note\"",
             "a-type-whose-id-is-one-character-longer-than-a-type-of-an-address"})
     @DisplayName("a document type whose id no link can name is refused")
     void documentTypeIdPattern(String id) throws Exception {
@@ -406,6 +406,27 @@ class ContentRulesTest {
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
 
         assertEquals(List.of(), violations());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'id: assessment\n    ', '', REQUIRED", "id: assessment, id: 2, TYPE"})
+    @DisplayName("a document type without an id, or with one that is no text, is reported once")
+    void documentTypeWithoutId(String original, String replacement, String code) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), original, replacement);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(KINDS + "#/kinds/0/id " + code), violations());
+    }
+
+    @Test
+    @DisplayName("every first segment the rule of an address reserves is reserved for a document category")
+    void reservedByTheRule() throws Exception {
+        try (var file = getClass().getClassLoader().getResourceAsStream("META-INF/audit-notary/canonical-addresses.json")) {
+            var reserved = new ObjectMapper().readTree(file).path("rule").path("reserved");
+
+            assertTrue(reserved.size() >= 5, "the rule reserves no name");
+            reserved.forEach(name -> assertTrue(ModuleRegistry.RESERVED_IDS.contains(name.asText()), name.asText()));
+        }
     }
 
     private List<String> violationsOfCategory(String id) throws IOException {

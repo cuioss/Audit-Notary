@@ -43,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Every origin a scenario answer offers as the start of a risk is one the mock answers with a draft
- * (doc/specification/rest-api.adoc, <em>ISMS Origin</em>): the test walks every scenario file and every state, collects
+ * (doc/specification/rest-api.adoc, <em>Risks from a Gap or a Threat</em>): the test walks every scenario file and every state, collects
  * the origins the web app turns into an "add risk" link, and asks {@code GET /api/v1/isms/risks/draft?origin=…} for each
  * in the same scenario and state.
  * <p>

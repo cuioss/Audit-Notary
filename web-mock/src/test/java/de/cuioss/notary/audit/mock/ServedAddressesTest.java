@@ -394,6 +394,14 @@ class ServedAddressesTest {
     }
 
     @Test
+    @DisplayName("has a grammar for each of the four modules and one for a document category, so none is read by another's")
+    void shouldHaveAGrammarForEveryModule() {
+        assertEquals(Set.of("samm", "threat-models", "incident-reports", "isms"), grammars.keySet());
+        grammars.forEach((module, grammar) -> assertFalse(grammar.isEmpty(), module));
+        assertFalse(categoryGrammar.isEmpty());
+    }
+
+    @Test
     @DisplayName("finds every address of an element whose grammar holds no entry")
     void shouldFindAnAddressOfAnElementWithoutAGrammar() {
         Map<String, List<Pattern>> withoutEntries = Map.of("samm", List.of());

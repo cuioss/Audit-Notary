@@ -7748,7 +7748,8 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
 
 . *An address has an allowed query set.* `?at=<revision>` on `categories.document`; the document type of a new document
   is a segment of the address, never a query;
-  unknown names are ignored when an address is read and refused in a login's `return`; a known name with a bad value,
+  a name the route does not have is ignored when the address is read, and a login's `return` accepts each name of
+  `rule.query` and refuses every other name; a known name with a bad value,
   or twice, is an address that is not found. The reports admit `scope`, `from`, `to` and `as-of`, and `isms.risk`
   admits `at` (<<_decided_reports>>).
 
