@@ -152,7 +152,7 @@ class RecordedAnswersTest {
 
     @Test
     @DisplayName("rail.json holds the rail of every scenario's user, and of the user of workshop under every configuration")
-    void railIsRecorded() throws IOException {
+    void railIsRecorded() throws Exception {
         ObjectNode served = MAPPER.createObjectNode();
         for (String configuration : content.names()) {
             var answers = served.putObject(configuration);
@@ -204,7 +204,7 @@ class RecordedAnswersTest {
 
     @Test
     @DisplayName("every scenario has its expected rail")
-    void everyScenarioIsNamed() throws NoSuchMethodException {
+    void everyScenarioIsNamed() throws Exception {
         var named = new ArrayList<String>();
         for (String row : RecordedAnswersTest.class.getDeclaredMethod("railOfAScenario", String.class, String.class)
                 .getAnnotation(CsvSource.class).value()) {
@@ -216,7 +216,7 @@ class RecordedAnswersTest {
 
     @Test
     @DisplayName("every state that scripts a list of the categories of its own is held against a configuration")
-    void everyStateWithCategoriesIsNamed() throws IOException, NoSuchMethodException {
+    void everyStateWithCategoriesIsNamed() throws Exception {
         var named = new TreeSet<String>();
         for (String row : RecordedAnswersTest.class
                 .getDeclaredMethod("categoriesAgreeWithTheScriptedList", String.class, String.class)

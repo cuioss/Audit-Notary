@@ -126,8 +126,8 @@ class ContentRulesTest {
         assertEquals(Set.of("samm", "threat-models", "incident-reports", "isms", "supplier-assessment"),
                 content.displays().keySet());
         assertEquals(new DisplayDescriptor(
-                Map.of("en", "Supplier assessments", "de", "Lieferantenbewertungen"),
-                Map.of("en", "Assessments of the suppliers", "de", "Bewertungen der Lieferanten"), "kind-document", "blue"),
+                        Map.of("en", "Supplier assessments", "de", "Lieferantenbewertungen"),
+                        Map.of("en", "Assessments of the suppliers", "de", "Bewertungen der Lieferanten"), "kind-document", "blue"),
                 content.displays().get("supplier-assessment"));
         assertEquals(Map.of("en", "SAMM", "de", "SAMM"), content.displays().get("samm").name());
     }

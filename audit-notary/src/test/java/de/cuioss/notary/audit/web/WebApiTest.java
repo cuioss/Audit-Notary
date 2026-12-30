@@ -115,13 +115,13 @@ class WebApiTest {
             assertEquals("shell.group.registers", body.getString("groups[1].name"));
             assertEquals(List.of("due", "samm"), body.getList("groups[0].entries.element"));
             assertEquals(Map.of("element", "due", "source", "lens", "address", "/", "display",
-                    Map.of("name", "lens.due", "description", "lens.due.description", "icon", "lens-due", "color", "grey")),
+                            Map.of("name", "lens.due", "description", "lens.due.description", "icon", "lens-due", "color", "grey")),
                     body.getMap("groups[0].entries[0]"));
             assertEquals(Map.of("element", "samm", "source", "module", "address", "/samm", "display",
-                    Map.of("name", Map.of("en", "SAMM", "de", "SAMM"),
-                            "description", Map.of("en", "OWASP SAMM assessments of teams and services",
-                                    "de", "OWASP-SAMM-Bewertungen von Teams und Diensten"),
-                            "icon", "lens-samm", "color", "blue")),
+                            Map.of("name", Map.of("en", "SAMM", "de", "SAMM"),
+                                    "description", Map.of("en", "OWASP SAMM assessments of teams and services",
+                                            "de", "OWASP-SAMM-Bewertungen von Teams und Diensten"),
+                                    "icon", "lens-samm", "color", "blue")),
                     body.getMap("groups[0].entries[1]"));
             assertEquals(List.of("catalogs", "reports", "settings"), body.getList("groups[1].entries.element"));
         }

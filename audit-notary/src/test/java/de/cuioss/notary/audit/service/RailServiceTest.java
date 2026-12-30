@@ -202,7 +202,7 @@ class RailServiceTest {
     @Test
     @DisplayName("each read asks for the content applied last")
     void followsTheAppliedContent() {
-        var contents = new ContentSettings[] {new ContentSettings("en", allOn(), GROUPS, Map.of(), Map.of("samm", DISPLAY))};
+        var contents = new ContentSettings[]{new ContentSettings("en", allOn(), GROUPS, Map.of(), Map.of("samm", DISPLAY))};
         var service = new RailService(() -> contents[0],
                 new ContentAccess(Map.of(READERS, List.of(new RightSettings("samm", Set.of(Action.READ))))));
         var before = drawn(service);

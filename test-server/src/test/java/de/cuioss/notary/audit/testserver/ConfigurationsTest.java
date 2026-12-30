@@ -67,7 +67,7 @@ class ConfigurationsTest {
 
     @Test
     @DisplayName("a module file that is written back with a key replaced reads as the one of the directory")
-    void rewrittenModuleFile() throws IOException {
+    void rewrittenModuleFile() throws Exception {
         var configurations = load("""
                 recoloured:
                   modules/samm.yaml:
@@ -99,7 +99,7 @@ class ConfigurationsTest {
 
     @Test
     @DisplayName("a configuration that places an element elsewhere is refused")
-    void placementChanged() throws IOException {
+    void placementChanged() throws Exception {
         var file = Files.readString(DIRECTORY.resolve("audit-notary.yaml"));
         var placement = file.substring(file.indexOf("placement:\n"), file.indexOf("rights:\n"))
                 .replace("path: samm }", "path: elsewhere }");
