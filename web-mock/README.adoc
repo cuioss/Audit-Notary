@@ -1307,7 +1307,7 @@ and an assessment by their titles; the data files keep a readable name of the sc
 |The created 2026 Q4 `01JZD9P1R3T5W7Y9B1D3F5H7K0`
 |===
 
- In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
+In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
 scope the profile does not hold, and the web app shows the not-found view for it.
 
 *The fixed ids.*

@@ -2951,7 +2951,7 @@ practice without an entry has no target. The request answers `201`
 ----
 
 `id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
-the scope. The example is the mock's answer, which gives a scope its states create a readable id. The refusals, `422`,
+the scope. The example is the mock's answer, whose id is fixed. The refusals, `422`,
 with
 pointers into the body, like the create of a catalog entry:
 
@@ -3058,8 +3058,7 @@ one else. The assessment starts empty. It answers `201`
 ----
 
 `id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
-the assessment. The example is the mock's answer, which gives an assessment its states create a readable id and a
-document id of its own. `parts` is empty: no practice file exists before its first save. The refusals:
+the assessment. The example is the mock's answer, whose id is fixed. `parts` is empty: no practice file exists before its first save. The refusals:
 
 [source,json]
 ----

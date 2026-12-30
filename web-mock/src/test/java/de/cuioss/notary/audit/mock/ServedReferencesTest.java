@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -61,6 +62,29 @@ class ServedReferencesTest {
      */
     private static final Pattern COLON_LINK = Pattern.compile("(?<![A-Za-z0-9_/.@-])(?!(?:component|resource|api|data)"
             + COLON + ")[a-z][a-z0-9-]*" + COLON + "[a-z][a-z0-9-]*(?:/|%2[Ff])[A-Za-z0-9._-]+");
+
+    /** A slash as it stands in a link and as it is written in a query. */
+    private static final String SLASH = "(?:/|%2[Ff])";
+
+    /** A segment of a link or of a path, up to its end in either writing. */
+    private static final String SEGMENT = "([^/%?&#\"\\s]+)";
+
+    /** The form of a ULID, the id of a SAMM scope and of an assessment (doc/specification/category-samm.adoc, AUN-SAMM-1). */
+    private static final Pattern ULID = Pattern.compile("[0-7][0-9A-HJKMNP-TV-Z]{25}");
+
+    /**
+     * Where a text names a SAMM scope, and an assessment where one follows it: a link or a web address
+     * ({@code samm/scope/<scope>/assessment/<assessment>}), the read of a scope and a request below one of the REST
+     * API, and the scope and the assessments in the query of a SAMM report.
+     */
+    private static final List<Pattern> SAMM_IDS = List.of(
+            Pattern.compile("(?<![A-Za-z0-9_-])samm" + SLASH + "scope" + SLASH + SEGMENT + "(?:" + SLASH + "assessment" + SLASH
+                    + SEGMENT + ")?"),
+            Pattern.compile("/api/v1/samm/scopes/" + SEGMENT),
+            Pattern.compile("/api/v1/samm/(?!scopes[/?\\s]|models[/?\\s])" + SEGMENT + "/"),
+            Pattern.compile("/reports/samm-[a-z-]+\\?(?:[^\"\\s#]*&)?scope=" + SEGMENT),
+            Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
+            Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
 
     private static List<Scenario> scenarios = List.of();
     private static Pattern oldForm = Pattern.compile("(?!)");
@@ -106,44 +130,81 @@ class ServedReferencesTest {
     }
 
     /**
-     * Collects the texts and member names of an answer that hold the old form.
+     * @param text a text of an answer, a member name, the key of a route or the address of a link
+     * @return the ids by which the text names a SAMM scope or an assessment
+     */
+    private static List<String> sammIds(String text) {
+        List<String> ids = new ArrayList<>();
+        for (Pattern pattern : SAMM_IDS) {
+            var matcher = pattern.matcher(text);
+            while (matcher.find()) {
+                for (int group = 1; group <= matcher.groupCount(); group++) {
+                    if (matcher.group(group) != null) {
+                        ids.add(matcher.group(group));
+                    }
+                }
+            }
+        }
+        return ids;
+    }
+
+    /**
+     * @param text a text of an answer, a member name, the key of a route or the address of a link
+     * @return whether the text names a SAMM scope or an assessment by another id than a ULID; {@code new} is the word
+     *         of the grammar in the place of either
+     */
+    private static boolean hasAReadableSammId(String text) {
+        return sammIds(text).stream().anyMatch(id -> !"new".equals(id) && !ULID.matcher(id).matches());
+    }
+
+    private static boolean isAFinding(String text) {
+        return hasOldForm(text) || hasAReadableSammId(text);
+    }
+
+    /**
+     * Collects the texts and member names of an answer that hold the old form or a readable id of a SAMM document.
      *
      * @param where    the scenario, the state and the request the answer belongs to
      * @param node     the answer, or a part of it
      * @param findings the findings so far
+     * @param named    the ids of SAMM documents read so far, to show that the walk read any
      */
-    private static void collect(String where, JsonNode node, SortedSet<String> findings) {
+    private static void collect(String where, JsonNode node, SortedSet<String> findings, SortedSet<String> named) {
         if (node.isTextual()) {
-            if (hasOldForm(node.asText())) {
+            named.addAll(sammIds(node.asText()));
+            if (isAFinding(node.asText())) {
                 findings.add(where + ": " + node.asText());
             }
         } else if (node.isObject()) {
             node.properties().forEach(member -> {
-                if (hasOldForm(member.getKey())) {
+                if (isAFinding(member.getKey())) {
                     findings.add(where + ": the member " + member.getKey());
                 }
-                collect(where, member.getValue(), findings);
+                collect(where, member.getValue(), findings, named);
             });
         } else if (node.isArray()) {
-            node.forEach(element -> collect(where, element, findings));
+            node.forEach(element -> collect(where, element, findings, named));
         }
     }
 
     /**
      * @param findings the findings so far
-     * @return the reader of a walk that adds what holds the old form, and a route that answered without a session
+     * @param named    the ids of SAMM documents read so far
+     * @return the reader of a walk that adds what holds the old form or a readable id of a SAMM document, and a route
+     *         that answered without a session
      */
-    private static ServedAnswers.Reader reader(SortedSet<String> findings) {
+    private static ServedAnswers.Reader reader(SortedSet<String> findings, SortedSet<String> named) {
         return new ServedAnswers.Reader() {
 
             @Override
             public void answer(String where, JsonNode body) {
-                collect(where, body, findings);
+                collect(where, body, findings, named);
             }
 
             @Override
             public void text(String where, String what, String text) {
-                if (hasOldForm(text)) {
+                named.addAll(sammIds(text));
+                if (isAFinding(text)) {
                     findings.add(where + ": " + what);
                 }
             }
@@ -156,7 +217,8 @@ class ServedReferencesTest {
     }
 
     private static String report(SortedSet<String> findings) {
-        return findings.size() + " findings of the form <catalog>:<id> or <alias>:<kind>/<id>, or of a missing session,"
+        return findings.size() + " findings of the form <catalog>:<id> or <alias>:<kind>/<id>, of a SAMM scope or assessment"
+                + " named by another id than its ULID, or of a missing session,"
                 + " the first:\n"
                 + findings.stream().limit(SHOWN).collect(Collectors.joining("\n"));
     }
@@ -194,25 +256,57 @@ class ServedReferencesTest {
         assertFalse(hasOldForm(text), text);
     }
 
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk finds a SAMM scope or an assessment that a link, an address, a request or a report names by another id than its ULID")
+    @ValueSource(strings = {"samm/scope/shop", "/samm/scope/shop/assessment/" + SammIds.SHOP_2026_Q4,
+            "samm/scope/" + SammIds.SHOP + "/assessment/2026-q3/practice/sm", "/samm/scope/" + SammIds.SHOP + "/assessment/2026-q4/release",
+            "/samm/scope/01jzc3f5h7k9n1q3s5v7x9z1b4", "/samm/scope/SHOPSHOPSHOPSHOPSHOPSHOPSH",
+            "/isms/risks/new?origin=samm%2Fscope%2Fshop%2Fassessment%2F" + SammIds.SHOP_2026_Q3 + "%2Fpractice%2Fsm",
+            "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2F" + SammIds.SHOP + "%2Fassessment%2F2026-q3%2Fpractice%2Fsm",
+            "GET /api/v1/samm/scopes/shop", "GET /api/v1/samm/shop/gaps", "POST /api/v1/samm/mobile/assessments",
+            "/reports/samm-trend?scope=shop", "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=2026-q3&to=" + SammIds.SHOP_2026_Q4,
+            "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=" + SammIds.SHOP_2026_Q3 + "&to=2026-q4"})
+    void shouldFindAReadableSammId(String text) {
+        assertTrue(hasAReadableSammId(text), text);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @DisplayName("the walk passes a SAMM scope and an assessment named by a ULID, the word new, and a text that names neither")
+    @ValueSource(strings = {"samm/scope/" + SammIds.SHOP, "/samm/scope/new", "/samm/scope/" + SammIds.SHOP + "/assessment/new",
+            "samm/scope/" + SammIds.SHOP + "/assessment/" + SammIds.SHOP_2026_Q3 + "/practice/sm",
+            "/samm/scope/" + SammIds.SHOP + "?at=v1",
+            "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2F" + SammIds.SHOP + "%2Fassessment%2F" + SammIds.SHOP_2026_Q3 + "%2Fpractice%2Fsm",
+            "GET /api/v1/samm/scopes", "GET /api/v1/samm/scopes/" + SammIds.SHOP, "GET /api/v1/samm/models/v2.1.0",
+            "GET /api/v1/samm/" + SammIds.SHOP + "/trend", "/reports/samm-trend", "/reports/samm-trend?scope=" + SammIds.SHOP,
+            "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=" + SammIds.SHOP_2026_Q3 + "&to=" + SammIds.SHOP_2026_Q4,
+            "/isms/scope/shop", "catalogs/service/shop", "samm-scope-shop.json", "assessments/" + SammIds.SHOP_2026_Q3 + "/v1"})
+    void shouldPassASammUlid(String text) {
+        assertFalse(hasAReadableSammId(text), text);
+    }
+
     @Test
-    @DisplayName("no route, link or event of any state of any scenario holds the old form")
+    @DisplayName("no route, link or event of any state of any scenario holds the old form or a readable id of a SAMM document")
     void shouldHoldNoOldFormInAnyScenario() {
         SortedSet<String> findings = new TreeSet<>();
+        SortedSet<String> named = new TreeSet<>();
 
-        int answers = ServedAnswers.inFiles(scenarios, reader(findings));
+        int answers = ServedAnswers.inFiles(scenarios, reader(findings, named));
 
         assertTrue(answers > 0, "no answer was read");
+        assertTrue(named.containsAll(List.of(SammIds.PAYMENTS, SammIds.SHOP, SammIds.SHOP_2026_Q3)), "the SAMM ids read: " + named);
         assertEquals(0, findings.size(), () -> report(findings));
     }
 
     @Test
-    @DisplayName("no answer the mock sends to the GET requests of any state of any scenario holds the old form")
+    @DisplayName("no answer the mock sends to the GET requests of any state of any scenario holds the old form or a readable id of a SAMM document")
     void shouldServeNoOldForm() {
         SortedSet<String> findings = new TreeSet<>();
+        SortedSet<String> named = new TreeSet<>();
 
-        int answers = ServedAnswers.served(scenarios, reader(findings));
+        int answers = ServedAnswers.served(scenarios, reader(findings, named));
 
         assertTrue(answers > scenarios.size(), "fewer requests than scenarios: " + answers);
+        assertTrue(named.containsAll(List.of(SammIds.PAYMENTS, SammIds.SHOP, SammIds.SHOP_2026_Q3)), "the SAMM ids read: " + named);
         assertEquals(0, findings.size(), () -> report(findings));
     }
 }
