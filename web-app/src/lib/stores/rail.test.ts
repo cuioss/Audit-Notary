@@ -76,13 +76,13 @@ describe('the list of the rail', () => {
   });
 
   it('has no entry of a module that is switched off', async () => {
-    await refreshRail(clientOf(await railOf('rail-module-off.json')));
+    await refreshRail(clientOf(await railOf('module-off')));
     expect(ids()).not.toContain('threat-models');
     expect(ids()).toContain('isms');
   });
 
   it('has no entry of an element the user may not read, and no group without an entry', async () => {
-    await refreshRail(clientOf(await railOf('rail.json', [])));
+    await refreshRail(clientOf(await railOf('default', 'no-rights')));
     expect(ids()).toEqual(FIXED);
   });
 
@@ -115,7 +115,7 @@ describe('the list of the rail', () => {
 
 describe('reading the list again', () => {
   it('shows the new order', async () => {
-    const client = clientOf(await railOf(), await railOf('rail-reordered.json'));
+    const client = clientOf(await railOf(), await railOf('reordered'));
     await refreshRail(client);
     const before = ids();
     await refreshRail(client);
@@ -126,7 +126,7 @@ describe('reading the list again', () => {
   it('keeps the newer answer when an older one arrives after it', async () => {
     let answerOld: (answer: RailAnswer) => void = () => {};
     const old = new Promise<RailAnswer>((resolve) => (answerOld = resolve));
-    const client = clientOf(old, await railOf('rail-module-off.json'));
+    const client = clientOf(old, await railOf('module-off'));
     const slow = refreshRail(client);
     await refreshRail(client);
     answerOld(await railOf());
@@ -142,7 +142,7 @@ describe('reading the list again', () => {
     const second = refreshRail(client);
     await first;
     expect(ids()).toContain('threat-models');
-    answerNew(await railOf('rail-module-off.json'));
+    answerNew(await railOf('module-off'));
     await second;
     expect(ids()).not.toContain('threat-models');
   });

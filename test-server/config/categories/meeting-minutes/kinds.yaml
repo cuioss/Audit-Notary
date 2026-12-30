@@ -1,0 +1,7 @@
+kinds:
+  - id: minutes
+    display:
+      name: {en: Minutes, de: Protokoll}
+      description: {en: The minutes of one meeting, de: Das Protokoll einer Besprechung}
+      icon: kind-document
+      color: grey

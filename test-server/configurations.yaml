@@ -1,0 +1,82 @@
+# The configurations of the test server a test chooses by name (README.adoc, The Configurations). Each is the directory
+# config/, the configuration named default, with the top-level keys written here in place of those of the file named:
+#
+#   <name>:
+#     <file below config/>:
+#       <top-level key>: <its value in this configuration>
+#
+# A configuration changes the content elements only: categories and rail of audit-notary.yaml, and the files of the
+# module files and the category definitions. The test server refuses to start when one changes anything else, or is
+# not valid.
+
+# A module is switched off.
+module-off:
+  audit-notary.yaml:
+    categories: [{id: samm}, {id: threat-models, off: true}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes, off: true}, {id: supplier-assessment, off: true}]
+    rail:
+      groups:
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, incident-reports, isms]}
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: [test-note]}
+
+# A document category stands among the modules, and the group documents has no entry.
+category-placed:
+  audit-notary.yaml:
+    rail:
+      groups:
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, test-note, threat-models, incident-reports, isms]}
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: []}
+
+# A module and a document category that no group lists fall to their default places.
+unlisted:
+  audit-notary.yaml:
+    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes}, {id: supplier-assessment, off: true}]
+    rail:
+      groups:
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, isms]}
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: [meeting-minutes]}
+
+# Another order of the groups and of their entries.
+reordered:
+  audit-notary.yaml:
+    rail:
+      groups:
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: [test-note]}
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [isms, samm, incident-reports, threat-models]}
+
+# Two document categories are switched on.
+category-two:
+  audit-notary.yaml:
+    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes}, {id: supplier-assessment, off: true}]
+    rail:
+      groups:
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, incident-reports, isms]}
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: [test-note, meeting-minutes]}
+
+# No document category is switched on.
+no-category:
+  audit-notary.yaml:
+    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note, off: true}, {id: meeting-minutes, off: true}, {id: supplier-assessment, off: true}]
+    rail:
+      groups:
+        - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, incident-reports, isms]}
+        - {id: documents, name: {en: Documents, de: Dokumente}, entries: []}
+
+# A name longer than a place of the rail, and in German a word longer than one.
+long-name:
+  categories/test-note/category.yaml:
+    display:
+      name:
+        en: Records of processing activities and technical measures
+        de: Verzeichnis der Verarbeitungstätigkeiten und Schutzmaßnahmen
+      description: {en: "Short notes that try out the generic documents", de: "Kurze Notizen, die die allgemeinen Dokumente erproben"}
+      icon: kind-document
+      color: grey
+
+# An icon outside the icon set: a warning of the validation, and no icon is drawn.
+icon-unknown:
+  categories/test-note/category.yaml:
+    display:
+      name: {en: Test notes, de: Testnotizen}
+      description: {en: "Short notes that try out the generic documents", de: "Kurze Notizen, die die allgemeinen Dokumente erproben"}
+      icon: clipboard-list
+      color: grey

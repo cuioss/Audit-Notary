@@ -51,10 +51,6 @@
         ]
       }
     },
-    "GET /api/v1/rail": {
-      "handler": "rail",
-      "data_file": "rail.json"
-    },
     "GET /api/v1/catalogs": {
       "status": 200,
       "body_file": "catalogs-declared.json"

@@ -6,7 +6,7 @@
     "pseudonym": "p-7d2e58",
     "name": "Noor Haddad",
     "groups": [
-      "security-office"
+      "config-admins"
     ]
   },
   "rights": [
@@ -34,10 +34,6 @@
       "body": {
         "items": []
       }
-    },
-    "GET /api/v1/rail": {
-      "handler": "rail",
-      "data_file": "rail.json"
     },
     "GET /api/v1/categories": {
       "status": 200,
@@ -165,10 +161,6 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
-        },
-        "GET /api/v1/rail": {
-          "handler": "rail",
-          "data_file": "rail-first.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,
@@ -369,10 +361,6 @@
             "repository": "configuration",
             "action": "administer-configuration"
           }
-        },
-        "GET /api/v1/rail": {
-          "handler": "rail",
-          "data_file": "rail-first.json"
         },
         "GET /api/v1/admin/configuration/history": {
           "status": 200,

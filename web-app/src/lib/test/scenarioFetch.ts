@@ -1089,86 +1089,58 @@ function documentListAnswer(context: HandlerContext): Response {
   return answer({ body: { ...data, documents } });
 }
 
-/** A fixed lens of the rail: its name and its description are keys of the catalogue. */
-function fixedLens(id: string, address: string): Record<string, unknown> {
-  const display = {
-    name: `lens.${id}`,
-    description: `lens.${id}.description`,
-    icon: `lens-${id}`,
-    color: 'grey',
-  };
-  return { element: id, source: 'lens', display, address };
-}
-
-/** Whether the user may read a repository of the rail's data; `<year>` stands for four digits. */
-function mayRead(repository: string, rights: HandlerContext['rights']): boolean {
-  const [prefix = '', year] = repository.split('<year>');
-  const named = (alias: string): boolean =>
-    year === undefined
-      ? alias === prefix
-      : alias.startsWith(prefix) && /^\d{4}$/.test(alias.slice(prefix.length));
-  return rights.some((right) => right.actions.includes('read') && named(right.repository));
-}
-
-/** The entries of the switched-on elements the user may read, by their id, in the order of `categories`. */
-function shownElements(
-  categories: Record<string, unknown>[],
-  elements: Record<string, unknown>[],
-  rights: HandlerContext['rights'],
-): Map<string, Record<string, unknown>> {
-  const shown = new Map<string, Record<string, unknown>>();
-  for (const { id, off } of categories) {
-    const found = elements.find((candidate) => candidate.element === id);
-    if (off === true || found === undefined) continue;
-    const { element, source, display, address, repositories } = found;
-    const readable =
-      Array.isArray(repositories) &&
-      repositories.some((repository) => mayRead(asText(repository), rights));
-    if (readable) shown.set(asText(id), { element, source, display, address });
-  }
-  return shown;
-}
+/** The directory of the recorded answers: what the test server answers for the rows the application answers. */
+const RECORDED_DIR = path.resolve(__dirname, '../../test/recorded');
 
 /**
- * The answer of `GET /api/v1/rail` by the rules of the mock's `rail` handler (`Rail.java`; rest-api.adoc, the row of the
- * request): an element that is switched off, or none of whose repositories the user may read, has no entry; a module no
- * group lists is the last of the first group, a document category the last of the group `documents`; the fixed lenses
- * stand at their places; a group without an entry is absent.
- *
- * @param context the request
- * @returns the answer
+ * The rows the application answers (`test-server/src/main/resources/answers.txt`), each with the file of its recorded
+ * answers: no scenario scripts them, so the answer is the one the test server gave, written by `RecordedAnswersTest`
+ * of `test-server`, which fails when a file differs from what the server answers (testing.adoc, AUN-TEST-1).
  */
-function railAnswer({ data, rights }: HandlerContext): Response {
-  const { configuration, elements } = asObject(data);
-  const { categories, rail } = asObject(configuration);
-  const shown = shownElements(asList(categories), asList(elements), rights);
-  const groups = asList(asObject(rail).groups).map(({ id, name, entries }) => ({
-    id: asText(id),
-    name,
-    entries: (Array.isArray(entries) ? entries : []).flatMap((listed) => {
-      const entry = shown.get(asText(listed));
-      shown.delete(asText(listed));
-      return entry === undefined ? [] : [entry];
-    }),
-  }));
-  for (const entry of shown.values()) {
-    const group =
-      entry.source === 'module' ? groups[0] : groups.find(({ id }) => id === 'documents');
-    // The mock refuses such a data file too: an entry that vanished here would leave a test green over it.
-    if (group === undefined) throw new Error('the rail of the data file has no group documents');
-    group.entries.push(entry);
+const RECORDED: ReadonlyMap<string, string> = new Map([['GET /api/v1/rail', 'rail.json']]);
+
+/** A file of recorded answers: the answers by configuration and profile. */
+type Recorded = Record<string, Record<string, unknown>>;
+
+/** The files of recorded answers that were read, by their name. */
+const RECORDED_FILES = new Map<string, Recorded>();
+
+/** The configuration of the test server a scenario starts in. */
+export const DEFAULT_CONFIGURATION = 'default';
+
+/**
+ * The states that script a list of the categories of their own, each with the configuration that list belongs to: a test
+ * that starts in one of them reads the rows the application answers under that configuration, as an end-to-end test chooses it beside the state
+ * (`RecordedAnswersTest` of `test-server` holds each pair against the scripted list of the categories).
+ */
+export const CONFIGURATION_OF_A_STATE: ReadonlyMap<string, string> = new Map([
+  ['workshop#category-two', 'category-two'],
+  ['workshop#category-switched-off', DEFAULT_CONFIGURATION],
+  ['workshop#category-only-switched-off', 'no-category'],
+]);
+
+/**
+ * The recorded answer of a row the application answers, for the user of a profile under a configuration of the test
+ * server.
+ *
+ * @param file the file of the row below `src/test/recorded/`
+ * @param configuration the name of the configuration (`test-server/configurations.yaml`, or `default`)
+ * @param profile the profile whose user asks
+ * @returns the answer
+ * @throws when no answer is recorded for the two: `RecordedAnswersTest` decides which are
+ */
+export function recordedAnswer(file: string, configuration: string, profile: string): unknown {
+  let recorded = RECORDED_FILES.get(file);
+  if (recorded === undefined) {
+    recorded = JSON.parse(fs.readFileSync(path.join(RECORDED_DIR, file), 'utf8')) as Recorded;
+    RECORDED_FILES.set(file, recorded);
   }
-  groups[0]?.entries.unshift(fixedLens('due', '/'));
-  groups.push({
-    id: 'registers',
-    name: 'shell.group.registers',
-    entries: [
-      fixedLens('catalogs', '/catalogs'),
-      fixedLens('reports', '/reports'),
-      fixedLens('settings', '/settings'),
-    ],
-  });
-  return answer({ body: { groups: groups.filter(({ entries }) => entries.length > 0) } });
+  const answers = recorded[configuration];
+  if (answers === undefined || !Object.hasOwn(answers, profile)) {
+    throw new Error(`${file} records no answer for ${profile} under ${configuration}`);
+  }
+  // A copy, so that a test that changes an answer leaves the next one what was recorded.
+  return structuredClone(answers[profile]);
 }
 
 /**
@@ -1182,7 +1154,6 @@ export const HANDLERS: ReadonlyMap<string, (context: HandlerContext) => Response
   ['catalog-entry', catalogEntryAnswer],
   ['directory-persons', directoryPersonsAnswer],
   ['risk-draft', riskDraftAnswer],
-  ['rail', railAnswer],
 ]);
 
 /**
@@ -1428,9 +1399,14 @@ export interface ScenarioFetch {
 
 /**
  * @param reference `name` or `name#state`
+ * @param configuration the configuration of the test server the rows the application answers are read under: by
+ * default the one the start state scripts the answers of, else the default one
  * @returns a fetch over the scenario, and the current state
  */
-export function scenarioFetch(reference: string): ScenarioFetch {
+export function scenarioFetch(
+  reference: string,
+  configuration = CONFIGURATION_OF_A_STATE.get(reference) ?? DEFAULT_CONFIGURATION,
+): ScenarioFetch {
   const [name, startState] = reference.split('#');
   const scenario = loadScenario(name);
   let state = startState ?? scenario.start;
@@ -1523,6 +1499,9 @@ export function scenarioFetch(reference: string): ScenarioFetch {
         },
       });
     }
+    const recorded = RECORDED.get(key);
+    if (recorded !== undefined)
+      return answer({ body: recordedAnswer(recorded, configuration, name) });
     const found =
       mostSpecific(Object.entries(current.routes ?? {}), method, url, 'text') ??
       mostSpecific(Object.entries(scenario.routes), method, url, 'text');

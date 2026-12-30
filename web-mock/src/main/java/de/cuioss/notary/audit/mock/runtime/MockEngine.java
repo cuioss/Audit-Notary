@@ -373,15 +373,16 @@ public final class MockEngine implements AutoCloseable {
         }
     }
 
+    /** The answer to a request without a session: the outcome and the address of the login. */
+    private MockResponse unauthenticated() {
+        return json(401, object().put(OUTCOME, "UNAUTHENTICATED").put("login", loginAddress()));
+    }
+
     /**
      * Records a state-changing request and refuses what the state of the scenario does not allow: everything outside
      * the first login while it is required, and everything outside the shell for a session without a right. Called with
      * the lock held.
      */
-    private MockResponse unauthenticated() {
-        return json(401, object().put(OUTCOME, "UNAUTHENTICATED").put("login", loginAddress()));
-    }
-
     private Optional<MockResponse> restricted(MockRequest request, String key) {
         if (request.isStateChanging()) {
             acts.add(new Act(request.method(), request.target(), state.id(), redacted(parseBody(request))));
@@ -487,7 +488,6 @@ public final class MockEngine implements AutoCloseable {
                 var draft = RiskDraft.draft(origin, new CurrentAnswers());
                 yield json(draft.status(), draft.body());
             }
-            case RAIL -> json(200, Rail.answer(route.body(), scenario.rights()));
         };
     }
 

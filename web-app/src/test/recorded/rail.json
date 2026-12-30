@@ -1,0 +1,2597 @@
+{
+  "default": {
+    "catalog-admin": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "category-admin": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "config-admin": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "degraded": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "empty": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "first-login": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "local": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "login-trouble": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "new-installation": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "no-rights": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "read-only": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "release": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    },
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "module-off": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "category-placed": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unlisted": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "meeting-minutes",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Meeting minutes",
+                  "de": "Besprechungsprotokolle"
+                },
+                "description": {
+                  "en": "What was decided in which meeting",
+                  "de": "Was in welcher Besprechung beschlossen wurde"
+                },
+                "icon": "kind-report",
+                "color": "grey"
+              },
+              "address": "/meeting-minutes"
+            },
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "reordered": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "category-two": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            },
+            {
+              "element": "meeting-minutes",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Meeting minutes",
+                  "de": "Besprechungsprotokolle"
+                },
+                "description": {
+                  "en": "What was decided in which meeting",
+                  "de": "Was in welcher Besprechung beschlossen wurde"
+                },
+                "icon": "kind-report",
+                "color": "grey"
+              },
+              "address": "/meeting-minutes"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "no-category": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "long-name": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Records of processing activities and technical measures",
+                  "de": "Verzeichnis der Verarbeitungstätigkeiten und Schutzmaßnahmen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "kind-document",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "icon-unknown": {
+    "workshop": {
+      "groups": [
+        {
+          "id": "work",
+          "name": {
+            "en": "Work",
+            "de": "Arbeit"
+          },
+          "entries": [
+            {
+              "element": "due",
+              "source": "lens",
+              "display": {
+                "name": "lens.due",
+                "description": "lens.due.description",
+                "icon": "lens-due",
+                "color": "grey"
+              },
+              "address": "/"
+            },
+            {
+              "element": "samm",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "SAMM",
+                  "de": "SAMM"
+                },
+                "description": {
+                  "en": "OWASP SAMM assessments of teams and services",
+                  "de": "OWASP-SAMM-Bewertungen von Teams und Diensten"
+                },
+                "icon": "lens-samm",
+                "color": "blue"
+              },
+              "address": "/samm"
+            },
+            {
+              "element": "threat-models",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Threat models",
+                  "de": "Bedrohungsmodelle"
+                },
+                "description": {
+                  "en": "The threat models of the services",
+                  "de": "Die Bedrohungsmodelle der Dienste"
+                },
+                "icon": "lens-threat-models",
+                "color": "orange"
+              },
+              "address": "/threat-models"
+            },
+            {
+              "element": "incident-reports",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "Incident reports",
+                  "de": "Vorfallberichte"
+                },
+                "description": {
+                  "en": "Security incidents and personal data breaches with their deadlines",
+                  "de": "Sicherheitsvorfälle und Datenschutzverletzungen mit ihren Fristen"
+                },
+                "icon": "lens-incidents",
+                "color": "pink"
+              },
+              "address": "/incident-reports"
+            },
+            {
+              "element": "isms",
+              "source": "module",
+              "display": {
+                "name": {
+                  "en": "ISMS",
+                  "de": "ISMS"
+                },
+                "description": {
+                  "en": "Policies, audits, reviews and the risk register",
+                  "de": "Richtlinien, Audits, Bewertungen und das Risikoregister"
+                },
+                "icon": "lens-isms",
+                "color": "green"
+              },
+              "address": "/isms"
+            }
+          ]
+        },
+        {
+          "id": "documents",
+          "name": {
+            "en": "Documents",
+            "de": "Dokumente"
+          },
+          "entries": [
+            {
+              "element": "test-note",
+              "source": "category",
+              "display": {
+                "name": {
+                  "en": "Test notes",
+                  "de": "Testnotizen"
+                },
+                "description": {
+                  "en": "Short notes that try out the generic documents",
+                  "de": "Kurze Notizen, die die allgemeinen Dokumente erproben"
+                },
+                "icon": "clipboard-list",
+                "color": "grey"
+              },
+              "address": "/test-note"
+            }
+          ]
+        },
+        {
+          "id": "registers",
+          "name": "shell.group.registers",
+          "entries": [
+            {
+              "element": "catalogs",
+              "source": "lens",
+              "display": {
+                "name": "lens.catalogs",
+                "description": "lens.catalogs.description",
+                "icon": "lens-catalogs",
+                "color": "grey"
+              },
+              "address": "/catalogs"
+            },
+            {
+              "element": "reports",
+              "source": "lens",
+              "display": {
+                "name": "lens.reports",
+                "description": "lens.reports.description",
+                "icon": "lens-reports",
+                "color": "grey"
+              },
+              "address": "/reports"
+            },
+            {
+              "element": "settings",
+              "source": "lens",
+              "display": {
+                "name": "lens.settings",
+                "description": "lens.settings.description",
+                "icon": "lens-settings",
+                "color": "grey"
+              },
+              "address": "/settings"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

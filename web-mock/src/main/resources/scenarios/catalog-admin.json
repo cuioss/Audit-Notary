@@ -6,7 +6,8 @@
     "pseudonym": "p-7d2e58",
     "name": "Noor Haddad",
     "groups": [
-      "security-office"
+      "catalog-admins",
+      "samm-readers"
     ]
   },
   "rights": [
@@ -91,10 +92,6 @@
           }
         ]
       }
-    },
-    "GET /api/v1/rail": {
-      "handler": "rail",
-      "data_file": "rail.json"
     },
     "GET /api/v1/categories": {
       "status": 200,

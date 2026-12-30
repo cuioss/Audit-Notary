@@ -1,0 +1,7 @@
+kinds:
+  - id: note
+    display:
+      name: {en: Note, de: Notiz}
+      description: {en: One note, de: Eine Notiz}
+      icon: kind-document
+      color: grey

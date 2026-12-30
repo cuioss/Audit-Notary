@@ -98,6 +98,99 @@ class TestServerTest {
     }
 
     @Nested
+    @DisplayName("The configuration a test chooses")
+    class ChosenConfiguration {
+
+        private static final String CONFIGURATION = "/mock/configuration";
+        private static final String CHOSEN = "configuration";
+        private static final String RAIL = "/api/v1/rail";
+        private static final String FIRST_ENTRIES = "groups[0].entries.element";
+
+        private static void choose(String name, int status) {
+            given().contentType("application/json").body(Map.of(CHOSEN, name)).post(CONFIGURATION).then()
+                    .statusCode(status);
+        }
+
+        @Test
+        @DisplayName("the control route names the chosen configuration and all of them, with the mark of the test server")
+        void named() {
+            var answer = given().get(CONFIGURATION).then().statusCode(200).extract();
+
+            assertEquals("default", answer.jsonPath().getString(CHOSEN));
+            assertEquals("default", answer.jsonPath().getList("configurations").getFirst());
+            assertTrue(answer.jsonPath().getList("configurations").contains("module-off"));
+            assertEquals(ORIGIN, answer.header(TestServerRoutes.MARK));
+        }
+
+        @Test
+        @DisplayName("the application answers the rail of the chosen configuration to an open session, without a restart")
+        void chosen() {
+            var cookie = login();
+            var before = with(cookie).get(RAIL).then().statusCode(200).extract().jsonPath().getList(FIRST_ENTRIES);
+
+            choose("module-off", 200);
+            var after = with(cookie).get(RAIL).then().statusCode(200).extract().jsonPath().getList(FIRST_ENTRIES);
+
+            assertEquals(List.of("due", "samm", "threat-models", "incident-reports", "isms"), before);
+            assertEquals(List.of("due", "samm", "incident-reports", "isms"), after);
+            assertEquals("module-off", given().get(CONFIGURATION).then().extract().jsonPath().getString(CHOSEN));
+        }
+
+        @Test
+        @DisplayName("a switch of the scenario chooses the default configuration again")
+        void scenarioSwitchResets() {
+            choose("module-off", 200);
+
+            given().contentType("application/json").body(Map.of("scenario", "workshop")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            assertEquals("default", given().get(CONFIGURATION).then().extract().jsonPath().getString(CHOSEN));
+        }
+
+        @Test
+        @DisplayName("a switch to a scenario that does not exist keeps the chosen configuration")
+        void refusedSwitchKeepsIt() {
+            choose("module-off", 200);
+
+            given().contentType("application/json").body(Map.of("scenario", "no-such-scenario")).post("/mock/scenario")
+                    .then().statusCode(404);
+
+            assertEquals("module-off", given().get(CONFIGURATION).then().extract().jsonPath().getString(CHOSEN));
+        }
+
+        @Test
+        @DisplayName("a name no configuration has is answered 404 and changes nothing, and so is a body without a name")
+        void unknown() {
+            choose("module-off", 200);
+
+            choose("no-such-configuration", 404);
+            given().contentType("application/json").body("{\"configuration\": 7}").post(CONFIGURATION).then().statusCode(404);
+            given().contentType("application/json").body("no json").post(CONFIGURATION).then().statusCode(404);
+
+            assertEquals("module-off", given().get(CONFIGURATION).then().extract().jsonPath().getString(CHOSEN));
+        }
+
+        @Test
+        @DisplayName("another method is refused")
+        void otherMethod() {
+            given().delete(CONFIGURATION).then().statusCode(405);
+        }
+
+        @Test
+        @DisplayName("the rail is the application's: it asks for a session, and a session without a right gets the fixed lenses")
+        void railOfTheApplication() {
+            given().get(RAIL).then().statusCode(401);
+            given().contentType("application/json").body(Map.of("scenario", "no-rights")).post("/mock/scenario").then()
+                    .statusCode(200);
+
+            var entries = with(login()).get(RAIL).then().statusCode(200).extract().jsonPath()
+                    .getList("groups.entries.element");
+
+            assertEquals(List.of(List.of("due"), List.of("catalogs", "reports", "settings")), entries);
+        }
+    }
+
+    @Nested
     @DisplayName("The answers of the application")
     class Application {
 
@@ -162,7 +255,7 @@ class TestServerTest {
             assertEquals("Alex Example", body.getString("user.name"));
             assertNotNull(body.getString("user.pseudonym"));
             assertNotNull(body.getString(CSRF_TOKEN));
-            assertEquals(List.of("incident-reports", "isms", "samm", "threat-models"),
+            assertEquals(List.of("incident-reports", "isms", "meeting-minutes", "samm", "test-note", "threat-models"),
                     body.getList("rights.element").stream().filter(Objects::nonNull).toList(),
                     "the rights per content element are those the configuration grants the groups of the user");
             assertEquals(List.of("read", "edit"), body.getList("rights.find { it.element == 'samm' }.actions"));

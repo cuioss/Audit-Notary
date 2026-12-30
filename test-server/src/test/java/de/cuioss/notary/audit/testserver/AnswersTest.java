@@ -301,16 +301,16 @@ class AnswersTest {
     @Test
     @DisplayName("a row that names the application for a request it does not answer is found")
     void rowTheApplicationDoesNotAnswer() {
-        var moved = new ArrayList<>(without(answers, "GET /api/v1/due").rows());
-        moved.add(new Row("GET", "/api/v1/rail", Who.APPLICATION, List.of()));
+        var moved = with(answers, new Row("GET", "/api/v1/directory/me", Who.APPLICATION, List.of()));
 
-        assertEquals(List.of(RAIL), notAnswered(new Answers(moved), applicationRequests()));
+        assertEquals(List.of("GET /api/v1/directory/me"), notAnswered(moved, applicationRequests()));
     }
 
     @Test
-    @DisplayName("the rows that moved are those of the shell and the logout, and the due list stays scripted")
+    @DisplayName("the rows that moved are those of the shell, the rail and the logout, and the due list stays scripted")
     void movedRows() {
         assertEquals(Who.APPLICATION, answers.find("GET", "/api/v1/events").orElseThrow().who());
+        assertEquals(Who.APPLICATION, answers.find("GET", "/api/v1/rail").orElseThrow().who());
         for (String path : List.of("/api/v1/status", "/api/v1/session", "/api/v1/messages")) {
             assertEquals(Who.APPLICATION_WITH_ADDITIONS, answers.find("GET", path).orElseThrow().who(), path);
         }
