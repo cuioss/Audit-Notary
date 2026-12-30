@@ -89,14 +89,16 @@ repositories.
 |===
 
 The id segment of a document is the id its specification gives it, for a SAMM assessment its ULID
-(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]). _Built for a reference to a catalog entry; not built yet for a link to a document_
+(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]). _Built in the web app and the mock for a reference to a catalog entry
+and for a link to a document; the server's reading
+of a link to a document is not built yet_
 (xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]). The form is the library's
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
-A reference to a catalog entry is `catalogs/<catalog>/<id>` (`catalogs/service/payment-api`, `catalogs/role/ciso`). Until
-the path form is built for it, a link to a document is `<alias>:<kind>/<id>` (`isms-register:risk/R-042`,
-`samm-assessments:assessment/<ulid>`), with an optional `#<fragment>` that names a part of the target document (a
-practice, a threat). The existence check applies to the document
+A reference to a catalog entry is `catalogs/<catalog>/<id>` (`catalogs/service/payment-api`, `catalogs/role/ciso`). A
+link to a document is its web address without the leading slash (`isms/risk/R-042`,
+`samm/scope/<scope>/assessment/<ulid>`); a part of the target document (a practice, a threat) is a further pair
+`/<type>/<id>`, never a `#<fragment>`. The existence check applies to the document
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-8[GDR-FORMS-8]).
 
 Schema markers: every reference field carries the library's `"format": "gdr-link"`

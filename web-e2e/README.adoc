@@ -443,14 +443,15 @@ with a pseudonym on screen; the own entry at `/settings/profile` with "Is this s
 confirms and the question before leaving; the notice of the shell while the confirmation is due; English and German
 
 |`samm-completion.spec.js`
-|The SAMM completion (UC-SAMM-1 to UC-SAMM-5): a new scope at `/samm/new` (the targets, the question before leaving,
-every refusal, the first user of `empty`), the targets of a scope (0 to 3 in steps of one half, the due day only with a
-target, `null` removes, the part `targets`, the conflict per practice, no draft), a new assessment at `/samm/{scope}/new`
-(the model version and the date prefilled, the creator as first assessor, further assessors, assessors found by name and
-by team in a directory of more than 100 persons (`workshop#large-directory`), `ASSESSMENT_OPEN` from the page and from
-the server), the evidence links and the AsciiDoc comment of a practice (https only, add, edit and remove
-behind a question, at most 50, refusals at the link), the frozen assessment (`DOCUMENT_RELEASED` to every write, "Start a
-new assessment" only with `edit`, a release found by a save), `MODEL_VERSIONS_DIFFER`, the trend with "other versions
+|The SAMM completion (UC-SAMM-1 to UC-SAMM-5): a new scope at `/samm/scope/new` (the targets, the question before
+leaving, every refusal, the first user of `empty`), the targets of a scope (0 to 3 in steps of one half, the due day
+only with a target, `null` removes, the part `targets`, the conflict per practice, no draft), a new assessment at
+`/samm/scope/{scope}/assessment/new` (the model version and the date prefilled, the creator as first assessor, further
+assessors, assessors found by name and by team in a directory of more than 100 persons (`workshop#large-directory`),
+`ASSESSMENT_OPEN` from the page and from the server), the evidence links and the AsciiDoc comment of a practice (https
+only, add, edit and remove behind a question, at most 50, refusals at the link), the frozen assessment
+(`DOCUMENT_RELEASED` to every write, "Start a new assessment" only with `edit`, a release found by a save),
+`MODEL_VERSIONS_DIFFER`, the trend with "other versions
 left out", the read-only and the degraded profile; English and German where the text matters
 
 |`reports.spec.js`

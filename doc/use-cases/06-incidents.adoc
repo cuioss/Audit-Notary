@@ -59,10 +59,11 @@ xref:../specification/data-protection.adoc#AUN-DP-5[AUN-DP-5] (no personal detai
 xref:../specification/data-protection.adoc#AUN-DP-1[AUN-DP-1] (repositories and placement).
 Design:: xref:../concepts/category-incident-reports.adoc#_asciidoc_is_the_output_not_the_truth[Incident Reports,
 AsciiDoc Is the Output, Not the Truth]. Decided provisionally for the web app: the report is a staged document, one tab per
-stage, created at `/incidents/<year>/new`, the stages are parts and the affected services' protection needs are derived
-(xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]).
+stage, created at `/incident-reports/year/<year>/new`, the stages are parts and the affected services' protection needs
+are derived (xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]).
 Built: `IncidentsView` with `YearsColumn`, `YearColumn` and `IncidentSheet` (`StagePanel` on `StageTabs`) at
-`/incidents`, `/incidents/<year>` and `…/<incident>?stage=`, and `NewIncidentSheet` at `/incidents/<year>/new`. Mock:
+`/incident-reports`, `/incident-reports/year/<year>` and `…/incident/<incident>?stage=`, and `NewIncidentSheet` at
+`/incident-reports/year/<year>/new`. Mock:
 `workshop` (`incident-created`, `incident-create-invalid`, `incident-create-year-before`, `incident-saved-by-other`,
 `incident-invalid`, `incident-year-missing`, `incident-year-no-entry`, `incident-year-two-repositories`,
 `incident-retention-unlimited`), `empty`, `read-only`.
@@ -140,7 +141,8 @@ Design:: xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6]. Decided provis
 completed with its mandatory fields (the refusal names them), submitting and releasing need every applicable stage completed
 (`STAGES_OPEN`), the review stage asks for step-up, and the release page shows the diff by stage, then section, beside the
 generated report (xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Questions]).
-Built: `StageActBar` (complete and reopen a stage) and `IncidentReleaseView` at `/incidents/<year>/<incident>/release`
+Built: `StageActBar` (complete and reopen a stage) and `IncidentReleaseView` at
+`/incident-reports/year/<year>/incident/<incident>/release`
 (the diff by stage, `ReportPreview`). Mock: `workshop` (`incident-triage-reopened`, `incident-triage-recompleted`,
 `incident-privacy-completed`, `incident-review-completed`, `incident-review-step-up`, `incident-submitted`,
 `incident-released`, `incident-release-step-up`, `incident-release-changed`, `incident-release-stages-open`,

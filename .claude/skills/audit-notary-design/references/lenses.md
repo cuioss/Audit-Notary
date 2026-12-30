@@ -25,7 +25,8 @@ before the page is left), `TargetsEditor` (the practices by business function as
 field with `labelHidden` labels, one component for the form of a new scope and for the roadmap in the scope sheet) and
 `EvidenceEditor` (a `DataTable` with a dialog over a copy, removal asked first). The roadmap of a scope has no draft:
 the document controller takes `drafts: false`, and the status says "Not saved for everyone yet". A released assessment is
-frozen; the way on is the primary link *Start a new assessment* to `/samm/{scope}/new`, never a button that writes.
+frozen; the way on is the primary link *Start a new assessment* to `/samm/scope/{scope}/assessment/new`, never a button
+that writes.
 
 `web-app/src/lib/views/reports/` holds the lens Reports (`ReportsView`, `SammTrendView`, `SammCompareView`,
 `ThreatEvaluationView`, `RiskRegisterView`) on `ReportPage` (a `DashboardPage` with the breadcrumb; no page draws a
@@ -38,7 +39,7 @@ charts; a sixth series is a table row, never a sixth colour.
 
 `web-app/src/lib/views/threats/` holds the lens Threat models (`ThreatModelsView`: evaluation › service › model on
 `TriagePage`; `EvaluationColumn`, which is `ThreatEvaluationTable` with `offerNew`, and `ServiceColumn`; `NewModelSheet`, the
-address `/threat-models/{service}/new`: `RecipeChoice` without a recipe, `RecipeWizardSheet` with one;
+address `/threat-models/service/{service}/model/new`: `RecipeChoice` without a recipe, `RecipeWizardSheet` with one;
 `ThreatModelReleaseView`, the release on `ReleaseFlow`) and what it knows is in `web-app/src/lib/threats/` (addresses, ids, untreated, the review date, errors by row,
 the diff by threat; `recipe.ts` and `wizard.svelte.ts` for the wizard). The sheet (`ThreatModelSheet`) has two parts and so two document controllers, one for the data of the
 document (owner, review date) and one for the file of the model; "Save for everyone" saves both, and a list of the file
@@ -79,7 +80,8 @@ The release of an incident is `IncidentReleaseView` on `ReleaseFlow` (the diff b
 deadlines that are still a duty as a `DeadlineClock` in the flow's `since` section, the clock stopped after the release; the
 open deadlines never block it; `explain` tells `STAGES_OPEN` with a link to the tab of every stage; `mascot={false}`, because an incident's
 deadlines weigh on the page, and `shortLabels`, so that the long values of a form's fields get the room). `NewIncidentSheet` is the
-form of `/incidents/{year}/new` (title and awareness as two `SchemaForm`s, the create through the step-up handler, `LeaveGuard`).
+form of `/incident-reports/year/{year}/new` (title and awareness as two `SchemaForm`s, the create through the step-up
+handler, `LeaveGuard`).
 
 `web-app/src/lib/views/isms/` holds the documents of the lens ISMS (`IsmsView`: types › documents › document on `TriagePage`;
 `TypesColumn`, `DocumentsColumn`; `IsmsDocumentReleaseView`; `DocumentCompareView`, the comparison of two releases on

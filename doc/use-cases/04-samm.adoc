@@ -48,9 +48,10 @@ xref:../specification/category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1] (layout).
 
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (lens *SAMM*, scope ›
 assessment › practice).
-Decided provisionally for the web app: the page `/samm/new` creates a scope with its targets, the targets are edited in the
-sheet of the scope and saved like a document, and a scope's title and subject cannot change (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
-Built: `NewScopeSheet` at `/samm/new`, the sheet of the scope with its roadmap (`ScopeSheet`, `TargetsEditor`) and
+Decided provisionally for the web app: the page `/samm/scope/new` creates a scope with its targets, the targets are
+edited in the sheet of the scope and saved like a document, and a scope's title and subject cannot change
+(xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `NewScopeSheet` at `/samm/scope/new`, the sheet of the scope with its roadmap (`ScopeSheet`, `TargetsEditor`) and
 `LeaveGuard`. Mock: `workshop` (`scope-created`, `scope-invalid`, `targets-saved`, `targets-invalid`,
 `targets-conflict`, `targets-conflict-resolved`), `empty`, `read-only`.
 
@@ -88,8 +89,9 @@ xref:../specification/category-samm.adoc#AUN-SAMM-2[AUN-SAMM-2] (scope reference
 xref:../specification/data-protection.adoc#AUN-DP-5[AUN-DP-5] (assessors as pseudonyms).
 
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App]; decided provisionally: the page
-`/samm/<scope>/new`, at most one open assessment per scope, an empty start (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
-Built: `NewAssessmentSheet` at `/samm/<scope>/new`. Mock: `workshop` (`shop-assessment-created`,
+`/samm/scope/<scope>/assessment/new`, at most one open assessment per scope, an empty start
+(xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `NewAssessmentSheet` at `/samm/scope/<scope>/assessment/new`. Mock: `workshop` (`shop-assessment-created`,
 `organisation-assessment-created`, `assessment-invalid`, `assessment-released-meanwhile`), `empty`
 (`assessment-created`, `no-model`).
 
@@ -147,8 +149,8 @@ xref:../concepts/web-app.adoc#_drafts_saving_and_conflicts[Web App, Drafts, Savi
 the comment is an AsciiDoc fragment and the evidence a list of titled `https` links per practice, saved with the answers of
 the practice (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
 Built: `AssessmentSheet` and `PracticeSheet` (on the `DocumentController`) with `EvidenceEditor` at
-`/samm/<scope>/<assessment>` and `…/<practice>`. Mock: `workshop` (`saved-by-other`, `conflict`, `evidence-invalid`),
-`degraded` (`unreachable`).
+`/samm/scope/<scope>/assessment/<assessment>` and `…/practice/<practice>`. Mock: `workshop` (`saved-by-other`,
+`conflict`, `evidence-invalid`), `degraded` (`unreachable`).
 
 [#UC-SAMM-4]
 == UC-SAMM-4: Submit and Release an Assessment
@@ -181,8 +183,11 @@ Requirements:: xref:../specification/category-samm.adoc#AUN-SAMM-4[AUN-SAMM-4] (
 xref:../specification/category-samm.adoc#AUN-SAMM-3[AUN-SAMM-3] (`samm.submit`).
 
 Design:: xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6]; decided provisionally: every write to a released assessment
-answers `DOCUMENT_RELEASED`, and the frozen sheet offers *Start a new assessment*, the link to `/samm/<scope>/new` (xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
-Built: `SammReleaseView` on `ReleaseFlow` at `/samm/<scope>/<assessment>/release`, with `MaturitySeal`. Mock:
+answers `DOCUMENT_RELEASED`, and the frozen sheet offers *Start a new assessment*, the link to
+`/samm/scope/<scope>/assessment/new`
+(xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions]).
+Built: `SammReleaseView` on `ReleaseFlow` at `/samm/scope/<scope>/assessment/<assessment>/release`, with `MaturitySeal`.
+Mock:
 `release` (`review`, `stepped-up`, `password`, `wrong-password`, `changed`, `too-many-logins`, `released`,
 `released-meanwhile`).
 
@@ -269,9 +274,9 @@ xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2] (the reference).
 
 Design:: xref:../concepts/category-isms.adoc#_the_bridge_to_samm[ISMS, The Bridge to SAMM]. Decided provisionally for the web
 app: the gaps of a scope are read with `GET /api/v1/samm/{scope}/gaps` and shown in the scope sheet; *Create risk* opens
-`/isms/risks/new?origin=` prefilled by the server, and the risk is saved by the person
+`/isms/risk/new?origin=` prefilled by the server, and the risk is saved by the person
 (xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]).
-Built: `GapsSection` in the scope sheet with *Create risk* for each gap, which opens `/isms/risks/new?origin=`. Mock:
+Built: `GapsSection` in the scope sheet with *Create risk* for each gap, which opens `/isms/risk/new?origin=`. Mock:
 `workshop` (`risk-origin-gap`, `risk-created-from-gap`), `empty`.
 
 [#UC-SAMM-7]

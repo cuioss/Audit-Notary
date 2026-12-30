@@ -35,7 +35,7 @@ The pinned versions are no file of the repository `samm-assessments`: they are t
 |Declared split of a scope: per practice `target` (0–3, in steps of the model), optional `due`; the roadmap
 
 |`assessments/<ulid>/document.yaml`
-|Kind `assessment`: `scope` (the typed reference `samm-assessments:scope/<ulid>`), `title`, `date`, `model-version`,
+|Kind `assessment`: `scope` (the typed reference `samm/scope/<ulid>`), `title`, `date`, `model-version`,
 `state` (`draft`, `in-review`, `released`), `assessors` (pseudonyms), `tailoring` (the business functions and security
 practices left out when the assessment was released, <<AUN-SAMM-8>>)
 
@@ -47,8 +47,9 @@ practices left out when the assessment was released, <<AUN-SAMM-8>>)
 |===
 
 The `<ulid>` of an assessment names its directory, the working branch `refs/heads/assessments/<ulid>`, the Git tag of
-its release `assessments/<ulid>/v1` and the link target `samm-assessments:assessment/<ulid>`; a practice is referenced as
-`samm-assessments:assessment/<ulid>#<practice-id>`. A readable label such as `team-a 2026 Q4` is the `title`.
+its release `assessments/<ulid>/v1` and the link target `samm/scope/<scope>/assessment/<ulid>`; a practice is referenced
+as `samm/scope/<scope>/assessment/<ulid>/practice/<practice-id>`. A readable label such as `team-a 2026 Q4` is the
+`title`.
 
 [#AUN-SAMM-2]
 == AUN-SAMM-2: Scope
@@ -171,7 +172,7 @@ Two assessments of different model versions are refused with `MODEL_VERSIONS_DIF
   to create a risk in the ISMS register for each gap.
 
 The scope view shows the gaps of the latest released assessment by default. "Create risk" opens a new draft in
-`isms-register` with a reference `samm-assessments:assessment/<ulid>#<practice-id>`.
+`isms-register` with a reference `samm/scope/<scope>/assessment/<ulid>/practice/<practice-id>`.
 
 [#AUN-SAMM-7]
 == AUN-SAMM-7: Evidence as Links
@@ -388,8 +389,9 @@ Decided provisionally for the gaps (UC-SAMM-6), recorded in
 xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
 . *Gaps* (AUN-SAMM-6): `GET /api/v1/samm/{scope}/gaps` lists, for the latest released assessment, every practice whose score is
-  below its target, in the order of the model, with the reference `samm-assessments:assessment/<id>#<practice>` and the risk of
-  the register that names it. "Create risk" is the page `/isms/risks/new?origin=<reference>`, prefilled by
+  below its target, in the order of the model, with the reference
+  `samm/scope/<scope>/assessment/<assessment>/practice/<practice>` and the risk of the register that names it. "Create
+  risk" is the page `/isms/risk/new?origin=<reference>`, prefilled by
   `GET /api/v1/isms/risks/draft`; the draft is stored by the first save, which writes the reference as the `origin` of the risk.
 
 Decided provisionally for the SAMM tailoring (xref:../concepts/category-samm.adoc#_tailoring[SAMM, Tailoring]),

@@ -160,8 +160,8 @@ fails; of a document category this holds for each of its repositories.
 |A refusal and an unknown object
 |A refusal (`403`) of the year or the incident, of a document, a draft or the lists of the ISMS and its risks, and of the
 evaluation of the threat models is said in the place of the content; a repository of a document category that the person
-may not read leaves its documents out of the list. An unknown object (`404`) opens the not-found view, except for a scope
-of SAMM. Every other refusal, and the scope that is not found, is a failed read whose reason says so.
+may not read leaves its documents out of the list. An unknown object (`404`) opens the not-found view, a scope of SAMM
+that is not found included. Every other refusal is a failed read whose reason says so.
 |===
 
 [#_the_rule_of_the_form]
@@ -207,17 +207,19 @@ has a view (`isAppAddress`); the other lists link the address as served.
 [#_addresses_built_today]
 === Addresses Built Today
 
-The addresses of the document categories have the form above, by the generic grammar of `grammars.json`. The addresses of
-the fixed lenses and of the modules are listed in `canonical-addresses.json`, one grammar per lens, with the incident
-reports under `/incidents`, and the member `modules` of `grammars.json` is empty. The addresses of the modules take the
-form above with item 2, _The shell and the routing_, of
-xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]; the links
-stored in documents take it later, with the placement map of ADR-0008.
+The addresses of the modules and of the document categories have the form above: a module's by its grammar in the
+member `modules` of `grammars.json`, a document category's by the generic grammar of that file. The addresses of the
+fixed lenses are listed in `canonical-addresses.json`. An address of another form is not found, and nothing redirects
+to the form. The links to documents that the web app writes and reads have the form of the address without the leading
+slash (<<_values>>); the server reads the links stored in documents once it serves documents, with the placement map of
+ADR-0008.
 
-Canonical addresses: `/` (Due), `/samm/<scope>/<assessment>/<practice>`, `/threat-models/<service>/<model>`,
-`/incidents/<year>/<incident>`, `/isms/risks/<entry>`, `/isms/documents/<id>`, `/<category>/<type>/<document>`,
-`/catalogs/<catalog>/<id>`,
-`/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. `src/lib/routes.ts`
+Canonical addresses: `/` (Due), `/samm/scope/<scope>/assessment/<assessment>/practice/<practice>`,
+`/threat-models/service/<service>/model/<model>`, `/incident-reports/year/<year>/incident/<incident>`,
+`/isms/risk/<number>`, `/isms/<type>/<id>`, `/<category>/<type>/<document>`, `/catalogs/<catalog>/<id>`,
+`/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. The id segment is the
+id of the object: the ULID of a SAMM scope, of a SAMM assessment, of an incident and of a document, the running number
+`R-<n>` of a risk; a readable name is the title, never a segment. `src/lib/routes.ts`
 holds `parseAddress` and `formatAddress`; route files are stubs rendering `AppRouter`.
 
 The entry of an address in the rail, its title and the first step of the breadcrumb come from the one list of the shell
@@ -242,28 +244,31 @@ directory entry is `/settings/profile`. The administration pages belong to the l
 with `/directory`, which never meets `/catalogs/<catalog>`.
 
 Provisionally (xref:rest-api.adoc#_samm_addresses[REST API Register, SAMM Requests]): the
-lens *SAMM* has `/samm/new` (a new scope) and `/samm/<scope>/new` (a new assessment); the segment `new` is reserved as a
-scope and as an assessment.
+lens *SAMM* has `/samm/scope/new` (a new scope) and `/samm/scope/<scope>/assessment/new` (a new assessment); the segment
+`new` is reserved as a scope and as an assessment.
 
 Provisionally (xref:rest-api.adoc#_reports_addresses[REST API Register, Reports Requests]): the
 lens *Reports* has `/reports/samm-trend`, `/reports/samm-compare`, `/reports/threat-evaluation` and
 `/reports/risk-register`, with the allowed queries `scope`, `from`, `to` and `as-of`; `/reports/<report>` stays for every
-other name and is the not-found view. The address of a risk (`/isms/risks/<entry>`) admits `at`.
+other name and is the not-found view. The address of a risk (`/isms/risk/<number>`) admits `at`.
 
 Provisionally (xref:rest-api.adoc#_threat_model_addresses[REST API Register, Threat Model
-Requests]): the lens *Threat models* has `/threat-models/<service>/new` (the recipe wizard, with the allowed query `recipe`);
-the segment `new` is reserved as a model, and the address of a model admits `at`.
+Requests]): the lens *Threat models* has `/threat-models/service/<service>/model/new` (the recipe wizard, with the
+allowed query `recipe`); the segment `new` is reserved as a model, and the address of a model admits `at`.
 
 Provisionally (xref:rest-api.adoc#_incident_addresses[REST API Register, Incident Report
-Requests]): the module *Incident reports* has `/incidents/<year>/new` (a new incident); the segment `new` is reserved as an incident,
-the id of an incident is a ULID (case sensitive), and the address of an incident admits `at` and `stage` (the tab).
+Requests]): the module *Incident reports* has `/incident-reports/year/<year>/new` (a new incident); the id of an
+incident is a ULID (case sensitive), and the address of an incident admits `at` and `stage` (the tab).
 
 Provisionally (xref:rest-api.adoc#_isms_addresses[REST API Register, ISMS Requests]): the lens *ISMS*
-has `/isms/risks/new` (a new risk, with the allowed query `origin`), `/isms/documents/new` (`kind`),
-`/isms/documents/<id>/compare` (`from`, `to`) and `/isms/risks/<entry>/compare` (`from`, `to`, the comparison of two releases of a
-risk); the segment `new` is reserved as an entry and as a document, the id of a document is a ULID (case sensitive). The allowed queries are those of the route: the document list (`/isms/documents`) and the new document
-(`/isms/documents/new`) admit `kind`, the sheet of a document (`/isms/documents/<id>`) admits `at`, and the compare page
-(`/isms/documents/<id>/compare` and `/isms/risks/<entry>/compare`) admits `from` and `to`; any other query on a route is refused.
+has `/isms/risk` (the register), `/isms/risk/new` (a new risk, with the allowed query `origin`), `/isms/documents` (the
+documents of every type), `/isms/<type>` (the documents of one type), `/isms/new` and `/isms/<type>/new` (a new
+document), `/isms/<type>/<id>/compare` (`from`, `to`) and `/isms/risk/<number>/compare` (`from`, `to`, the comparison of
+two releases of a risk); the segment `new` is reserved as an entry of the register, as a type and as a document, the id
+of a risk is its running number (`R-042`), and the id of a document is a ULID (case sensitive). The allowed queries are
+those of the route: the sheet of a risk (`/isms/risk/<number>`) and of a document (`/isms/<type>/<id>`) admits `at`, and
+the compare page (`/isms/<type>/<id>/compare` and `/isms/risk/<number>/compare`) admits `from` and `to`; any other query
+on a route is refused.
 
 Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
 Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor
@@ -507,7 +512,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 |The AsciiDoc source as a string; the rendered HTML is never stored
 
 |`DocumentRefField`
-|The reference `<alias>:<kind>/<id>` with an optional `#<fragment>`
+|The reference `<element>/<type>/<id>`, with a further pair `/<type>/<id>` for a part of the document
+(`isms/risk/R-042`, `threat-models/service/<service>/model/<model>/threat/<threat>`)
 
 |Tag field
 |The tag reference `catalogs/<catalog>/<id>` (`catalogs/company/gip`), or an array of them for a list of tags; removing the last tag
@@ -565,10 +571,9 @@ validator does (`Matcher.find`); a pattern the browser cannot compile is not che
 
 * *`format`* is an annotation for the library: its validator asserts no format (GDR-FORMS-2). The browser asserts
   `date-time`, `date`, the shape of `gdr-link` and the shape of `gdr-tag`. A `gdr-link` is a link as the library reads
-  it, `catalogs/<catalog>/<id>` or `<alias>/<kind>/<id>` with further pairs `/<name>/<id>`
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]),
-  or a link to a document as `<alias>:<kind>/<id>[#<fragment>]`, the parts not empty and without white space. A
-  `gdr-tag` is `catalogs/<catalog>/<id>` and nothing else. A catalog and an id joined by a colon are neither. So a
+  it, `catalogs/<catalog>/<id>` or `<element>/<type>/<id>` with further pairs `/<type>/<id>`
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
+  A `gdr-tag` is `catalogs/<catalog>/<id>` and nothing else. A text with a colon or a `#` is neither. So a
   format error of the browser can stand where the server finds none. It is shown as
   an error of the field and never stops a draft or a save.
 

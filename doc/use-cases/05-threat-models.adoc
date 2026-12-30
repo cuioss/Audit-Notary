@@ -57,8 +57,8 @@ xref:../specification/mcp-server.adoc#AUN-MCP-6[AUN-MCP-6] (`read_recipe`).
 Design:: xref:../concepts/web-app.adoc#_structure_of_the_app[Web App, Structure of the App] (a recipe as
 `WizardPage`; decided provisionally, the web app draws it as a sheet in the last column of the lens, so that the service stays
 beside the steps: xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Open Questions], point 27).
-Built: `RecipeChoice` and `RecipeWizardSheet` (with `Stepper`) at `/threat-models/<service>/new?recipe=`, and
-`NewModelSheet`. Mock: `workshop` (`recipe-draft-saved`, `threat-model-created`, `threat-model-create-invalid`,
+Built: `RecipeChoice` and `RecipeWizardSheet` (with `Stepper`) at `/threat-models/service/<service>/model/new?recipe=`,
+and `NewModelSheet`. Mock: `workshop` (`recipe-draft-saved`, `threat-model-created`, `threat-model-create-invalid`,
 `threat-model-recipes-none`), `empty`.
 
 [#UC-TM-2]
@@ -143,10 +143,10 @@ Outcome:: every threat is treated by a countermeasure with its issues, or is a r
 Requirements:: xref:../specification/category-threat-models.adoc#AUN-TM-4[AUN-TM-4] (transfer, issues),
 xref:../specification/category-isms.adoc#AUN-ISMS-4[AUN-ISMS-4] (operational data by reference).
 Design:: none in the concepts. Decided provisionally for the web app: a threat that is accepted, or open without a
-countermeasure, offers *Transfer to risk register*, which opens `/isms/risks/new?origin=` prefilled by the server; the first save of
-the risk records the transfer in the threat (`transferred`)
+countermeasure, offers *Transfer to risk register*, which opens `/isms/risk/new?origin=` prefilled by the server; the
+first save of the risk records the transfer in the threat (`transferred`)
 (xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questions]).
-Built: *Transfer to risk register* in the row of a threat of `ThreatTable`, which opens `/isms/risks/new?origin=`.
+Built: *Transfer to risk register* in the row of a threat of `ThreatTable`, which opens `/isms/risk/new?origin=`.
 Mock: `workshop` (`risk-origin-threat`, `risk-created-from-threat`, `risk-created-not-recorded`,
 `risk-release-transfer-pending`).
 

@@ -40,8 +40,8 @@ scopes/<ulid>/
     document.yaml                      # kind scope; subject: catalogs/team/<id>, catalogs/service/<id> or organisation
     targets.yaml                       # declared split: target maturity, roadmap
 assessments/<ulid>/
-    document.yaml                      # kind assessment; header: scope (samm-assessments:scope/<ulid>), date,
-                                       # model version, state, assessors
+    document.yaml                      # kind assessment; header: scope (samm/scope/<ulid>), date, model version,
+                                       # state, assessors
     answers/<practice-id>.yaml         # declared split, one file per practice: parallel editing without conflicts
     evidence.yaml                      # declared split: evidence as links, not as files
 ----
@@ -53,10 +53,10 @@ assessments/<ulid>/
 * *Evidence as links* (wiki, ticket, pipeline) avoids large files and Git LFS.
 * *The scope* names its subject, a team, a service or the organisation, through the stable ids of the
   https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/directory-and-catalogs.adoc[directory and catalogs]; an assessment refers to its scope by the
-  typed reference `samm-assessments:scope/<ulid>`.
+  typed reference `samm/scope/<ulid>`.
 
 * *An assessment* is worked on in the working branch `refs/heads/assessments/<ulid>`; a practice is referenced as
-  `samm-assessments:assessment/<ulid>#<practice-id>`.
+  `samm/scope/<scope>/assessment/<ulid>/practice/<practice-id>`.
 
 The repository is `samm-assessments`, readable by development and security
 (xref:data-protection-and-repository-layout.adoc[Data Protection and Repository Layout]).
