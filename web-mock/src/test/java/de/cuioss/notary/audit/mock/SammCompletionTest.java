@@ -28,6 +28,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,14 +41,13 @@ import java.util.stream.Stream;
 import static de.cuioss.notary.audit.mock.MockClient.json;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
-import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4_DOCUMENT;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
-import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -92,12 +92,20 @@ class SammCompletionTest {
         }
     }
 
-    /**
-     * The files of the released assessments of Payments by their documents; the file of an assessment of any other scope
-     * has the name of its document.
-     */
-    private static final Map<String, String> PAYMENTS_FILES = Map.of(PAYMENTS_2025_Q4_DOCUMENT, "payments-2025-q4",
-            PAYMENTS_2026_Q2_DOCUMENT, "payments-2026-q2", PAYMENTS_2026_Q4_DOCUMENT, "payments-2026-q4-released");
+    /** The file of each released assessment by its document, read from the assessment fixtures. */
+    private static final Map<String, String> RELEASED_FILES = releasedFiles();
+
+    private static Map<String, String> releasedFiles() {
+        Map<String, String> files = new HashMap<>();
+        for (String name : ASSESSMENT_FILES) {
+            var fixture = data("samm-assessment-" + name + ".json");
+            if ("released".equals(fixture.path("state").asText())
+                    && files.put(fixture.path("id").asText(), name) != null) {
+                throw new IllegalStateException("two released fixtures of " + fixture.path("id").asText());
+            }
+        }
+        return Map.copyOf(files);
+    }
 
     private static List<String> assessmentFiles() {
         try (var files = Files.list(Path.of(CLASS_LOADER.getResource("scenarios/data/samm-models.json").toURI()).getParent())) {
@@ -253,8 +261,11 @@ class SammCompletionTest {
         void shouldAnswerNotFoundForAScopeThatDoesNotExist() {
             try (var client = start("workshop")) {
                 var unknown = client.get(SAMM + "scopes/01JZF9Z9Z9Z9Z9Z9Z9Z9Z9Z9Z9");
+                List<String> listed = new ArrayList<>();
+                get(client, SAMM + "scopes").path("scopes").forEach(scope -> listed.add(scope.path("id").asText()));
                 assertAll(
-                        () -> SCOPES.forEach(scope -> {
+                        () -> assertTrue(listed.containsAll(SCOPES), listed.toString()),
+                        () -> listed.forEach(scope -> {
                             var read = client.get(SAMM + "scopes/" + scope);
                             assertEquals(200, read.statusCode(), scope);
                             assertEquals(scope, json(read).path("id").asText());
@@ -1095,7 +1106,8 @@ class SammCompletionTest {
                 for (var point : trend.path("points")) {
                     // the third point of Payments is the released Payments 2026 Q4, which has a file of its own
                     String document = point.path("document").asText();
-                    String file = PAYMENTS_FILES.getOrDefault(document, document);
+                    String file = RELEASED_FILES.get(document);
+                    assertNotNull(file, document);
                     assertScores(point, Scores.of(model, data("samm-assessment-" + file + ".json").path("answers")));
                 }
             });
