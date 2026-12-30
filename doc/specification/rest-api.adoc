@@ -2855,8 +2855,8 @@ route comes before `samm.scope` in the file
 `{scope}` and `{assessment}` are the ids of the scope and of the assessment, ULIDs
 (xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]); the title of a scope or of an assessment is no part of its address.
 The mock gives ULIDs to the scope Payments and its assessments and readable ids to its other scopes (`shop`, `2026-q4`),
-which the examples below show. The segment `new` is a word of the grammar in the place of `{scope}` and of `{assessment}`, and no
-scope and no assessment has it as its id. The targets editor, the trend and the way
+which the examples below show. The segment `new` is a word of the grammar in the place of `{scope}` and of
+`{assessment}`, and no scope and no assessment has it as its id. The targets editor, the trend and the way
 to start a new assessment have no address of their own: they are parts of the scope sheet and of the frozen assessment.
 The two addresses admit no query.
 
