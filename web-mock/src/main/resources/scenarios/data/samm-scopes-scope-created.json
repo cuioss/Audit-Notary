@@ -22,7 +22,7 @@
       "assessments": 3
     },
     {
-      "id": "01JZC2E4G6J8M0P2R4T6W8Y0A3",
+      "id": "identity",
       "title": "Identity Platform",
       "subject": {
         "kind": "team",
@@ -31,14 +31,14 @@
       },
       "latest": null,
       "open": {
-        "assessment": "01JZD4H6K8N0Q2S4V6X8Z0C2E5",
+        "assessment": "2026-q4",
         "title": "Identity Platform 2026 Q4",
         "state": "in-review"
       },
       "assessments": 1
     },
     {
-      "id": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+      "id": "shop",
       "title": "Web shop",
       "subject": {
         "kind": "service",
@@ -46,7 +46,7 @@
         "name": "Web shop"
       },
       "latest": {
-        "assessment": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+        "assessment": "2026-q3",
         "title": "Web shop 2026 Q3",
         "date": "2026-09-22",
         "overall": 1.2333333333333334
@@ -55,14 +55,14 @@
       "assessments": 1
     },
     {
-      "id": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+      "id": "organisation",
       "title": "Organisation",
       "subject": {
         "kind": "organisation",
         "name": "Organisation"
       },
       "latest": {
-        "assessment": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+        "assessment": "2026-h1",
         "title": "Organisation 2026 H1",
         "date": "2026-05-04",
         "overall": 1.2083333333333335
@@ -71,7 +71,7 @@
       "assessments": 1
     },
     {
-      "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+      "id": "mobile",
       "title": "Mobile Apps",
       "subject": {
         "kind": "team",

@@ -18,14 +18,7 @@ import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, getAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import SammView from './SammView.svelte';
-import {
-  PAYMENTS,
-  PAYMENTS_2026_Q4,
-  PAYMENTS_2026_Q4_DOCUMENT,
-  IDENTITY,
-  SHOP,
-  MOBILE,
-} from '../../test/sammIds';
+import { PAYMENTS, PAYMENTS_2026_Q4, PAYMENTS_2026_Q4_DOCUMENT } from '../../test/sammIds';
 
 /**
  * The SAMM lens against the `web-mock` profiles (AUN-TEST-1).
@@ -165,7 +158,7 @@ describe('SammView', () => {
     const original = apiClient.getSammScope.bind(apiClient);
     const view = render(SammView, {
       route: 'samm.assessment.new',
-      params: { scope: SHOP },
+      params: { scope: 'shop' },
       onnavigate: vi.fn(),
     });
     await fireEvent.input(await screen.findByTestId('new-assessment-title'), {
@@ -187,7 +180,7 @@ describe('SammView', () => {
     await vi.waitFor(() => expect(apiClient.getSammScope).toHaveBeenCalled());
     await view.rerender({
       route: 'samm.assessment',
-      params: { scope: SHOP, assessment: 'created' },
+      params: { scope: 'shop', assessment: 'created' },
     });
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     release();
@@ -198,10 +191,10 @@ describe('SammView', () => {
   it('names a created assessment by its id when the scope cannot be read after the creation', async () => {
     clearAnnouncements();
     await useProfile('workshop');
-    const view = render(SammView, { route: 'samm.assessment.new', params: { scope: SHOP } });
+    const view = render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
     await screen.findByTestId('new-assessment-sheet');
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    await view.rerender({ route: 'samm', params: { scope: SHOP, assessment: 'created' } });
+    await view.rerender({ route: 'samm', params: { scope: 'shop', assessment: 'created' } });
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Assessment created opened']));
     expect(getAlert()).toBeInTheDocument();
     expect(get(breadcrumb).at(-1)?.label).toBe('created');
@@ -212,7 +205,7 @@ describe('SammView', () => {
   it('opens an assessment of another scope without leaving the lens', async () => {
     clearAnnouncements();
     await useProfile('workshop');
-    const view = render(SammView, { params: { scope: SHOP } });
+    const view = render(SammView, { params: { scope: 'shop' } });
     await screen.findByTestId('scope-sheet');
     const lens = screen.getByTestId('samm-view');
     await view.rerender({ params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
@@ -345,7 +338,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     const { rerender } = render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
-    await rerender({ params: { scope: IDENTITY } });
+    await rerender({ params: { scope: 'identity' } });
     await vi.waitFor(() =>
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Identity'),
     );
@@ -528,14 +521,14 @@ describe('SammView', () => {
     await fireEvent.click(screen.getByTestId('new-scope-kind-organisation'));
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() =>
-      expect(onnavigate).toHaveBeenCalledWith(`/samm/scope/${MOBILE}`, { replace: true }),
+      expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true }),
     );
     expect(scopes).toHaveBeenCalledTimes(2);
   });
 
   it('opens the form of a new assessment at /samm/scope/{scope}/assessment/new', async () => {
     await useProfile('workshop');
-    render(SammView, { route: 'samm.assessment.new', params: { scope: SHOP } });
+    render(SammView, { route: 'samm.assessment.new', params: { scope: 'shop' } });
     expect(await screen.findByTestId('new-assessment-sheet')).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(get(breadcrumb).map((entry) => entry.label)).toEqual(['Web shop', 'New assessment']),
@@ -585,7 +578,7 @@ describe('SammView', () => {
     render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     for (const listener of listeners) {
-      listener('document-created', { repository: 'samm-assessments', id: MOBILE, kind: 'scope' });
+      listener('document-created', { repository: 'samm-assessments', id: 'mobile', kind: 'scope' });
       listener('document-created', { repository: 'other', id: 'x', kind: 'scope' });
     }
     await vi.waitFor(() => expect(scopes).toHaveBeenCalledTimes(2));

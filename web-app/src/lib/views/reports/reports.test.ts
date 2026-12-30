@@ -19,14 +19,7 @@ import ThreatEvaluationTable from './ThreatEvaluationTable.svelte';
 import ThreatEvaluationView from './ThreatEvaluationView.svelte';
 import * as threatAddresses from '../../threats/model';
 import * as riskAddresses from '../../isms/risks';
-import {
-  PAYMENTS,
-  PAYMENTS_2025_Q4,
-  PAYMENTS_2026_Q2,
-  PAYMENTS_2026_Q4,
-  IDENTITY,
-  SHOP,
-} from '../../test/sammIds';
+import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from '../../test/sammIds';
 
 /**
  * The lens Reports against the `web-mock` profiles (AUN-TEST-1): the dashboard, the trend of every scope, the comparison of
@@ -67,7 +60,7 @@ describe('ReportsView', () => {
     expect(samm).toHaveTextContent('Scopes');
     expect(within(samm).getByTestId(`reports-latest-${PAYMENTS}`)).toHaveTextContent('1.36');
     expect(within(samm).getByTestId(`reports-latest-${PAYMENTS}`)).toHaveTextContent('+0.4');
-    expect(within(samm).getByTestId(`reports-latest-${SHOP}`)).toHaveTextContent(
+    expect(within(samm).getByTestId('reports-latest-shop')).toHaveTextContent(
       'No earlier release of this model version',
     );
     expect(within(samm).getByTestId('reports-open-trend')).toHaveAttribute(
@@ -181,7 +174,7 @@ describe('SammTrendView', () => {
     expect(
       within(table).getByTestId(`trend-row-${PAYMENTS}-${PAYMENTS_2026_Q2}`),
     ).toHaveTextContent('1.36');
-    expect(within(table).getByTestId(`trend-none-${IDENTITY}`)).toHaveTextContent(
+    expect(within(table).getByTestId('trend-none-identity')).toHaveTextContent(
       'No released assessment yet',
     );
     expect(screen.queryByTestId('trend-versions')).toBeNull();
@@ -222,7 +215,7 @@ describe('SammTrendView', () => {
 
   it('says that a scope without a released assessment has no trend', async () => {
     await useProfile('workshop');
-    render(SammTrendView, { query: { scope: IDENTITY }, onnavigate: navigate });
+    render(SammTrendView, { query: { scope: 'identity' }, onnavigate: navigate });
     expect(await screen.findByText('No released assessment yet')).toBeInTheDocument();
     expect(screen.queryByTestId('trend-functions-chart')).toBeNull();
   });
@@ -582,10 +575,10 @@ describe('SammCompareView', () => {
     await useProfile('workshop');
     const read = apiClient.getSammScope.bind(apiClient);
     vi.spyOn(apiClient, 'getSammScope').mockImplementation((id: string) =>
-      id === SHOP ? Promise.reject(new ApiError('NETWORK', 0)) : read(id),
+      id === 'shop' ? Promise.reject(new ApiError('NETWORK', 0)) : read(id),
     );
     const { rerender } = render(SammCompareView, {
-      query: { scope: SHOP },
+      query: { scope: 'shop' },
       onnavigate: navigate,
     });
     expect(await findAlert()).toHaveTextContent('No connection');
@@ -610,7 +603,7 @@ describe('SammCompareView', () => {
 
   it('says that a scope with fewer than two assessments has nothing to compare', async () => {
     await useProfile('workshop');
-    render(SammCompareView, { query: { scope: SHOP }, onnavigate: navigate });
+    render(SammCompareView, { query: { scope: 'shop' }, onnavigate: navigate });
     expect(await screen.findByTestId('compare-too-few')).toBeInTheDocument();
   });
 

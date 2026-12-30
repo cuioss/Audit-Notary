@@ -150,8 +150,6 @@ import {
   PAYMENTS_2025_Q4,
   PAYMENTS_2026_Q2,
   PAYMENTS_2026_Q4,
-  IDENTITY,
-  SHOP,
 } from './helpers/samm-ids.js';
 
 /**
@@ -807,7 +805,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'a new assessment',
     'workshop',
-    newAssessmentAddress(SHOP),
+    newAssessmentAddress('shop'),
     'new-assessment-sheet',
     'assessor-self',
     async (page) => {
@@ -825,7 +823,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'a new assessment that was refused',
     'workshop#assessment-invalid',
-    newAssessmentAddress(SHOP),
+    newAssessmentAddress('shop'),
     'new-assessment-sheet',
     'save-state',
     async (page) => {
@@ -1039,7 +1037,7 @@ const REPORT_STATES = [
   [
     'the trend of a scope without a release',
     'workshop',
-    trendAddress(IDENTITY),
+    trendAddress('identity'),
     'samm-trend-view',
     'trend-scope-section',
     async () => {},
@@ -1047,7 +1045,7 @@ const REPORT_STATES = [
   [
     'the trend of a scope with one assessment',
     'workshop',
-    trendAddress(SHOP),
+    trendAddress('shop'),
     'samm-trend-view',
     'trend-functions-chart',
     async () => {},
@@ -1060,7 +1058,7 @@ const REPORT_STATES = [
     'trend-beyond',
     async (page) => {
       await patchRead(page, `**${TREND_PATH}`, (trend) => {
-        const shop = trend.scopes.find((scope) => scope.scope === SHOP);
+        const shop = trend.scopes.find((scope) => scope.scope === 'shop');
         const copy = (id) => ({
           ...shop,
           scope: id,
@@ -1091,7 +1089,7 @@ const REPORT_STATES = [
   [
     'the scope that has too few assessments to compare',
     'workshop',
-    compareAddress(SHOP),
+    compareAddress('shop'),
     'samm-compare-view',
     'compare-too-few',
     async () => {},

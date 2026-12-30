@@ -8,7 +8,6 @@ import {
   REQUEST_TIMEOUT_MS,
 } from './client';
 import { ApiError, errorMessageKey, readOnlyTailoredIn } from './errors';
-import { SHOP } from '../test/sammIds';
 
 /** A JSON answer. */
 function json(status: number, body: unknown): Response {
@@ -973,7 +972,7 @@ describe('the SAMM and document requests', () => {
     await client.getSammTrend('pay ments');
     await client.getSammTrend('payments', 'v2.1.0');
     await client.createSammScope({ title: 'Mobile Apps', subject: 'catalogs/team/mobile' });
-    await client.createSammAssessment(SHOP, {
+    await client.createSammAssessment('shop', {
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
       assessors: ['p-2b7f10'],
@@ -984,7 +983,7 @@ describe('the SAMM and document requests', () => {
       ['GET', '/api/v1/samm/payments/trend?modelVersion=v2.1.0'],
       ['GET', '/api/v1/session'],
       ['POST', '/api/v1/samm/scopes'],
-      ['POST', `/api/v1/samm/${SHOP}/assessments`],
+      ['POST', '/api/v1/samm/shop/assessments'],
     ]);
     expect(fetchMock.mock.calls[4][1].headers[CSRF_HEADER]).toBe('token-1');
     expect(JSON.parse(fetchMock.mock.calls[4][1].body)).toEqual({

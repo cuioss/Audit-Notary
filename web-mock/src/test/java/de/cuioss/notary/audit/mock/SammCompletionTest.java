@@ -39,19 +39,11 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
-import static de.cuioss.notary.audit.mock.SammIds.IDENTITY;
-import static de.cuioss.notary.audit.mock.SammIds.IDENTITY_2026_Q4;
-import static de.cuioss.notary.audit.mock.SammIds.MOBILE;
-import static de.cuioss.notary.audit.mock.SammIds.MOBILE_2026_Q4;
-import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION;
-import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION_2026_H2;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
-import static de.cuioss.notary.audit.mock.SammIds.SHOP;
-import static de.cuioss.notary.audit.mock.SammIds.SHOP_2026_Q4;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -73,7 +65,7 @@ class SammCompletionTest {
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
     private static final Pattern CHECKSUM = Pattern.compile("sha256:[0-9a-f]{64}");
     private static final double TOLERANCE = 1e-12;
-    private static final List<String> SCOPES = List.of(PAYMENTS, IDENTITY, SHOP, ORGANISATION);
+    private static final List<String> SCOPES = List.of(PAYMENTS, "identity", "shop", "organisation");
     private static final ClassLoader CLASS_LOADER = SammCompletionTest.class.getClassLoader();
     private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
             new ScenarioLoader(MockClient.MAPPER, name -> ScenarioRegistry.readDataFile(CLASS_LOADER, name)), CLASS_LOADER);
@@ -329,9 +321,9 @@ class SammCompletionTest {
         @DisplayName("the scope without a released assessment has no points and no model version")
         void shouldHaveNoPointsForTheUnreleasedScope() {
             try (var client = start("workshop")) {
-                var trend = get(client, SAMM + IDENTITY + "/trend");
+                var trend = get(client, SAMM + "identity/trend");
                 assertAll(
-                        () -> assertEquals(IDENTITY, trend.path("scope").asText()),
+                        () -> assertEquals("identity", trend.path("scope").asText()),
                         () -> assertTrue(trend.path("points").isArray()),
                         () -> assertEquals(0, trend.path("points").size()),
                         () -> assertTrue(trend.path("modelVersion").isNull()),
@@ -447,19 +439,19 @@ class SammCompletionTest {
                 var response = client.change("POST", SAMM + "scopes", "{}");
                 var created = json(response);
                 var list = get(client, SAMM + "scopes").path("scopes");
-                var scope = get(client, SAMM + "scopes/" + MOBILE);
+                var scope = get(client, SAMM + "scopes/mobile");
                 assertAll(
                         () -> assertEquals(201, response.statusCode()),
                         () -> assertEquals("CREATED", created.path("outcome").asText()),
-                        () -> assertEquals(MOBILE, created.path("id").asText()),
-                        () -> assertEquals(MOBILE, created.path("document").asText()),
-                        () -> assertEquals("/samm/scope/" + MOBILE, created.path("address").asText()),
+                        () -> assertEquals("mobile", created.path("id").asText()),
+                        () -> assertEquals("mobile", created.path("document").asText()),
+                        () -> assertEquals("/samm/scope/mobile", created.path("address").asText()),
                         () -> assertEquals("2026-11-26T09:30:00Z", created.path("at").asText()),
                         () -> assertEquals("c41e07d", created.path("parts").path("data").path("blob").asText()),
                         () -> assertEquals("9a02f5b", created.path("parts").path("targets").path("blob").asText()),
                         () -> assertEquals("scope-created", stateOf(client)),
                         () -> assertEquals(5, list.size()),
-                        () -> assertEquals(MOBILE, list.get(4).path("id").asText()),
+                        () -> assertEquals("mobile", list.get(4).path("id").asText()),
                         () -> assertTrue(list.get(4).path("latest").isNull()),
                         () -> assertTrue(list.get(4).path("open").isNull()),
                         () -> assertEquals(0, list.get(4).path("assessments").asInt(-1)),
@@ -473,8 +465,8 @@ class SammCompletionTest {
                         () -> assertEquals(1.5, scope.path("targets").path("sb").path("target").asDouble()),
                         () -> assertEquals("Alex Example", scope.path("parts").path("data").path("savedBy").path("name").asText()),
                         () -> assertEquals(created.path("parts"), scope.path("parts")),
-                        () -> assertEquals(0, get(client, SAMM + MOBILE + "/trend").path("points").size()),
-                        () -> assertEquals(200, client.change("POST", DOC + MOBILE + "/save", "{}").statusCode()));
+                        () -> assertEquals(0, get(client, SAMM + "mobile/trend").path("points").size()),
+                        () -> assertEquals(200, client.change("POST", DOC + "mobile/save", "{}").statusCode()));
             }
         }
 
@@ -483,26 +475,26 @@ class SammCompletionTest {
         void shouldRefuseAnAssessmentWhileOneIsOpen() {
             try (var client = start("workshop")) {
                 var payments = client.change("POST", SAMM + PAYMENTS + "/assessments", "{}");
-                var identity = client.change("POST", SAMM + IDENTITY + "/assessments", "{}");
+                var identity = client.change("POST", SAMM + "identity/assessments", "{}");
                 assertAll(
                         () -> assertEquals(409, payments.statusCode()),
                         () -> assertEquals("ASSESSMENT_OPEN", json(payments).path("outcome").asText()),
                         () -> assertEquals(PAYMENTS_2026_Q4, json(payments).path("assessment").asText()),
                         () -> assertEquals("draft", json(payments).path("state").asText()),
                         () -> assertEquals(409, identity.statusCode()),
-                        () -> assertEquals(IDENTITY_2026_Q4, json(identity).path("assessment").asText()),
+                        () -> assertEquals("2026-q4", json(identity).path("assessment").asText()),
                         () -> assertEquals("in-review", json(identity).path("state").asText()),
                         () -> assertEquals("ready", stateOf(client)));
             }
         }
 
         @ParameterizedTest(name = "{0}")
-        @ValueSource(strings = {SHOP, ORGANISATION})
+        @ValueSource(strings = {"shop", "organisation"})
         @DisplayName("an assessment of a scope without an open one answers 201, the list shows the open draft, a second create is refused")
         void shouldCreateAnAssessment(String scope) {
-            String document = SHOP.equals(scope) ? SHOP_2026_Q4 : ORGANISATION_2026_H2;
-            String name = SHOP.equals(scope) ? "shop" : "organisation";
-            String at = SHOP.equals(scope) ? "2026-11-26T09:35:00Z" : "2026-11-26T09:36:00Z";
+            String slug = "shop".equals(scope) ? "2026-q4" : "2026-h2";
+            String document = scope + "-" + slug;
+            String at = "shop".equals(scope) ? "2026-11-26T09:35:00Z" : "2026-11-26T09:36:00Z";
             try (var client = start("workshop")) {
                 var response = client.change("POST", SAMM + scope + "/assessments", "{}");
                 var created = json(response);
@@ -516,18 +508,18 @@ class SammCompletionTest {
                 assertAll(
                         () -> assertEquals(201, response.statusCode()),
                         () -> assertEquals("CREATED", created.path("outcome").asText()),
-                        () -> assertEquals(document, created.path("id").asText()),
+                        () -> assertEquals(slug, created.path("id").asText()),
                         () -> assertEquals(document, created.path("document").asText()),
                         () -> assertEquals(scope, created.path("scope").asText()),
-                        () -> assertEquals("/samm/scope/" + scope + "/assessment/" + document, created.path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + scope + "/assessment/" + slug, created.path("address").asText()),
                         () -> assertEquals("draft", created.path("state").asText()),
                         () -> assertEquals(at, created.path("at").asText()),
                         () -> assertEquals(0, created.path("parts").size()),
-                        () -> assertEquals(name + "-assessment-created", stateOf(client)),
-                        () -> assertEquals(document, entry.path("open").path("assessment").asText()),
+                        () -> assertEquals(scope + "-assessment-created", stateOf(client)),
+                        () -> assertEquals(slug, entry.path("open").path("assessment").asText()),
                         () -> assertEquals("draft", entry.path("open").path("state").asText()),
                         () -> assertEquals(2, entry.path("assessments").asInt()),
-                        () -> assertEquals(document, read.path("assessments").get(0).path("id").asText()),
+                        () -> assertEquals(slug, read.path("assessments").get(0).path("id").asText()),
                         () -> assertEquals(document, read.path("assessments").get(0).path("document").asText()),
                         () -> assertEquals("draft", read.path("assessments").get(0).path("state").asText()),
                         () -> assertTrue(read.path("assessments").get(0).path("overall").isNull()),
@@ -541,11 +533,11 @@ class SammCompletionTest {
                         () -> assertEquals(1, assessment.path("history").size()),
                         () -> assertEquals("create", assessment.path("history").get(0).path("kind").asText()),
                         () -> assertEquals(at, assessment.path("history").get(0).path("at").asText()),
-                        () -> assertEquals(SHOP.equals(scope) ? List.of("Alex Example", "Jordan Weber") : List.of("Alex Example"),
+                        () -> assertEquals("shop".equals(scope) ? List.of("Alex Example", "Jordan Weber") : List.of("Alex Example"),
                                 texts(assessment.path("assessors").findValues("name"))),
                         () -> assertEquals(409, second.statusCode()),
                         () -> assertEquals("ASSESSMENT_OPEN", json(second).path("outcome").asText()),
-                        () -> assertEquals(document, json(second).path("assessment").asText()),
+                        () -> assertEquals(slug, json(second).path("assessment").asText()),
                         () -> assertEquals("DRAFT_SAVED", json(draft).path("outcome").asText()),
                         () -> assertEquals("SAVED", json(saved).path("outcome").asText()),
                         () -> assertEquals(0, json(saved).path("parts").size()));
@@ -561,18 +553,18 @@ class SammCompletionTest {
                 client.change("POST", SAMM + "scopes", "{}");
                 var scope = awaitEvent(lines, "document-created");
                 goTo(client, "ready");
-                client.change("POST", SAMM + SHOP + "/assessments", "{}");
+                client.change("POST", SAMM + "shop/assessments", "{}");
                 var shop = awaitEvent(lines, "document-created");
                 goTo(client, "ready");
-                client.change("POST", SAMM + ORGANISATION + "/assessments", "{}");
+                client.change("POST", SAMM + "organisation/assessments", "{}");
                 var organisation = awaitEvent(lines, "document-created");
                 assertAll(
                         () -> assertEquals("samm-assessments", scope.path("repository").asText()),
-                        () -> assertEquals(MOBILE, scope.path("id").asText()),
+                        () -> assertEquals("mobile", scope.path("id").asText()),
                         () -> assertEquals("scope", scope.path("kind").asText()),
-                        () -> assertEquals(SHOP_2026_Q4, shop.path("id").asText()),
+                        () -> assertEquals("shop-2026-q4", shop.path("id").asText()),
                         () -> assertEquals("assessment", shop.path("kind").asText()),
-                        () -> assertEquals(ORGANISATION_2026_H2, organisation.path("id").asText()),
+                        () -> assertEquals("organisation-2026-h2", organisation.path("id").asText()),
                         () -> assertEquals("assessment", organisation.path("kind").asText()));
             }
         }
@@ -582,12 +574,12 @@ class SammCompletionTest {
         void shouldAnswerCanonicalAddresses() {
             var addresses = CanonicalAddresses.load(MockClient.MAPPER, CLASS_LOADER);
             assertAll(
-                    () -> assertTrue(addresses.isCanonical("/samm/scope/" + MOBILE)),
-                    () -> assertTrue(addresses.isCanonical("/samm/scope/" + SHOP + "/assessment/" + SHOP_2026_Q4)),
-                    () -> assertTrue(addresses.isCanonical("/samm/scope/" + ORGANISATION + "/assessment/" + ORGANISATION_2026_H2)),
-                    () -> assertTrue(addresses.isCanonical("/samm/scope/" + MOBILE + "/assessment/" + MOBILE_2026_Q4)),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/mobile")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/shop/assessment/2026-q4")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/organisation/assessment/2026-h2")),
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/mobile/assessment/2026-q4")),
                     () -> assertTrue(addresses.isCanonical("/samm/scope/new")),
-                    () -> assertTrue(addresses.isCanonical("/samm/scope/" + SHOP + "/assessment/new")));
+                    () -> assertTrue(addresses.isCanonical("/samm/scope/shop/assessment/new")));
         }
     }
 
@@ -626,7 +618,7 @@ class SammCompletionTest {
         @DisplayName("the other scopes answer SAVED without a state change")
         void shouldSaveTheTargetsOfTheOtherScopes() {
             try (var client = start("workshop")) {
-                for (String scope : List.of(IDENTITY, SHOP, ORGANISATION)) {
+                for (String scope : List.of("identity", "shop", "organisation")) {
                     var response = client.change("POST", DOC + scope + "/save", "{}");
                     var saved = json(response);
                     assertAll(scope,
@@ -844,7 +836,7 @@ class SammCompletionTest {
         }
 
         @ParameterizedTest(name = "{0}")
-        @ValueSource(strings = {SHOP, ORGANISATION})
+        @ValueSource(strings = {"shop", "organisation"})
         @DisplayName("assessment-invalid refuses the create of an assessment with the three errors of the contract")
         void shouldRefuseAnInvalidAssessment(String scope) {
             try (var client = start("workshop")) {
@@ -872,12 +864,12 @@ class SammCompletionTest {
                     }
                 });
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
-                        client.change("POST", SAMM + SHOP + "/assessments", "{}"),
-                        client.change("POST", SAMM + ORGANISATION + "/assessments", "{}"),
+                        client.change("POST", SAMM + "shop/assessments", "{}"),
+                        client.change("POST", SAMM + "organisation/assessments", "{}"),
                         client.change("POST", DOC + PAYMENTS + "/save", "{}"),
-                        client.change("POST", DOC + IDENTITY + "/save", "{}"),
-                        client.change("POST", DOC + SHOP + "/save", "{}"),
-                        client.change("POST", DOC + ORGANISATION + "/save", "{}"));
+                        client.change("POST", DOC + "identity/save", "{}"),
+                        client.change("POST", DOC + "shop/save", "{}"),
+                        client.change("POST", DOC + "organisation/save", "{}"));
                 assertAll(
                         () -> assertTrue(status.path("degraded").asBoolean()),
                         () -> assertEquals(List.of("samm-assessments"), down),
@@ -917,8 +909,8 @@ class SammCompletionTest {
         void shouldRefuseTheWritesOfReadOnly() {
             try (var client = start("read-only")) {
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
-                        client.change("POST", SAMM + SHOP + "/assessments", "{}"),
-                        client.change("POST", SAMM + ORGANISATION + "/assessments", "{}"),
+                        client.change("POST", SAMM + "shop/assessments", "{}"),
+                        client.change("POST", SAMM + "organisation/assessments", "{}"),
                         client.change("POST", DOC + PAYMENTS + "/save", "{}"));
                 assertAll(
                         () -> assertEquals(2, get(client, SAMM + "models").path("models").size()),
@@ -976,14 +968,14 @@ class SammCompletionTest {
                 var scope = client.change("POST", SAMM + "scopes", "{}");
                 var afterScope = stateOf(client);
                 var scopes = get(client, SAMM + "scopes").path("scopes");
-                var read = get(client, SAMM + "scopes/" + MOBILE);
-                var trend = get(client, SAMM + MOBILE + "/trend");
-                var assessment = client.change("POST", SAMM + MOBILE + "/assessments", "{}");
+                var read = get(client, SAMM + "scopes/mobile");
+                var trend = get(client, SAMM + "mobile/trend");
+                var assessment = client.change("POST", SAMM + "mobile/assessments", "{}");
                 var afterAssessment = stateOf(client);
                 var list = get(client, SAMM + "scopes").path("scopes");
-                var scopeRead = get(client, SAMM + "scopes/" + MOBILE);
-                var document = get(client, DOC + MOBILE_2026_Q4);
-                var second = client.change("POST", SAMM + MOBILE + "/assessments", "{}");
+                var scopeRead = get(client, SAMM + "scopes/mobile");
+                var document = get(client, DOC + "mobile-2026-q4");
+                var second = client.change("POST", SAMM + "mobile/assessments", "{}");
                 assertAll(
                         () -> assertEquals(1, models.size()),
                         () -> assertEquals("v2.2.0", models.get(0).path("version").asText()),
@@ -991,28 +983,28 @@ class SammCompletionTest {
                         () -> assertEquals(200, client.get(SAMM + "models/v2.2.0").statusCode()),
                         () -> assertEquals(0, empty.size()),
                         () -> assertEquals(201, scope.statusCode()),
-                        () -> assertEquals(MOBILE, json(scope).path("id").asText()),
+                        () -> assertEquals("mobile", json(scope).path("id").asText()),
                         () -> assertEquals("scope-created", afterScope),
                         () -> assertEquals(1, scopes.size()),
-                        () -> assertEquals(MOBILE, scopes.get(0).path("id").asText()),
+                        () -> assertEquals("mobile", scopes.get(0).path("id").asText()),
                         () -> assertEquals(0, read.path("assessments").size()),
                         () -> assertEquals(0, trend.path("points").size()),
                         () -> assertEquals(201, assessment.statusCode()),
-                        () -> assertEquals(MOBILE_2026_Q4, json(assessment).path("id").asText()),
-                        () -> assertEquals(MOBILE_2026_Q4, json(assessment).path("document").asText()),
-                        () -> assertEquals("/samm/scope/" + MOBILE + "/assessment/" + MOBILE_2026_Q4, json(assessment).path("address").asText()),
+                        () -> assertEquals("2026-q4", json(assessment).path("id").asText()),
+                        () -> assertEquals("mobile-2026-q4", json(assessment).path("document").asText()),
+                        () -> assertEquals("/samm/scope/mobile/assessment/2026-q4", json(assessment).path("address").asText()),
                         () -> assertEquals("2026-11-26T09:40:00Z", json(assessment).path("at").asText()),
                         () -> assertEquals("assessment-created", afterAssessment),
-                        () -> assertEquals(MOBILE_2026_Q4, list.get(0).path("open").path("assessment").asText()),
+                        () -> assertEquals("2026-q4", list.get(0).path("open").path("assessment").asText()),
                         () -> assertEquals(1, list.get(0).path("assessments").asInt()),
-                        () -> assertEquals(MOBILE_2026_Q4, scopeRead.path("assessments").get(0).path("document").asText()),
+                        () -> assertEquals("mobile-2026-q4", scopeRead.path("assessments").get(0).path("document").asText()),
                         () -> assertEquals("Mobile Apps 2026 Q4", document.path("title").asText()),
                         () -> assertEquals(List.of("Sam Firstuser"), texts(document.path("assessors").findValues("name"))),
                         () -> assertEquals("Chief Information Security Officer", document.path("assessors").get(0).path("role").asText()),
                         () -> assertEquals("p-0a11ce", document.path("assessors").get(0).path("pseudonym").asText()),
                         () -> assertEquals(0, document.path("answers").size()),
-                        () -> assertEquals("DRAFT_SAVED", json(client.change("PUT", DRAFT + MOBILE_2026_Q4, "{}")).path("outcome").asText()),
-                        () -> assertEquals(0, json(client.change("POST", DOC + MOBILE_2026_Q4 + "/save", "{}")).path("parts").size()),
+                        () -> assertEquals("DRAFT_SAVED", json(client.change("PUT", DRAFT + "mobile-2026-q4", "{}")).path("outcome").asText()),
+                        () -> assertEquals(0, json(client.change("POST", DOC + "mobile-2026-q4/save", "{}")).path("parts").size()),
                         () -> assertEquals(409, second.statusCode()),
                         () -> assertEquals("ASSESSMENT_OPEN", json(second).path("outcome").asText()));
             }
@@ -1038,13 +1030,13 @@ class SammCompletionTest {
                 assertEquals(": connected", lines.next());
                 client.change("POST", SAMM + "scopes", "{}");
                 var scope = awaitEvent(lines, "document-created");
-                client.change("POST", SAMM + MOBILE + "/assessments", "{}");
+                client.change("POST", SAMM + "mobile/assessments", "{}");
                 var assessment = awaitEvent(lines, "document-created");
                 assertAll(
                         () -> assertEquals("scope", scope.path("kind").asText()),
-                        () -> assertEquals(MOBILE, scope.path("id").asText()),
+                        () -> assertEquals("mobile", scope.path("id").asText()),
                         () -> assertEquals("assessment", assessment.path("kind").asText()),
-                        () -> assertEquals(MOBILE_2026_Q4, assessment.path("id").asText()));
+                        () -> assertEquals("mobile-2026-q4", assessment.path("id").asText()));
             }
         }
 
@@ -1053,7 +1045,7 @@ class SammCompletionTest {
         void shouldAnswerDegraded() {
             try (var client = start("degraded")) {
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
-                        client.change("POST", SAMM + SHOP + "/assessments", "{}"),
+                        client.change("POST", SAMM + "shop/assessments", "{}"),
                         client.change("POST", DOC + PAYMENTS + "/save", "{}"));
                 var models = client.get(SAMM + "models");
                 var trends = SCOPES.stream().map(scope -> client.get(SAMM + scope + "/trend")).toList();
@@ -1107,7 +1099,7 @@ class SammCompletionTest {
         void shouldMirrorTheAnswers() {
             var model = data("samm-model-v2.2.0.json");
             Map<String, String> documents = Map.of("samm-trend-payments.json", PAYMENTS, "samm-trend-payments-released.json",
-                    PAYMENTS, "samm-trend-shop.json", SHOP, "samm-trend-organisation.json", ORGANISATION);
+                    PAYMENTS, "samm-trend-shop.json", "shop", "samm-trend-organisation.json", "organisation");
             documents.forEach((trendFile, scope) -> {
                 var trend = data(trendFile);
                 assertEquals(scope, trend.path("scope").asText(), trendFile);
@@ -1162,7 +1154,7 @@ class SammCompletionTest {
             List<JsonNode> expectedCreated = new ArrayList<>();
             baseline.forEach(expectedCreated::add);
             var mobile = MockClient.MAPPER.createObjectNode();
-            mobile.put("id", MOBILE).put("title", "Mobile Apps");
+            mobile.put("id", "mobile").put("title", "Mobile Apps");
             mobile.set("subject", data("samm-scope-mobile.json").path("subject"));
             mobile.putNull("latest").putNull("open").put("assessments", 0);
             expectedCreated.add(mobile);
@@ -1170,11 +1162,10 @@ class SammCompletionTest {
             created.forEach(actualCreated::add);
             assertEquals(expectedCreated, actualCreated);
             assertEquals(List.of(mobile), values(data("samm-scopes-empty-created.json").path("scopes")));
-            for (String scope : List.of(SHOP, ORGANISATION)) {
-                String name = SHOP.equals(scope) ? "shop" : "organisation";
-                var list = data("samm-scopes-" + name + "-assessment-created.json").path("scopes");
-                var read = data("samm-scope-" + name + "-assessment-created.json");
-                var base = data("samm-scope-" + name + ".json");
+            for (String scope : List.of("shop", "organisation")) {
+                var list = data("samm-scopes-" + scope + "-assessment-created.json").path("scopes");
+                var read = data("samm-scope-" + scope + "-assessment-created.json");
+                var base = data("samm-scope-" + scope + ".json");
                 var open = read.path("assessments").get(0);
                 assertAll(scope,
                         () -> assertEquals(baseline.size(), list.size()),
@@ -1209,10 +1200,10 @@ class SammCompletionTest {
                     () -> assertEquals(scope.path("targets"), withAssessment.path("targets")),
                     () -> assertEquals(scope.path("parts"), withAssessment.path("parts")),
                     () -> assertEquals(1, withAssessment.path("assessments").size()),
-                    () -> assertEquals(MOBILE_2026_Q4, withAssessment.path("assessments").get(0).path("document").asText()),
+                    () -> assertEquals("mobile-2026-q4", withAssessment.path("assessments").get(0).path("document").asText()),
                     () -> assertEquals(fieldNames(shop), fieldNames(assessment)),
-                    () -> assertEquals(MOBILE, assessment.path("scope").asText()),
-                    () -> assertEquals(MOBILE_2026_Q4, assessment.path("id").asText()),
+                    () -> assertEquals("mobile", assessment.path("scope").asText()),
+                    () -> assertEquals("mobile-2026-q4", assessment.path("id").asText()),
                     () -> assertEquals(data("samm-scopes-empty-assessment.json").path("scopes").get(0).path("open").path("assessment"),
                             assessment.path("slug")),
                     () -> assertTrue(CHECKSUM.matcher(data("samm-models.json").path("models").get(0).path("checksum")

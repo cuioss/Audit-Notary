@@ -25,7 +25,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.SortedSet;
@@ -73,14 +72,6 @@ class ServedAddressesTest {
     private static final int SHOWN = 25;
     private static final CanonicalAddresses ADDRESSES = CanonicalAddresses.load(MockClient.MAPPER,
             ServedAddressesTest.class.getClassLoader());
-
-    /**
-     * An address of a SAMM scope or of something below it whose scope or whose assessment is no ULID
-     * (doc/specification/category-samm.adoc, AUN-SAMM-1); {@code new} is the word of the grammar at either place.
-     */
-    private static final Pattern READABLE_SAMM_ID = Pattern.compile(
-            "/samm/scope/(?!(?:new|[0-9A-HJKMNP-TV-Z]{26})(?:[/?]|$))[^/?]+.*"
-                    + "|/samm/scope/[^/?]+/assessment/(?!(?:new|[0-9A-HJKMNP-TV-Z]{26})(?:[/?]|$))[^/?]+.*");
 
     private static List<Scenario> scenarios = List.of();
 
@@ -293,14 +284,6 @@ class ServedAddressesTest {
         };
     }
 
-    /**
-     * @param read the addresses a walk read
-     * @return those of a SAMM scope or of an assessment that name it by another id than its ULID
-     */
-    private static List<String> withAReadableSammId(SortedSet<String> read) {
-        return read.stream().filter(address -> READABLE_SAMM_ID.matcher(address).matches()).toList();
-    }
-
     private static String report(SortedSet<String> findings) {
         return findings.size() + " addresses the parser does not accept, or answers without a session, the first:\n"
                 + findings.stream().limit(SHOWN).collect(Collectors.joining("\n"));
@@ -361,7 +344,6 @@ class ServedAddressesTest {
         assertTrue(answers > 0, "no answer was read");
         assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
         assertEquals(0, findings.size(), () -> report(findings));
-        assertEquals(List.of(), withAReadableSammId(read));
     }
 
     @Test
@@ -375,7 +357,6 @@ class ServedAddressesTest {
         assertTrue(answers > scenarios.size(), "fewer requests than scenarios: " + answers);
         assertTrue(read.size() > scenarios.size(), "fewer addresses than scenarios: " + read.size());
         assertEquals(0, findings.size(), () -> report(findings));
-        assertEquals(List.of(), withAReadableSammId(read));
     }
 
     @ParameterizedTest
@@ -420,21 +401,6 @@ class ServedAddressesTest {
         assertTrue(isReadByItsGrammar("/samm/scope/payments"));
         assertFalse(isReadByAGrammar("/samm", withoutEntries));
         assertFalse(isReadByAGrammar("/samm/scope/payments", withoutEntries));
-    }
-
-    @Test
-    @DisplayName("finds a served address of a SAMM scope or of an assessment that names it by a readable id, and takes a ULID and the word new")
-    void shouldFindAReadableSammId() {
-        SortedSet<String> read = new TreeSet<>(List.of("/samm", "/samm/scope/new", "/samm/scope/" + SammIds.SHOP,
-                "/samm/scope/" + SammIds.SHOP + "/assessment/new",
-                "/samm/scope/" + SammIds.SHOP + "/assessment/" + SammIds.SHOP_2026_Q4 + "/practice/sm?at=v1",
-                "/samm/scope/shop", "/samm/scope/shop/assessment/" + SammIds.SHOP_2026_Q4,
-                "/samm/scope/" + SammIds.SHOP + "/assessment/2026-q4", "/samm/scope/" + SammIds.SHOP + "/assessment/2026-q4/release",
-                "/samm/scope/" + SammIds.SHOP.toLowerCase(Locale.ROOT)));
-
-        assertEquals(List.of("/samm/scope/" + SammIds.SHOP + "/assessment/2026-q4",
-                "/samm/scope/" + SammIds.SHOP + "/assessment/2026-q4/release",
-                "/samm/scope/" + SammIds.SHOP.toLowerCase(Locale.ROOT), "/samm/scope/shop", "/samm/scope/shop/assessment/" + SammIds.SHOP_2026_Q4), withAReadableSammId(read));
     }
 
 }

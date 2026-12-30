@@ -9,7 +9,6 @@ import {
   PAYMENTS_2026_Q2,
   PAYMENTS_2026_Q4,
   paymentsPractice,
-  SHOP,
 } from './helpers/samm-ids.js';
 
 /**
@@ -31,7 +30,7 @@ const ADDRESSES = [
   ],
   // The forms of the SAMM completion: `new` is reserved in the place of a scope and of an assessment.
   ['/samm/scope/new', 'samm-view', 'SAMM', 'SAMM'],
-  [`/samm/scope/${SHOP}/assessment/new`, 'samm-view', 'SAMM', 'SAMM'],
+  ['/samm/scope/shop/assessment/new', 'samm-view', 'SAMM', 'SAMM'],
   [
     `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`,
     'release-view',

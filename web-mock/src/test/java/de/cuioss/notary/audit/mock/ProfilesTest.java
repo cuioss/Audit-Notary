@@ -42,16 +42,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
-import static de.cuioss.notary.audit.mock.SammIds.IDENTITY;
-import static de.cuioss.notary.audit.mock.SammIds.MOBILE;
-import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION;
-import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION_2026_H1;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
-import static de.cuioss.notary.audit.mock.SammIds.SHOP;
 import static de.cuioss.notary.audit.mock.SammIds.paymentsPractice;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -1423,7 +1418,7 @@ class ProfilesTest {
         private static final String SAMM_DRAFT = "/api/v1/isms/risks/draft?origin=samm%2Fscope%2F";
         private static final String PAYMENTS_DRAFT = SAMM_DRAFT + PAYMENTS + "%2Fassessment%2F";
         private static final String PRACTICE = "%2Fpractice%2F";
-        private static final String ORGANISATION_DRAFT = SAMM_DRAFT + ORGANISATION + "%2Fassessment%2F" + ORGANISATION_2026_H1 + PRACTICE;
+        private static final String ORGANISATION_DRAFT = SAMM_DRAFT + "organisation%2Fassessment%2F2026-h1" + PRACTICE;
         private static final String SAMM_ORIGIN = PAYMENTS_DRAFT + PAYMENTS_2026_Q2 + PRACTICE;
         private static final String THREAT_ORIGIN = "/api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2F";
 
@@ -1539,10 +1534,10 @@ class ProfilesTest {
                         () -> assertEquals(file("isms-gaps-payments.json"), payments),
                         () -> assertEquals(15, payments.path("gaps").size()),
                         () -> assertEquals(List.of("st:R-015"), withRisk),
-                        () -> assertEquals(14, json(client.get("/api/v1/samm/" + ORGANISATION + "/gaps")).path("gaps").size()),
-                        () -> assertEquals(15, json(client.get("/api/v1/samm/" + SHOP + "/gaps")).path("gaps").size()),
-                        () -> assertTrue(json(client.get("/api/v1/samm/" + IDENTITY + "/gaps")).path("assessment").isNull()),
-                        () -> assertEquals(404, client.get("/api/v1/samm/" + MOBILE + "/gaps").statusCode()));
+                        () -> assertEquals(14, json(client.get("/api/v1/samm/organisation/gaps")).path("gaps").size()),
+                        () -> assertEquals(15, json(client.get("/api/v1/samm/shop/gaps")).path("gaps").size()),
+                        () -> assertTrue(json(client.get("/api/v1/samm/identity/gaps")).path("assessment").isNull()),
+                        () -> assertEquals(404, client.get("/api/v1/samm/mobile/gaps").statusCode()));
                 assertGet(client, "/api/v1/samm/nope/gaps", 404, "NOT_FOUND");
             }
         }
@@ -1578,8 +1573,8 @@ class ProfilesTest {
         @DisplayName("workshop drafts a gap no route lists from the gap answer, titled after its assessment, and still refuses a request without origin")
         void shouldDraftAGapOutsideTheListedOrigins() {
             try (var client = MockClient.start("workshop").login()) {
-                var reference = "samm/scope/" + ORGANISATION + "/assessment/" + ORGANISATION_2026_H1 + "/practice/sm";
-                var gaps = json(client.get("/api/v1/samm/" + ORGANISATION + "/gaps"));
+                var reference = "samm/scope/organisation/assessment/2026-h1/practice/sm";
+                var gaps = json(client.get("/api/v1/samm/organisation/gaps"));
                 var response = client.get(ORGANISATION_DRAFT + "sm");
                 var origin = json(response).path("origin");
                 assertAll(
@@ -1650,7 +1645,7 @@ class ProfilesTest {
                         () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q4 + "/practice/sm", draft.path("origin").path("address").asText()),
                         () -> assertEquals("catalogs/team/payments", draft.path("fields").path("/owner").asText()));
                 client.send("POST", "/mock/goto/scope-created", null, Map.of());
-                var mobile = json(client.get("/api/v1/samm/" + MOBILE + "/gaps"));
+                var mobile = json(client.get("/api/v1/samm/mobile/gaps"));
                 assertAll("scope-created", () -> assertTrue(mobile.path("assessment").isNull()), () -> assertEquals(0, mobile.path("gaps").size()));
                 client.send("POST", "/mock/goto/risk-register-git-unavailable", null, Map.of());
                 assertOutcome(client, "POST", REGISTER + "R-018/save", 503, "GIT_UNAVAILABLE");

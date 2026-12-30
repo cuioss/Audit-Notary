@@ -1,8 +1,8 @@
 {
-  "id": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+  "id": "shop-2026-q3",
   "repository": "samm-assessments",
-  "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
-  "slug": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+  "scope": "shop",
+  "slug": "2026-q3",
   "title": "Web shop 2026 Q3",
   "date": "2026-09-22",
   "modelVersion": "v2.2.0",
@@ -468,11 +468,11 @@
         "role": "Chief Information Security Officer"
       },
       "kind": "release",
-      "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1"
+      "tag": "assessments/shop-2026-q3/v1"
     }
   ],
   "release": {
-    "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1",
+    "tag": "assessments/shop-2026-q3/v1",
     "at": "2026-09-24T10:00:00Z",
     "by": {
       "pseudonym": "p-7d2e58",

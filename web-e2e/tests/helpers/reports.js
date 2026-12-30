@@ -2,17 +2,7 @@ import { expect } from '@playwright/test';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 import * as threatAddresses from './threats.js';
 import * as riskAddresses from './isms-risks.js';
-import {
-  PAYMENTS,
-  PAYMENTS_2025_Q4,
-  PAYMENTS_2026_Q2,
-  PAYMENTS_2026_Q4,
-  IDENTITY,
-  SHOP,
-  ORGANISATION,
-  SHOP_2026_Q3,
-  ORGANISATION_2026_H1,
-} from './samm-ids.js';
+import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from './samm-ids.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -90,13 +80,13 @@ export const SUMMARY = {
 export const LATEST = [
   { scope: PAYMENTS, name: 'Payments', score: '1.36', change: '+0.4 since the release before' },
   {
-    scope: SHOP,
+    scope: 'shop',
     name: 'Web shop',
     score: '1.23',
     change: 'No earlier release of this model version',
   },
   {
-    scope: ORGANISATION,
+    scope: 'organisation',
     name: 'Organisation',
     score: '1.21',
     change: 'No earlier release of this model version',
@@ -118,20 +108,20 @@ export const SCOPES = [
       { assessment: PAYMENTS_2026_Q2, title: 'Payments 2026 Q2', overall: '1.36' },
     ],
   },
-  { id: IDENTITY, title: 'Identity Platform', slot: 2, version: null, points: [] },
+  { id: 'identity', title: 'Identity Platform', slot: 2, version: null, points: [] },
   {
-    id: SHOP,
+    id: 'shop',
     title: 'Web shop',
     slot: 3,
     version: 'v2.2.0',
-    points: [{ assessment: SHOP_2026_Q3, title: 'Web shop 2026 Q3', overall: '1.23' }],
+    points: [{ assessment: '2026-q3', title: 'Web shop 2026 Q3', overall: '1.23' }],
   },
   {
-    id: ORGANISATION,
+    id: 'organisation',
     title: 'Organisation',
     slot: 4,
     version: 'v2.2.0',
-    points: [{ assessment: ORGANISATION_2026_H1, title: 'Organisation 2026 H1', overall: '1.21' }],
+    points: [{ assessment: '2026-h1', title: 'Organisation 2026 H1', overall: '1.21' }],
   },
 ];
 

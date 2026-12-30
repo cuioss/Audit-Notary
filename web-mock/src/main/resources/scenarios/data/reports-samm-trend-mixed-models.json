@@ -28,7 +28,7 @@
       ]
     },
     {
-      "scope": "01JZC2E4G6J8M0P2R4T6W8Y0A3",
+      "scope": "identity",
       "title": "Identity Platform",
       "subject": {
         "kind": "team",
@@ -40,7 +40,7 @@
       "points": []
     },
     {
-      "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+      "scope": "shop",
       "title": "Web shop",
       "subject": {
         "kind": "service",
@@ -51,8 +51,8 @@
       "omitted": 0,
       "points": [
         {
-          "assessment": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
-          "document": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+          "assessment": "2026-q3",
+          "document": "shop-2026-q3",
           "title": "Web shop 2026 Q3",
           "date": "2026-09-22",
           "overall": 1.2333333333333334,
@@ -67,7 +67,7 @@
       ]
     },
     {
-      "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+      "scope": "organisation",
       "title": "Organisation",
       "subject": {
         "kind": "organisation",
@@ -77,8 +77,8 @@
       "omitted": 0,
       "points": [
         {
-          "assessment": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
-          "document": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+          "assessment": "2026-h1",
+          "document": "organisation-2026-h1",
           "title": "Organisation 2026 H1",
           "date": "2026-05-04",
           "overall": 1.2083333333333335,

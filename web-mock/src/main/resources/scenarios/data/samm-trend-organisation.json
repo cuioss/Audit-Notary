@@ -1,11 +1,11 @@
 {
-  "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+  "scope": "organisation",
   "modelVersion": "v2.2.0",
   "omitted": 0,
   "points": [
     {
-      "assessment": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
-      "document": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+      "assessment": "2026-h1",
+      "document": "organisation-2026-h1",
       "title": "Organisation 2026 H1",
       "date": "2026-05-04",
       "overall": 1.2083333333333335,

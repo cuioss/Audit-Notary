@@ -1,6 +1,6 @@
 {
-  "id": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
-  "document": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+  "id": "organisation",
+  "document": "organisation",
   "title": "Organisation",
   "subject": {
     "kind": "organisation",
@@ -76,8 +76,8 @@
   },
   "assessments": [
     {
-      "id": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
-      "document": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+      "id": "2026-h1",
+      "document": "organisation-2026-h1",
       "title": "Organisation 2026 H1",
       "date": "2026-05-04",
       "state": "released",
@@ -85,7 +85,7 @@
       "overall": 1.2083333333333335,
       "answered": 90,
       "release": {
-        "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1",
+        "tag": "assessments/organisation-2026-h1/v1",
         "at": "2026-05-12T08:30:00Z",
         "by": {
           "pseudonym": "p-7d2e58",

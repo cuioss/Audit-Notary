@@ -741,8 +741,8 @@ is where the bundled data is listed
 |The comparison with *Payments 2026 Q2* and the diff of the release
 
 |`samm-models.json`, `samm-trend-<scope>.json`, `samm-trend-payments-released.json`
-|The pinned models and the trend of Payments (also with the released *Payments 2026 Q4* as the third point), *Web shop* and
-*Organisation* (_SAMM Completion_); the trend of *Identity Platform* and *Mobile Apps* is inline
+|The pinned models and the trend of Payments (also with the released *Payments 2026 Q4* as the third point), `shop` and
+`organisation` (_SAMM Completion_); the trend of `identity` and `mobile` is inline
 
 |`samm-scope-mobile*.json`, `samm-scopes-scope-created.json`, `samm-scopes-empty-*.json`,
 `samm-assessment-mobile-2026-q4.json`
@@ -1278,36 +1278,14 @@ The requests of UC-SAMM-1 to UC-SAMM-5 (`doc/specification/rest-api.adoc`, _SAMM
 the register says otherwise). The creates answer fixed ids and the data files hold what a state shows afterwards: the mock
 stores nothing, and the e2e flows type the same values.
 
-*The ids of the scopes.* Every scope and every assessment has a ULID as its id. The id is the address segment and the
-document id (`/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4`). This page names a scope
-and an assessment by their titles; the data files keep a readable name of the scope and the period in their names.
-
-[cols="2,3,5"]
-|===
-|Scope |Its id |Its assessments
-
-|*Payments*
-|`01JZC1D3F5H7K9N1Q3S5V7X9Z2`
-|2025 Q4 `01JZD1E3G5J7M9P1R3T5W7Y9B2`, 2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3`, 2026 Q4 `01JZD3G5J7M9P1R3T5W7Y9B1D4`
-
-|*Identity Platform*
-|`01JZC2E4G6J8M0P2R4T6W8Y0A3`
-|2026 Q4 `01JZD4H6K8N0Q2S4V6X8Z0C2E5`
-
-|*Web shop*
-|`01JZC3F5H7K9N1Q3S5V7X9Z1B4`
-|2026 Q3 `01JZD5J7M9P1R3T5W7Y9B1D3F6`, the created 2026 Q4 `01JZD6K8N0Q2S4V6X8Z0C2E4G7`
-
-|*Organisation*
-|`01JZC4G6J8M0P2R4T6W8Y0A2C5`
-|2026 H1 `01JZD7M9P1R3T5W7Y9B1D3F5H8`, the created 2026 H2 `01JZD8N0Q2S4V6X8Z0C2E4G6J9`
-
-|*Mobile Apps*, the created scope
-|`01JZC5H7K9N1Q3S5V7X9Z1B3D6`
-|The created 2026 Q4 `01JZD9P1R3T5W7Y9B1D3F5H7K0`
-|===
-
- In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
+*The ids of the scopes.* The scope Payments has a ULID as its id, `01JZC1D3F5H7K9N1Q3S5V7X9Z2`, and so have its
+assessments:
+2025 Q4 `01JZD1E3G5J7M9P1R3T5W7Y9B2`, 2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3` and 2026 Q4
+`01JZD3G5J7M9P1R3T5W7Y9B1D4`. The id is the address segment and the document id
+(`/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4`). The scopes `shop`,
+`identity`, `organisation` and `mobile` keep readable ids: an assessment of `shop` has the segment `2026-q3` and the
+document id `shop-2026-q3`. This page names the scope Payments and its assessments by their titles; the data files keep
+`payments` and the period in their names. In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
 scope the profile does not hold, and the web app shows the not-found view for it.
 
 *The fixed ids.*
@@ -1317,20 +1295,20 @@ scope the profile does not hold, and the web app shows the not-found view for it
 |What |Value
 
 |Created scope
-|The id of *Mobile Apps* (id and document), address `/samm/scope/<id>`, "Mobile Apps", subject `catalogs/team/mobile` (read as
+|`mobile` (id and document), address `/samm/scope/mobile`, "Mobile Apps", subject `catalogs/team/mobile` (read as
 `{"kind": "team", "id":
 "mobile", "name": "Mobile Apps"}`), model `v2.2.0`, targets `sm` 2, `ta` 2.5 due 2027-03-31, `sb` 1.5; created at
 `2026-11-26T09:30:00Z` by Alex Example; blobs `c41e07d` (data) and `9a02f5b` (targets)
 
-|Created assessment of *Web shop*
-|The id of *Web shop 2026 Q4* (id and document), "Web shop 2026 Q4", date 2026-11-26, `v2.2.0`, `draft`; assessors Alex Example and
+|Created assessment of `shop`
+|`2026-q4`, document `shop-2026-q4`, "Web shop 2026 Q4", date 2026-11-26, `v2.2.0`, `draft`; assessors Alex Example and
 Jordan Weber; at `2026-11-26T09:35:00Z`
 
-|Created assessment of *Organisation*
-|The id of *Organisation 2026 H2* (id and document), "Organisation 2026 H2", assessor Alex Example only; at `2026-11-26T09:36:00Z`
+|Created assessment of `organisation`
+|`2026-h2`, document `organisation-2026-h2`, "Organisation 2026 H2", assessor Alex Example only; at `2026-11-26T09:36:00Z`
 
-|Created assessment of *Mobile Apps* (`empty`)
-|The id of *Mobile Apps 2026 Q4* (id and document), "Mobile Apps 2026 Q4", assessor Sam Firstuser (`p-0a11ce`); at `2026-11-26T09:40:00Z`
+|Created assessment of `mobile` (`empty`)
+|`2026-q4`, document `mobile-2026-q4`, "Mobile Apps 2026 Q4", assessor Sam Firstuser (`p-0a11ce`); at `2026-11-26T09:40:00Z`
 
 |Targets saved on Payments
 |`ta` becomes `{"target": 3, "due": "2027-03-31"}`, `rt` `{"target": 2, "due": "2027-09-30"}`, `om` is removed; the new blob
@@ -1343,15 +1321,15 @@ contract's example), not those of a file
 |===
 
 *The routes of `workshop`.* The links of `ready` are `POST /api/v1/samm/scopes` (to `scope-created`), `POST
-/api/v1/samm/<scope>/assessments` of *Web shop* (to `shop-assessment-created`) and of *Organisation* (to
+/api/v1/samm/shop/assessments` (to `shop-assessment-created`), `POST /api/v1/samm/organisation/assessments` (to
 `organisation-assessment-created`) and `POST /api/v1/documents/samm-assessments/01JZC1D3F5H7K9N1Q3S5V7X9Z2/save` (to
 `targets-saved`). The scenario level answers `GET /api/v1/samm/models`, `GET /api/v1/samm/models/v2.1.0`
 (`404 NOT_FOUND`: a listed older version has no model file), the four trends,
-`POST /api/v1/samm/<scope>/assessments` of Payments and of *Identity Platform*
-(`409 ASSESSMENT_OPEN` with the open assessment, *Payments 2026 Q4* or *Identity Platform 2026 Q4*, and `draft`
+`POST /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessments` and
+`.../identity/assessments` (`409 ASSESSMENT_OPEN` with the open assessment, *Payments 2026 Q4* or `2026-q4`, and `draft`
 or `in-review`), the same save of Payments (a repeated one) and of the other three scopes (`200 SAVED`, a fixed blob, no
-state change) and, for each of the four released assessments *Payments 2026 Q2*, *Payments 2025 Q4*, *Web shop 2026 Q3* and
-*Organisation 2026 H1*, the draft, the save, the submit and the
+state change) and, for each of the four released assessments *Payments 2026 Q2*, *Payments 2025 Q4*, `shop-2026-q3` and
+`organisation-2026-h1`, the draft, the save, the submit and the
 release: `409 DOCUMENT_RELEASED` with version 1, the Git tag `assessments/<id>/v1` (16 routes). Every write has `requires` `edit` on
 `samm-assessments`, except the frozen ones, which answer the same to everyone.
 
@@ -1360,8 +1338,8 @@ release: `409 DOCUMENT_RELEASED` with version 1, the Git tag `assessments/<id>/v
 |State |What changes
 
 |`scope-created`
-|The list and the scope read of *Mobile Apps* show the scope, its trend (`GET /api/v1/samm/<scope>/trend`) is empty, the save
-of its targets answers `200 SAVED`; the event `document-created` (`kind` `scope`) is pushed after 200 ms
+|The list and `GET .../scopes/mobile` show the scope, `GET /api/v1/samm/mobile/trend` is empty, the save of the targets of
+`mobile` answers `200 SAVED`; the event `document-created` (`kind` `scope`) is pushed after 200 ms
 
 |`scope-invalid`
 |`POST /api/v1/samm/scopes` answers `422 VALIDATION`: `/title` `REQUIRED`, `/subject` `REFERENCE_NOT_FOUND`,
@@ -1385,7 +1363,7 @@ SAVED` with `parts: {}`, a second create `409 ASSESSMENT_OPEN`; the event `docum
 pushed
 
 |`assessment-invalid`
-|The creates of *Web shop* and *Organisation* answer `422`: `/date` `PATTERN`, `/modelVersion` `ENUM`, `/assessors/1`
+|The creates of `shop` and `organisation` answer `422`: `/date` `PATTERN`, `/modelVersion` `ENUM`, `/assessors/1`
 `PSEUDONYM_UNKNOWN`
 
 |`assessment-released-meanwhile`
@@ -1406,13 +1384,13 @@ the assessment, the scope, the list and the trend read as released (the third po
 
 |`samm-git-unavailable`
 |The status is `degraded` with `samm-assessments` `DOWN`; the creates and every save of the targets (Payments,
-*Identity Platform*, *Web shop*, *Organisation*) answer `503
+`identity`, `shop`, `organisation`) answer `503
 GIT_UNAVAILABLE`; the draft and every read stay `200`
 |===
 
 *`empty`.* `GET /api/v1/samm/scopes` answers no scope, `GET /api/v1/samm/models` the one default model; the link `POST
-/api/v1/samm/scopes` of `ready` creates *Mobile Apps* (`scope-created`); there, the link `POST /api/v1/samm/<scope>/assessments`
-creates *Mobile Apps 2026 Q4* (`assessment-created`), whose second create answers `409 ASSESSMENT_OPEN`. The person list stays
+/api/v1/samm/scopes` of `ready` creates `mobile` (`scope-created`); there, the link `POST /api/v1/samm/mobile/assessments`
+creates `mobile-2026-q4` (`assessment-created`), whose second create answers `409 ASSESSMENT_OPEN`. The person list stays
 empty: the creator is always the first assessor.
 
 *The evidence and the comment.* Every assessment read has `evidence` after `answers`. The four files of *Payments 2026 Q4*
@@ -1424,14 +1402,14 @@ carries the pipeline link of `sb`; every other assessment has `"evidence": {}`. 
 *The trend.* `points` are the released assessments of the model version, oldest first; `omitted` is 0 everywhere (every
 assessment of the data is `v2.2.0`). The scores are those of AUN-SAMM-5, computed from the answers and held in the data, not
 rounded: the overall of a point is the overall of the scope read, the five functions average to it. Payments has the
-points 2025 Q4 and 2026 Q2 (`released` adds 2026 Q4, 1.65), *Web shop* and *Organisation* one each, *Identity Platform* and
-*Mobile Apps* none (`modelVersion: null`).
+points 2025 Q4 and 2026 Q2 (`released` adds 2026 Q4, 1.65), `shop` and `organisation` one each, `identity` and
+`mobile` none (`modelVersion: null`).
 
 *Limits.* The created scope and the created assessments are fixed: the request body is not read or echoed, so a flow that
-types another title still gets *Mobile Apps*. `v2.1.0` is listed but has no model file, and `model-versions-differ` answers by
-state while the data of both assessments still say `v2.2.0`. The creates of Payments and *Identity Platform* are refused by
-their path (`ASSESSMENT_OPEN`), not because the data holds an open assessment; a scope other than the four and *Mobile Apps*
-has no route. The scope read of *Mobile Apps* is the same in `empty`, where its first save is by Alex Example, while the
+types another title still gets `mobile`. `v2.1.0` is listed but has no model file, and `model-versions-differ` answers by
+state while the data of both assessments still say `v2.2.0`. The creates of Payments and `identity` are refused by
+their path (`ASSESSMENT_OPEN`), not because the data holds an open assessment; a scope other than the four and `mobile`
+has no route. The scope read of `mobile` is the same in `empty`, where its first save is by Alex Example, while the
 assessment names Sam Firstuser. After a create the state allows no second create of a scope.
 
 == Reports
@@ -1472,7 +1450,7 @@ differences named in the table:
 |===
 
 *The summary* (`workshop`): `samm` 4 scopes, 1 without a release, 2 open, the latest of Payments (2026 Q2,
-1.3583333333333332, change 0.3999999999999998), *Web shop* (2026 Q3, 1.2333333333333334) and *Organisation* (2026 H1,
+1.3583333333333332, change 0.3999999999999998), `shop` (`2026-q3`, 1.2333333333333334) and `organisation` (`2026-h1`,
 1.2083333333333335), the last two with `change` `null`; `threatModels` 8 services, 6 with a model, 2 without, 13 open
 and 10 untreated threats, 2 overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 due soon, 1
 overdue, the newest release `2026-11-12T10:41:00Z`. The variants follow the state: `scope-created` 5 scopes and 2
@@ -1482,8 +1460,8 @@ without release, `shop-assessment-created` and `organisation-assessment-created`
 `no-threat-models` counts 0 with a model and 8 without, `risk-register-empty` counts no risk.
 
 *The trend of every scope* repeats the points of the request of each scope (`samm-trend-*.json`, unrounded, without
-`practices`) in the order of the scope list; *Identity Platform* has `"modelVersion": null` and no point. `scope-created` adds
-*Mobile Apps* last without a point. `trend-mixed-models`: Payments is `v2.2.0` with one point and `omitted` 1, *Web shop* is
+`practices`) in the order of the scope list; `identity` has `"modelVersion": null` and no point. `scope-created` adds
+*Mobile Apps* last without a point. `trend-mixed-models`: Payments is `v2.2.0` with one point and `omitted` 1, `shop` is
 `v2.1.0` (its point still says `v2.2.0` in the data: a documented contradiction, the page reads the report's version).
 
 *The threat evaluation* (the dates are computed from today; `v` is the version of the last release):
@@ -1595,7 +1573,7 @@ every address is pinned, `?at=v1`
 |State |What changes
 
 |`trend-mixed-models`
-|The trend report: Payments `v2.2.0` with one point and `omitted` 1, *Web shop* `v2.1.0`
+|The trend report: Payments `v2.2.0` with one point and `omitted` 1, `shop` `v2.1.0`
 
 |`no-threat-models`
 |The evaluation lists no model and eight services without one; the summary counts them
@@ -1633,7 +1611,7 @@ sheet too.
 * *In the state `risk-register-empty` and in `empty` the keys are repeated for the same reason* (the keyless route of the
 state would answer every value), the `422` values included.
 
-* *`trend-mixed-models` contradicts the data:* the assessments of *Web shop* still say `v2.2.0`.
+* *`trend-mixed-models` contradicts the data:* the assessments of `shop` still say `v2.2.0`.
 * *The evaluation's data are reproduced by the threat models* (the figures above; _Threat Models_); the Due items of
 the threat models name `payment-api` (title *Payment API: checkout flow*, due 2026-12-01) in `workshop`, `degraded`
 and `local`.
@@ -2409,7 +2387,7 @@ few entries and releases):
 |The compare page: the information security policy `v1`/`v2`, `v2`/`v3` and `v1`/`v3` (`from` `policies/<id>/v<a>`), the scope of the ISMS `v1`/`v2`; every pointer exists in the value of the version it names and `before` and `after` equal the two reads. `from=v9` is `404 NOT_FOUND`, `from=zzz` `422 FORMAT`, no `from` `422 REQUIRED`; another pair of the information security policy answers that `422 REQUIRED` too (the key without a query matches every query), of the scope `404 NOT_FOUND` (`requires` `read` on `isms-core`; `MOCK_NO_ROUTE` is only for a repository that the rights do not name)
 
 |`GET /api/v1/samm/<scope>/gaps` (`read` on `samm-assessments`)
-|`isms-gaps-payments.json` (15 gaps, `st` carries `R-015`), `-shop` (15), `-organisation` (14, `sb` reaches its target and is none); *Identity Platform* (an assessment in review only) answers no assessment and no gap; an unknown scope (*Mobile Apps* before `create-scope` too) is `404 NOT_FOUND`
+|`isms-gaps-payments.json` (15 gaps, `st` carries `R-015`), `-shop` (15), `-organisation` (14, `sb` reaches its target and is none); `identity` (an assessment in review only) answers no assessment and no gap; an unknown scope (`mobile` before `create-scope` too) is `404 NOT_FOUND`
 
 |`GET /api/v1/isms/risks/draft?origin=<reference>` (`edit` on `isms-register`)
 |The route without a query names the handler `risk-draft` (also in `read-only`, `degraded` and `local`): it builds the answer from the gap answers (`GET /api/v1/samm/<scope>/gaps`) and the threat-model reads (`GET /api/v1/documents/threat-models/<document>`) of the state and the scenario, with the practice name of the model the gap answer names and the owning team of the scope's subject or of the model's service. The title and the description of a gap's prefill are written in the content language, which the handler learns from the member `language` of that model answer (`GET /api/v1/samm/models/<version>`): German when it is `de`, as in the state `content-language-de`, which answers the German model variant, and English otherwise; the prefill of a threat carries the threat's own name and description. A keyed route (below) answers its fixed file in every state, whatever the language. A gap or threat with a risk is `409 ORIGIN_HAS_RISK` with that risk, a threat that is neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin those answers do not hold (or that the user may not read) `404 NOT_FOUND`, a malformed one `422 PATTERN`, none or only blanks `422 REQUIRED`; the rating is never prefilled. A route whose key lists the origin (the `#` is written `%23`) is more specific and overrides the handler for that origin, but only at the same level: a route of the current state is matched before any route of the scenario whatever their keys, so the keyed route and the `risk-draft` row both belong to the state, or both to the scenario. The keyed routes: the prefill `isms-draft-gap-sm.json`, `-threat-t02` and `-threat-t09`; `409` `ORIGIN_HAS_RISK` (`st`, `T-07`), `ORIGIN_NOT_TRANSFERABLE` (`T-03`, `T-04`), `ORIGIN_NOT_RELEASED` and `ORIGIN_NOT_A_GAP`, which the handler cannot derive (a gap answer does not tell them from an origin that does not exist); `404` for an unknown threat or assessment; `422 PATTERN` for `catalogs/service/payment-api`

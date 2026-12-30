@@ -31,8 +31,6 @@ import {
   PAYMENTS_2026_Q2_DOCUMENT,
   PAYMENTS_2026_Q4,
   PAYMENTS_2026_Q4_DOCUMENT,
-  IDENTITY,
-  IDENTITY_2026_Q4,
 } from '../../test/sammIds';
 
 /**
@@ -420,7 +418,7 @@ describe('ScopeSheet', () => {
   });
 
   it('has no trend with a single release', async () => {
-    const { scope } = await fixture('workshop', IDENTITY, IDENTITY_2026_Q4);
+    const { scope } = await fixture('workshop', 'identity', '2026-q4');
     render(ScopeSheet, { scope });
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
     expect(screen.queryByText('Overall score over time')).not.toBeInTheDocument();
@@ -485,7 +483,7 @@ describe('ScopeSheet', () => {
 
   it('moves no focus for a retry of the trend when the trend of another scope arrives', async () => {
     const { scope } = await fixture('workshop');
-    const other = await apiClient.getSammScope(IDENTITY);
+    const other = await apiClient.getSammScope('identity');
     const trend = vi
       .spyOn(apiClient, 'getSammTrend')
       .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))

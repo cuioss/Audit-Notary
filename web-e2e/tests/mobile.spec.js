@@ -154,7 +154,7 @@ import {
   typeMaxAge,
 } from './helpers/configuration.js';
 import * as threatAddresses from './helpers/threats.js';
-import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4, SHOP } from './helpers/samm-ids.js';
+import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from './helpers/samm-ids.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -821,7 +821,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await expect(page.getByTestId('new-assessment-sheet')).toBeVisible();
     await expectTarget(page.getByTestId('new-assessment-title'));
     await expectTarget(page.getByTestId('new-assessment-date'));
@@ -967,7 +967,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await page.getByTestId('assessor-add').click();
     const remove = page.getByTestId('assessor-0-remove');
     await expectTarget(remove);

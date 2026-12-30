@@ -1,6 +1,6 @@
 {
-  "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
-  "document": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+  "id": "mobile",
+  "document": "mobile",
   "title": "Mobile Apps",
   "subject": {
     "kind": "team",
@@ -42,8 +42,8 @@
   },
   "assessments": [
     {
-      "id": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
-      "document": "01JZD9P1R3T5W7Y9B1D3F5H7K0",
+      "id": "2026-q4",
+      "document": "mobile-2026-q4",
       "title": "Mobile Apps 2026 Q4",
       "date": "2026-11-26",
       "state": "draft",

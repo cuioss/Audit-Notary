@@ -1,14 +1,14 @@
 {
-  "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+  "scope": "shop",
   "today": "2026-11-26",
   "assessment": {
-    "id": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
-    "document": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+    "id": "2026-q3",
+    "document": "shop-2026-q3",
     "title": "Web shop 2026 Q3",
     "date": "2026-09-22",
     "modelVersion": "v2.2.0",
     "release": {
-      "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1",
+      "tag": "assessments/shop-2026-q3/v1",
       "at": "2026-09-24T10:00:00Z"
     }
   },
@@ -20,7 +20,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/sm",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sm",
       "risk": null
     },
     {
@@ -30,7 +30,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/pc",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/pc",
       "risk": null
     },
     {
@@ -40,7 +40,7 @@
       "target": 2,
       "gap": 0.5,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/eg",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/eg",
       "risk": null
     },
     {
@@ -50,7 +50,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/ta",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/ta",
       "risk": null
     },
     {
@@ -60,7 +60,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/sr",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sr",
       "risk": null
     },
     {
@@ -70,7 +70,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/sa",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sa",
       "risk": null
     },
     {
@@ -80,7 +80,7 @@
       "target": 2.5,
       "gap": 0.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/sb",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sb",
       "risk": null
     },
     {
@@ -90,7 +90,7 @@
       "target": 2.5,
       "gap": 0.75,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/sd",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/sd",
       "risk": null
     },
     {
@@ -100,7 +100,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/dm",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/dm",
       "risk": null
     },
     {
@@ -110,7 +110,7 @@
       "target": 2,
       "gap": 1.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/aa",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/aa",
       "risk": null
     },
     {
@@ -120,7 +120,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/rt",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/rt",
       "risk": null
     },
     {
@@ -130,7 +130,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/st",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/st",
       "risk": null
     },
     {
@@ -140,7 +140,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/im",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/im",
       "risk": null
     },
     {
@@ -150,7 +150,7 @@
       "target": 2,
       "gap": 0.875,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/em",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/em",
       "risk": null
     },
     {
@@ -160,7 +160,7 @@
       "target": 2,
       "gap": 1.375,
       "due": null,
-      "reference": "samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD5J7M9P1R3T5W7Y9B1D3F6/practice/om",
+      "reference": "samm/scope/shop/assessment/2026-q3/practice/om",
       "risk": null
     }
   ]

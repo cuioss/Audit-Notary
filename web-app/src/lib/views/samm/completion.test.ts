@@ -36,9 +36,6 @@ import {
   PAYMENTS_2026_Q2,
   PAYMENTS_2026_Q4,
   PAYMENTS_2026_Q4_DOCUMENT,
-  SHOP,
-  MOBILE,
-  SHOP_2026_Q4,
 } from '../../test/sammIds';
 
 /**
@@ -203,7 +200,7 @@ describe('NewScopeSheet', () => {
       modelVersion: 'v2.2.0',
       targets: { sm: { target: 2 }, ta: { target: 2.5, due: '2027-03-31' } },
     });
-    expect(onnavigate).toHaveBeenCalledWith(`/samm/scope/${MOBILE}`, { replace: true });
+    expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true });
     expect(oncreated).toHaveBeenCalled();
     expect(state()).toBe('scope-created');
   });
@@ -336,8 +333,8 @@ describe('NewScopeSheet', () => {
     const { models } = await useProfile('workshop');
     vi.spyOn(apiClient, 'createSammScope').mockResolvedValue({
       outcome: 'CREATED',
-      id: MOBILE,
-      document: MOBILE,
+      id: 'mobile',
+      document: 'mobile',
       address: 'https://evil.example/',
       at: '2026-11-26T09:30:00Z',
       parts: {},
@@ -348,7 +345,7 @@ describe('NewScopeSheet', () => {
     await chooseKind('organisation');
     await fireEvent.click(screen.getByTestId('create-scope'));
     await vi.waitFor(() =>
-      expect(onnavigate).toHaveBeenCalledWith(`/samm/scope/${MOBILE}`, { replace: true }),
+      expect(onnavigate).toHaveBeenCalledWith('/samm/scope/mobile', { replace: true }),
     );
   });
 
@@ -373,18 +370,18 @@ describe('NewScopeSheet', () => {
 describe('NewAssessmentSheet', () => {
   it('names the missing right', async () => {
     const { models } = await useProfile('read-only');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     render(NewAssessmentSheet, { scope, models, canCreate: false, onnavigate: vi.fn() });
     expect(screen.getByText('Starting an assessment needs the edit right.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Back to the scopes' })).toHaveAttribute(
       'href',
-      `/samm/scope/${SHOP}`,
+      '/samm/scope/shop',
     );
   });
 
   it('waits for the scope and the models, and says when no model is pinned', async () => {
     await useProfile('workshop#models-none');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     const none = await apiClient.getSammModels();
     const { rerender } = render(NewAssessmentSheet, {
       scope: null,
@@ -399,7 +396,7 @@ describe('NewAssessmentSheet', () => {
 
   it('starts an assessment with the further assessors and moves to its address', async () => {
     const { models, state } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     const create = vi.spyOn(apiClient, 'createSammAssessment');
     const onnavigate = vi.fn();
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate });
@@ -416,13 +413,13 @@ describe('NewAssessmentSheet', () => {
     await choose('assessor-0-person', 'Jordan Weber');
     await fireEvent.click(screen.getByTestId('create-assessment'));
     await vi.waitFor(() => expect(onnavigate).toHaveBeenCalled());
-    expect(create).toHaveBeenCalledWith(SHOP, {
+    expect(create).toHaveBeenCalledWith('shop', {
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
       modelVersion: 'v2.2.0',
       assessors: ['p-2b7f10'],
     });
-    expect(onnavigate).toHaveBeenCalledWith(`/samm/scope/${SHOP}/assessment/${SHOP_2026_Q4}`, {
+    expect(onnavigate).toHaveBeenCalledWith('/samm/scope/shop/assessment/2026-q4', {
       replace: true,
     });
     expect(state()).toBe('shop-assessment-created');
@@ -430,7 +427,7 @@ describe('NewAssessmentSheet', () => {
 
   it('adds and removes assessors, and sends none for a row left empty', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     const create = vi.spyOn(apiClient, 'createSammAssessment');
     const onnavigate = vi.fn();
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate });
@@ -449,7 +446,7 @@ describe('NewAssessmentSheet', () => {
 
   it('moves the focus to the remove act now at the place of a removed row, else to the add act (UA-009)', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.click(screen.getByTestId('assessor-add'));
     await fireEvent.click(screen.getByTestId('assessor-add'));
@@ -466,7 +463,7 @@ describe('NewAssessmentSheet', () => {
 
   it('keeps a picked person with the row when an earlier row is removed (UA-015)', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     const create = vi.spyOn(apiClient, 'createSammAssessment');
     const onnavigate = vi.fn();
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate });
@@ -486,7 +483,7 @@ describe('NewAssessmentSheet', () => {
 
   it('limits the further assessors and says so', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
     for (let row = 0; row < 30; row += 1) await fireEvent.click(screen.getByTestId('assessor-add'));
     expect(screen.getByTestId('assessor-add')).toHaveAttribute('aria-disabled', 'true');
@@ -511,7 +508,7 @@ describe('NewAssessmentSheet', () => {
   it('names the assessment the server says is open when one was started meanwhile', async () => {
     const { models } = await useProfile('workshop#shop-assessment-created');
     // The page read the scope before the other tab started the assessment: it shows none open.
-    const scope = { ...(await apiClient.getSammScope(SHOP)), assessments: [] };
+    const scope = { ...(await apiClient.getSammScope('shop')), assessments: [] };
     const oncreated = vi.fn();
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn(), oncreated });
     await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
@@ -519,14 +516,14 @@ describe('NewAssessmentSheet', () => {
     const notice = await screen.findByTestId('open-notice');
     expect(within(notice).getByRole('link', { name: 'Open the assessment' })).toHaveAttribute(
       'href',
-      `/samm/scope/${SHOP}/assessment/${SHOP_2026_Q4}`,
+      '/samm/scope/shop/assessment/2026-q4',
     );
     expect(oncreated).toHaveBeenCalled();
   });
 
   it('forgets the assessment a refusal named once a newer read of the scope shows none open', async () => {
     const { models } = await useProfile('workshop#shop-assessment-created');
-    const scope = { ...(await apiClient.getSammScope(SHOP)), assessments: [] };
+    const scope = { ...(await apiClient.getSammScope('shop')), assessments: [] };
     const view = render(NewAssessmentSheet, {
       scope,
       models,
@@ -544,7 +541,7 @@ describe('NewAssessmentSheet', () => {
 
   it('shows the refusal at the fields and at the assessor it names', async () => {
     const { models } = await useProfile('workshop#assessment-invalid');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
     await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
     await fireEvent.click(screen.getByTestId('assessor-add'));
@@ -561,7 +558,7 @@ describe('NewAssessmentSheet', () => {
 
   it('asks for a title and a date before it starts anything', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
     expect(screen.getByText('Enter a title first.')).toBeInTheDocument();
     await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
@@ -571,7 +568,7 @@ describe('NewAssessmentSheet', () => {
 
   it('prefills the model version of the newest assessment when it is still pinned', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope(SHOP);
+    const scope = await apiClient.getSammScope('shop');
     const older = {
       ...scope,
       assessments: scope.assessments.map((entry) => ({ ...entry, modelVersion: 'v2.1.0' })),
@@ -865,11 +862,11 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('starts an assessment of a scope that has none open, and says why not where one is', async () => {
     const { models } = await useProfile('workshop');
-    const shop = await apiClient.getSammScope(SHOP);
+    const shop = await apiClient.getSammScope('shop');
     const { unmount } = render(ScopeSheet, { scope: shop, models });
     expect(screen.getByTestId('start-assessment')).toHaveAttribute(
       'href',
-      `/samm/scope/${SHOP}/assessment/new`,
+      '/samm/scope/shop/assessment/new',
     );
     unmount();
     const payments = await apiClient.getSammScope(PAYMENTS);

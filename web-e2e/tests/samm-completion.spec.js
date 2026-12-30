@@ -35,14 +35,7 @@ import {
   submitPath,
   trendPath,
 } from './helpers/samm.js';
-import {
-  PAYMENTS,
-  PAYMENTS_2026_Q4,
-  PAYMENTS_2026_Q4_DOCUMENT,
-  SHOP,
-  ORGANISATION,
-  MOBILE,
-} from './helpers/samm-ids.js';
+import { PAYMENTS, PAYMENTS_2026_Q4, PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * The SAMM completion (UC-SAMM-1 to UC-SAMM-5, rest-api.adoc, SAMM Requests): a new scope, the targets of a scope, a new
@@ -90,9 +83,9 @@ test.describe('the fixtures of this spec', () => {
       CREATED.scope,
     );
     await useScenario(request, 'workshop');
-    expect(await created(assessmentsPath(SHOP), { title: 'x' })).toEqual(CREATED.shop);
+    expect(await created(assessmentsPath('shop'), { title: 'x' })).toEqual(CREATED.shop);
     await useScenario(request, 'workshop');
-    expect(await created(assessmentsPath(ORGANISATION), { title: 'x' })).toEqual(
+    expect(await created(assessmentsPath('organisation'), { title: 'x' })).toEqual(
       CREATED.organisation,
     );
     await useScenario(request, 'workshop');
@@ -112,7 +105,7 @@ test.describe('the fixtures of this spec', () => {
     expect(await created(SCOPES_PATH, { title: 'x', subject: 'organisation' })).toEqual(
       CREATED.scope,
     );
-    expect(await created(assessmentsPath(MOBILE), { title: 'x' })).toEqual(CREATED.mobile);
+    expect(await created(assessmentsPath('mobile'), { title: 'x' })).toEqual(CREATED.mobile);
   });
 
   test('the steps of a target are the ones the page offers', async ({ page, request }) => {
@@ -182,7 +175,7 @@ test.describe('a new scope', () => {
     });
     expect(await stateOf(page)).toBe('scope-created');
     // The created scope is in the list, and nothing asked before the page was left.
-    await expect(page.getByTestId(`scope-${MOBILE}`)).toBeVisible();
+    await expect(page.getByTestId('scope-mobile')).toBeVisible();
   });
 
   test('takes a target back with "No target", and offers a due day only for a practice that has a target', async ({
@@ -375,7 +368,7 @@ test.describe('a new scope', () => {
     await expect(page).toHaveURL(CREATED.scope.address);
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
     await page.getByTestId('start-assessment').click();
-    await expect(page).toHaveURL(newAssessmentAddress(MOBILE));
+    await expect(page).toHaveURL(newAssessmentAddress('mobile'));
     const session = await (await page.request.get('/api/v1/session')).json();
     await expect(page.getByTestId('assessor-self')).toContainText(session.user.name);
     await fillNewAssessment(page, 'Mobile Apps 2026 Q4');
@@ -383,7 +376,7 @@ test.describe('a new scope', () => {
     await expect(page).toHaveURL(CREATED.mobile.address);
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
     expect(await stateOf(page)).toBe('assessment-created');
-    const [create] = await sent(request, assessmentsPath(MOBILE));
+    const [create] = await sent(request, assessmentsPath('mobile'));
     expect(create.body).toEqual({
       title: 'Mobile Apps 2026 Q4',
       date: '2026-11-26',
@@ -698,11 +691,11 @@ test.describe('a new assessment', () => {
   }) => {
     await useScenario(request, 'workshop');
     await clearActs(request);
-    await loginToSamm(page, `/samm/scope/${SHOP}`);
+    await loginToSamm(page, '/samm/scope/shop');
     const start = page.getByTestId('start-assessment');
-    await expect(start).toHaveAttribute('href', newAssessmentAddress(SHOP));
+    await expect(start).toHaveAttribute('href', newAssessmentAddress('shop'));
     await start.click();
-    await expect(page).toHaveURL(newAssessmentAddress(SHOP));
+    await expect(page).toHaveURL(newAssessmentAddress('shop'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('New assessment');
     await expect(page.getByTestId('new-assessment-sheet')).toContainText(
       'An assessment of Web shop',
@@ -731,7 +724,7 @@ test.describe('a new assessment', () => {
   }) => {
     await useScenario(request, 'workshop');
     await clearActs(request);
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('assessor-add').click();
     await pickPerson(page.getByTestId('assessor-0'), 'Jordan', JORDAN.name);
@@ -742,7 +735,7 @@ test.describe('a new assessment', () => {
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Web shop 2026 Q4');
     expect(await stateOf(page)).toBe('shop-assessment-created');
-    const [create] = await sent(request, assessmentsPath(SHOP));
+    const [create] = await sent(request, assessmentsPath('shop'));
     expect(create.body).toEqual({
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
@@ -750,7 +743,7 @@ test.describe('a new assessment', () => {
       assessors: [JORDAN.pseudonym],
     });
     // The scope now shows the draft as open: another assessment cannot be started.
-    await page.goto(`/samm/scope/${SHOP}`);
+    await page.goto('/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -762,7 +755,7 @@ test.describe('a new assessment', () => {
     // hundred by name, and neither of the two persons below is among them, so each is found only by asking the server.
     await useScenario(request, 'workshop#large-directory');
     await clearActs(request);
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('assessor-add').click();
     await page.getByTestId('assessor-add').click();
@@ -775,7 +768,7 @@ test.describe('a new assessment', () => {
     await expect(page.getByTestId('assessor-1')).toContainText(KAITO.name);
     await page.getByTestId('create-assessment').click();
     await expect(page).toHaveURL(CREATED.shop.address);
-    const [create] = await sent(request, assessmentsPath(SHOP));
+    const [create] = await sent(request, assessmentsPath('shop'));
     expect(create.body.assessors).toEqual([ZOE.pseudonym, KAITO.pseudonym]);
   });
 
@@ -785,7 +778,7 @@ test.describe('a new assessment', () => {
   }) => {
     await useScenario(request, 'workshop');
     await clearActs(request);
-    await loginToSamm(page, newAssessmentAddress(ORGANISATION));
+    await loginToSamm(page, newAssessmentAddress('organisation'));
     await fillNewAssessment(page, 'Organisation 2026 H2');
     await page.getByTestId('assessor-add').click();
     await page.getByTestId('assessor-add').click();
@@ -794,10 +787,10 @@ test.describe('a new assessment', () => {
     await expect(page.getByTestId('assessor-1')).toHaveCount(0);
     await page.getByTestId('create-assessment').click();
     await expect(page).toHaveURL(CREATED.organisation.address);
-    const [create] = await sent(request, assessmentsPath(ORGANISATION));
+    const [create] = await sent(request, assessmentsPath('organisation'));
     expect(create.body.assessors).toEqual([]);
     await useScenario(request, 'workshop');
-    await page.goto(newAssessmentAddress(ORGANISATION));
+    await page.goto(newAssessmentAddress('organisation'));
     await expect(page.getByTestId('new-assessment-sheet')).toBeVisible();
     for (let row = 0; row < 30; row += 1) await page.getByTestId('assessor-add').click();
     await expect(page.getByTestId('assessor-add')).toHaveAttribute('aria-disabled', 'true');
@@ -865,7 +858,7 @@ test.describe('a new assessment', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#assessment-invalid');
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('assessor-add').click();
     await page.getByTestId('assessor-add').click();
@@ -884,7 +877,7 @@ test.describe('a new assessment', () => {
       'This person is not in the directory.',
     );
     await expect(page.getByTestId('new-assessment-title')).toHaveValue('Web shop 2026 Q4');
-    await expect(page).toHaveURL(newAssessmentAddress(SHOP));
+    await expect(page).toHaveURL(newAssessmentAddress('shop'));
     await expectNoSeriousViolations(page, 'new assessment refused');
   });
 
@@ -893,17 +886,17 @@ test.describe('a new assessment', () => {
     request,
   }) => {
     await useScenario(request, 'degraded');
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await fillNewAssessment(page, 'Web shop 2026 Q4');
     await page.getByTestId('create-assessment').click();
     await expect(page.getByTestId('new-assessment-sheet')).toContainText(GIT_UNAVAILABLE);
     await expect(page.getByTestId('new-assessment-title')).toHaveValue('Web shop 2026 Q4');
-    await expect(page).toHaveURL(newAssessmentAddress(SHOP));
+    await expect(page).toHaveURL(newAssessmentAddress('shop'));
   });
 
   test('asks before it is left with what was typed', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, newAssessmentAddress(SHOP));
+    await loginToSamm(page, newAssessmentAddress('shop'));
     await page.getByTestId('nav-settings').click();
     await expect(page).toHaveURL('/settings');
     await page.goBack();
@@ -919,12 +912,12 @@ test.describe('a new assessment', () => {
 
   test('is not offered to a reader, and says why', async ({ page, request }) => {
     await useScenario(request, 'read-only');
-    await loginToSamm(page, `/samm/scope/${SHOP}`);
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'Starting an assessment needs the edit right.',
     );
-    await page.goto(newAssessmentAddress(SHOP));
+    await page.goto(newAssessmentAddress('shop'));
     await expect(page.getByTestId('new-assessment-no-right')).toContainText(
       'Starting an assessment needs the edit right.',
     );
@@ -932,12 +925,12 @@ test.describe('a new assessment', () => {
 
   test('says when no model version is pinned', async ({ page, request }) => {
     await useScenario(request, 'workshop#models-none');
-    await loginToSamm(page, `/samm/scope/${SHOP}`);
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'No model version is pinned, so no assessment can be started.',
     );
-    await page.goto(newAssessmentAddress(SHOP));
+    await page.goto(newAssessmentAddress('shop'));
     await expect(page.getByTestId('new-assessment-no-model')).toContainText(
       'No model version is pinned',
     );
@@ -945,14 +938,14 @@ test.describe('a new assessment', () => {
 
   test('says in German what it asks and who the first assessor is', async ({ page, request }) => {
     await useScenario(request, 'workshop#shop-assessment-created');
-    await loginToSamm(page, `/samm/scope/${SHOP}`);
+    await loginToSamm(page, '/samm/scope/shop');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'noch offen. Geben Sie es frei, bevor Sie ein weiteres beginnen.',
     );
     await useScenario(request, 'workshop');
-    await page.goto(newAssessmentAddress(SHOP));
+    await page.goto(newAssessmentAddress('shop'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Neues Assessment');
     await expect(page.getByTestId('assessor-self')).toContainText(
       'Sie, als erste beteiligte Person',
@@ -1421,15 +1414,15 @@ test.describe('the trend of a scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, `/samm/scope/${SHOP}`);
+    await loginToSamm(page, '/samm/scope/shop');
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Overall score over time' })).toHaveCount(0);
-    const trend = await (await page.request.get(trendPath(SHOP))).json();
+    const trend = await (await page.request.get(trendPath('shop'))).json();
     expect(trend.points).toHaveLength(1);
     await useScenario(request, 'workshop#scope-created');
-    const created = await (await page.request.get(trendPath(MOBILE))).json();
+    const created = await (await page.request.get(trendPath('mobile'))).json();
     expect(created.points).toEqual([]);
-    await loginToSamm(page, `/samm/scope/${MOBILE}`);
+    await loginToSamm(page, '/samm/scope/mobile');
     await expect(page.getByTestId('assessments-none')).toHaveText(
       'No assessment has been started for this scope yet.',
     );
@@ -1473,7 +1466,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     await clearActs(request);
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('targets')).toBeVisible();
-    await page.goto(newAssessmentAddress(SHOP));
+    await page.goto(newAssessmentAddress('shop'));
     await expect(page.getByTestId('new-assessment-no-right')).toBeVisible();
     await page.goto(SB);
     await expect(page.getByTestId('save-state')).toHaveAttribute('data-state', 'read-only');
@@ -1491,7 +1484,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     const headers = await csrf(page);
     for (const [path, data] of [
       [SCOPES_PATH, { title: 'x', subject: 'organisation' }],
-      [assessmentsPath(SHOP), { title: 'x' }],
+      [assessmentsPath('shop'), { title: 'x' }],
       [savePath(PAYMENTS), { parts: { targets: { blob: 'x', fields: {} } } }],
     ]) {
       const answer = await page.request.post(path, { headers, data });
@@ -1509,7 +1502,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     const headers = await csrf(page);
     for (const [path, data] of [
       [SCOPES_PATH, { title: 'x', subject: 'organisation' }],
-      [assessmentsPath(SHOP), { title: 'x' }],
+      [assessmentsPath('shop'), { title: 'x' }],
       [savePath(PAYMENTS), { parts: { targets: { blob: 'x', fields: {} } } }],
     ]) {
       const answer = await page.request.post(path, { headers, data });
