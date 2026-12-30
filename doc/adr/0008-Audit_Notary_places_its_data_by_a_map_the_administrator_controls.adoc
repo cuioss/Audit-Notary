@@ -351,9 +351,9 @@ is treated as AUN-CONF-4 states.
 === One Form for Links and Addresses
 
 _The form is the library's (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
-Built for the web addresses and, in the web app and the mock, for every link: a reference to a catalog entry, a tag and
-a link to a document. Not built are the server's reading of a link to a document and its resolution through the map
-(<<_implementation_order>>)._
+Built for the web addresses and, in the web app and the mock, for a reference to a catalog entry, a tag and a link to a
+document. Not built are the link to a person, the server's reading of a link to a document and its resolution through
+the map (<<_implementation_order>>)._
 
 * *A link is `<element>/<type>/<id>`*, nested by further `/<type>/<id>` pairs only where one thing lives inside
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
@@ -657,8 +657,9 @@ rewrites to the content element
 address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built are the form of
 a reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; the form of a link to a
 document, in the web app and the mock; and the web addresses: the rule in `canonical-addresses.json`, the generic
-parser, the login's return check and the addresses of the modules and of the document categories. Open are the server's
-reading of a link to a document and its resolution through the map, which the server builds with its documents
+parser, the login's return check and the addresses of the modules and of the document categories. Open are the link to
+a person, the server's reading of a link to a document and its resolution through the map, which the server builds with
+its documents
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository

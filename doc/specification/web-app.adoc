@@ -219,7 +219,7 @@ Canonical addresses: `/` (Due), `/samm/scope/<scope>/assessment/<assessment>/pra
 `/isms/risk/<number>`, `/isms/<type>/<id>`, `/<category>/<type>/<document>`, `/catalogs/<catalog>/<id>`,
 `/reports/<report>`, `/settings/<section>`, `/welcome` (first login) and `/<lens path>/release`. The id segment is the
 id of the object: the ULID of a SAMM scope, of a SAMM assessment, of an incident and of a document, the running number
-`R-<n>` of a risk; a readable name is the title, never a segment. `src/lib/routes.ts`
+`R-<n>` of a risk; the title of such an object is never a segment. `src/lib/routes.ts`
 holds `parseAddress` and `formatAddress`; route files are stubs rendering `AppRouter`.
 
 The entry of an address in the rail, its title and the first step of the breadcrumb come from the one list of the shell

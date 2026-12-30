@@ -2853,8 +2853,9 @@ route comes before `samm.scope` in the file
 |===
 
 `{scope}` and `{assessment}` are the ids of the scope and of the assessment, ULIDs
-(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]); a readable name such as `2026-q4` is the title of an assessment and no
-part of its address. The segment `new` is a word of the grammar in the place of `{scope}` and of `{assessment}`, and no
+(xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]); the title of a scope or of an assessment is no part of its address.
+The mock gives ULIDs to the scope Payments and its assessments and readable ids to its other scopes (`shop`, `2026-q4`),
+which the examples below show. The segment `new` is a word of the grammar in the place of `{scope}` and of `{assessment}`, and no
 scope and no assessment has it as its id. The targets editor, the trend and the way
 to start a new assessment have no address of their own: they are parts of the scope sheet and of the frozen assessment.
 The two addresses admit no query.
@@ -2949,8 +2950,9 @@ practice without an entry has no target. The request answers `201`
 }
 ----
 
-`id` is the address segment and `document` the document id: both are the ULID the server assigns to the scope (the mock
-answers a readable id for a scope its states create). The refusals, `422`, with
+`id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
+the scope. The example is the mock's answer, which gives a scope its states create a readable id. The refusals, `422`,
+with
 pointers into the body, like the create of a catalog entry:
 
 [source,json]
@@ -3053,9 +3055,9 @@ one else. The assessment starts empty. It answers `201`
 }
 ----
 
-`id` is the address segment and `document` the document id: both are the ULID the server assigns to the assessment (the
-mock answers a readable id for an assessment its states create). `parts` is empty: no practice file exists before its
-first save. The refusals:
+`id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
+the assessment. The example is the mock's answer, which gives an assessment its states create a readable id and a
+document id of its own. `parts` is empty: no practice file exists before its first save. The refusals:
 
 [source,json]
 ----
@@ -8102,8 +8104,8 @@ change each one. The bodies and addresses are in <<_samm_requests>>:
 . *The creates are requests of their own,* `POST /api/v1/samm/scopes` and `POST /api/v1/samm/{scope}/assessments`, because
   a scope names a subject and an assessment names its scope, and the server assigns the id of both. The generic
   `POST /api/v1/documents/{repository}` would need the web app to know the layout of the two document kinds. The id is a
-  ULID and is the address segment and the document id (xref:category-samm.adoc[SAMM], AUN-SAMM-1), so no id is a
-  reserved segment.
+  ULID and is the address segment and the document id (xref:category-samm.adoc[SAMM], AUN-SAMM-1), so no id the server
+  assigns is one of the reserved segments.
 
 . *The scope is a document without a workflow.* Its targets are saved with the generic save of a document, the part
   `targets`, so the conflict, the validation and the step-up of the document controller serve it; there is no draft, no
