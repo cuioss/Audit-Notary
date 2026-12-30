@@ -28,10 +28,11 @@ import java.util.regex.Pattern;
  * scenario already answers (doc/specification/rest-api.adoc, <em>ISMS Origin</em>, the draft of a risk from an origin).
  * <ul>
  * <li>No {@code origin} is {@code 422 VALIDATION} with the pointer {@code /origin} and the code {@code REQUIRED}; a value
- * that is neither {@code samm-assessments:assessment/<document>#<practice>} nor
+ * that is neither {@code samm/scope/<scope>/assessment/<assessment>/practice/<practice>} nor
  * {@code threat-models/service/<service>/model/<model>/threat/<threat>} the code {@code PATTERN}.</li>
- * <li>A gap is looked up by its {@code reference} among the gap answers of the state and the scenario
- * ({@code GET /api/v1/samm/<scope>/gaps}); a gap with a {@code risk} is {@code 409 ORIGIN_HAS_RISK} with that risk.
+ * <li>A gap is looked up by its {@code practice} among the gap answers of the state and the scenario
+ * ({@code GET /api/v1/samm/<scope>/gaps}), in the answer whose {@code scope} and whose assessment, by its {@code id},
+ * are the ones the origin names; a gap with a {@code risk} is {@code 409 ORIGIN_HAS_RISK} with that risk.
  * Otherwise the draft names the assessment and the practice (its name from the model the answer names,
  * {@code GET /api/v1/samm/models/<version>}), the owner is the team of the scope's subject, or the owning team of the
  * service a scope is about ({@code GET /api/v1/catalogs/service/<id>}), and the treatment is {@code mitigate}. The title
@@ -55,24 +56,25 @@ import java.util.regex.Pattern;
 final class RiskDraft {
 
     /**
-     * The document of the origin: the ids of the documents are ULIDs, upper case, or an address segment, so both cases
-     * are allowed, as in the query value {@code origin} of doc/specification/rest-api.adoc (the list of the query values
-     * of <em>ISMS Origin</em>).
+     * The part of the origin inside its document, the practice or the threat id, as the query value {@code origin} of
+     * {@code canonical-addresses.json} allows it.
      */
-    private static final String DOCUMENT = "([A-Za-z0-9][A-Za-z0-9._-]{0,127})";
-
-    /** The fragment of the origin, the practice or the threat id, as the same query value allows it. */
     private static final String FRAGMENT = "([A-Za-z0-9][A-Za-z0-9._-]{0,63})";
 
-    /** A gap origin: the document of the assessment and the practice. */
-    private static final Pattern GAP = Pattern.compile("samm-assessments:assessment/" + DOCUMENT + "#" + FRAGMENT);
-
     /**
-     * An address segment of a service or of a model in an origin, as the query value {@code origin} of
-     * {@code canonical-addresses.json} allows it: at most 64 characters, so that the longest origin fits the longest
+     * An address segment of a scope, an assessment, a service or a model in an origin, as the query value
+     * {@code origin} of {@code canonical-addresses.json} allows it: the ids are ULIDs, upper case, or readable
+     * segments, so both cases are allowed, and at most 64 characters, so that the longest origin fits the longest
      * query of an address.
      */
     private static final String SEGMENT = "([0-9A-Za-z][0-9A-Za-z._-]{0,63})";
+
+    /**
+     * A gap origin: the address of the practice sheet without the leading slash, its scope, its assessment and the
+     * practice.
+     */
+    private static final Pattern GAP = Pattern.compile("samm/scope/" + SEGMENT + "/assessment/" + SEGMENT
+            + "/practice/" + FRAGMENT);
 
     /**
      * A threat origin: the address of the threat model without the leading slash, its service and its model, then the
@@ -95,6 +97,8 @@ final class RiskDraft {
     private static final String OPEN = "open";
 
     private static final Pattern GAP_ANSWERS = Pattern.compile("/api/v1/samm/[^/?{}]+/gaps");
+    private static final String SCOPE = "scope";
+    private static final String ASSESSMENT = "assessment";
     private static final String OUTCOME = "outcome";
     private static final String TEAM = "team";
     private static final String TITLE = "title";
@@ -154,7 +158,7 @@ final class RiskDraft {
         }
         Matcher gap = GAP.matcher(origin);
         if (gap.matches()) {
-            return gapDraft(origin, gap.group(2), answers);
+            return gapDraft(origin, gap.group(1), gap.group(2), gap.group(3), answers);
         }
         Matcher threat = THREAT.matcher(origin);
         if (threat.matches()) {
@@ -163,14 +167,18 @@ final class RiskDraft {
         return invalid("PATTERN");
     }
 
-    private static Answer gapDraft(String origin, String practice, Answers answers) {
+    /**
+     * The draft of a gap: the gap answer of the scope and the assessment holds the gap of the practice.
+     */
+    private static Answer gapDraft(String origin, String scope, String assessment, String practice, Answers answers) {
         for (String path : answers.paths(GAP_ANSWERS)) {
             var answer = answers.read(path);
-            if (answer.isEmpty()) {
+            if (answer.isEmpty() || !scope.equals(answer.get().path(SCOPE).asText())
+                    || !assessment.equals(answer.get().path(ASSESSMENT).path("id").asText())) {
                 continue;
             }
             for (var gap : answer.get().path("gaps")) {
-                if (origin.equals(gap.path("reference").asText())) {
+                if (practice.equals(gap.path("practice").asText())) {
                     return gapFound(origin, practice, answer.get(), gap, answers);
                 }
             }
@@ -185,8 +193,8 @@ final class RiskDraft {
             body.set("risk", risk);
             return new Answer(409, body);
         }
-        String scopeId = answer.path("scope").asText();
-        var assessment = answer.path("assessment");
+        String scopeId = answer.path(SCOPE).asText();
+        var assessment = answer.path(ASSESSMENT);
         String assessmentTitle = assessment.path(TITLE).asText();
         var model = answers.read("/api/v1/samm/models/" + assessment.path("modelVersion").asText())
                 .orElseGet(JsonNodeFactory.instance::missingNode);

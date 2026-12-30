@@ -36,8 +36,8 @@ import {
   PAYMENTS,
   PAYMENTS_2025_Q4,
   PAYMENTS_2026_Q2,
-  PAYMENTS_2026_Q2_DOCUMENT,
   PAYMENTS_2026_Q4,
+  paymentsPractice,
 } from './samm-ids.js';
 
 /** The steps that use a control of the page and leave the focus in it, each with the control it names. */
@@ -110,7 +110,7 @@ const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
 const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const CARD_DATA = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
 const CREDENTIAL_STUFFING = '01JZ9V7P9S1T3W5Y7A9C1E3G5J';
-const ORIGIN = encodeURIComponent(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`);
+const ORIGIN = encodeURIComponent(paymentsPractice(PAYMENTS_2026_Q2, 'sm'));
 
 /** The views inside the shell: the person signs in, then the page is opened. */
 export const SHELL_VIEWS = [

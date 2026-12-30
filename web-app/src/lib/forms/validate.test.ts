@@ -53,7 +53,7 @@ describe('the browser validation (AUN-WEB-4, Validation)', () => {
       title: 'x'.repeat(41),
       score: -1,
       weight: 0,
-      references: ['a:b/c', 5],
+      references: ['a/b/c', 5],
       checks: [{ name: 'a' }, { name: 'ok' }, { name: 7 }],
     });
     expect(errors).toEqual(
@@ -140,8 +140,8 @@ describe('the format advice', () => {
       'register/risk/R-042',
       'isms/assessment/01JH0000000000000000000000/practice/sm',
       'isms/risk/R-042',
-      'samm-assessments:assessment/payments-2026-q4#sm',
-      'a:b/c',
+      'samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm',
+      'test-note/note/N-1',
     ]) {
       expect(isGdrLink(good), good).toBe(true);
     }
@@ -152,6 +152,10 @@ describe('the format advice', () => {
       'company:gip',
       'catalogs/team',
       'catalogs/team/pay.ments',
+      'samm-assessments:assessment/payments-2026-q4#sm',
+      'samm-assessments:assessment/payments-2026-q4',
+      'a:b/c',
+      'a:b/c#d',
       'a:',
       ':b',
       'a:b',

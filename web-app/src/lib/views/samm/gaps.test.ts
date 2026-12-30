@@ -7,7 +7,12 @@ import { clearModels, loadModel } from '../../samm/store';
 import { resetKit, useProfile } from '../documents/testkit';
 import ScopeSheet from './ScopeSheet.svelte';
 import * as riskAddresses from '../../isms/risks';
-import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q2_DOCUMENT } from '../../test/sammIds';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  paymentsPractice,
+} from '../../test/sammIds';
 
 /**
  * The gaps of a scope in its sheet (UC-SAMM-6) against the `workshop`, `read-only` and `release` profiles (AUN-TEST-1): the
@@ -96,7 +101,7 @@ describe('the gaps of a scope', () => {
     const create = screen.getByTestId('gap-create-sm');
     expect(create).toHaveAttribute(
       'href',
-      riskAddresses.newRiskAddress(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`),
+      riskAddresses.newRiskAddress(paymentsPractice(PAYMENTS_2026_Q2, 'sm')),
     );
     expect(create).toHaveTextContent('Create risk');
     expect(create).toHaveAccessibleName('Create risk for Strategy and Metrics');
@@ -139,7 +144,7 @@ describe('the gaps of a scope', () => {
             target: 2,
             gap: 0.75,
             due: null,
-            reference: `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#st`,
+            reference: paymentsPractice(PAYMENTS_2026_Q2, 'st'),
             risk: {
               id: 'R-015',
               entry: 'r-015',

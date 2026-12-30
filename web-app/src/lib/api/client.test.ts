@@ -451,17 +451,11 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
         })),
       });
     });
-    const answers = await client.resolveReferences([
-      'a:b/R-1#a b',
-      'catalogs/service/x',
-    ]);
+    const answers = await client.resolveReferences(['a:b/R-1#a b', 'catalogs/service/x']);
     expect(fetchMock.mock.calls[0][0]).toBe(
       '/api/v1/references/resolve?ref=a%3Ab%2FR-1%23a%20b&ref=catalogs%2Fservice%2Fx',
     );
-    expect(answers.map((answer) => answer.ref)).toEqual([
-      'a:b/R-1#a b',
-      'catalogs/service/x',
-    ]);
+    expect(answers.map((answer) => answer.ref)).toEqual(['a:b/R-1#a b', 'catalogs/service/x']);
     fetchMock.mockClear();
     const many = Array.from({ length: 120 }, (_, index) => `catalogs/service/s-${index}`);
     expect(await client.resolveReferences(many)).toHaveLength(120);
@@ -962,11 +956,11 @@ describe('the SAMM and document requests', () => {
     fetchMock.mockImplementation(async () => json(200, { ok: true }));
     await client.getRiskList();
     await client.getSammGaps('pay ments');
-    await client.getRiskDraft('samm-assessments:assessment/payments-2026-q2#sm');
+    await client.getRiskDraft('samm/scope/s-1/assessment/a-1/practice/sm');
     expect(fetchMock.mock.calls.map((call) => call[0])).toEqual([
       '/api/v1/isms/register',
       '/api/v1/samm/pay%20ments/gaps',
-      '/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm',
+      '/api/v1/isms/risks/draft?origin=samm%2Fscope%2Fs-1%2Fassessment%2Fa-1%2Fpractice%2Fsm',
     ]);
   });
 

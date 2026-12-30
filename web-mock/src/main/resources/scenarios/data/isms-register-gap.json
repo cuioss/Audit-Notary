@@ -136,7 +136,7 @@
       "reviewDue": "2027-01-02",
       "reviewStatus": "ok",
       "origin": {
-        "ref": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#st",
+        "ref": "samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/st",
         "title": "Payments 2026 Q2, Security Testing",
         "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/st"
       },
@@ -249,7 +249,7 @@
       "reviewDue": null,
       "reviewStatus": "none",
       "origin": {
-        "ref": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sm",
+        "ref": "samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/sm",
         "title": "Payments 2026 Q2, Strategy and Metrics",
         "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/sm"
       },

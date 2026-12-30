@@ -4,8 +4,8 @@
   import { isGdrLink } from './validate';
 
   /**
-   * A text field for a reference to a document, `<alias>:<kind>/<id>` with an optional `#<fragment>` (AUN-WEB-4, The
-   * Pickers; PROVISIONAL). It resolves what it holds and shows the title of the target and, when the target has a
+   * A text field for a reference to a document, `<element>/<type>/<id>`, with a further pair `/<type>/<id>` for a
+   * thing inside it (AUN-WEB-4, The Pickers; PROVISIONAL). It resolves what it holds and shows the title of the target and, when the target has a
    * canonical address, a link to it, or the mark *not found*. A reference into a repository the user may not read is
    * reported as not found as well (AUN-DP-2).
    */

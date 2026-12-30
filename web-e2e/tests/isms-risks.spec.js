@@ -1210,7 +1210,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     // The gap sm of the organisation's assessment: no fixed draft of the mock names it, the draft is built from the gap.
-    const gap = 'samm-assessments:assessment/organisation-2026-h1#sm';
+    const gap = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
     await useScenario(request, 'workshop');
     await loginTo(page, '/samm/scope/organisation', 'samm-view');
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('href', newRiskAddress(gap));
@@ -1261,7 +1261,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await loginToIsms(page, REGISTER_ADDRESS, 'risks-view');
-    await page.goto(newRiskAddress('samm-assessments:assessment/nowhere-2026-q1#sm'));
+    await page.goto(newRiskAddress('samm/scope/nowhere/assessment/2026-q1/practice/sm'));
     await expect(page.getByTestId('not-found-view')).toBeVisible();
   });
 

@@ -7,8 +7,8 @@ import {
   PAYMENTS,
   PAYMENTS_2025_Q4,
   PAYMENTS_2026_Q2,
-  PAYMENTS_2026_Q2_DOCUMENT,
   PAYMENTS_2026_Q4,
+  paymentsPractice,
 } from './helpers/samm-ids.js';
 
 /**
@@ -92,7 +92,7 @@ const ADDRESSES = [
   ['/isms/risk/R-004?at=v1', 'risks-view', 'ISMS', 'ISMS'],
   ['/isms/risk/new', 'risks-view', 'ISMS', 'ISMS'],
   [
-    `/isms/risk/new?origin=${encodeURIComponent(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`)}`,
+    `/isms/risk/new?origin=${encodeURIComponent(paymentsPractice(PAYMENTS_2026_Q2, 'sm'))}`,
     'risks-view',
     'ISMS',
     'ISMS',

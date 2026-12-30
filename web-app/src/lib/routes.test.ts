@@ -27,6 +27,7 @@ import {
 } from './routes';
 import { MODULE_GRAMMARS } from './modules/grammar';
 import { moduleOfRoute } from './modules/registry';
+import { PAYMENTS, PAYMENTS_2026_Q2, paymentsPractice } from './test/sammIds';
 
 /** ULIDs in the place of the id of a scope and of two of its assessments: the grammar reads them as ids. */
 const SCOPE_ULID = '01JZC1D3F5H7K9N1Q3S5V7X9Z2';
@@ -765,7 +766,8 @@ describe('the incidents', () => {
 
 describe('the ISMS lens', () => {
   const DOCUMENT = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
-  const GAP = 'samm-assessments:assessment/payments-2026-q2#st';
+  const GAP = paymentsPractice(PAYMENTS_2026_Q2, 'st');
+  const GAP_WITH_COLON = 'samm-assessments:assessment/payments-2026-q2#st';
   const THREAT = 'threat-models/service/payment-api/model/checkout-flow/threat/T-03';
   const THREAT_WITH_COLON = 'threat-models:threat-model/payment-api-checkout-flow#T-03';
 
@@ -1014,7 +1016,7 @@ describe('the ISMS lens', () => {
     const gap = parseAddress('/isms/risk/new', `?origin=${encodeURIComponent(GAP)}`);
     expect(gap).toEqual({ route: 'isms.risks.new', params: {}, query: { origin: GAP } });
     expect(formatAddress({ route: 'isms.risks.new', params: {}, query: { origin: GAP } })).toBe(
-      '/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st',
+      `/isms/risk/new?origin=samm%2Fscope%2F${PAYMENTS}%2Fassessment%2F${PAYMENTS_2026_Q2}%2Fpractice%2Fst`,
     );
     expect(formatAddress({ route: 'isms.risks.new', params: {}, query: { origin: THREAT } })).toBe(
       `/isms/risk/new?origin=${encodeURIComponent(THREAT)}`,
@@ -1121,6 +1123,8 @@ describe('the ISMS lens', () => {
     '/isms/risk/new?origin=',
     '/isms/risk/new?origin=catalogs%2Fservice%2Fpayment-api',
     `/isms/risk/new?origin=${encodeURIComponent(THREAT_WITH_COLON)}`,
+    `/isms/risk/new?origin=${encodeURIComponent(GAP_WITH_COLON)}`,
+    `/isms/risk/new?origin=samm%2Fscope%2F${PAYMENTS}%2Fassessment%2F${PAYMENTS_2026_Q2}`,
     '/isms/risk/new?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow',
     `/isms/risk/new?origin=${encodeURIComponent(GAP)}&origin=${encodeURIComponent(GAP)}`,
     '/isms/risk/R-004?at=zzz',

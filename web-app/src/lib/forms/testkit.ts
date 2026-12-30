@@ -8,7 +8,7 @@ import { ApiClient } from '../api/client';
 import type { CatalogTag, CategorySchema, JsonSchema } from '../api/types';
 import { messagesStore } from '../i18n';
 import { mockMessages, scenarioFetch, type ScenarioFetch } from '../test/scenarioFetch';
-import { PAYMENTS_2026_Q4_DOCUMENT } from '../test/sammIds';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
 import type { JsonObject } from './schema';
 import { createFormServices, type FormServices } from './services';
 
@@ -91,7 +91,7 @@ export const CLEAN_NOTE: JsonObject = {
   pinned: true,
   service: 'catalogs/service/payment-api',
   owner: 'p-4c1a9e',
-  related: `samm-assessments:assessment/${PAYMENTS_2026_Q4_DOCUMENT}`,
+  related: `samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
   summary:
     'Rotate the signing keys every 90 days; the first rotation is due before the next release.',
   body: '== Decision\n\nWe *agree* to rotate the keys, see `ops/keys`.\n\n* quarterly\n* before every release',
@@ -127,6 +127,6 @@ export const BROKEN_VALIDATION: JsonObject = {
   closed: '2026-13-40',
   acknowledged: false,
   link: 'not a link',
-  references: ['a:b/c', 'a:b/c', 'x:y/z', 'p:q/r'],
+  references: ['a/b/c', 'a/b/c', 'x/y/z', 'p/q/r'],
   checks: [],
 };

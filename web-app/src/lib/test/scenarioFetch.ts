@@ -482,7 +482,7 @@ interface Answers {
 
 /** A gap origin and a threat origin, the same as the mock's `RiskDraft.GAP` and `RiskDraft.THREAT`. */
 const GAP_ORIGIN =
-  /^samm-assessments:assessment\/([A-Za-z0-9][A-Za-z0-9._-]{0,127})#([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
+  /^samm\/scope\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/assessment\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/practice\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const THREAT_ORIGIN =
   /^threat-models\/service\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/model\/([0-9A-Za-z][0-9A-Za-z._-]{0,63})\/threat\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/;
 const GAP_ANSWERS = /^\/api\/v1\/samm\/[^/?{}]+\/gaps$/;
@@ -583,12 +583,12 @@ function draftNumber(value: unknown, german: boolean): string {
 /**
  * The answer of `GET /api/v1/isms/risks/draft?origin=` by the rules of the mock's `risk-draft` handler
  * (`RiskDraft.java`; rest-api.adoc, ISMS Origin): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
- * is looked up by its reference among the gap answers, a threat by its id in the read of the document that the read of
- * its model names; a gap with a risk or a transferred threat is `409 ORIGIN_HAS_RISK`, a threat neither accepted nor
- * open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held `404 NOT_FOUND`; else `200` with the
- * draft. The title and the description of a gap draft are in the content language, learnt from the member `language`
- * of the model answer: German for `de` (the state `content-language-de` of `workshop` answers the German model
- * variant), English otherwise.
+ * is looked up by its practice in the gap answer of its scope and its assessment, a threat by its id in the read of
+ * the document that the read of its model names; a gap with a risk or a transferred threat is `409 ORIGIN_HAS_RISK`,
+ * a threat neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held
+ * `404 NOT_FOUND`; else `200` with the draft. The title and the description of a gap draft are in the content
+ * language, learnt from the member `language` of the model answer: German for `de` (the state `content-language-de`
+ * of `workshop` answers the German model variant), English otherwise.
  *
  * @param context the request
  * @returns the answer
@@ -605,12 +605,19 @@ function riskDraftAnswer(context: HandlerContext): Response {
   const { answers } = context;
   const gap = GAP_ORIGIN.exec(origin);
   if (gap) {
-    const practice = gap[2];
+    const [, scopeSegment, assessmentSegment, practice] = gap;
     for (const address of answers.paths(GAP_ANSWERS)) {
       const read = answers.read(address);
       if (read === undefined) continue;
       const gapAnswer = asObject(read);
-      const found = asList(gapAnswer.gaps).find((candidate) => candidate.reference === origin);
+      // The gap answer of the scope and the assessment holds the gap, as the mock's `RiskDraft.gapDraft` reads it.
+      if (
+        asText(gapAnswer.scope) !== scopeSegment ||
+        asText(asObject(gapAnswer.assessment).id) !== assessmentSegment
+      ) {
+        continue;
+      }
+      const found = asList(gapAnswer.gaps).find((candidate) => candidate.practice === practice);
       if (found === undefined) continue;
       if (found.risk !== null && typeof found.risk === 'object') {
         return answer({ status: 409, body: { outcome: 'ORIGIN_HAS_RISK', risk: found.risk } });

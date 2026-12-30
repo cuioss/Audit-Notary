@@ -889,7 +889,7 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
   it('shows the title without a link when the target has no canonical address', async () => {
     await open('test-note', {
       ...CLEAN_NOTE,
-      related: 'test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
+      related: 'test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G',
     });
     const frame = field('Related document').closest('.field') as HTMLElement;
     await within(frame).findByText('Key rotation, decision of 24 November');

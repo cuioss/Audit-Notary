@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock.runtime;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cuioss.notary.audit.mock.SammIds;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,6 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("CanonicalAddresses")
 class CanonicalAddressesTest {
+
+    /** The origin of a gap as an address writes it, its slashes encoded. */
+    private static final String GAP_ORIGIN = "samm%2Fscope%2F" + SammIds.PAYMENTS + "%2Fassessment%2F"
+            + SammIds.PAYMENTS_2026_Q2 + "%2Fpractice%2Fst";
 
     private final CanonicalAddresses addresses = CanonicalAddresses.load(new ObjectMapper(),
             CanonicalAddressesTest.class.getClassLoader());
@@ -148,7 +153,7 @@ class CanonicalAddressesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/isms", "/isms/risk", "/isms/risk/new",
-            "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
+            "/isms/risk/new?origin=" + GAP_ORIGIN,
             "/isms/risk/new?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2FT-03",
             "/isms/risk/R-043", "/isms/risk/R-004?at=v3", "/isms/risk/R-018/release", "/isms/risk/new-2",
             "/isms/risk/new-2/release", "/isms/documents", "/isms/management-review", "/isms/new",
@@ -167,7 +172,8 @@ class CanonicalAddressesTest {
             "/isms/risk/new?origin=", "/isms/risk/new?origin=catalogs%2Fservice%2Fpayment-api",
             "/isms/risk/new?origin=threat-models%3Athreat-model%2Fpayment-api-checkout-flow%23T-03",
             "/isms/risk/new?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow",
-            "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st&origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
+            "/isms/risk/new?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23st",
+            "/isms/risk/new?origin=" + GAP_ORIGIN + "&origin=" + GAP_ORIGIN,
             "/isms/risk/R-004?at=zzz", "/isms/risk/R-004?origin=x",
             "/isms/documents?kind=policy", "/isms/documents?kind=Policy", "/isms/documents/new?kind=policy",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?kind=policy",

@@ -46,7 +46,8 @@ import static de.cuioss.notary.audit.mock.IsmsTest.text;
 import static de.cuioss.notary.audit.mock.IsmsTest.texts;
 import static de.cuioss.notary.audit.mock.MockClient.json;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
-import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
+import static de.cuioss.notary.audit.mock.SammIds.paymentsPractice;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -69,7 +70,7 @@ class IsmsStatesTest {
     private static final String CORE = "/api/v1/documents/isms-core/";
     private static final String RELEASES = "/api/v1/releases/";
     private static final String DRAFT = "/api/v1/isms/risks/draft?origin=";
-    private static final String GAP = "samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm";
+    private static final String GAP = paymentsPractice(PAYMENTS_2026_Q2, "sm");
     private static final String THREAT = "threat-models/service/payment-api/model/checkout-flow/threat/T-02";
     private static final String THREAT_MODEL = "/api/v1/threat-models/payment-api/checkout-flow";
     private static final String POLICY = "01JZB1C3E5G7J9M1P3R5T7W9Y2";

@@ -111,32 +111,13 @@ export function isDateTime(value: string): boolean {
 }
 
 /**
- * A link to a document as `<alias>:<kind>/<id>[#<fragment>]`, no part empty and no white space, which
- * {@link isGdrLink} accepts beside the typed link of the library
- * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28).
- *
  * @param value a text
- * @returns whether it has that form
- */
-function isColonDocumentLink(value: string): boolean {
-  if (/\s/.test(value)) return false;
-  const hash = value.indexOf('#');
-  const main = hash < 0 ? value : value.slice(0, hash);
-  const fragment = hash < 0 ? null : value.slice(hash + 1);
-  if (fragment !== null && (fragment === '' || fragment.includes('#'))) return false;
-  const colon = main.indexOf(':');
-  if (colon <= 0 || main.slice(0, colon).includes('/')) return false;
-  const parts = main.slice(colon + 1).split('/');
-  return parts.length === 2 && parts.every((part) => part !== '');
-}
-
-/**
- * @param value a text
- * @returns whether it has the shape of a reference: a typed link of the library, `catalogs/<catalog>/<id>` or
- * `<alias>/<kind>/<id>[/<name>/<id>]...`, or a link to a document in the form `<alias>:<kind>/<id>[#<fragment>]`
+ * @returns whether it has the shape of a reference, the typed link of the library
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28):
+ * `catalogs/<catalog>/<id>` or `<element>/<type>/<id>[/<type>/<id>]...`
  */
 export function isGdrLink(value: string): boolean {
-  return isTypedLink(value) || isColonDocumentLink(value);
+  return isTypedLink(value);
 }
 
 /**

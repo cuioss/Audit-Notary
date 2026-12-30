@@ -39,7 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RiskDraftTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private static final String GAP_ORIGIN = "samm-assessments:assessment/organisation-2026-h1#sm";
+    private static final String GAP_ORIGIN = "samm/scope/organisation/assessment/h1/practice/sm";
     private static final String THREAT_ORIGIN = "threat-models/service/payments/model/checkout/threat/T-01";
     private static final String GAPS = "/api/v1/samm/organisation/gaps";
     /** The read of the model the threat origin names, which names the document of the model. */
@@ -84,7 +84,7 @@ class RiskDraftTest {
     }
 
     private static String openGap(String score, String target) {
-        return "{\"reference\":\"" + GAP_ORIGIN + "\",\"score\":" + score + ",\"target\":" + target + ",\"risk\":null}";
+        return "{\"practice\":\"sm\",\"score\":" + score + ",\"target\":" + target + ",\"risk\":null}";
     }
 
     private static String threatModel(String threat, String mitigations, String service) {
@@ -154,7 +154,7 @@ class RiskDraftTest {
     @Test
     @DisplayName("refuses an origin that is neither a gap nor a threat")
     void shouldRefuseAnOriginOfNoKnownShape() {
-        var answer = RiskDraft.draft("test-notes:note/N-1#part", new Fake());
+        var answer = RiskDraft.draft("test-note/note/N-1", new Fake());
 
         assertRefused(answer, 422, "VALIDATION");
         assertEquals("PATTERN", answer.body().at("/errors/0/code").asText());
@@ -164,16 +164,25 @@ class RiskDraftTest {
     @DisplayName("answers 404 for a gap no gap answer holds, and skips an answer it may not read")
     void shouldNotFindAGapNobodyOffers() {
         var fake = new Fake().unreadable("/api/v1/samm/closed/gaps")
-                .with(GAPS, gapAnswer("{\"reference\":\"samm-assessments:assessment/other#sm\",\"risk\":null}"));
+                .with(GAPS, gapAnswer("{\"practice\":\"st\",\"risk\":null}"));
 
         assertRefused(RiskDraft.draft(GAP_ORIGIN, fake), 404, "NOT_FOUND");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"samm/scope/shop/assessment/h1/practice/sm", "samm/scope/organisation/assessment/h2/practice/sm"})
+    @DisplayName("answers 404 for the practice of a gap in another scope or another assessment than the gap answer's")
+    void shouldNotFindAGapOfAnotherScopeOrAssessment(String origin) {
+        var fake = new Fake().with(GAPS, gapAnswer(openGap("1.0", "2.5")));
+
+        assertRefused(RiskDraft.draft(origin, fake), 404, "NOT_FOUND");
     }
 
     @Test
     @DisplayName("names the risk a gap already has")
     void shouldRefuseAGapWithARisk() {
-        var fake = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + GAP_ORIGIN
-                + "\",\"risk\":{\"id\":\"R-004\",\"address\":\"/isms/risk/R-004\"}}"));
+        var fake = new Fake().with(GAPS, gapAnswer(
+                "{\"practice\":\"sm\",\"risk\":{\"id\":\"R-004\",\"address\":\"/isms/risk/R-004\"}}"));
 
         var answer = RiskDraft.draft(GAP_ORIGIN, fake);
 
@@ -422,9 +431,9 @@ class RiskDraftTest {
     @DisplayName("accepts the upper-case ids of the documents and the segments and answers a gap and a threat of them")
     void shouldAcceptUpperCaseDocumentIds() {
         String document = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
-        String gapOrigin = "samm-assessments:assessment/" + document + "#sm";
+        String gapOrigin = "samm/scope/organisation/assessment/" + document + "/practice/sm";
         String threatOrigin = "threat-models/service/S-1/model/M.1_a/threat/T-01";
-        var gaps = new Fake().with(GAPS, gapAnswer("{\"reference\":\"" + gapOrigin + "\",\"score\":1,\"target\":2,\"risk\":null}"));
+        var gaps = new Fake().with(GAPS, gapAnswer(openGap("1", "2")).replace("\"h1\"", "\"" + document + "\""));
         var threats = new Fake().with("/api/v1/threat-models/S-1/M.1_a", "{\"id\":\"" + document + "\"}")
                 .with("/api/v1/documents/threat-models/" + document, threatModel(threat("{}"), "", SERVICE));
 
@@ -455,7 +464,11 @@ class RiskDraftTest {
             "threat-models/service/payments/model/checkout#T-01",
             "/threat-models/service/payments/model/checkout/threat/T-01", "threat-models:threat-model/payments#T-01",
             "threat-models/service/sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss/model/checkout/threat/T-01",
-            "threat-models/service/payments/model/mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm/threat/T-01", "samm-assessments:assessment/x#"})
+            "threat-models/service/payments/model/mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm/threat/T-01", "samm-assessments:assessment/x#sm",
+            "samm/scope/x/assessment/y", "samm/scope/x/assessment/y/practice/", "samm/scope/x/assessment/y/practice/sm/",
+            "/samm/scope/x/assessment/y/practice/sm",
+            "samm/scope/sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss/assessment/y/practice/sm",
+            "samm/scope/x/assessment/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/practice/sm"})
     @DisplayName("refuses an origin whose segments are not of the form of the specification")
     void shouldRefuseAnOriginOfAnotherForm(String origin) {
         var answer = RiskDraft.draft(origin, new Fake());

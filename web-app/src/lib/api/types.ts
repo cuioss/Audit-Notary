@@ -1852,7 +1852,7 @@ export interface SammGap {
   gap: number;
   /** The date of the target, or `null`. */
   due: string | null;
-  /** `samm-assessments:assessment/<id>#<practice>`: the origin of a risk made from the gap. */
+  /** `samm/scope/<scope>/assessment/<assessment>/practice/<practice>`: the origin of a risk made from the gap. */
   reference: string;
   /** The risk that names the gap as its origin; `null` for none, or for a person who may not read the register. */
   risk: RiskLink | null;
