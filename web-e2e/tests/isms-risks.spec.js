@@ -49,7 +49,13 @@ import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { patchRead } from './helpers/samm.js';
 import * as threatAddresses from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
-import { PAYMENTS, PAYMENTS_2026_Q2 } from './helpers/samm-ids.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  IDENTITY,
+  ORGANISATION,
+  ORGANISATION_2026_H1,
+} from './helpers/samm-ids.js';
 
 /**
  * The risk register of the lens ISMS (UC-ISMS-2, UC-ISMS-3, UC-SAMM-6, UC-TM-3, AUN-WEB-3, AUN-WEB-4, AUN-WEB-6,
@@ -1210,9 +1216,9 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     // The gap sm of the organisation's assessment: no fixed draft of the mock names it, the draft is built from the gap.
-    const gap = 'samm/scope/organisation/assessment/2026-h1/practice/sm';
+    const gap = `samm/scope/${ORGANISATION}/assessment/${ORGANISATION_2026_H1}/practice/sm`;
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/scope/organisation', 'samm-view');
+    await loginTo(page, `/samm/scope/${ORGANISATION}`, 'samm-view');
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('href', newRiskAddress(gap));
     expect(await followAddRisk(page, page.getByTestId('gap-create-sm'))).toBe('form');
     await expect(page).toHaveURL(newRiskAddress(gap));
@@ -1295,7 +1301,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('a scope without a released assessment has no gaps section', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/scope/identity', 'samm-view');
+    await loginTo(page, `/samm/scope/${IDENTITY}`, 'samm-view');
     await expect(page.getByTestId('scope-sheet')).toBeVisible();
     await expect(page.getByTestId('gaps-section')).toHaveCount(0);
     await expect(page.getByTestId('gaps-failure')).toHaveCount(0);

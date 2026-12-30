@@ -39,7 +39,14 @@ import {
 } from './helpers/reports.js';
 import * as threatAddresses from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
-import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2 } from './helpers/samm-ids.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2025_Q4,
+  PAYMENTS_2026_Q2,
+  IDENTITY,
+  SHOP,
+  SHOP_2026_Q3,
+} from './helpers/samm-ids.js';
 
 /**
  * The lens Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3, rest-api.adoc, Reports Requests): the dashboard, the trend of the SAMM
@@ -335,7 +342,7 @@ test.describe('the dashboard', () => {
       await expect(row.getByRole('img')).toHaveAccessibleName(`${entry.score} of 3`);
       await expect(row).toContainText(entry.change);
     }
-    await expect(page.getByTestId('reports-latest-identity')).toHaveCount(0);
+    await expect(page.getByTestId(`reports-latest-${IDENTITY}`)).toHaveCount(0);
   });
 
   test('every section and every row opens its report', async ({ page, request }) => {
@@ -516,7 +523,7 @@ test.describe('the trend of every scope', () => {
       }
       await expect(series.locator('.chart__value')).toHaveText(scope.points.at(-1).overall);
     }
-    await expect(chart.locator('[data-series="identity"]')).toHaveCount(0);
+    await expect(chart.locator(`[data-series="${IDENTITY}"]`)).toHaveCount(0);
   });
 
   test('gives every series a shape of its own besides its colour', async ({ page, request }) => {
@@ -601,7 +608,7 @@ test.describe('the trend of every scope', () => {
       .getByTestId('trend-table')
       .getByRole('link', { name: 'Web shop', exact: true })
       .click();
-    await expect(page).toHaveURL(trendAddress('shop'));
+    await expect(page).toHaveURL(trendAddress(SHOP));
     await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
   });
 
@@ -637,7 +644,7 @@ test.describe('the trend of every scope', () => {
     await useScenario(request, 'workshop');
     // The mock has four scopes; the answer is extended by two copies of Web shop, so that a sixth line would be drawn.
     await patchRead(page, `**${TREND_PATH}`, (trend) => {
-      const shop = trend.scopes.find((scope) => scope.scope === 'shop');
+      const shop = trend.scopes.find((scope) => scope.scope === SHOP);
       const copy = (id, title) => ({
         ...shop,
         scope: id,
@@ -796,11 +803,11 @@ test.describe('the trend of one scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('shop'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(SHOP), 'samm-trend-view');
     await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
-    await expect(page.getByTestId('trend-point-2026-q3')).toBeVisible();
+    await expect(page.getByTestId(`trend-point-${SHOP_2026_Q3}`)).toBeVisible();
     await expectLabelsClear(page, 'trend-functions-chart');
-    await page.goto(trendAddress('identity'));
+    await page.goto(trendAddress(IDENTITY));
     await expect(page.getByTestId('trend-scope-section')).toContainText(
       'Identity Platform has no released assessment, so there is no trend to draw.',
     );
@@ -1055,7 +1062,7 @@ test.describe('the comparison of two assessments', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, compareAddress('shop'), 'samm-compare-view');
+    await loginToReports(page, compareAddress(SHOP), 'samm-compare-view');
     await expect(page.getByTestId('compare-too-few')).toHaveText(
       'This scope has fewer than two assessments, so there is nothing to compare yet.',
     );

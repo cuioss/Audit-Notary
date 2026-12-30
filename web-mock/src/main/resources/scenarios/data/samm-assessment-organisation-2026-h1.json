@@ -1,8 +1,8 @@
 {
-  "id": "organisation-2026-h1",
+  "id": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
   "repository": "samm-assessments",
-  "scope": "organisation",
-  "slug": "2026-h1",
+  "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+  "slug": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
   "title": "Organisation 2026 H1",
   "date": "2026-05-04",
   "modelVersion": "v2.2.0",
@@ -468,11 +468,11 @@
         "role": "Chief Information Security Officer"
       },
       "kind": "release",
-      "tag": "assessments/organisation-2026-h1/v1"
+      "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1"
     }
   ],
   "release": {
-    "tag": "assessments/organisation-2026-h1/v1",
+    "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1",
     "at": "2026-05-12T08:30:00Z",
     "by": {
       "pseudonym": "p-7d2e58",

@@ -12,6 +12,7 @@ import {
   PAYMENTS_2026_Q2,
   PAYMENTS_2026_Q2_DOCUMENT,
   paymentsPractice,
+  IDENTITY,
 } from '../../test/sammIds';
 
 /**
@@ -199,7 +200,7 @@ describe('the gaps of a scope', () => {
 
 describe('a scope without gaps to show', () => {
   it('draws no section for a scope whose only assessment is not released', async () => {
-    await open('workshop', 'identity');
+    await open('workshop', IDENTITY);
     expect(screen.queryByTestId('gaps-section')).toBeNull();
     expect(screen.queryByTestId('gaps-failure')).toBeNull();
   });

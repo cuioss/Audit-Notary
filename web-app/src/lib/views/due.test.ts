@@ -10,6 +10,7 @@ import type { DueItem } from '../api/types';
 import { N2, N4, N5, resetKit, useProfile } from './documents/testkit';
 import DueView from './DueView.svelte';
 import * as riskAddresses from '../isms/risks';
+import { SHOP, SHOP_2026_Q3, SHOP_2026_Q4 } from '../test/sammIds';
 
 /**
  * The Due lens with the items of the document lifecycle (UC-DOC-8, UC-DOC-9) against the `workshop` profile: a release
@@ -335,14 +336,14 @@ describe('the counts of the summary', () => {
       kind: 'review',
       lens: 'samm',
       title: 'Review in four days',
-      address: '/samm/scope/shop/assessment/2026-q4/release',
+      address: `/samm/scope/${SHOP}/assessment/${SHOP_2026_Q4}/release`,
       due: '2026-12-14',
     },
     {
       kind: 'review',
       lens: 'samm',
       title: 'Review next month',
-      address: '/samm/scope/shop/assessment/2026-q3/release',
+      address: `/samm/scope/${SHOP}/assessment/${SHOP_2026_Q3}/release`,
       due: '2027-01-20',
     },
   ];
