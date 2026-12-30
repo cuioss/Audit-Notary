@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-21 is the only staged plan; it waits for PLAN-03 of `mock-becomes-the-server`, which is emitted and shares 12 places with it.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-21 runs. PLAN-03 of `mock-becomes-the-server` shares 12 places with it and starts after it has landed (operator, 2026-12-30).
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
@@ -139,6 +139,7 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-30 — The claims of the six parked specs were read and stamped again at `86f40a9b`: 18 hold, 4 are questions a run settles, none is contradicted. PLAN-15 and PLAN-16 name the link to a practice and the test ids PLAN-06 brought; a line reference in PLAN-09 is corrected.
 - 2026-12-30 — **The seven minors of PLAN-06 become one small plan, PLAN-21** (owner, handle-open, proposal 1). Rejected: adding them to PLAN-07 and PLAN-09, which are parked for long, and leaving them in the landing record.
 - 2026-12-30 — **The watch on the tooling of plan-marshall is retired** (orchestrator, handle-open, 85%, threshold 70). `review-gate` counts the new review layout and ignores a quoted concern since cuioss/plan-marshall#2183, and it sees a refusal in a resolved thread since #2223; at PLAN-06 its counts agree with the lane's own on all 17 pull requests. That `resolve --spec` does not see project skills is a lesson of plan-marshall (`pm-mcp-core-m2-m4-262`); no spec here names one.
+- 2026-12-30 — **PLAN-21 runs before PLAN-03 of `mock-becomes-the-server`** (operator, proposal 1). PLAN-21 is the smaller one, and PLAN-03 then builds on the corrected id rules and mock data.
 
 ## Open Defects
 
