@@ -38,7 +38,7 @@ Two assessments may have been taken with different tailorings. They are compared
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
-- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs (PLAN-06, #301). Links are written with `formatAddress`, and the end-to-end tests take addresses from `web-e2e/tests/helpers/samm.js`.
+- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs; a link to a practice is `samm/scope/<scope>/assessment/<assessment>/practice/<id>` (PLAN-06, #301 and #327). Addresses are written with `formatAddress`. The tests take addresses from `web-e2e/tests/helpers/samm.js` and the ids of the scope Payments from `samm-ids.js` there, `web-app/src/lib/test/sammIds.ts` and `SammIds.java`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
 - **Size:** about 40 files.
@@ -58,9 +58,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Claim Labels
 
 - OBSERVED: the views are `SammCompareView.svelte`, `SammTrendView.svelte` and `GapsSection.svelte`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, SammTrendView.svelte and views/samm/GapsSection.svelte exist
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: views/reports/SammCompareView.svelte, SammTrendView.svelte and views/samm/GapsSection.svelte exist
 - OBSERVED: only assessments of different model versions are refused by the comparison (`MODEL_VERSIONS_DIFFER`), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: api/errors.ts:175-176 and SammCompareView.svelte:57-60 know only the refusal for the model version; the mock alone serves the comparison
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: api/errors.ts:175 and SammCompareView.svelte:152 know only the refusal for the model version
 
 ## Expected Surface
 

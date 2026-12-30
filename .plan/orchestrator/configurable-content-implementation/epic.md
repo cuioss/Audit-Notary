@@ -29,9 +29,8 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other: PLAN-06 runs.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-21 is the only staged plan; it waits for PLAN-03 of `mock-becomes-the-server`, which is emitted and shares 12 places with it.
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
-- **PLAN-06** passes 100 files; its spec names the cut into parts. Nothing of the web app or the mock runs beside it.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
 - **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the pull request of a plan does not (operator, 2026-12-25).
@@ -136,13 +135,15 @@ Work that is known and not staged, each with what it waits for:
   - One form for every address (AUN-WEB-3, #296 and #299 to #311): PLAN-07 and 08 list their addresses and add them to `return-cases.json`; PLAN-09, 15 and 16 name the new addresses.
   - 21 violation codes have no text, not 19 (PLAN-07). PLAN-08 and 14 to 16 no longer name the transferred PLAN-13 or the mock as what serves the scores.
   - PLAN-06 is running and its spec is unchanged. The number #1041 the owner named is no pull request of this repository or of the document library; in TokenSheriff it is a landing of the ledger.
+- 2026-12-30 — PLAN-06 (#296 to #329, 17 parts, `86f40a9b`) is analyzed: six of six, no blocker, no major; the check of the login is clean. The spec's condition that the return check refuses the old forms is superseded by the owner's answer to the run ("form only"): an old address that has the form ends on the not-found view.
+- 2026-12-30 — The claims of the six parked specs were read and stamped again at `86f40a9b`: 18 hold, 4 are questions a run settles, none is contradicted. PLAN-15 and PLAN-16 name the link to a practice and the test ids PLAN-06 brought; a line reference in PLAN-09 is corrected.
+- 2026-12-30 — **The seven minors of PLAN-06 become one small plan, PLAN-21** (owner, handle-open, proposal 1). Rejected: adding them to PLAN-07 and PLAN-09, which are parked for long, and leaving them in the landing record.
+- 2026-12-30 — **The watch on the tooling of plan-marshall is retired** (orchestrator, handle-open, 85%, threshold 70). `review-gate` counts the new review layout and ignores a quoted concern since cuioss/plan-marshall#2183, and it sees a refusal in a resolved thread since #2223; at PLAN-06 its counts agree with the lane's own on all 17 pull requests. That `resolve --spec` does not see project skills is a lesson of plan-marshall (`pm-mcp-core-m2-m4-262`); no spec here names one.
 
 ## Open Defects
 
-- **The application does not answer `GET /api/v1/rail`** (landings/PLAN-05.md, L3-1; major before a release). The web app it serves shows a permanent notice on every page and no entry of a module or a document category. PLAN-03 of `mock-becomes-the-server` answers it, after the rights per content element in its PLAN-02. (history.md:306-307)
+- **The application does not answer `GET /api/v1/rail`**, so the web app it serves shows no module and no category; major before a release. PLAN-03 of `mock-becomes-the-server` answers it. (history.md:488-489)
   [keep: open_item — a staged plan of another epic carries it]
-
-Before that, none without a plan or a hand-over. The two of the table before are in the watches _Tooling_ and _Screenshot critiques_ (history.md:115-122).
 
 ## Watches
 
@@ -150,29 +151,27 @@ Plan ids of `ui-extensibility` are written `UX-NN` here, so that they are not re
 
 Open, each with its trigger:
 
-- **Tooling, plan-marshall.** (a) `review-gate` does not count CodeRabbit's new review layout and does not see a follow-up in a resolved thread; (b) it reads a quoted learning as an open concern; (c) `runbook_lane resolve --spec` does not see project skills. (a) was handed over, landed there (cuioss/plan-marshall#2174) and still miscounts here; (b) and (c) are filed. (history.md:317-318)
-  Until they are gone, read the review bodies and the resolved threads by hand at each landing. (history.md:150-154)
-- **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:146-146)
-- **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:163-163)
-- **Slow web tests near the 15 s limit.** `transfer.test.ts` failed once on a loaded machine (history.md:144-145), and `configuration.test.ts` (*asks last, keeps the edit across the detour*) passed the limit under load. Look again when one fails a second time.
-- **A step-up after the view was left.** `ReleaseFlow` and `AssessmentSheet` can still send the browser to the identity provider (landings/PLAN-03.md, L3-2). It belongs to Token Sheriff's step-up (ADR-0004). (history.md:324-325)
+- **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:501-501)
+- **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:502-502)
+- **Tests that fail under load.** `transfer.test.ts` and `configuration.test.ts` near their 15 s limit (history.md:503-503); `documents.spec.js:169`, where a preview counts as a write (landings/PLAN-06.md). Look again when one fails a second time.
+  [keep: open_item — the tests are as they were]
+- **A step-up after the view was left** can still send the browser to the identity provider. (history.md:504-505)
   [keep: owed_outside — Token Sheriff's step-up]
-- **Signing out can end at the login.** #274 holds the login back while the app logs out, as a stopgap until Token Sheriff's logout (ADR-0004). Two rare cases are left: a logout that fails after a parallel read got `401`, and a `401` within 15 s after the person stayed on the page (landings/PLAN-05.md, L3-5). (history.md:326-327)
+- **Signing out can end at the login** in two rare cases; #274 is a stopgap. (history.md:506-507)
   [keep: owed_outside — Token Sheriff's logout]
-- **The group id `registers` is not reserved** (landings/PLAN-05.md, L3-2). A configured rail group of that id has the key of the shell's own last group. It is decided that it is; PLAN-07 carries it here. (history.md:328-329)
+- **The group id `registers` is not reserved** yet; it is decided that it is. (history.md:508-509)
   [keep: open_item — PLAN-07 carries it]
-- **The library's rules after a rollover.** Since its #256 an earlier repository has to be closed before the later one gives numbers, and the listing names collections no index reads (GDR-STORE-31 and its `git-forms.adoc`, read at `23bd5ef`). Read them when ADR-0008 parts 5 and 6 are planned. (history.md:330-330)
-- **The library's protection rules.** Since its #248 and #249 the library requires that the Git server protects `main`, the version tags, the checkpoint tags and the anchor notes (GDR-STORE-5, -6 and -16, read at `aa9d3b9`). The operator's documentation has to say so with ADR-0008 part 2. (history.md:331-331)
-- **A missing catalog file.** Since the library's #250 a configured catalog without its file is unreadable, not empty, and an empty one is written `entries: []` (`git-directory.adoc`, read at `5e1fbbf`). The part of the server that writes catalogs has to follow it; look when that part is planned. (history.md:332-332)
-- **The session does not say who is a configuration administrator.** The application lists the rights of the mapping only; `administer-configuration` comes from the start settings, and the register names it for the scripted answers alone (read at `1af61934`). The configuration page and the views of PLAN-07 to PLAN-09 need it. PLAN-07 settles the member in the register; the application's answer belongs to step 12 of `mock-becomes-the-server`.
+- **The library's rules after a rollover** (GDR-STORE-31): read them when ADR-0008 parts 5 and 6 are planned. (history.md:510-510)
+- **The library's protection rules** (GDR-STORE-5, -6, -16): the operator's documentation names them with ADR-0008 part 2. (history.md:511-511)
+- **A missing catalog file** is unreadable for the library, not empty: look when the server's writing of catalogs is planned. (history.md:512-512)
+- **The session does not say who is a configuration administrator.** PLAN-07 settles the member in the register; the answer belongs to step 12 of `mock-becomes-the-server`. (history.md:513-514)
   [keep: open_item — PLAN-07 carries it]
 
-Carried by a staged plan, to be closed by its landing:
+Carried by a parked plan, to be closed by its landing:
 
-- **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:129-129)
-- **The library's R7**: PLAN-06 (links to documents). The catalog entries and the tags are done (PLAN-19), the paths and dates of the placement map as well (PLAN-04 of `mock-becomes-the-server`, #286). (history.md:138-143)
-- **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:158-160)
+- **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:518-518)
+- **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:519-519)
 
-Closed: the write of a user's own name and memberships (the library's #275, `saveNameAndMemberships`; step 4 of `mock-becomes-the-server` uses it; history.md:333-334), the small behaviours of the lenses (PLAN-05; history.md:161-162), the mark of a person field (PLAN-20), the library's keyword, the provisional rows and the two points on tags (PLAN-12), `persons.test.ts` near its limit and the library's R7 in the validation (PLAN-18), the owner's answers on the SAMM tailoring and on AUN-IR-2, `tags-on-documents`, HTTP 429 in the merge queue, Java 27 in CI, and the folded watches of `ui-extensibility` (history.md:147-149, 155-157, 165-167), and `QueryStringLogTest.closedByClient`: #289 (`b8dc4c32`) lets `FailureHandler` log one closed connection once and reads through a `JacksonIOException` (history.md:322-323).
+Closed: the tooling of plan-marshall (Decisions, 2026-12-30; history.md:499-500). Earlier closed entries: history.md:521.
 
 <!-- condensed: history.md -->

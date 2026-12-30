@@ -82,7 +82,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
-- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. It waits for the end of PLAN-06 of `configurable-content-implementation`, which changes the mock. #313 was not its last part: the links to documents (branch `feature/06-links-to-documents`, 64 files, 49 of them in the mock), the ids of SAMM and the pages follow.
+- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. PLAN-06 of `configurable-content-implementation`, for which it was held, has landed with #329; it was emitted on 2026-12-30.
 - PLAN-06 — shipped as #312 (`landings/PLAN-06.md`). The answers list is now compared with the specification, method and path as written.
 - PLAN-07 — shipped as #318 (`landings/PLAN-07.md`). Step 0 of the release runbook reads the job `integration-tests / test` of the newest run that ran the tests.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.

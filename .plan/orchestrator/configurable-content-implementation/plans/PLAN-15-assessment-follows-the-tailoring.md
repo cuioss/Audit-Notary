@@ -46,7 +46,7 @@ released assessment keeps the tailoring it recorded.
   screenshot critique, recorded in `doc/development/screenshot-critique.adoc`. Every text exists in English and German.
 - Every `/api/v1` request is a row of `doc/specification/rest-api.adoc` before the mock or a screen uses it; a row stays `PROVISIONAL`
   until the application answers it.
-- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs (PLAN-06, #301). Links are written with `formatAddress`, and the end-to-end tests take addresses from `web-e2e/tests/helpers/samm.js`.
+- **Addresses:** an assessment stands at `/samm/scope/<scope>/assessment/<assessment>`, both ids ULIDs; a link to a practice is `samm/scope/<scope>/assessment/<assessment>/practice/<id>` (PLAN-06, #301 and #327). Addresses are written with `formatAddress`. The tests take addresses from `web-e2e/tests/helpers/samm.js` and the ids of the scope Payments from `samm-ids.js` there, `web-app/src/lib/test/sammIds.ts` and `SammIds.java`.
 - **Rights are per content element** (AUN-AUTH-2, #297): an entry of `rights` names a content element, `configuration` or `catalogs`, never a repository. A right on SAMM is one on the element `samm`.
 - **Sonar:** every open finding is fixed in a pushed commit; the run dismisses none, and a finding it cannot fix is put to the
   owner. A failed read is `unknown`, never `0`, and blocks the merge.
@@ -69,11 +69,11 @@ released assessment keeps the tailoring it recorded.
 ## Claim Labels
 
 - OBSERVED: `web-app/src/lib/samm/scores.ts` averages every practice of the model and knows no tailoring, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: samm/scores.ts:78-91 averages every practice and function of the model, with no tailoring input
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: samm/scores.ts averages every practice and function of the model, with no tailoring input
 - OBSERVED: the handler of `configuration-applied` does not read an open sheet again (`rest-api.adoc`, _The Tailoring_), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: stores/app.ts:96-102 handles configuration-applied by clearing the models and reading session and status; samm/store.ts:57-60 re-reads the models, not the sheet
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: stores/app.ts:96-102 clears the models and reads session and status again, not the sheet
 - HYPOTHESIS: a save of the sheet sends one practice and not the whole assessment, so hidden answers are not touched; confirm at `controller.svelte.ts` and `PracticeSheet.svelte`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PracticeSheet.svelte:205-217 sets the part, documents/controller.svelte.ts:527-529 and :609-617 send that one part with the changed fields only
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PracticeSheet.svelte:206-212 sets the part, controller.svelte.ts:527-529 and :609-617 send that one part with the changed fields only
 
 ## Expected Surface
 

@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-06",
+  "slug": "one-form-for-addresses",
+  "workstream": "WS-03",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "06-one-form-for-addresses",
+  "pr": "#296, #299, #300, #301, #302, #304, #306, #308, #311, #313, #320, #321, #322, #324, #325, #327, #329",
+  "landing": "landings/PLAN-06.md",
+  "seq": 6
+}
