@@ -10,6 +10,7 @@
  */
 package de.cuioss.notary.audit.web;
 
+import de.cuioss.notary.audit.config.ContentSettings;
 import de.cuioss.notary.audit.security.UserSession;
 import de.cuioss.notary.audit.service.RailService;
 import io.vertx.ext.web.RoutingContext;
@@ -19,8 +20,10 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * {@code GET /api/v1/rail} (AUN-WEB-3, AUN-WEB-9): the entries of the rail, the bottom bar, the command palette and
@@ -51,7 +54,7 @@ public class RailResource {
 
     private static GroupBody group(RailService.Group group) {
         var nameKey = group.nameKey();
-        return new GroupBody(group.id(), nameKey == null ? group.name() : nameKey,
+        return new GroupBody(group.id(), nameKey == null ? texts(group.name()) : nameKey,
                 group.entries().stream().map(RailResource::entry).toList());
     }
 
@@ -67,7 +70,15 @@ public class RailResource {
             var key = "lens." + entry.element();
             return new DisplayBody(key, key + ".description", "lens-" + entry.element(), "grey");
         }
-        return new DisplayBody(display.name(), display.description(), display.icon(), display.color());
+        return new DisplayBody(texts(display.name()), texts(display.description()), display.icon(), display.color());
+    }
+
+    /** The texts in the order of the languages, so that the answer is written the same way every time. */
+    private static Map<String, String> texts(Map<String, String> byLanguage) {
+        var texts = new LinkedHashMap<String, String>();
+        ContentSettings.LANGUAGES.stream().filter(byLanguage::containsKey)
+                .forEach(language -> texts.put(language, byLanguage.get(language)));
+        return texts;
     }
 
     /**

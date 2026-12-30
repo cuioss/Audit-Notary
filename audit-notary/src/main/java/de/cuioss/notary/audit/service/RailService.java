@@ -79,7 +79,9 @@ public class RailService {
         registers.entries().addAll(List.of(Entry.lens("catalogs", "/catalogs"), Entry.lens("reports", "/reports"),
                 Entry.lens("settings", "/settings")));
         rail.add(registers);
-        return rail.stream().filter(group -> !group.entries().isEmpty()).toList();
+        return rail.stream().filter(group -> !group.entries().isEmpty())
+                .map(group -> new Group(group.id(), group.name(), group.nameKey(), List.copyOf(group.entries())))
+                .toList();
     }
 
     /** The entries of the switched-on elements the user may read, by their id, in the order of {@code categories}. */

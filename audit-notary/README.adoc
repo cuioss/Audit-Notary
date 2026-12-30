@@ -27,6 +27,7 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 paths and the days of its entries, and the `PlacementMap` it yields answers the repository and the path of an element
 at an instant; `ContentReader` checks `content-language`, `categories` and `rail`,
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
+`ContentSettings` keeps the display descriptor of every content element (`DisplayDescriptor`).
 `ModuleRegistry` is the one list of the modules with their parts, settings, catalogs and label fields.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
 
@@ -44,7 +45,9 @@ and gains no new capability (ADR-0004).
 |The only package that uses the libraries (AUN-GEN-4): `RepositoryService` builds the registry and clones or fetches;
 `LibraryRepositoryRules` answers the validation with the library's refusals; `RepositoryLifecycle` runs the fetch every
 `fetch.interval`; the health checks; `ContentAccess` answers whether a user may read a content element, the
-configuration area or the catalogs, by the element and never by its repository (AUN-AUTH-2)
+configuration area or the catalogs, by the element and never by its repository (AUN-AUTH-2); `RailService` computes the
+groups and the entries of the rail from the content `AppliedContent` answers, the content elements as they are applied
+(`ConfiguredContent`: those of the configuration directory)
 
 |`web`
 |`RequestGate` in front of every request; `FailureHandler` behind every request that ended with an exception nothing
@@ -87,6 +90,10 @@ Strict cookie is sent from there on). A failed login answers `400` with a page t
 
 |`GET /api/v1/session`, `GET /api/v1/due`, `GET /api/v1/events`
 |The user, the rights per content element and the anti-CSRF token; the Due list (empty until the document index is built); the event stream
+
+|`GET /api/v1/rail`
+|The rail groups with the fixed lenses and the content elements that are switched on and that the user may read, in
+the order of `rail` (`RailResource`)
 |===
 
 [#configuration]
