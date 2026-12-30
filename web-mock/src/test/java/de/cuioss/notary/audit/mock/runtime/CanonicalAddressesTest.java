@@ -171,7 +171,7 @@ class CanonicalAddressesTest {
             "/isms/risk/R-004?at=zzz", "/isms/risk/R-004?origin=x",
             "/isms/documents?kind=policy", "/isms/documents?kind=Policy", "/isms/documents/new?kind=policy",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2?kind=policy",
-            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=V1",
+            "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=.v1",
             "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2/compare?from=v1&from=v2"})
     @DisplayName("replaces a return address of the ISMS lens with a name outside the rule, a bad or repeated value or a fragment by /")
     void shouldReplaceIsmsAddressesWithOtherQueries(String candidate) {
@@ -197,7 +197,10 @@ class CanonicalAddressesTest {
     @ValueSource(strings = {"/reports", "/reports/samm-trend", "/reports/samm-trend?scope=payments",
             "/reports/samm-compare", "/reports/samm-compare?scope=payments",
             "/reports/samm-compare?scope=payments&from=2026-q2&to=2026-q4",
-            "/reports/samm-compare?to=2026-q4&from=2026-q2&scope=payments", "/reports/threat-evaluation",
+            "/reports/samm-compare?to=2026-q4&from=2026-q2&scope=payments",
+            "/reports/samm-compare?scope=01JZC1D3F5H7K9N1Q3S5V7X9Z2&from=01JZD2F4H6K8N0Q2S4V6X8Z0C3&to=01JZD3G5J7M9P1R3T5W7Y9B1D4",
+            "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm",
+            "/reports/threat-evaluation",
             "/reports/risk-register", "/reports/risk-register?as-of=2026-03-01",
             "/reports/risk-register?as-of=audit-2026-03", "/reports/risk-register?as-of=risks%2FR-012%2Fv2",
             "/reports/risk-register?as-of=risks/R-012/v2", "/isms/risk/R-012?at=v2"})
@@ -209,7 +212,7 @@ class CanonicalAddressesTest {
     @ParameterizedTest
     @ValueSource(strings = {"/reports/samm-trend?as-of=2026-03-01", "/reports/samm-trend?from=a",
             "/reports/samm-compare?as-of=2026-03-01", "/reports/samm-compare?scope=payments&scope=shop",
-            "/reports/samm-compare?scope=Payments", "/reports/threat-evaluation?scope=payments",
+            "/reports/samm-compare?scope=.payments", "/reports/threat-evaluation?scope=payments",
             "/reports/risk-register?scope=payments", "/reports/risk-register?as-of=",
             "/reports/risk-register?as-of=%2Fetc", "/reports/risk-register?as-of=a&as-of=b",
             "/reports/risk-register?as-of=2026-03-01#x", "/reports?as-of=2026-03-01",

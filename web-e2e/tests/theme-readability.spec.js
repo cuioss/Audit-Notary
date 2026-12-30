@@ -145,6 +145,12 @@ import {
 } from './helpers/configuration.js';
 import * as threatAddresses from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2025_Q4,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q4,
+} from './helpers/samm-ids.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set
@@ -154,11 +160,19 @@ const VIEWS = [
   ['workshop', '/', 'due-view'],
   ['empty', '/', 'due-view'],
   ['workshop', '/samm', 'samm-overview'],
-  ['workshop', '/samm/scope/payments', 'scope-sheet'],
-  ['workshop', '/samm/scope/payments/assessment/2026-q4', 'assessment-sheet'],
-  ['workshop', '/samm/scope/payments/assessment/2026-q4/practice/sm', 'practice-sheet'],
-  ['read-only', '/samm/scope/payments/assessment/2026-q4/practice/sm', 'practice-sheet'],
-  ['release', '/samm/scope/payments/assessment/2026-q4/release', 'release-view'],
+  ['workshop', `/samm/scope/${PAYMENTS}`, 'scope-sheet'],
+  ['workshop', `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`, 'assessment-sheet'],
+  [
+    'workshop',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
+    'practice-sheet',
+  ],
+  [
+    'read-only',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
+    'practice-sheet',
+  ],
+  ['release', `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`, 'release-view'],
   ['workshop', '/threat-models', 'threat-evaluation-table'],
   ['release', '/threat-models', 'threat-forbidden', withoutRail],
   ['release', '/threat-models', 'not-found-view'],
@@ -178,8 +192,12 @@ const VIEWS = [
   ],
   ['workshop', '/reports', 'reports-view'],
   ['workshop', '/reports/samm-trend', 'trend-chart'],
-  ['workshop', '/reports/samm-trend?scope=payments', 'trend-functions-chart'],
-  ['workshop', '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2', 'compare-chart'],
+  ['workshop', `/reports/samm-trend?scope=${PAYMENTS}`, 'trend-functions-chart'],
+  [
+    'workshop',
+    `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
+    'compare-chart',
+  ],
   ['workshop', '/reports/threat-evaluation', 'threat-evaluation-table'],
   ['release', '/reports/threat-evaluation', 'threat-forbidden'],
   ['workshop', '/reports/risk-register', 'risk-table'],
@@ -797,7 +815,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'a new assessment while one is open',
     'workshop',
-    newAssessmentAddress('payments'),
+    newAssessmentAddress(PAYMENTS),
     'new-assessment-sheet',
     'open-notice',
     async () => {},
@@ -817,7 +835,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets of a scope',
     'workshop',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'targets-ta-target',
     async () => {},
@@ -825,7 +843,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets that were changed',
     'workshop',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'save-targets',
     async (page) => {
@@ -835,7 +853,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'a conflict of the targets',
     'workshop#targets-conflict',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'conflict-target-ta',
     async (page) => {
@@ -846,7 +864,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets that were refused',
     'workshop#targets-invalid',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'targets-failure',
     async (page) => {
@@ -858,7 +876,7 @@ const SAMM_COMPLETION_STATES = [
   [
     'the targets read only',
     'read-only',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'targets',
     async () => {},
@@ -866,11 +884,11 @@ const SAMM_COMPLETION_STATES = [
   [
     'the trend with the versions it leaves out',
     'workshop',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'scope-sheet',
     'trend-omitted',
     async (page) => {
-      await patchRead(page, `**${trendPath('payments')}`, (trend) => ({ ...trend, omitted: 2 }));
+      await patchRead(page, `**${trendPath(PAYMENTS)}`, (trend) => ({ ...trend, omitted: 2 }));
       await page.reload();
     },
   ],
@@ -1063,7 +1081,7 @@ const REPORT_STATES = [
   [
     'the pairs of a scope and its pickers',
     'workshop',
-    compareAddress('payments'),
+    compareAddress(PAYMENTS),
     'samm-compare-view',
     'compare-pairs',
     async () => {},
@@ -3155,7 +3173,7 @@ const RISK_STATES = [
   german([
     'the gaps of a scope',
     'workshop',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'samm-view',
     'gaps-table',
     // The long list is folded: the audit draws all of it, the link of a gap that has a risk among them.
@@ -3167,7 +3185,7 @@ const RISK_STATES = [
   [
     'the gaps of a scope of a person who may only read',
     'read-only',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'samm-view',
     'gaps-table',
     async () => {},
@@ -3175,7 +3193,7 @@ const RISK_STATES = [
   [
     'the gaps of a scope that cannot be read',
     'workshop',
-    '/samm/scope/payments',
+    `/samm/scope/${PAYMENTS}`,
     'samm-view',
     'gaps-failure',
     async (page) => {

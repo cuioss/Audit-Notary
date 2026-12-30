@@ -28,6 +28,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,9 +39,15 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -58,18 +65,47 @@ class SammCompletionTest {
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
     private static final Pattern CHECKSUM = Pattern.compile("sha256:[0-9a-f]{64}");
     private static final double TOLERANCE = 1e-12;
-    private static final List<String> SCOPES = List.of("payments", "identity", "shop", "organisation");
+    private static final List<String> SCOPES = List.of(PAYMENTS, "identity", "shop", "organisation");
     private static final ClassLoader CLASS_LOADER = SammCompletionTest.class.getClassLoader();
     private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
             new ScenarioLoader(MockClient.MAPPER, name -> ScenarioRegistry.readDataFile(CLASS_LOADER, name)), CLASS_LOADER);
 
     /** The assessment fixtures, found as the {@code samm-assessment-*.json} files of the data folder. */
     private static final List<String> ASSESSMENT_FILES = assessmentFiles();
-    /** The assessments that workshop holds released under their own file: the released variants of other states are no members. */
-    private static final List<String> FROZEN = ASSESSMENT_FILES.stream()
-            .filter(name -> "released".equals(data("samm-assessment-" + name + ".json").path("state").asText()))
-            .filter(name -> name.equals(data("samm-assessment-" + name + ".json").path("id").asText()))
-            .toList();
+    /**
+     * The documents of the assessments that workshop holds released, as its scopes list them: an assessment another state
+     * releases is no member.
+     */
+    private static final List<String> FROZEN = frozen();
+
+    private static List<String> frozen() {
+        try (var client = start("workshop")) {
+            List<String> documents = new ArrayList<>();
+            for (var scope : get(client, SAMM + "scopes").path("scopes")) {
+                for (var assessment : get(client, SAMM + "scopes/" + scope.path("id").asText()).path("assessments")) {
+                    if ("released".equals(assessment.path("state").asText())) {
+                        documents.add(assessment.path("document").asText());
+                    }
+                }
+            }
+            return List.copyOf(documents);
+        }
+    }
+
+    /** The file of each released assessment by its document, read from the assessment fixtures. */
+    private static final Map<String, String> RELEASED_FILES = releasedFiles();
+
+    private static Map<String, String> releasedFiles() {
+        Map<String, String> files = new HashMap<>();
+        for (String name : ASSESSMENT_FILES) {
+            var fixture = data("samm-assessment-" + name + ".json");
+            if ("released".equals(fixture.path("state").asText())
+                    && files.put(fixture.path("id").asText(), name) != null) {
+                throw new IllegalStateException("two released fixtures of " + fixture.path("id").asText());
+            }
+        }
+        return Map.copyOf(files);
+    }
 
     private static List<String> assessmentFiles() {
         try (var files = Files.list(Path.of(CLASS_LOADER.getResource("scenarios/data/samm-models.json").toURI()).getParent())) {
@@ -221,6 +257,25 @@ class SammCompletionTest {
         }
 
         @Test
+        @DisplayName("every scope of the list answers its read with its id; an id no scope has answers 404 NOT_FOUND")
+        void shouldAnswerNotFoundForAScopeThatDoesNotExist() {
+            try (var client = start("workshop")) {
+                var unknown = client.get(SAMM + "scopes/01JZF9Z9Z9Z9Z9Z9Z9Z9Z9Z9Z9");
+                List<String> listed = new ArrayList<>();
+                get(client, SAMM + "scopes").path("scopes").forEach(scope -> listed.add(scope.path("id").asText()));
+                assertAll(
+                        () -> assertTrue(listed.containsAll(SCOPES), listed.toString()),
+                        () -> listed.forEach(scope -> {
+                            var read = client.get(SAMM + "scopes/" + scope);
+                            assertEquals(200, read.statusCode(), scope);
+                            assertEquals(scope, json(read).path("id").asText());
+                        }),
+                        () -> assertEquals(404, unknown.statusCode()),
+                        () -> assertEquals("NOT_FOUND", json(unknown).path("outcome").asText()));
+            }
+        }
+
+        @Test
         @DisplayName("every scope has a trend: points oldest first, the overall of the scope read, functions that average to it")
         void shouldServeATrendPerScope() {
             try (var client = start("workshop")) {
@@ -252,9 +307,9 @@ class SammCompletionTest {
                             () -> assertEquals(0, trend.path("omitted").asInt(-1)),
                             () -> assertEquals(released, points.size(), "one point per released assessment"));
                 }
-                var payments = get(client, SAMM + "payments/trend");
+                var payments = get(client, SAMM + PAYMENTS + "/trend");
                 assertAll(
-                        () -> assertEquals(List.of("2025-q4", "2026-q2"),
+                        () -> assertEquals(List.of(PAYMENTS_2025_Q4, PAYMENTS_2026_Q2),
                                 texts(payments.path("points").findValues("assessment"))),
                         () -> assertEquals("v2.2.0", payments.path("modelVersion").asText()),
                         () -> assertEquals(0.9583333333333334, payments.path("points").get(0).path("overall").asDouble()),
@@ -419,12 +474,12 @@ class SammCompletionTest {
         @DisplayName("an assessment of Payments or Identity is refused with ASSESSMENT_OPEN that names the open one")
         void shouldRefuseAnAssessmentWhileOneIsOpen() {
             try (var client = start("workshop")) {
-                var payments = client.change("POST", SAMM + "payments/assessments", "{}");
+                var payments = client.change("POST", SAMM + PAYMENTS + "/assessments", "{}");
                 var identity = client.change("POST", SAMM + "identity/assessments", "{}");
                 assertAll(
                         () -> assertEquals(409, payments.statusCode()),
                         () -> assertEquals("ASSESSMENT_OPEN", json(payments).path("outcome").asText()),
-                        () -> assertEquals("2026-q4", json(payments).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, json(payments).path("assessment").asText()),
                         () -> assertEquals("draft", json(payments).path("state").asText()),
                         () -> assertEquals(409, identity.statusCode()),
                         () -> assertEquals("2026-q4", json(identity).path("assessment").asText()),
@@ -532,7 +587,7 @@ class SammCompletionTest {
     @DisplayName("the targets of a scope in workshop")
     class Targets {
 
-        private static final String SAVE = DOC + "payments/save";
+        private static final String SAVE = DOC + PAYMENTS + "/save";
 
         @Test
         @DisplayName("the first save of the targets answers SAVED with the blob a41f09c and moves to targets-saved; the scope read shows them")
@@ -540,7 +595,7 @@ class SammCompletionTest {
             try (var client = start("workshop")) {
                 var response = client.change("POST", SAVE, "{}");
                 var saved = json(response);
-                var scope = get(client, SAMM + "scopes/payments");
+                var scope = get(client, SAMM + "scopes/" + PAYMENTS);
                 assertAll(
                         () -> assertEquals(200, response.statusCode()),
                         () -> assertEquals("SAVED", saved.path("outcome").asText()),
@@ -585,7 +640,7 @@ class SammCompletionTest {
                 var event = awaitEvent(lines, "document-saved");
                 assertAll(
                         () -> assertEquals("samm-assessments", event.path("repository").asText()),
-                        () -> assertEquals("payments", event.path("id").asText()),
+                        () -> assertEquals(PAYMENTS, event.path("id").asText()),
                         () -> assertEquals("targets", event.path("part").asText()),
                         () -> assertEquals(List.of("/ta", "/rt", "/om"), texts(event.path("fields"))),
                         () -> assertEquals("p-4c1a9e", event.path("by").path("pseudonym").asText()));
@@ -637,7 +692,7 @@ class SammCompletionTest {
                         () -> assertEquals(200, second.statusCode()),
                         () -> assertEquals("a41f09c", json(second).path("parts").path("targets").path("blob").asText()),
                         () -> assertEquals("targets-saved", stateOf(client)),
-                        () -> assertEquals(3, get(client, SAMM + "scopes/payments").path("targets").path("ta").path("target").asDouble()));
+                        () -> assertEquals(3, get(client, SAMM + "scopes/" + PAYMENTS).path("targets").path("ta").path("target").asDouble()));
             }
         }
     }
@@ -664,7 +719,7 @@ class SammCompletionTest {
                         () -> assertEquals(409, response.statusCode()),
                         () -> assertEquals("DOCUMENT_RELEASED", json(response).path("outcome").asText()),
                         () -> assertEquals("assessments/" + document + "/v1", json(response).path("tag").asText()),
-                        () -> assertEquals(data("samm-assessment-" + document + ".json").path("release").path("tag").asText(),
+                        () -> assertEquals(get(client, DOC + document).path("release").path("tag").asText(),
                                 json(response).path("tag").asText()),
                         () -> assertEquals("ready", stateOf(client)));
             }
@@ -678,31 +733,31 @@ class SammCompletionTest {
                 assertEquals(": connected", lines.next());
                 goTo(client, "assessment-released-meanwhile");
                 var event = awaitEvent(lines, "document-transitioned");
-                var save = client.change("POST", DOC + "payments-2026-q4/save", "{}");
-                var draft = client.change("PUT", DRAFT + "payments-2026-q4", "{}");
-                var submit = client.change("POST", DOC + "payments-2026-q4/transitions/samm.submit", "{}");
-                var release = client.change("POST", RELEASE + "payments-2026-q4", "{}");
-                var assessment = get(client, DOC + "payments-2026-q4");
-                var scope = get(client, SAMM + "scopes/payments");
+                var save = client.change("POST", DOC + PAYMENTS_2026_Q4_DOCUMENT + "/save", "{}");
+                var draft = client.change("PUT", DRAFT + PAYMENTS_2026_Q4_DOCUMENT, "{}");
+                var submit = client.change("POST", DOC + PAYMENTS_2026_Q4_DOCUMENT + "/transitions/samm.submit", "{}");
+                var release = client.change("POST", RELEASE + PAYMENTS_2026_Q4_DOCUMENT, "{}");
+                var assessment = get(client, DOC + PAYMENTS_2026_Q4_DOCUMENT);
+                var scope = get(client, SAMM + "scopes/" + PAYMENTS);
                 var list = get(client, SAMM + "scopes").path("scopes").get(0);
-                var trend = get(client, SAMM + "payments/trend");
+                var trend = get(client, SAMM + PAYMENTS + "/trend");
                 assertAll(
                         () -> List.of(submit, release).forEach(refusal -> {
                             assertEquals(409, refusal.statusCode());
                             assertEquals("DOCUMENT_RELEASED", json(refusal).path("outcome").asText());
-                            assertEquals("assessments/payments-2026-q4/v1", json(refusal).path("tag").asText());
+                            assertEquals("assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/v1", json(refusal).path("tag").asText());
                         }),
                         () -> assertEquals(409, save.statusCode()),
-                        () -> assertEquals("assessments/payments-2026-q4/v1", json(save).path("tag").asText()),
+                        () -> assertEquals("assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/v1", json(save).path("tag").asText()),
                         () -> assertEquals(409, draft.statusCode()),
                         () -> assertEquals("DOCUMENT_RELEASED", json(draft).path("outcome").asText()),
                         () -> assertEquals("released", assessment.path("state").asText()),
                         () -> assertEquals("released", scope.path("assessments").get(0).path("state").asText()),
-                        () -> assertEquals("2026-q4", list.path("latest").path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, list.path("latest").path("assessment").asText()),
                         () -> assertTrue(list.path("open").isNull()),
                         () -> assertEquals(3, trend.path("points").size()),
-                        () -> assertEquals("2026-q4", trend.path("points").get(2).path("assessment").asText()),
-                        () -> assertEquals("payments-2026-q4", event.path("id").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, trend.path("points").get(2).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4_DOCUMENT, event.path("id").asText()),
                         () -> assertEquals("released", event.path("state").asText()),
                         () -> assertEquals(1, event.path("version").asInt()),
                         () -> assertEquals("p-7d2e58", event.path("by").path("pseudonym").asText()));
@@ -714,8 +769,8 @@ class SammCompletionTest {
         void shouldRefuseInvalidEvidence() {
             try (var client = start("workshop")) {
                 goTo(client, "evidence-invalid");
-                for (var response : List.of(client.change("POST", DOC + "payments-2026-q4/save", "{}"),
-                        client.change("PUT", DRAFT + "payments-2026-q4", "{}"))) {
+                for (var response : List.of(client.change("POST", DOC + PAYMENTS_2026_Q4_DOCUMENT + "/save", "{}"),
+                        client.change("PUT", DRAFT + PAYMENTS_2026_Q4_DOCUMENT, "{}"))) {
                     var errors = json(response).path("errors");
                     assertAll(
                             () -> assertEquals(422, response.statusCode()),
@@ -736,17 +791,17 @@ class SammCompletionTest {
         @DisplayName("model-versions-differ answers the comparison 422 MODEL_VERSIONS_DIFFER with both assessments; ready answers the comparison")
         void shouldAnswerModelVersionsDiffer() {
             try (var client = start("workshop")) {
-                var before = client.get(SAMM + "payments/compare?from=2026-q2&to=2026-q4");
+                var before = client.get(SAMM + PAYMENTS + "/compare?from=" + PAYMENTS_2026_Q2 + "&to=" + PAYMENTS_2026_Q4);
                 goTo(client, "model-versions-differ");
-                var response = client.get(SAMM + "payments/compare?from=2026-q2&to=2026-q4");
+                var response = client.get(SAMM + PAYMENTS + "/compare?from=" + PAYMENTS_2026_Q2 + "&to=" + PAYMENTS_2026_Q4);
                 var body = json(response);
                 assertAll(
                         () -> assertEquals(200, before.statusCode()),
                         () -> assertEquals(422, response.statusCode()),
                         () -> assertEquals("MODEL_VERSIONS_DIFFER", body.path("outcome").asText()),
-                        () -> assertEquals("2026-q2", body.path("from").path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q2, body.path("from").path("assessment").asText()),
                         () -> assertEquals("v2.1.0", body.path("from").path("modelVersion").asText()),
-                        () -> assertEquals("2026-q4", body.path("to").path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, body.path("to").path("assessment").asText()),
                         () -> assertEquals("v2.2.0", body.path("to").path("modelVersion").asText()));
             }
         }
@@ -811,7 +866,7 @@ class SammCompletionTest {
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
                         client.change("POST", SAMM + "shop/assessments", "{}"),
                         client.change("POST", SAMM + "organisation/assessments", "{}"),
-                        client.change("POST", DOC + "payments/save", "{}"),
+                        client.change("POST", DOC + PAYMENTS + "/save", "{}"),
                         client.change("POST", DOC + "identity/save", "{}"),
                         client.change("POST", DOC + "shop/save", "{}"),
                         client.change("POST", DOC + "organisation/save", "{}"));
@@ -822,10 +877,10 @@ class SammCompletionTest {
                             assertEquals(503, write.statusCode());
                             assertEquals("GIT_UNAVAILABLE", json(write).path("outcome").asText());
                         }),
-                        () -> assertEquals("DRAFT_SAVED", json(client.change("PUT", DRAFT + "payments-2026-q4", "{}"))
+                        () -> assertEquals("DRAFT_SAVED", json(client.change("PUT", DRAFT + PAYMENTS_2026_Q4_DOCUMENT, "{}"))
                                 .path("outcome").asText()),
                         () -> assertEquals(200, client.get(SAMM + "scopes").statusCode()),
-                        () -> assertEquals(200, client.get(SAMM + "payments/trend").statusCode()),
+                        () -> assertEquals(200, client.get(SAMM + PAYMENTS + "/trend").statusCode()),
                         () -> assertEquals(200, client.get(SAMM + "models").statusCode()));
             }
         }
@@ -856,11 +911,11 @@ class SammCompletionTest {
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
                         client.change("POST", SAMM + "shop/assessments", "{}"),
                         client.change("POST", SAMM + "organisation/assessments", "{}"),
-                        client.change("POST", DOC + "payments/save", "{}"));
+                        client.change("POST", DOC + PAYMENTS + "/save", "{}"));
                 assertAll(
                         () -> assertEquals(2, get(client, SAMM + "models").path("models").size()),
                         () -> SCOPES.forEach(scope -> assertEquals(200, client.get(SAMM + scope + "/trend").statusCode(), scope)),
-                        () -> assertEquals(2, get(client, SAMM + "payments/trend").path("points").size()),
+                        () -> assertEquals(2, get(client, SAMM + PAYMENTS + "/trend").path("points").size()),
                         () -> writes.forEach(write -> {
                             assertEquals(403, write.statusCode());
                             assertEquals("FORBIDDEN", json(write).path("outcome").asText());
@@ -873,19 +928,19 @@ class SammCompletionTest {
         @DisplayName("release reads the models and the trends; released adds the third point, released-meanwhile answers every write DOCUMENT_RELEASED")
         void shouldServeTheReleaseProfile() {
             try (var client = start("release")) {
-                var before = get(client, SAMM + "payments/trend");
+                var before = get(client, SAMM + PAYMENTS + "/trend");
                 goTo(client, "released");
-                var released = get(client, SAMM + "payments/trend");
+                var released = get(client, SAMM + PAYMENTS + "/trend");
                 goTo(client, "review");
                 goTo(client, "released-meanwhile");
-                var response = client.change("POST", RELEASE + "payments-2026-q4", "{}");
-                var draft = client.change("PUT", DRAFT + "payments-2026-q4", "{}");
-                var save = client.change("POST", DOC + "payments-2026-q4/save", "{}");
-                var submit = client.change("POST", DOC + "payments-2026-q4/transitions/samm.submit", "{}");
-                var assessment = get(client, DOC + "payments-2026-q4");
-                var scope = get(client, SAMM + "scopes/payments");
+                var response = client.change("POST", RELEASE + PAYMENTS_2026_Q4_DOCUMENT, "{}");
+                var draft = client.change("PUT", DRAFT + PAYMENTS_2026_Q4_DOCUMENT, "{}");
+                var save = client.change("POST", DOC + PAYMENTS_2026_Q4_DOCUMENT + "/save", "{}");
+                var submit = client.change("POST", DOC + PAYMENTS_2026_Q4_DOCUMENT + "/transitions/samm.submit", "{}");
+                var assessment = get(client, DOC + PAYMENTS_2026_Q4_DOCUMENT);
+                var scope = get(client, SAMM + "scopes/" + PAYMENTS);
                 var list = get(client, SAMM + "scopes").path("scopes").get(0);
-                var trend = get(client, SAMM + "payments/trend");
+                var trend = get(client, SAMM + PAYMENTS + "/trend");
                 assertAll(
                         () -> assertEquals(2, get(client, SAMM + "models").path("models").size()),
                         () -> SCOPES.forEach(s -> assertEquals(200, client.get(SAMM + s + "/trend").statusCode(), s)),
@@ -895,7 +950,7 @@ class SammCompletionTest {
                         () -> List.of(response, draft, save, submit).forEach(refusal -> {
                             assertEquals(409, refusal.statusCode());
                             assertEquals("DOCUMENT_RELEASED", json(refusal).path("outcome").asText());
-                            assertEquals("assessments/payments-2026-q4/v1", json(refusal).path("tag").asText());
+                            assertEquals("assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/v1", json(refusal).path("tag").asText());
                         }),
                         () -> assertEquals("released", assessment.path("state").asText()),
                         () -> assertEquals("released", scope.path("assessments").get(0).path("state").asText()),
@@ -991,7 +1046,7 @@ class SammCompletionTest {
             try (var client = start("degraded")) {
                 var writes = List.of(client.change("POST", SAMM + "scopes", "{}"),
                         client.change("POST", SAMM + "shop/assessments", "{}"),
-                        client.change("POST", DOC + "payments/save", "{}"));
+                        client.change("POST", DOC + PAYMENTS + "/save", "{}"));
                 var models = client.get(SAMM + "models");
                 var trends = SCOPES.stream().map(scope -> client.get(SAMM + scope + "/trend")).toList();
                 goTo(client, "recovered");
@@ -1043,15 +1098,16 @@ class SammCompletionTest {
         @DisplayName("the trends are the scores of the answers: the three of Payments are the same points, the one of Shop and Organisation likewise")
         void shouldMirrorTheAnswers() {
             var model = data("samm-model-v2.2.0.json");
-            Map<String, String> documents = Map.of("samm-trend-payments.json", "payments", "samm-trend-payments-released.json",
-                    "payments", "samm-trend-shop.json", "shop", "samm-trend-organisation.json", "organisation");
+            Map<String, String> documents = Map.of("samm-trend-payments.json", PAYMENTS, "samm-trend-payments-released.json",
+                    PAYMENTS, "samm-trend-shop.json", "shop", "samm-trend-organisation.json", "organisation");
             documents.forEach((trendFile, scope) -> {
                 var trend = data(trendFile);
                 assertEquals(scope, trend.path("scope").asText(), trendFile);
                 for (var point : trend.path("points")) {
                     // the third point of Payments is the released Payments 2026 Q4, which has a file of its own
                     String document = point.path("document").asText();
-                    String file = "payments-2026-q4".equals(document) ? document + "-released" : document;
+                    String file = RELEASED_FILES.get(document);
+                    assertNotNull(file, document);
                     assertScores(point, Scores.of(model, data("samm-assessment-" + file + ".json").path("answers")));
                 }
             });
@@ -1060,7 +1116,7 @@ class SammCompletionTest {
             assertAll(
                     () -> assertEquals(withTwo.get(0), withThree.get(0)),
                     () -> assertEquals(withTwo.get(1), withThree.get(1)),
-                    () -> assertEquals("2026-q4", withThree.get(2).path("assessment").asText()),
+                    () -> assertEquals(PAYMENTS_2026_Q4, withThree.get(2).path("assessment").asText()),
                     () -> assertEquals("2026-11-24", withThree.get(2).path("date").asText()),
                     () -> assertEquals(1.65, withThree.get(2).path("overall").asDouble()));
         }

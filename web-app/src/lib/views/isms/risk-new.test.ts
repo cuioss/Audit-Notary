@@ -24,6 +24,12 @@ import RisksView from './RisksView.svelte';
 import * as threatAddresses from '../../threats/model';
 import * as ismsModel from '../../isms/model';
 import * as riskAddresses from '../../isms/risks';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4_DOCUMENT,
+} from '../../test/sammIds';
 
 /**
  * A new risk (UC-ISMS-2, UC-SAMM-6, UC-TM-3) against the `risk-*` states of the `workshop` profile and against `read-only`
@@ -31,7 +37,7 @@ import * as riskAddresses from '../../isms/risks';
  * the server assigns, the form that starts from a gap or a threat, what a refused origin says in place of the form, the
  * refusals of the create, and the question before the page is left. The day is the mock's, 2026-11-26.
  */
-const GAP_SM = 'samm-assessments:assessment/payments-2026-q2#sm';
+const GAP_SM = `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`;
 const THREAT_T02 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-02';
 const THREAT_T09 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-09';
 
@@ -238,7 +244,7 @@ describe('the form that starts from a gap', () => {
     );
     expect(screen.getByTestId('new-risk-origin-open')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q2/practice/sm',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q2}/practice/sm`,
     );
     expect(screen.getByTestId('save-state')).toHaveTextContent('The suggestion stays on this page');
     expect(
@@ -342,7 +348,7 @@ describe('the form that starts from a threat', () => {
 
 describe('an origin that cannot be made into a risk', () => {
   it('names the risk that is made from a gap already, and leads to it', async () => {
-    await open('workshop', 'samm-assessments:assessment/payments-2026-q2#st');
+    await open('workshop', `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#st`);
     const refused = await screen.findByTestId('risk-origin-refused');
     expect(refused).toHaveTextContent('This origin is a risk already');
     expect(refused).toHaveTextContent('The risk R-015 is made from it.');
@@ -373,7 +379,7 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('says that a practice of an assessment that is not released is no origin yet', async () => {
-    await open('workshop', 'samm-assessments:assessment/payments-2026-q4#sm');
+    await open('workshop', `samm-assessments:assessment/${PAYMENTS_2026_Q4_DOCUMENT}#sm`);
     expect(await screen.findByTestId('risk-origin-refused')).toHaveTextContent(
       'This practice has no released assessment',
     );
@@ -406,7 +412,7 @@ describe('an origin that cannot be made into a risk', () => {
   });
 
   it('draws the icon of what the refusal says, not a lock', async () => {
-    await open('workshop', 'samm-assessments:assessment/payments-2026-q2#st');
+    await open('workshop', `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#st`);
     const has = await screen.findByTestId('risk-origin-refused');
     expect(has.querySelector('[data-icon="state.done"]')).not.toBeNull();
     expect(has.querySelector('[data-icon="state.lock"]')).toBeNull();

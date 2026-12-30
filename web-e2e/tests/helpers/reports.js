@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 import * as threatAddresses from './threats.js';
 import * as riskAddresses from './isms-risks.js';
+import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from './samm-ids.js';
 
 /**
  * What the lens Reports of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, Reports): the
@@ -77,7 +78,7 @@ export const SUMMARY = {
 
 /** The latest released assessment of every scope of the dashboard, as the page writes it. */
 export const LATEST = [
-  { scope: 'payments', name: 'Payments', score: '1.36', change: '+0.4 since the release before' },
+  { scope: PAYMENTS, name: 'Payments', score: '1.36', change: '+0.4 since the release before' },
   {
     scope: 'shop',
     name: 'Web shop',
@@ -98,13 +99,13 @@ export const LATEST = [
  */
 export const SCOPES = [
   {
-    id: 'payments',
+    id: PAYMENTS,
     title: 'Payments',
     slot: 1,
     version: 'v2.2.0',
     points: [
-      { assessment: '2025-q4', title: 'Payments 2025 Q4', overall: '0.96' },
-      { assessment: '2026-q2', title: 'Payments 2026 Q2', overall: '1.36' },
+      { assessment: PAYMENTS_2025_Q4, title: 'Payments 2025 Q4', overall: '0.96' },
+      { assessment: PAYMENTS_2026_Q2, title: 'Payments 2026 Q2', overall: '1.36' },
     ],
   },
   { id: 'identity', title: 'Identity Platform', slot: 2, version: null, points: [] },
@@ -135,9 +136,9 @@ export const FUNCTIONS = [
 
 /** The two released assessments of Payments the comparison starts from, and their overall change. */
 export const PAIR = {
-  scope: 'payments',
-  from: '2025-q4',
-  to: '2026-q2',
+  scope: PAYMENTS,
+  from: PAYMENTS_2025_Q4,
+  to: PAYMENTS_2026_Q2,
   fromTitle: 'Payments 2025 Q4',
   toTitle: 'Payments 2026 Q2',
   overall: { from: '0.96', to: '1.36', change: '+0.4' },
@@ -160,15 +161,15 @@ export const PAIR = {
 
 /** The assessments of Payments the pickers offer, earliest first, with the text of an option. */
 export const PAYMENTS_ASSESSMENTS = [
-  { id: '2025-q4', option: 'Payments 2025 Q4, Dec 8, 2025, Released' },
-  { id: '2026-q2', option: 'Payments 2026 Q2, Jun 16, 2026, Released' },
-  { id: '2026-q4', option: 'Payments 2026 Q4, Nov 24, 2026, Draft' },
+  { id: PAYMENTS_2025_Q4, option: 'Payments 2025 Q4, Dec 8, 2025, Released' },
+  { id: PAYMENTS_2026_Q2, option: 'Payments 2026 Q2, Jun 16, 2026, Released' },
+  { id: PAYMENTS_2026_Q4, option: 'Payments 2026 Q4, Nov 24, 2026, Draft' },
 ];
 
 /** What `workshop#model-versions-differ` answers for every pair of Payments. */
 export const DIFFER = {
-  from: { assessment: '2026-q2', title: 'Payments 2026 Q2', modelVersion: 'v2.1.0' },
-  to: { assessment: '2026-q4', title: 'Payments 2026 Q4', modelVersion: 'v2.2.0' },
+  from: { assessment: PAYMENTS_2026_Q2, title: 'Payments 2026 Q2', modelVersion: 'v2.1.0' },
+  to: { assessment: PAYMENTS_2026_Q4, title: 'Payments 2026 Q4', modelVersion: 'v2.2.0' },
 };
 
 /**

@@ -38,6 +38,9 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -270,7 +273,7 @@ class IsmsTest {
                 assertEquals("/isms/" + row.path("kind").asText() + "/" + row.path("id").asText(), row.path("address").asText());
                 addresses.add(row.path("address").asText());
             });
-            for (String reference : List.of("samm-assessments:assessment/payments-2026-q2#sm", "threat-models/service/payment-api/model/checkout-flow/threat/T-02")) {
+            for (String reference : List.of("samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm", "threat-models/service/payment-api/model/checkout-flow/threat/T-02")) {
                 addresses.add("/isms/risk/new?origin=" + encode(reference));
             }
             data("isms-documents.json").path("documents")
@@ -771,11 +774,11 @@ class IsmsTest {
         void shouldRecomputeTheGaps() {
             // the gaps file, the scope file, the trend file and the count: the three scopes, and the two states of Payments
             // (the targets saved, the release of Q4)
-            List<String[]> cases = List.of(new String[]{"payments", "isms-gaps-payments.json", "samm-scope-payments.json", "samm-trend-payments.json", "15"},
+            List<String[]> cases = List.of(new String[]{PAYMENTS, "isms-gaps-payments.json", "samm-scope-payments.json", "samm-trend-payments.json", "15"},
                     new String[]{"shop", "isms-gaps-shop.json", "samm-scope-shop.json", "samm-trend-shop.json", "15"},
                     new String[]{"organisation", "isms-gaps-organisation.json", "samm-scope-organisation.json", "samm-trend-organisation.json", "14"},
-                    new String[]{"payments", "isms-gaps-payments-targets-saved.json", "samm-scope-payments-targets-saved.json", "samm-trend-payments.json", "14"},
-                    new String[]{"payments", "isms-gaps-payments-released.json", "samm-scope-payments-released.json", "samm-trend-payments-released.json", "13"});
+                    new String[]{PAYMENTS, "isms-gaps-payments-targets-saved.json", "samm-scope-payments-targets-saved.json", "samm-trend-payments.json", "14"},
+                    new String[]{PAYMENTS, "isms-gaps-payments-released.json", "samm-scope-payments-released.json", "samm-trend-payments-released.json", "13"});
             cases.forEach(fixture -> {
                 String scope = fixture[0];
                 int count = Integer.parseInt(fixture[4]);
@@ -861,8 +864,8 @@ class IsmsTest {
                     () -> assertEquals("Unpatched build agents", references.get("isms/risk/R-042").path("title").asText()),
                     () -> assertEquals("Payment API, checkout flow: T-02",
                             references.get("threat-models/service/payment-api/model/checkout-flow/threat/T-02").path("title").asText()),
-                    () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/sm",
-                            references.get("samm-assessments:assessment/payments-2026-q2#sm").path("address").asText()));
+                    () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q2 + "/practice/sm",
+                            references.get("samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm").path("address").asText()));
             // the references a value names resolve, the reference files of the earlier steps stay
             List<JsonNode> reads = new ArrayList<>();
             RISKS.keySet().forEach(id -> reads.add(risk(id)));

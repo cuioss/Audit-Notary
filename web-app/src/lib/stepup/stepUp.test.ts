@@ -6,13 +6,14 @@ import type { Status } from '../api/types';
 import { status } from '../stores/app';
 import { scenarioFetch } from '../test/scenarioFetch';
 import { StepUpHandler } from './stepUp';
+import { PAYMENTS_2026_Q4_DOCUMENT } from '../test/sammIds';
 
 /**
  * The step-up handler (UC-ACC-3) against the `release` profile of `web-mock`: the same answers the end-to-end suite
  * sees. The request is the release of the profile's assessment.
  */
 const release = (password?: string) =>
-  apiClient.release('samm-assessments', 'payments-2026-q4', password);
+  apiClient.release('samm-assessments', PAYMENTS_2026_Q4_DOCUMENT, password);
 
 /**
  * Stubs fetch with a scenario and reads its status into the store, as the shell does.
@@ -44,7 +45,7 @@ describe('the method mfa', () => {
     const again = await handler.run(release);
     expect(again).toMatchObject({
       status: 'done',
-      value: { tag: 'assessments/payments-2026-q4/v1' },
+      value: { tag: `assessments/${PAYMENTS_2026_Q4_DOCUMENT}/v1` },
     });
     expect(scenario.state()).toBe('released');
     expect(get(handler.state)).toMatchObject({ working: false, asking: false, notice: null });
@@ -188,7 +189,7 @@ describe('the method password', () => {
     await handler.submit('secret');
     expect(await run).toMatchObject({
       status: 'done',
-      value: { tag: 'assessments/payments-2026-q4/v1' },
+      value: { tag: `assessments/${PAYMENTS_2026_Q4_DOCUMENT}/v1` },
     });
     expect(get(handler.state)).toMatchObject({ asking: false, sending: false });
     expect(scenario.state()).toBe('released');

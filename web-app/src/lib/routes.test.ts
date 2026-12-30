@@ -28,6 +28,11 @@ import {
 import { MODULE_GRAMMARS } from './modules/grammar';
 import { moduleOfRoute } from './modules/registry';
 
+/** ULIDs in the place of the id of a scope and of two of its assessments: the grammar reads them as ids. */
+const SCOPE_ULID = '01JZC1D3F5H7K9N1Q3S5V7X9Z2';
+const EARLIER_ULID = '01JZD2F4H6K8N0Q2S4V6X8Z0C3';
+const LATER_ULID = '01JZD3G5J7M9P1R3T5W7Y9B1D4';
+
 describe('parseAddress', () => {
   it.each([
     ['/', 'due', {}],
@@ -111,6 +116,16 @@ describe('parseAddress', () => {
       route: 'samm.scope',
       params: { scope: 'Payments' },
     });
+  });
+
+  it('reads the ULID of a scope and of an assessment as their ids', () => {
+    const address = `/samm/scope/${SCOPE_ULID}/assessment/${LATER_ULID}/practice/sm`;
+    expect(parseAddress(address)).toEqual({
+      route: 'samm.practice',
+      params: { scope: SCOPE_ULID, assessment: LATER_ULID, practice: 'sm' },
+    });
+    expect(checkReturn(address)).toBe(address);
+    expect(isAppAddress(`/samm/scope/${SCOPE_ULID}/assessment/${LATER_ULID}/release`)).toBe(true);
   });
 });
 
@@ -1072,7 +1087,7 @@ describe('the ISMS lens', () => {
     expect(parseAddress('/isms/risk/new', '?origin=catalogs%2Fservice%2Fpayment-api')).toBeNull();
     expect(parseAddress(`/isms/policy/${DOCUMENT}`, '?at=zzz')).toBeNull();
     expect(parseAddress(`/isms/policy/${DOCUMENT}`, '?at=v1&at=v2')).toBeNull();
-    expect(parseAddress(`/isms/policy/${DOCUMENT}/compare`, '?from=V1')).toBeNull();
+    expect(parseAddress(`/isms/policy/${DOCUMENT}/compare`, '?from=.v1')).toBeNull();
     expect(parseAddress(`/isms/policy/${DOCUMENT}/compare`, '?from=v1&from=v2')).toBeNull();
   });
 
@@ -1120,7 +1135,7 @@ describe('the ISMS lens', () => {
     `/isms/documents/${DOCUMENT}?kind=policy`,
     `/isms/policy/${DOCUMENT}?kind=policy`,
     `/isms/policy/${DOCUMENT}?at=zzz`,
-    `/isms/policy/${DOCUMENT}/compare?from=V1`,
+    `/isms/policy/${DOCUMENT}/compare?from=.v1`,
     `/isms/policy/${DOCUMENT}/compare?from=v1&from=v2`,
     '/isms/Policy',
     `/isms/policy/${DOCUMENT}/release#x`,
@@ -1172,6 +1187,13 @@ describe('the Reports lens', () => {
       '?scope=payments&from=2026-q2&to=2026-q4',
       'reports.samm-compare',
       { scope: 'payments', from: '2026-q2', to: '2026-q4' },
+    ],
+    ['/reports/samm-trend', `?scope=${SCOPE_ULID}`, 'reports.samm-trend', { scope: SCOPE_ULID }],
+    [
+      '/reports/samm-compare',
+      `?scope=${SCOPE_ULID}&from=${EARLIER_ULID}&to=${LATER_ULID}`,
+      'reports.samm-compare',
+      { scope: SCOPE_ULID, from: EARLIER_ULID, to: LATER_ULID },
     ],
     ['/reports/threat-evaluation', '', 'reports.threat-evaluation', {}],
     ['/reports/risk-register', '', 'reports.risk-register', {}],
@@ -1268,7 +1290,8 @@ describe('the Reports lens', () => {
       route: 'reports.threat-evaluation',
       params: {},
     });
-    expect(parseAddress('/reports/samm-compare', '?scope=Payments')).toBeNull();
+    expect(parseAddress('/reports/samm-compare', '?scope=.payments')).toBeNull();
+    expect(parseAddress('/reports/samm-compare', `?scope=${SCOPE_ULID}&to=_x`)).toBeNull();
     expect(parseAddress('/reports/samm-compare', '?from=a&from=b')).toBeNull();
     expect(parseAddress('/reports/risk-register', '?as-of=')).toBeNull();
     expect(parseAddress('/reports/risk-register', '?as-of=%2Fetc')).toBeNull();
@@ -1281,6 +1304,8 @@ describe('the Reports lens', () => {
     '/reports/samm-trend?scope=payments',
     '/reports/samm-compare?scope=payments&from=2026-q2&to=2026-q4',
     '/reports/samm-compare?scope=payments',
+    `/reports/samm-trend?scope=${SCOPE_ULID}`,
+    `/reports/samm-compare?scope=${SCOPE_ULID}&from=${EARLIER_ULID}&to=${LATER_ULID}`,
     '/reports/threat-evaluation',
     '/reports/risk-register',
     '/reports/risk-register?as-of=2026-03-01',
@@ -1296,7 +1321,7 @@ describe('the Reports lens', () => {
     '/reports/samm-trend?from=a',
     '/reports/samm-compare?as-of=2026-03-01',
     '/reports/samm-compare?scope=payments&scope=shop',
-    '/reports/samm-compare?scope=Payments',
+    '/reports/samm-compare?scope=.payments',
     '/reports/threat-evaluation?scope=payments',
     '/reports/risk-register?scope=payments',
     '/reports/risk-register?as-of=',

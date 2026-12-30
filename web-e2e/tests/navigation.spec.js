@@ -3,6 +3,13 @@ import { useScenario } from './helpers/mock.js';
 import { expectRingWhole } from './helpers/focus-ring.js';
 import { FULL_LOAD_TIMEOUT, login, loginLocal } from './helpers/login.js';
 import { useLanguage } from './helpers/documents.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2025_Q4,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4,
+} from './helpers/samm-ids.js';
 
 /**
  * AUN-WEB-3: the entries of the rail, one canonical address per view, and a reload restores it. The four places of the list and
@@ -15,11 +22,21 @@ const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const ADDRESSES = [
   ['/', 'due-view', 'Due', 'Due'],
   ['/samm', 'samm-view', 'SAMM', 'SAMM'],
-  ['/samm/scope/payments/assessment/2026-q4/practice/sm', 'samm-view', 'SAMM', 'SAMM'],
+  [
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
+    'samm-view',
+    'SAMM',
+    'SAMM',
+  ],
   // The forms of the SAMM completion: `new` is reserved in the place of a scope and of an assessment.
   ['/samm/scope/new', 'samm-view', 'SAMM', 'SAMM'],
   ['/samm/scope/shop/assessment/new', 'samm-view', 'SAMM', 'SAMM'],
-  ['/samm/scope/payments/assessment/2026-q4/release', 'release-view', 'SAMM', 'Release'],
+  [
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`,
+    'release-view',
+    'SAMM',
+    'Release',
+  ],
   ['/threat-models', 'threat-models-view', 'Threat models', 'Threat models'],
   ['/threat-models/service/payment-api', 'threat-models-view', 'Threat models', 'Threat models'],
   [
@@ -75,7 +92,7 @@ const ADDRESSES = [
   ['/isms/risk/R-004?at=v1', 'risks-view', 'ISMS', 'ISMS'],
   ['/isms/risk/new', 'risks-view', 'ISMS', 'ISMS'],
   [
-    `/isms/risk/new?origin=${encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm')}`,
+    `/isms/risk/new?origin=${encodeURIComponent(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`)}`,
     'risks-view',
     'ISMS',
     'ISMS',
@@ -102,9 +119,9 @@ const ADDRESSES = [
   // The lens Reports: the dashboard and the four reports; the generic `/reports/{report}` is no report (below).
   ['/reports', 'reports-view', 'Reports', 'Reports'],
   ['/reports/samm-trend', 'samm-trend-view', 'Reports', 'Reports'],
-  ['/reports/samm-trend?scope=payments', 'samm-trend-view', 'Reports', 'Reports'],
+  [`/reports/samm-trend?scope=${PAYMENTS}`, 'samm-trend-view', 'Reports', 'Reports'],
   [
-    '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+    `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
     'samm-compare-view',
     'Reports',
     'Reports',
@@ -351,7 +368,7 @@ test.describe('the shell at 1024 px', () => {
    * status of a sheet stand clear of the height it really has (shell/barHeight.ts).
    */
   test('grows the top bar around its controls at a 32 px default font', async ({ page }) => {
-    await login(page, '/samm/scope/payments/assessment/2026-q4/practice/sm');
+    await login(page, `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`);
     await expect(page.getByTestId('sign-out')).toBeVisible();
     // The status of the sheet is measured below, and the shell is drawn before the sheet is read.
     await expect(page.locator('.sheet__status')).toBeVisible();

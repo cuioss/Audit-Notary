@@ -49,6 +49,7 @@ import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { patchRead } from './helpers/samm.js';
 import * as threatAddresses from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
+import { PAYMENTS, PAYMENTS_2026_Q2 } from './helpers/samm-ids.js';
 
 /**
  * The risk register of the lens ISMS (UC-ISMS-2, UC-ISMS-3, UC-SAMM-6, UC-TM-3, AUN-WEB-3, AUN-WEB-4, AUN-WEB-6,
@@ -1146,7 +1147,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     );
     await expect(page.getByTestId('new-risk-origin-open')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q2/practice/sm',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q2}/practice/sm`,
     );
     await expect(page.getByTestId('new-document-sheet')).toContainText('Not saved yet.');
     await expect(field(page, '/title').getByRole('textbox')).toHaveValue(
@@ -1185,7 +1186,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await expect(page.getByTestId('gaps-section')).toBeVisible();
     await expect(page.getByTestId('gaps-section')).toContainText('Gaps');
     await expect(page.getByTestId('gaps-table')).toBeVisible();
@@ -1223,7 +1224,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('the link of a gap that has a risk opens that risk', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await page.getByTestId('gaps-toggle').click();
     await page.getByTestId('gap-risk-st').click();
     await expect(page).toHaveURL(riskAddress(FROM_GAP));
@@ -1269,7 +1270,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
     request,
   }) => {
     await useScenario(request, 'read-only');
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await expect(page.getByTestId('gaps-section')).toBeVisible();
     await expect(page.getByTestId('gap-create-sm')).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('gaps-section')).toContainText(
@@ -1303,7 +1304,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   test('a scope whose gaps cannot be read says so in the section', async ({ page, request }) => {
     await useScenario(request, 'workshop');
     await refuseRead(page, '**/api/v1/samm/*/gaps', 503, { outcome: 'GIT_UNAVAILABLE' });
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await expect(page.getByTestId('gaps-failure')).toContainText(
       'The Git server cannot be reached',
     );
@@ -1316,7 +1317,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
   }) => {
     await useScenario(request, 'workshop');
     await patchRead(page, '**/api/v1/samm/*/gaps', (body) => ({ ...body, gaps: [] }));
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await expect(page.getByTestId('gaps-none')).toContainText(
       'Every practice with a target has reached it.',
     );
@@ -1325,7 +1326,7 @@ test.describe('a new risk from a gap of a SAMM scope (UC-SAMM-6)', () => {
 
   test('the gaps section is written in German', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginTo(page, '/samm/scope/payments', 'samm-view');
+    await loginTo(page, `/samm/scope/${PAYMENTS}`, 'samm-view');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('gaps-section')).toContainText('Lücken');
     await expect(page.getByTestId('gap-create-sm')).toHaveText('Risiko anlegen');

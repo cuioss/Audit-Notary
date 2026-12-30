@@ -14,6 +14,7 @@ import {
 } from './scenarioFetch';
 import * as threatAddresses from '../threats/model';
 import * as riskAddresses from '../isms/risks';
+import { PAYMENTS_2026_Q2_DOCUMENT, PAYMENTS_2026_Q4_DOCUMENT } from './sammIds';
 
 /**
  * The scenario fetch of the unit tests follows the rules of the mock's `ScenarioLoader` and `MockEngine`.
@@ -22,18 +23,24 @@ describe('scenarioFetch', () => {
   it('takes the method of a Request', async () => {
     const scenario = scenarioFetch('workshop');
     const answer = await scenario.fetch(
-      new Request('http://localhost/api/v1/documents/samm-assessments/payments-2026-q4/save', {
-        method: 'POST',
-      }),
+      new Request(
+        `http://localhost/api/v1/documents/samm-assessments/${PAYMENTS_2026_Q4_DOCUMENT}/save`,
+        {
+          method: 'POST',
+        },
+      ),
     );
     expect(await answer.json()).toMatchObject({ outcome: 'SAVED' });
   });
 
   it('follows a link and moves to its next state', async () => {
     const scenario = scenarioFetch('release');
-    const answer = await scenario.fetch('/api/v1/releases/samm-assessments/payments-2026-q4', {
-      method: 'POST',
-    });
+    const answer = await scenario.fetch(
+      `/api/v1/releases/samm-assessments/${PAYMENTS_2026_Q4_DOCUMENT}`,
+      {
+        method: 'POST',
+      },
+    );
     expect(answer.status).toBe(403);
     expect(scenario.state()).toBe('stepped-up');
   });
@@ -648,7 +655,9 @@ describe('scenarioFetch', () => {
     it('lets a route whose key lists the origin override the handler for that one origin', async () => {
       const workshop = scenarioFetch('workshop');
       // The handler cannot tell a gap of an unreleased assessment or a practice without gap from no origin at all.
-      expect(await draft(workshop, 'samm-assessments:assessment/payments-2026-q4#sm')).toEqual({
+      expect(
+        await draft(workshop, `samm-assessments:assessment/${PAYMENTS_2026_Q4_DOCUMENT}#sm`),
+      ).toEqual({
         status: 409,
         body: { outcome: 'ORIGIN_NOT_RELEASED' },
       });
@@ -657,7 +666,10 @@ describe('scenarioFetch', () => {
         body: { outcome: 'ORIGIN_NOT_A_GAP' },
       });
       // The listed draft of payments 2026 Q2 answers its fixture, not the built draft.
-      const listed = await draft(workshop, 'samm-assessments:assessment/payments-2026-q2#sm');
+      const listed = await draft(
+        workshop,
+        `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`,
+      );
       const fixture = bodyOf({ body_file: 'isms-draft-gap-sm.json' });
       expect(listed).toEqual({ status: 200, body: fixture });
     });
@@ -833,10 +845,12 @@ describe('scenarioFetch', () => {
       const scenario = scenarioFetch('workshop');
       const draft = async (origin: string) =>
         await scenario.fetch(`/api/v1/isms/risks/draft?origin=${origin}`);
-      const gap = await draft('samm-assessments%3Aassessment%2Fpayments-2026-q2%23sm');
+      const gap = await draft(`samm-assessments%3Aassessment%2F${PAYMENTS_2026_Q2_DOCUMENT}%23sm`);
       expect(gap.status).toBe(200);
       expect((await gap.json()).origin.kind).toBe('samm-gap');
-      const refused = await draft('samm-assessments%3Aassessment%2Fpayments-2026-q2%23st');
+      const refused = await draft(
+        `samm-assessments%3Aassessment%2F${PAYMENTS_2026_Q2_DOCUMENT}%23st`,
+      );
       expect(refused.status).toBe(409);
       expect((await refused.json()).risk.id).toBe('R-015');
       expect((await scenario.fetch('/api/v1/isms/risks/draft')).status).toBe(422);

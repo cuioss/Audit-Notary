@@ -7,6 +7,7 @@ import { findStatusNotice } from '../test/notices';
 import { scenarioFetch } from '../test/scenarioFetch';
 import { StepUpHandler } from './stepUp';
 import StepUpDialog from './StepUpDialog.svelte';
+import { PAYMENTS_2026_Q4_DOCUMENT } from '../test/sammIds';
 
 /**
  * What the step-up handler shows (UC-ACC-3): the dialog "Confirm your identity" and the notice of too many logins.
@@ -138,7 +139,7 @@ describe('StepUpDialog', () => {
     status.set(await apiClient.getStatus());
     const handler = new StepUpHandler();
     show(handler);
-    await handler.run(() => apiClient.release('samm-assessments', 'payments-2026-q4'));
+    await handler.run(() => apiClient.release('samm-assessments', PAYMENTS_2026_Q4_DOCUMENT));
     expect(await findStatusNotice()).toHaveTextContent(
       'Many people are signing in right now. Try again in a minute.',
     );

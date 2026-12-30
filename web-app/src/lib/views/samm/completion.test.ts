@@ -31,6 +31,12 @@ import AssessmentSheet from './AssessmentSheet.svelte';
 import EvidenceEditor from './EvidenceEditor.svelte';
 import SammOverview from './SammOverview.svelte';
 import ScopeListColumn from './ScopeListColumn.svelte';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q4,
+  PAYMENTS_2026_Q4_DOCUMENT,
+} from '../../test/sammIds';
 
 /**
  * The SAMM completion (UC-SAMM-1 to UC-SAMM-5) against the `web-mock` profiles (AUN-TEST-1): a new scope, its targets, a
@@ -61,7 +67,9 @@ async function read(
   slug: string,
 ): Promise<{ scope: SammScope; assessment: SammAssessment; model: SammModel }> {
   const scope = await apiClient.getSammScope(scopeId);
-  const assessment = await apiClient.getSammAssessment(`${scopeId}-${slug}`);
+  const listed = scope.assessments.find((entry) => entry.id === slug);
+  if (!listed) throw new Error(`the scope ${scopeId} lists no assessment ${slug}`);
+  const assessment = await apiClient.getSammAssessment(listed.document);
   return { scope, assessment, model: await loadModel(scope.modelVersion) };
 }
 
@@ -484,13 +492,13 @@ describe('NewAssessmentSheet', () => {
 
   it('refuses while an assessment of the scope is open and links to it', async () => {
     const { models } = await useProfile('workshop');
-    const scope = await apiClient.getSammScope('payments');
+    const scope = await apiClient.getSammScope(PAYMENTS);
     render(NewAssessmentSheet, { scope, models, canCreate: true, onnavigate: vi.fn() });
     const notice = screen.getByTestId('open-notice');
     expect(notice).toHaveTextContent('Payments 2026 Q4 is still open');
     expect(within(notice).getByRole('link', { name: 'Open the assessment' })).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q4',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
     );
     await fireEvent.input(screen.getByTestId('new-assessment-title'), { target: { value: 'T' } });
     expect(screen.getByTestId('create-assessment')).toHaveAttribute('aria-disabled', 'true');
@@ -586,7 +594,7 @@ describe('NewAssessmentSheet', () => {
 describe('ScopeSheet, the roadmap', () => {
   it('shows the targets as text to a reader and offers no control', async () => {
     await useProfile('read-only');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
     expect(screen.queryByTestId('targets-sm-target')).not.toBeInTheDocument();
@@ -600,7 +608,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('changes the targets, keeps them on the page and saves them for everyone', async () => {
     const { models, state } = await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const onsaved = vi.fn();
     const draft = vi.spyOn(apiClient, 'saveDraft');
     const save = vi.spyOn(apiClient, 'saveDocument');
@@ -626,7 +634,7 @@ describe('ScopeSheet, the roadmap', () => {
     );
     expect(save).toHaveBeenCalledWith(
       'samm-assessments',
-      'payments',
+      PAYMENTS,
       {
         parts: {
           targets: {
@@ -648,7 +656,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('takes back a change and has nothing to save again', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-sm-target');
     await choose('targets-sm-target', '3');
@@ -659,7 +667,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('drops the due day with the target, and offers none for a practice without one', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-ta-target');
     expect(screen.getByTestId('targets-ta-due')).toHaveValue('2027-03-31');
@@ -676,7 +684,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('shows what the server refused at the practice and the field it names', async () => {
     await useProfile('workshop#targets-invalid');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-ta-target');
     await choose('targets-ta-target', '3');
@@ -694,7 +702,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('decides a conflict per practice with both entries, then saves', async () => {
     const { state } = await useProfile('workshop#targets-conflict');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-ta-target');
     await choose('targets-ta-target', '3');
@@ -719,7 +727,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('keeps own value of a conflict and saves it', async () => {
     await useProfile('workshop#targets-conflict');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-ta-target');
     await choose('targets-ta-target', '3');
@@ -731,7 +739,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('moves the focus to the save act once the last conflict is decided, never to the page (UA-004)', async () => {
     await useProfile('workshop#targets-conflict');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-ta-target');
     await choose('targets-ta-target', '3');
@@ -745,7 +753,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('moves the focus to the conflict now in the place of a decided one, of several, then to the save act (UA-004)', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
     vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
       new ApiError('CONFLICT', 409, [], {
@@ -796,7 +804,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('says when the Git server cannot be reached and keeps the changes', async () => {
     await useProfile('workshop#samm-git-unavailable');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-sm-target');
     await choose('targets-sm-target', '3');
@@ -812,7 +820,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('asks before it is left with unsaved targets', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     await screen.findByTestId('targets-sm-target');
     const quiet = { cancel: vi.fn(), willUnload: false, to: { url: new URL('http://x/samm') } };
@@ -826,7 +834,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('tells that someone else saved the targets', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const { rerender } = render(ScopeSheet, { scope });
     await screen.findByTestId('targets-sm-target');
     await rerender({
@@ -861,7 +869,7 @@ describe('ScopeSheet, the roadmap', () => {
       '/samm/scope/shop/assessment/new',
     );
     unmount();
-    const payments = await apiClient.getSammScope('payments');
+    const payments = await apiClient.getSammScope(PAYMENTS);
     const second = render(ScopeSheet, { scope: payments, models });
     expect(screen.getByTestId('start-assessment')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText(/Payments 2026 Q4 is still open/)).toBeInTheDocument();
@@ -875,9 +883,9 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('reads the trend of the scope from its own request and says what it leaves out', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     vi.spyOn(apiClient, 'getSammTrend').mockResolvedValue({
-      scope: 'payments',
+      scope: PAYMENTS,
       modelVersion: 'v2.2.0',
       omitted: 2,
       points: [
@@ -910,9 +918,9 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('says what the trend leaves out even when it has too few points for a chart', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     vi.spyOn(apiClient, 'getSammTrend').mockResolvedValue({
-      scope: 'payments',
+      scope: PAYMENTS,
       modelVersion: 'v2.2.0',
       omitted: 2,
       points: [
@@ -935,7 +943,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('asks before it is left with a half-typed due date, and saves nothing until it is finished or cleared', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(ScopeSheet, { scope });
     const due = (await screen.findByTestId('targets-ta-due')) as HTMLInputElement;
     // A date the browser cannot read yet is no value: the field reports a bad input.
@@ -960,7 +968,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('draws no trend when it cannot be read, and says so in its place (UA-084)', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     vi.spyOn(apiClient, 'getSammTrend').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
     expect(await screen.findByRole('heading', { name: 'Targets' })).toBeInTheDocument();
@@ -973,7 +981,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('says when the model of the scope cannot be read', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     clearModels();
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     render(ScopeSheet, { scope });
@@ -982,7 +990,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('keeps the retry of the model in reach while it reads, then gives the targets the focus', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const model = await loadModel(scope.modelVersion);
     clearModels();
     let answer: (value: SammModel) => void = () => {};
@@ -1004,7 +1012,7 @@ describe('ScopeSheet, the roadmap', () => {
 
   it('keeps the retry of the trend in reach while it reads, then gives the trend the focus', async () => {
     await useProfile('workshop');
-    const { scope } = await read('payments', '2026-q4');
+    const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const real = apiClient.getSammTrend.bind(apiClient);
     let go: () => void = () => {};
     const held = new Promise<void>((resolve) => (go = resolve));
@@ -1064,7 +1072,7 @@ describe('the entries to the forms', () => {
 describe('PracticeSheet, the evidence and the comment', () => {
   it('lists the evidence links of the practice, the address a link only when it is https', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     const table = screen.getByTestId('evidence-editor-table');
     expect(within(table).getAllByRole('row')).toHaveLength(3);
@@ -1076,7 +1084,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('shows a link that is no https address as text, never as a link', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const hostile = {
       ...assessment,
       evidence: {
@@ -1091,7 +1099,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('adds a link with the editor, saves the whole list for everyone and reads it back', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const save = vi.spyOn(apiClient, 'saveDocument');
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     await fireEvent.click(screen.getByRole('button', { name: 'Add evidence link' }));
@@ -1129,7 +1137,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('edits, moves and removes a link, and asks before it removes', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const save = vi.spyOn(apiClient, 'saveDocument');
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     await fireEvent.click(screen.getByRole('button', { name: 'Edit row 2' }));
@@ -1159,7 +1167,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('explains the limit of the practice where the act would be', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const full = {
       ...assessment,
       evidence: {
@@ -1180,7 +1188,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('shows the refusal of the evidence at the link and the member it names', async () => {
     await useProfile('workshop#evidence-invalid');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     await fireEvent.input(screen.getByTestId('comment-sb-b-1'), { target: { value: 'x' } });
     await fireEvent.click(screen.getByTestId('save-everyone'));
@@ -1198,7 +1206,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('decides a conflict of the evidence with both lists', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const theirs = [{ question: null, title: 'Their link', url: 'https://wiki.example/theirs' }];
     vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
       new (await import('../../api/errors')).ApiError('CONFLICT', 409, [], {
@@ -1248,7 +1256,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     'names the links of both sides of a conflict as lists of the language, in %s',
     async (lang, text) => {
       await useProfile('workshop');
-      const { scope, assessment, model } = await read('payments', '2026-q4');
+      const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
       const theirs = [
         { question: null, title: 'Their link', url: 'https://wiki.example/theirs' },
         { question: null, title: 'Second link', url: 'https://wiki.example/second' },
@@ -1292,7 +1300,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('keeps own list when the person keeps theirs', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
       new (await import('../../api/errors')).ApiError('CONFLICT', 409, [], {
         outcome: 'CONFLICT',
@@ -1324,7 +1332,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('shows the AsciiDoc comment as written and previews it', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     const field = screen.getByTestId('comment-sb-b-1');
     expect((field as HTMLTextAreaElement).value).toContain(
@@ -1341,7 +1349,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('reads the comment as formatted text in a frozen sheet and the evidence without an act', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sb' });
     expect(screen.queryByRole('button', { name: 'Add evidence link' })).not.toBeInTheDocument();
     expect(screen.queryByTestId('save-everyone')).not.toBeInTheDocument();
@@ -1351,14 +1359,14 @@ describe('PracticeSheet, the evidence and the comment', () => {
     // The way on is a new assessment.
     expect(screen.getByTestId('start-new-assessment')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/new',
+      `/samm/scope/${PAYMENTS}/assessment/new`,
     );
     expect(screen.getByText('Evidence')).toBeInTheDocument();
   });
 
   it('offers no way on from a frozen sheet to a reader, and no empty evidence', async () => {
     await useProfile('read-only');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     const bare = { ...assessment, evidence: {} };
     render(PracticeSheet, { scope, assessment: bare, model, practiceId: 'pc' });
     expect(screen.queryByTestId('start-new-assessment')).not.toBeInTheDocument();
@@ -1367,7 +1375,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
 
   it('answers a save to an assessment released meanwhile with the frozen sheet', async () => {
     const { goto } = await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q4');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q4);
     const onrefresh = vi.fn();
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sm', onrefresh });
     await fireEvent.click(screen.getByTestId('answer-sm-a-1-3'));
@@ -1377,7 +1385,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
     expect(await screen.findByText(/This document is released and frozen/)).toBeInTheDocument();
     expect(onrefresh).toHaveBeenCalled();
     // The view reads the assessment again: it is released and frozen, and the answer typed stays on the page.
-    const released = await apiClient.getSammAssessment('payments-2026-q4');
+    const released = await apiClient.getSammAssessment(PAYMENTS_2026_Q4_DOCUMENT);
     expect(released.state).toBe('released');
   });
 });
@@ -1385,24 +1393,24 @@ describe('PracticeSheet, the evidence and the comment', () => {
 describe('AssessmentSheet, frozen and refused comparison', () => {
   it('offers a new assessment on a released one, to a user who may create one', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('start-new-assessment')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/new',
+      `/samm/scope/${PAYMENTS}/assessment/new`,
     );
   });
 
   it('offers nothing on a released assessment to a reader', async () => {
     await useProfile('read-only');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.queryByTestId('start-new-assessment')).not.toBeInTheDocument();
   });
 
   it('names both assessments and both model versions when they are not compared', async () => {
     await useProfile('workshop#model-versions-differ');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     render(AssessmentSheet, { scope, assessment, model });
     const notice = await screen.findByTestId('versions-differ');
     expect(notice).toHaveTextContent('These assessments are not compared');
@@ -1416,7 +1424,7 @@ describe('AssessmentSheet, frozen and refused comparison', () => {
 
   it('shows the changes since the previous release when the versions are the same', async () => {
     await useProfile('workshop');
-    const { scope, assessment, model } = await read('payments', '2026-q2');
+    const { scope, assessment, model } = await read(PAYMENTS, PAYMENTS_2026_Q2);
     render(AssessmentSheet, { scope, assessment, model });
     expect(await screen.findByTestId('since-list')).toBeInTheDocument();
     expect(screen.queryByTestId('versions-differ')).not.toBeInTheDocument();
@@ -1512,7 +1520,7 @@ describe('EvidenceEditor, a list that changes while its dialog is open', () => {
 describe('ScopeSheet, the retry of its model', () => {
   it('moves no focus into the targets of a later scope after a retry that a scope without a model version ended', async () => {
     await useProfile('workshop');
-    const scope = await apiClient.getSammScope('payments');
+    const scope = await apiClient.getSammScope(PAYMENTS);
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValueOnce(new TypeError('down'));
     const view = render(ScopeSheet, { scope });
     await fireEvent.click(await screen.findByTestId('model-retry'));

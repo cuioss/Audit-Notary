@@ -15,9 +15,10 @@ import { clearModels } from '../../samm/store';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { session } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
-import { findAlert, getAlert } from '../../test/notices';
+import { findAlert, getAlert, queryAlert } from '../../test/notices';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import SammView from './SammView.svelte';
+import { PAYMENTS, PAYMENTS_2026_Q4, PAYMENTS_2026_Q4_DOCUMENT } from '../../test/sammIds';
 
 /**
  * The SAMM lens against the `web-mock` profiles (AUN-TEST-1).
@@ -48,6 +49,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A well-formed ULID that names no scope and no assessment of the scenarios. */
+const UNKNOWN_ULID = '01JZF9Z9Z9Z9Z9Z9Z9Z9Z9Z9Z9';
+
 describe('SammView', () => {
   it('waits for the name of a practice while its model is read, whatever the read of the assessment did', async () => {
     clearAnnouncements();
@@ -64,11 +68,13 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(
       new ApiError('GIT_UNAVAILABLE', 503),
     );
-    const view = render(SammView, { params: { scope: 'payments' } });
+    const view = render(SammView, { params: { scope: PAYMENTS } });
     await vi.waitFor(() =>
-      expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/scope/payments' }]),
+      expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: `/samm/scope/${PAYMENTS}` }]),
     );
-    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
+    await view.rerender({
+      params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'sm' },
+    });
     // The read of the assessment failed, which the notice says; the practice has no name yet and is not named by its id.
     await vi.waitFor(() => expect(announcements.assertive).toHaveLength(2));
     await new Promise((resolve) => setTimeout(resolve, 150));
@@ -86,8 +92,8 @@ describe('SammView', () => {
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
     const view = render(SammView, { params: {} });
     await screen.findByTestId('scope-list');
-    await view.rerender({ params: { scope: 'payments' } });
-    await vi.waitFor(() => expect(announcements.polite).toEqual(['Scope payments opened']));
+    await view.rerender({ params: { scope: PAYMENTS } });
+    await vi.waitFor(() => expect(announcements.polite).toEqual([`Scope ${PAYMENTS} opened`]));
     await view.rerender({ params: { scope: 'ledger' } });
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Scope ledger opened']));
     clearAnnouncements();
@@ -97,10 +103,10 @@ describe('SammView', () => {
     clearAnnouncements();
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    const view = render(SammView, { params: { scope: 'payments' } });
+    const view = render(SammView, { params: { scope: PAYMENTS } });
     await vi.waitFor(() =>
       expect(announcements.assertive).toEqual([
-        'The scope “payments” could not be read.',
+        `The scope “${PAYMENTS}” could not be read.`,
         'The Git server cannot be reached.',
       ]),
     );
@@ -116,19 +122,23 @@ describe('SammView', () => {
   });
 
   it.each([
-    ['an assessment the scope does not list', { scope: 'payments', assessment: '1999-q1' }],
+    ['an assessment the scope does not list', { scope: PAYMENTS, assessment: '1999-q1' }],
+    [
+      'an assessment whose ULID the scope does not list',
+      { scope: PAYMENTS, assessment: UNKNOWN_ULID },
+    ],
     [
       'a practice of an assessment the scope does not list',
-      { scope: 'payments', assessment: '1999-q1', practice: 'sm' },
+      { scope: PAYMENTS, assessment: '1999-q1', practice: 'sm' },
     ],
     [
       'a practice the model does not have',
-      { scope: 'payments', assessment: '2026-q4', practice: 'no-such-practice' },
+      { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'no-such-practice' },
     ],
   ])('announces %s as not found, with no crumb left at the loading text', async (_case, params) => {
     clearAnnouncements();
     await useProfile('workshop');
-    const view = render(SammView, { params: { scope: 'payments' } });
+    const view = render(SammView, { params: { scope: PAYMENTS } });
     await screen.findByTestId('scope-sheet');
     clearAnnouncements();
     await view.rerender({ params });
@@ -136,7 +146,7 @@ describe('SammView', () => {
     await vi.waitFor(() => expect(announcements.polite).toEqual(['Address not found']));
     expect(get(breadcrumb)).toEqual([]);
     // The way back to an address that exists draws the lens again.
-    await view.rerender({ params: { scope: 'payments' } });
+    await view.rerender({ params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     clearAnnouncements();
@@ -197,7 +207,7 @@ describe('SammView', () => {
     const view = render(SammView, { params: { scope: 'shop' } });
     await screen.findByTestId('scope-sheet');
     const lens = screen.getByTestId('samm-view');
-    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     await vi.waitFor(() =>
       expect(announcements.polite).toEqual(['Assessment Payments 2026 Q4 opened']),
     );
@@ -208,14 +218,14 @@ describe('SammView', () => {
   it('reads the scope again for an assessment that was created elsewhere since it was read', async () => {
     await useProfile('workshop');
     const original = apiClient.getSammScope.bind(apiClient);
-    const view = render(SammView, { params: { scope: 'payments' } });
+    const view = render(SammView, { params: { scope: PAYMENTS } });
     await screen.findByTestId('scope-sheet');
     vi.spyOn(apiClient, 'getSammScope').mockImplementation(async (id) => {
       const scope = await original(id);
       const [first] = scope.assessments;
       return { ...scope, assessments: [{ ...first, id: 'newer', title: 'Newer' }] };
     });
-    await view.rerender({ params: { scope: 'payments', assessment: 'newer' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: 'newer' } });
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Newer'));
     expect(screen.queryByTestId('not-found-view')).toBeNull();
@@ -224,9 +234,9 @@ describe('SammView', () => {
   it('reads the scope again when an address that led nowhere is opened once more', async () => {
     await useProfile('workshop');
     const original = apiClient.getSammScope.bind(apiClient);
-    const view = render(SammView, { params: { scope: 'payments', assessment: 'later' } });
+    const view = render(SammView, { params: { scope: PAYMENTS, assessment: 'later' } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
-    await view.rerender({ params: { scope: 'payments' } });
+    await view.rerender({ params: { scope: PAYMENTS } });
     await screen.findByTestId('scope-sheet');
     // The assessment is created meanwhile, and the scope shown does not know it.
     vi.spyOn(apiClient, 'getSammScope').mockImplementation(async (id) => {
@@ -234,20 +244,22 @@ describe('SammView', () => {
       const [first] = scope.assessments;
       return { ...scope, assessments: [{ ...first, id: 'later', title: 'Later' }] };
     });
-    await view.rerender({ params: { scope: 'payments', assessment: 'later' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: 'later' } });
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     await vi.waitFor(() => expect(get(breadcrumb).at(-1)?.label).toBe('Later'));
   });
 
   it('says that the scope could not be read again beside a practice its model does not have', async () => {
     await useProfile('workshop');
-    const view = render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    const view = render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     await screen.findByTestId('assessment-sheet');
     // The refresh of the scope for an assessment it does not list fails, and the person goes on to a practice.
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
-    await view.rerender({ params: { scope: 'payments', assessment: 'later' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: 'later' } });
     await findAlert();
-    await view.rerender({ params: { scope: 'payments', assessment: '2026-q4', practice: 'zz' } });
+    await view.rerender({
+      params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'zz' },
+    });
     await tick();
     expect(screen.queryByTestId('not-found-view')).toBeNull();
     expect(await findAlert()).toBeInTheDocument();
@@ -283,14 +295,14 @@ describe('SammView', () => {
 
   it('shows a scope beside the scopes and names it in the breadcrumb', async () => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: 'payments' } });
+    render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
-    expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: '/samm/scope/payments' }]);
+    expect(get(breadcrumb)).toEqual([{ label: 'Payments', href: `/samm/scope/${PAYMENTS}` }]);
   });
 
   it('shows an assessment as its sheet', async () => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     expect(await screen.findByTestId('assessment-sheet')).toBeInTheDocument();
     await vi.waitFor(() =>
       expect(get(breadcrumb).map((entry) => entry.label)).toEqual(['Payments', 'Payments 2026 Q4']),
@@ -300,18 +312,18 @@ describe('SammView', () => {
   it('shows a practice and reads the assessment again when it was saved', async () => {
     await useProfile('workshop');
     const read = vi.spyOn(apiClient, 'getSammAssessment');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'sm' } });
     expect(await screen.findByTestId('practice-sheet')).toBeInTheDocument();
     expect(get(breadcrumb).at(-1)).toEqual({
       label: 'Strategy and Metrics',
-      href: '/samm/scope/payments/assessment/2026-q4/practice/sm',
+      href: `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
     });
     expect(read).toHaveBeenCalledTimes(1);
 
     vi.stubGlobal('fetch', scenarioFetch('workshop#saved-by-other').fetch);
     for (const listener of listeners) {
       listener('document-saved', { repository: 'samm-assessments', id: 'other' });
-      listener('document-saved', { repository: 'samm-assessments', id: 'payments-2026-q4' });
+      listener('document-saved', { repository: 'samm-assessments', id: PAYMENTS_2026_Q4_DOCUMENT });
     }
     await vi.waitFor(() =>
       expect(screen.getAllByText('Jordan Weber just saved this practice.').length).toBeGreaterThan(
@@ -323,7 +335,7 @@ describe('SammView', () => {
 
   it('moves along the chain when the address changes', async () => {
     await useProfile('workshop');
-    const { rerender } = render(SammView, { params: { scope: 'payments' } });
+    const { rerender } = render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     await rerender({ params: { scope: 'identity' } });
     await vi.waitFor(() =>
@@ -340,17 +352,57 @@ describe('SammView', () => {
     expect(await findAlert()).toHaveTextContent('The list of the scopes could not be read.');
   });
 
+  it('shows a ULID no scope has as a scope that does not exist', async () => {
+    await useProfile('workshop');
+    render(SammView, { params: { scope: UNKNOWN_ULID } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    expect(queryAlert()).toBeNull();
+  });
+
+  it('shows a scope that was not found once a later read gives it', async () => {
+    await useProfile('workshop');
+    const found = await apiClient.getSammScope(PAYMENTS);
+    const read = vi
+      .spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new ApiError('NOT_FOUND', 404))
+      .mockResolvedValue(found);
+    render(SammView, { params: { scope: PAYMENTS } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    for (const listener of listeners) {
+      listener('document-created', { repository: 'samm-assessments', id: PAYMENTS, kind: 'scope' });
+    }
+    expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes back the notice of a failed read when the next read says that the scope does not exist', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('NOT_FOUND', 404));
+    render(SammView, { params: { scope: PAYMENTS } });
+    expect(await findAlert()).toBeInTheDocument();
+    for (const listener of listeners) {
+      listener('document-created', { repository: 'samm-assessments', id: PAYMENTS, kind: 'scope' });
+    }
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await vi.waitFor(() => expect(queryAlert()).toBeNull());
+  });
+
   it('says when a scope cannot be read', async () => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: 'nowhere' } });
+    vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));
+    render(SammView, { params: { scope: PAYMENTS } });
     expect(await findAlert()).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
   });
 
   it('says when the model or the assessment cannot be read', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new Error('down'));
     vi.spyOn(apiClient, 'getSammAssessment').mockRejectedValue(new Error('down'));
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     await screen.findByTestId('read-failed-model');
     expect(await findAlert()).toHaveTextContent('The assessment “');
   });
@@ -359,7 +411,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2400);
     const read = vi.spyOn(apiClient, 'getSammAssessment');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'sm' } });
     expect(await screen.findByTestId('assessment-list')).toBeInTheDocument();
     expect(await screen.findByTestId('practice-list')).toBeInTheDocument();
     await fireEvent.click(await screen.findByTestId('answer-sm-a-1-3'));
@@ -369,7 +421,7 @@ describe('SammView', () => {
 
   it('empties the breadcrumb when it closes', async () => {
     await useProfile('workshop');
-    const { unmount } = render(SammView, { params: { scope: 'payments' } });
+    const { unmount } = render(SammView, { params: { scope: PAYMENTS } });
     await screen.findByTestId('scope-sheet');
     unmount();
     expect(get(breadcrumb)).toEqual([]);
@@ -379,7 +431,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammModel').mockRejectedValue(new ApiError('NETWORK', 0));
     const read = vi.spyOn(apiClient, 'getSammAssessment');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     expect(await findAlert()).toHaveTextContent('There is no connection to Audit Notary.');
     // The assessment's own read succeeds after the model failed; the model's failure stays said.
     await vi.waitFor(() => expect(read).toHaveBeenCalled());
@@ -401,12 +453,12 @@ describe('SammView', () => {
       }
       return original(id);
     });
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     await vi.waitFor(() => expect(reads).toHaveLength(1));
     for (const listener of listeners) {
       listener('document-saved', {
         repository: 'samm-assessments',
-        id: 'payments-2026-q4',
+        id: PAYMENTS_2026_Q4_DOCUMENT,
         fields: [],
       });
     }
@@ -430,12 +482,12 @@ describe('SammView', () => {
       }
       return original(id);
     });
-    render(SammView, { params: { scope: 'payments' } });
+    render(SammView, { params: { scope: PAYMENTS } });
     await vi.waitFor(() => expect(reads).toHaveLength(1));
     for (const listener of listeners) {
       listener('document-transitioned', {
         repository: 'samm-assessments',
-        id: 'payments-2026-q4',
+        id: PAYMENTS_2026_Q4_DOCUMENT,
         state: 'released',
       });
     }
@@ -519,7 +571,7 @@ describe('SammView', () => {
     await useProfile('workshop');
     const scopes = vi.spyOn(apiClient, 'getSammScopes');
     const scope = vi.spyOn(apiClient, 'getSammScope');
-    render(SammView, { params: { scope: 'payments' } });
+    render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     for (const listener of listeners) {
       listener('document-created', { repository: 'samm-assessments', id: 'mobile', kind: 'scope' });
@@ -532,12 +584,12 @@ describe('SammView', () => {
   it('reads the scope again when its targets were saved elsewhere', async () => {
     await useProfile('workshop');
     const scope = vi.spyOn(apiClient, 'getSammScope');
-    render(SammView, { params: { scope: 'payments' } });
+    render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     for (const listener of listeners) {
       listener('document-saved', {
         repository: 'samm-assessments',
-        id: 'payments',
+        id: PAYMENTS,
         part: 'targets',
         fields: ['/ta'],
       });
@@ -547,7 +599,7 @@ describe('SammView', () => {
 
   it('reads the assessment, its scope and the lists again when another person released it', async () => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 } });
     expect(await screen.findByTestId('assessment-sheet')).toBeInTheDocument();
     expect(screen.queryByTestId('start-new-assessment')).not.toBeInTheDocument();
     const scopes = vi.spyOn(apiClient, 'getSammScopes');
@@ -558,7 +610,7 @@ describe('SammView', () => {
     for (const listener of listeners) {
       listener('document-transitioned', {
         repository: 'samm-assessments',
-        id: 'payments-2026-q4',
+        id: PAYMENTS_2026_Q4_DOCUMENT,
         state: 'released',
         version: 1,
       });
@@ -578,7 +630,7 @@ describe('SammView', () => {
       };
     })();
     const scope = vi.spyOn(apiClient, 'getSammScope');
-    render(SammView, { params: { scope: 'payments', assessment: '2026-q4', practice: 'sm' } });
+    render(SammView, { params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4, practice: 'sm' } });
     expect(await screen.findByTestId('practice-sheet')).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('answer-sm-a-1-3'));
     // Another person released the assessment: the save is refused, and the scope's open assessment is gone with it.
@@ -598,11 +650,11 @@ describe('SammView', () => {
 
   it('keeps the scope when a read after a save fails', async () => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: 'payments' } });
+    render(SammView, { params: { scope: PAYMENTS } });
     expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('NETWORK', 0));
     for (const listener of listeners) {
-      listener('document-saved', { repository: 'samm-assessments', id: 'payments' });
+      listener('document-saved', { repository: 'samm-assessments', id: PAYMENTS });
     }
     expect(await findAlert()).toBeInTheDocument();
     expect(screen.getByTestId('scope-sheet')).toBeInTheDocument();

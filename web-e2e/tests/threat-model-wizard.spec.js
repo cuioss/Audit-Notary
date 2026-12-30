@@ -46,6 +46,7 @@ import {
   walkEmpty,
   walkQuickStart,
 } from './helpers/wizard.js';
+import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * The recipe wizard of a new threat model (UC-TM-1, rest-api.adoc, The Recipes, The Recipe Draft, A New Model): the choice of
@@ -1310,7 +1311,7 @@ test.describe('the wizard follows the stream (AUN-WEB-5)', () => {
     const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
     await broadcast(request, 'document-saved', {
       repository: 'samm-assessments',
-      id: 'payments-2026-q4',
+      id: PAYMENTS_2026_Q4_DOCUMENT,
       fields: ['/answers/sb-b-1'],
       part: 'data',
       by,

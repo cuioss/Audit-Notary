@@ -38,6 +38,10 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,7 +62,7 @@ class ReportsLensTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
     private static final double TOLERANCE = 1e-12;
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
-    private static final List<String> SCOPES = List.of("payments", "identity", "shop", "organisation");
+    private static final List<String> SCOPES = List.of(PAYMENTS, "identity", "shop", "organisation");
     private static final List<String> FUNCTIONS = List.of("governance", "design", "implementation", "verification", "operations");
     private static final ClassLoader CLASS_LOADER = ReportsLensTest.class.getClassLoader();
     private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
@@ -268,7 +272,7 @@ class ReportsLensTest {
                         () -> assertEquals(4, summary.path("samm").path("scopes").asInt()),
                         () -> assertEquals(1, summary.path("samm").path("withoutRelease").asInt()),
                         () -> assertEquals(2, summary.path("samm").path("open").asInt()),
-                        () -> assertEquals(List.of("payments", "shop", "organisation"),
+                        () -> assertEquals(List.of(PAYMENTS, "shop", "organisation"),
                                 column(summary.path("samm").path("latest"), "scope")),
                         () -> assertEquals(0.3999999999999998, summary.path("samm").path("latest").get(0).path("change").asDouble()),
                         () -> assertTrue(summary.path("samm").path("latest").get(1).path("change").isNull()),
@@ -332,7 +336,7 @@ class ReportsLensTest {
                         () -> assertEquals(2, before.path("samm").path("open").asInt()),
                         () -> assertEquals(2, trendBefore.path("scopes").get(0).path("points").size()),
                         () -> assertEquals(1, released.path("samm").path("open").asInt()),
-                        () -> assertEquals("2026-q4", released.path("samm").path("latest").get(0).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, released.path("samm").path("latest").get(0).path("assessment").asText()),
                         () -> assertEquals(1.65, released.path("samm").path("latest").get(0).path("overall").asDouble()),
                         () -> assertEquals(0.29166666666666674, released.path("samm").path("latest").get(0).path("change").asDouble()),
                         () -> assertFalse(released.has("threatModels")),
@@ -464,14 +468,14 @@ class ReportsLensTest {
                 goTo(client, "assessment-released-meanwhile");
                 var report = get(client, REPORTS + "samm-trend").path("scopes");
                 var summary = get(client, REPORTS + "summary");
-                var own = get(client, SAMM + "payments/trend");
+                var own = get(client, SAMM + PAYMENTS + "/trend");
                 assertAll(
                         () -> assertEquals(3, report.get(0).path("points").size()),
-                        () -> assertEquals("2026-q4", report.get(0).path("points").get(2).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, report.get(0).path("points").get(2).path("assessment").asText()),
                         () -> assertEquals(own.path("points").get(2).path("overall").asDouble(),
                                 report.get(0).path("points").get(2).path("overall").asDouble(), 0),
                         () -> assertEquals(1, summary.path("samm").path("open").asInt()),
-                        () -> assertEquals("2026-q4", summary.path("samm").path("latest").get(0).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4, summary.path("samm").path("latest").get(0).path("assessment").asText()),
                         () -> assertEquals("2026-11-24", summary.path("samm").path("latest").get(0).path("date").asText()),
                         () -> assertEquals(1.65, summary.path("samm").path("latest").get(0).path("overall").asDouble()),
                         () -> assertEquals(0.29166666666666674, summary.path("samm").path("latest").get(0).path("change").asDouble()),
@@ -491,7 +495,7 @@ class ReportsLensTest {
                         () -> assertEquals("v2.2.0", report.get(0).path("modelVersion").asText()),
                         () -> assertEquals(1, report.get(0).path("omitted").asInt()),
                         () -> assertEquals(1, report.get(0).path("points").size()),
-                        () -> assertEquals("2026-q2", report.get(0).path("points").get(0).path("assessment").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q2, report.get(0).path("points").get(0).path("assessment").asText()),
                         () -> assertEquals("v2.1.0", report.get(2).path("modelVersion").asText()),
                         () -> assertEquals(1, report.get(2).path("points").size()),
                         () -> assertEquals(0, report.get(2).path("omitted").asInt()),
@@ -507,24 +511,24 @@ class ReportsLensTest {
     @DisplayName("the comparison pair of the report page")
     class Compare {
 
-        private static final String PAIR = SAMM + "payments/compare?from=2025-q4&to=2026-q2";
+        private static final String PAIR = SAMM + PAYMENTS + "/compare?from=" + PAYMENTS_2025_Q4 + "&to=" + PAYMENTS_2026_Q2;
 
         @ParameterizedTest
         @ValueSource(strings = {"workshop", "read-only", "release", "degraded"})
-        @DisplayName("the pair 2025-q4 to 2026-q2 answers its own file with delta = to - from everywhere; the other pair keeps the keyless answer")
+        @DisplayName("the pair Payments 2025 Q4 to Payments 2026 Q2 answers its own file with delta = to - from everywhere; the other pair keeps the keyless answer")
         void shouldAnswerThePair(String profile) {
             try (var client = start(profile)) {
                 var pair = get(client, PAIR);
-                var other = get(client, SAMM + "payments/compare?from=2026-q2&to=2026-q4");
+                var other = get(client, SAMM + PAYMENTS + "/compare?from=" + PAYMENTS_2026_Q2 + "&to=" + PAYMENTS_2026_Q4);
                 assertAll(
-                        () -> assertEquals("2025-q4", pair.path("from").asText()),
-                        () -> assertEquals("2026-q2", pair.path("to").asText()),
+                        () -> assertEquals(PAYMENTS_2025_Q4, pair.path("from").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q2, pair.path("to").asText()),
                         () -> assertEquals("v2.2.0", pair.path("modelVersion").asText()),
                         () -> assertEquals(0.9583333333333334, pair.path("overall").path("from").asDouble()),
                         () -> assertEquals(1.3583333333333332, pair.path("overall").path("to").asDouble()),
                         () -> assertEquals(0.3999999999999998, pair.path("overall").path("delta").asDouble()),
                         () -> assertDeltas(pair),
-                        () -> assertEquals("2026-q4", other.path("to").asText()));
+                        () -> assertEquals(PAYMENTS_2026_Q4, other.path("to").asText()));
             }
         }
 
@@ -541,11 +545,11 @@ class ReportsLensTest {
         @DisplayName("an unknown from is 404 NOT_FOUND whatever to is")
         void shouldAnswerNotFound(String profile) {
             try (var client = start(profile)) {
-                var response = client.get(SAMM + "payments/compare?from=nope&to=2026-q4");
+                var response = client.get(SAMM + PAYMENTS + "/compare?from=nope&to=" + PAYMENTS_2026_Q4);
                 assertAll(
                         () -> assertEquals(404, response.statusCode()),
                         () -> assertEquals("NOT_FOUND", json(response).path("outcome").asText()),
-                        () -> assertEquals(404, client.get(SAMM + "payments/compare?from=nope&to=2026-q2").statusCode()));
+                        () -> assertEquals(404, client.get(SAMM + PAYMENTS + "/compare?from=nope&to=" + PAYMENTS_2026_Q2).statusCode()));
             }
         }
 
@@ -554,14 +558,14 @@ class ReportsLensTest {
         void shouldAnswerEveryPairInModelVersionsDiffer() {
             try (var client = start("workshop")) {
                 goTo(client, "model-versions-differ");
-                var flow = client.get(SAMM + "payments/compare?from=2026-q2&to=2026-q4");
+                var flow = client.get(SAMM + PAYMENTS + "/compare?from=" + PAYMENTS_2026_Q2 + "&to=" + PAYMENTS_2026_Q4);
                 var page = client.get(PAIR);
                 assertAll(
                         () -> assertEquals(422, flow.statusCode()),
                         () -> assertEquals("MODEL_VERSIONS_DIFFER", json(flow).path("outcome").asText()),
                         () -> assertEquals(422, page.statusCode()),
                         () -> assertEquals(json(flow), json(page)),
-                        () -> assertEquals(422, client.get(SAMM + "payments/compare?from=nope&to=2026-q4").statusCode()));
+                        () -> assertEquals(422, client.get(SAMM + PAYMENTS + "/compare?from=nope&to=" + PAYMENTS_2026_Q4).statusCode()));
             }
         }
 
@@ -795,7 +799,7 @@ class ReportsLensTest {
                         () -> assertEquals("critical", risks.get(2).path("rating").asText()),
                         () -> assertEquals("/threat-models/service/payment-api/model/checkout-flow",
                                 risks.get(2).path("reference").path("address").asText()),
-                        () -> assertEquals("/samm/scope/payments/assessment/2026-q2/practice/st", risks.get(4).path("reference").path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q2 + "/practice/st", risks.get(4).path("reference").path("address").asText()),
                         () -> assertTrue(risks.get(0).path("reference").isNull()));
             }
         }
@@ -1167,7 +1171,7 @@ class ReportsLensTest {
         @Test
         @DisplayName("the trend report copies every point of the per-scope trend files without practices; the functions average to the overall")
         void shouldMirrorTheTrends() {
-            Map<String, String> files = Map.of("payments", "samm-trend-payments.json", "shop", "samm-trend-shop.json",
+            Map<String, String> files = Map.of(PAYMENTS, "samm-trend-payments.json", "shop", "samm-trend-shop.json",
                     "organisation", "samm-trend-organisation.json");
             var base = data("reports-samm-trend.json").path("scopes");
             files.forEach((scope, file) -> {

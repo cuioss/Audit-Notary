@@ -42,6 +42,10 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -218,8 +222,8 @@ class ProfilesTest {
         void shouldServeSamm() {
             try (var client = MockClient.start("workshop").login()) {
                 var model = json(client.get("/api/v1/samm/models/v2.2.0"));
-                var scope = json(client.get("/api/v1/samm/scopes/payments"));
-                var assessment = json(client.get("/api/v1/documents/samm-assessments/payments-2026-q4"));
+                var scope = json(client.get("/api/v1/samm/scopes/" + PAYMENTS));
+                var assessment = json(client.get("/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT));
                 int questions = 0;
                 for (var fn : model.path("functions")) {
                     for (var practice : fn.path("practices")) {
@@ -233,10 +237,10 @@ class ProfilesTest {
                         () -> assertEquals(90, total),
                         () -> assertEquals(5, model.path("functions").size()),
                         () -> assertEquals(4, json(client.get("/api/v1/samm/scopes")).path("scopes").size()),
-                        () -> assertEquals("payments-2026-q4", scope.path("assessments").get(0).path("document").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4_DOCUMENT, scope.path("assessments").get(0).path("document").asText()),
                         () -> assertEquals("draft", assessment.path("state").asText()),
                         () -> assertEquals(200,
-                                client.get("/api/v1/documents/samm-assessments/payments-2026-q4/diff?from=released")
+                                client.get("/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/diff?from=released")
                                         .statusCode()));
             }
         }
@@ -279,7 +283,7 @@ class ProfilesTest {
         void shouldRefuseSubmitWithMissingAnswers() {
             try (var client = MockClient.start("workshop").login()) {
                 var model = json(client.get("/api/v1/samm/models/v2.2.0"));
-                var answers = json(client.get("/api/v1/documents/samm-assessments/payments-2026-q4")).path("answers");
+                var answers = json(client.get("/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT)).path("answers");
                 List<String> expected = new ArrayList<>();
                 for (var fn : model.path("functions")) {
                     for (var practice : fn.path("practices")) {
@@ -295,7 +299,7 @@ class ProfilesTest {
                     }
                 }
                 var refused = client.change("POST",
-                        "/api/v1/documents/samm-assessments/payments-2026-q4/transitions/samm.submit", null);
+                        "/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/transitions/samm.submit", null);
                 List<String> missing = new ArrayList<>();
                 json(refused).path("missing").forEach(pointer -> missing.add(pointer.asText()));
                 assertAll(
@@ -309,7 +313,7 @@ class ProfilesTest {
         @DisplayName("serves in saved-by-other the answers another assessor changed")
         void shouldServeOtherAnswers() {
             try (var client = MockClient.start("workshop").login()) {
-                var path = "/api/v1/documents/samm-assessments/payments-2026-q4";
+                var path = "/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT;
                 var before = json(client.get(path)).path("answers").path("sm");
                 client.send("POST", "/mock/goto/saved-by-other", null, Map.of());
                 var after = json(client.get(path)).path("answers").path("sm");
@@ -323,10 +327,10 @@ class ProfilesTest {
         @DisplayName("keeps a draft, saves for everyone, and answers CONFLICT in the state conflict")
         void shouldSaveAndConflict() {
             try (var client = MockClient.start("workshop").login()) {
-                var draft = client.change("PUT", "/api/v1/drafts/samm-assessments/payments-2026-q4", "{}");
-                var saved = client.change("POST", "/api/v1/documents/samm-assessments/payments-2026-q4/save", "{}");
+                var draft = client.change("PUT", "/api/v1/drafts/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT, "{}");
+                var saved = client.change("POST", "/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/save", "{}");
                 client.send("POST", "/mock/goto/conflict", null, Map.of());
-                var conflict = client.change("POST", "/api/v1/documents/samm-assessments/payments-2026-q4/save",
+                var conflict = client.change("POST", "/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/save",
                         "{}");
                 assertAll(
                         () -> assertEquals("DRAFT_SAVED", json(draft).path("outcome").asText()),
@@ -341,7 +345,7 @@ class ProfilesTest {
     @DisplayName("release")
     class Release {
 
-        private static final String RELEASE = "/api/v1/releases/samm-assessments/payments-2026-q4";
+        private static final String RELEASE = "/api/v1/releases/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT;
 
         @Test
         @DisplayName("holds no right on the threat models, which the lens answers with FORBIDDEN")
@@ -365,14 +369,14 @@ class ProfilesTest {
             try (var client = MockClient.start("release").login()) {
                 var first = client.change("POST", RELEASE, null);
                 var second = client.change("POST", RELEASE, null);
-                var assessment = json(client.get("/api/v1/documents/samm-assessments/payments-2026-q4"));
+                var assessment = json(client.get("/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT));
                 assertAll(
                         () -> assertEquals(403, first.statusCode()),
                         () -> assertEquals("STEP_UP_REQUIRED", json(first).path("outcome").asText()),
                         () -> assertTrue(json(first).path("stepUp").asText().startsWith("/api/v1/auth/login")),
                         () -> assertEquals("RELEASED", json(second).path("outcome").asText()),
                         () -> assertEquals("released", assessment.path("state").asText()),
-                        () -> assertEquals("assessments/payments-2026-q4/v1",
+                        () -> assertEquals("assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/v1",
                                 assessment.path("release").path("tag").asText()));
             }
         }
@@ -403,7 +407,7 @@ class ProfilesTest {
     @DisplayName("release, with too many logins")
     class ReleaseTooManyLogins {
 
-        private static final String RELEASE = "/api/v1/releases/samm-assessments/payments-2026-q4";
+        private static final String RELEASE = "/api/v1/releases/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT;
 
         @Test
         @DisplayName("refuses the release with 503 and Retry-After, writes nothing and leaves with the review state")
@@ -412,7 +416,7 @@ class ProfilesTest {
                 var refused = client.change("POST", RELEASE, null);
                 var state = json(client.get("/mock/state"));
                 var acts = json(client.get("/mock/acts"));
-                var assessment = json(client.get("/api/v1/documents/samm-assessments/payments-2026-q4"));
+                var assessment = json(client.get("/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT));
                 client.send("POST", "/mock/goto/review", null, Map.of());
                 var asked = client.change("POST", RELEASE, null);
                 assertAll(
@@ -468,7 +472,7 @@ class ProfilesTest {
                         () -> assertEquals(200, client.get("/api/v1/due").statusCode()),
                         () -> assertFalse(up.path("degraded").asBoolean()),
                         () -> assertEquals("SAVED", json(client.change("POST",
-                                "/api/v1/documents/samm-assessments/payments-2026-q4/save", "{}")).path("outcome")
+                                "/api/v1/documents/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT + "/save", "{}")).path("outcome")
                                 .asText(), "a save succeeds again once the Git server is back"));
             }
         }
@@ -795,7 +799,7 @@ class ProfilesTest {
                 client.send("POST", "/mock/goto/session-replaced", null, Map.of());
                 awaitEnd(lines);
                 var after = json(client.get("/api/v1/session"));
-                var stale = client.change("PUT", "/api/v1/drafts/samm-assessments/payments-2026-q4", "{}");
+                var stale = client.change("PUT", "/api/v1/drafts/samm-assessments/" + PAYMENTS_2026_Q4_DOCUMENT, "{}");
                 var reopened = client.events();
                 assertAll(
                         () -> assertEquals(200, client.get("/api/v1/session").statusCode()),
@@ -974,10 +978,10 @@ class ProfilesTest {
                 Map<String, JsonNode> byRef = new HashMap<>();
                 answer.forEach(entry -> byRef.put(entry.path("ref").asText(), entry));
                 assertAll(
-                        () -> assertTrue(byRef.get("samm-assessments:assessment/payments-2026-q4").path("found")
+                        () -> assertTrue(byRef.get("samm-assessments:assessment/" + PAYMENTS_2026_Q4_DOCUMENT).path("found")
                                 .asBoolean()),
-                        () -> assertEquals("/samm/scope/payments/assessment/2026-q4/practice/sm",
-                                byRef.get("samm-assessments:assessment/payments-2026-q4#sm").path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q4 + "/practice/sm",
+                                byRef.get("samm-assessments:assessment/" + PAYMENTS_2026_Q4_DOCUMENT + "#sm").path("address").asText()),
                         () -> assertTrue(byRef.get("catalogs/service/ledger").path("retired").asBoolean()),
                         () -> assertTrue(byRef.get("test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G").path("found")
                                 .asBoolean()),
@@ -1409,7 +1413,7 @@ class ProfilesTest {
         private static final String SCOPE = "01JZB4F6H8K0N2Q4S6V8X0Z2C5";
         private static final String ACCESS = "01JZB2D4F6H8K0N2Q4S6V8X0Z3";
         private static final String AUDIT = "01JZB6H8K0N2Q4S6V8X0Z2C4E7";
-        private static final String SAMM_ORIGIN = "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q2%23";
+        private static final String SAMM_ORIGIN = "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2F" + PAYMENTS_2026_Q2_DOCUMENT + "%23";
         private static final String THREAT_ORIGIN = "/api/v1/isms/risks/draft?origin=threat-models%2Fservice%2Fpayment-api%2Fmodel%2Fcheckout-flow%2Fthreat%2F";
 
         private JsonNode file(String name) {
@@ -1513,7 +1517,7 @@ class ProfilesTest {
         @DisplayName("workshop answers the gaps of a scope: fifteen for payments with R-015 on st, none for identity, 404 for an unknown scope and for mobile before it exists")
         void shouldAnswerTheGaps() {
             try (var client = MockClient.start("workshop").login()) {
-                var payments = json(client.get("/api/v1/samm/payments/gaps"));
+                var payments = json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"));
                 List<String> withRisk = new ArrayList<>();
                 payments.path("gaps").forEach(gap -> {
                     if (!gap.path("risk").isNull()) {
@@ -1544,7 +1548,7 @@ class ProfilesTest {
                 assertGet(client, THREAT_ORIGIN + "T-07", 409, "ORIGIN_HAS_RISK");
                 assertGet(client, THREAT_ORIGIN + "T-03", 409, "ORIGIN_NOT_TRANSFERABLE");
                 assertGet(client, THREAT_ORIGIN + "T-04", 409, "ORIGIN_NOT_TRANSFERABLE");
-                assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q4%23sm", 409, "ORIGIN_NOT_RELEASED");
+                assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2F" + PAYMENTS_2026_Q4_DOCUMENT + "%23sm", 409, "ORIGIN_NOT_RELEASED");
                 assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Forganisation-2026-h1%23sb", 409, "ORIGIN_NOT_A_GAP");
                 assertGet(client, THREAT_ORIGIN + "T-99", 404, "NOT_FOUND");
                 assertGet(client, "/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fnope-2026%23sm", 404, "NOT_FOUND");
@@ -1614,25 +1618,25 @@ class ProfilesTest {
         void shouldFollowTheStatesInTheGaps() {
             try (var client = MockClient.start("workshop").login()) {
                 client.send("POST", "/mock/goto/targets-saved", null, Map.of());
-                var saved = json(client.get("/api/v1/samm/payments/gaps"));
+                var saved = json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"));
                 var ta = gapOf(saved, "ta");
                 assertAll("targets-saved",
                         () -> assertEquals(file("isms-gaps-payments-targets-saved.json"), saved),
                         () -> assertEquals(3, ta.path("target").asInt()),
                         () -> assertEquals(1.25, ta.path("score").asDouble()),
                         () -> assertEquals(1.75, ta.path("gap").asDouble()),
-                        () -> assertEquals("payments-2026-q2", saved.path("assessment").path("document").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q2_DOCUMENT, saved.path("assessment").path("document").asText()),
                         () -> assertEquals("R-015", gapOf(saved, "st").path("risk").path("id").asText()),
                         () -> assertTrue(gapOf(saved, "om").isMissingNode(), "om has no target in the saved targets"));
                 client.send("POST", "/mock/goto/assessment-released-meanwhile", null, Map.of());
-                var released = json(client.get("/api/v1/samm/payments/gaps"));
-                var draft = json(client.get("/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q4%23sm"));
+                var released = json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"));
+                var draft = json(client.get("/api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2F" + PAYMENTS_2026_Q4_DOCUMENT + "%23sm"));
                 assertAll("assessment-released-meanwhile",
                         () -> assertEquals(file("isms-gaps-payments-released.json"), released),
-                        () -> assertEquals("payments-2026-q4", released.path("assessment").path("document").asText()),
-                        () -> assertEquals("samm-assessments:assessment/payments-2026-q4#sm", gapOf(released, "sm").path("reference").asText()),
+                        () -> assertEquals(PAYMENTS_2026_Q4_DOCUMENT, released.path("assessment").path("document").asText()),
+                        () -> assertEquals("samm-assessments:assessment/" + PAYMENTS_2026_Q4_DOCUMENT + "#sm", gapOf(released, "sm").path("reference").asText()),
                         () -> assertEquals(gapOf(released, "sm").path("reference").asText(), draft.path("origin").path("ref").asText()),
-                        () -> assertEquals("/samm/scope/payments/assessment/2026-q4/practice/sm", draft.path("origin").path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2026_Q4 + "/practice/sm", draft.path("origin").path("address").asText()),
                         () -> assertEquals("catalogs/team/payments", draft.path("fields").path("/owner").asText()));
                 client.send("POST", "/mock/goto/scope-created", null, Map.of());
                 var mobile = json(client.get("/api/v1/samm/mobile/gaps"));
@@ -1695,7 +1699,7 @@ class ProfilesTest {
                         () -> assertEquals(file("isms-documents.json"), json(client.get("/api/v1/documents/isms-core"))),
                         () -> assertEquals(file("risk-r-012.json"), json(client.get(REGISTER + "R-012"))),
                         () -> assertEquals(file("isms-doc-internal-audit-2026.json"), json(client.get(CORE + AUDIT))),
-                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/payments/gaps"))),
+                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"))),
                         () -> assertEquals(file("categories-isms-schema.json"), json(client.get("/api/v1/categories/isms/schema"))),
                         () -> assertEquals(3, json(client.get("/api/v1/search?q=policy")).path("results").size()));
                 assertGet(client, SAMM_ORIGIN + "sm", 403, "FORBIDDEN");
@@ -1773,7 +1777,7 @@ class ProfilesTest {
                         () -> assertEquals(file("isms-doc-information-security-policy.json"), json(client.get(CORE + POLICY))),
                         () -> assertEquals(file("isms-doc-isms-scope.json"), json(client.get(CORE + SCOPE))),
                         () -> assertEquals(file("isms-doc-access-control-policy.json"), json(client.get(CORE + ACCESS))),
-                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/payments/gaps"))),
+                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"))),
                         () -> assertEquals(503, save.statusCode()),
                         () -> assertEquals("GIT_UNAVAILABLE", json(save).path("outcome").asText()),
                         () -> assertEquals(503, create.statusCode()),
@@ -1810,7 +1814,7 @@ class ProfilesTest {
                         () -> assertEquals(file("isms-doc-information-security-policy.json"), json(client.get(CORE + POLICY))),
                         () -> assertEquals(file("isms-doc-isms-scope.json"), json(client.get(CORE + SCOPE))),
                         () -> assertEquals(file("isms-doc-access-control-policy.json"), json(client.get(CORE + ACCESS))),
-                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/payments/gaps"))),
+                        () -> assertEquals(file("isms-gaps-payments.json"), json(client.get("/api/v1/samm/" + PAYMENTS + "/gaps"))),
                         () -> assertEquals(file("categories-isms-schema.json"), json(client.get("/api/v1/categories/isms/schema"))),
                         () -> assertEquals(404, client.change("POST", REGISTER + "R-012/save", "{}").statusCode()),
                         () -> assertEquals(404, client.change("POST", "/api/v1/documents/isms-register", "{}").statusCode()));

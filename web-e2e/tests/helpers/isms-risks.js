@@ -5,6 +5,7 @@ import { pinClock } from './incidents.js';
 import { loginToIsms, REGISTER_ADDRESS } from './isms.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
 import * as threatAddresses from './threats.js';
+import { PAYMENTS_2026_Q2_DOCUMENT } from './samm-ids.js';
 
 /**
  * What the register of risks of the lens ISMS (UC-ISMS-2) needs of the page and of the mock (web-mock/README.adoc, ISMS):
@@ -125,8 +126,8 @@ export const OVERDUE = riskById('R-007');
 export const CREATED = { id: 'R-043', entry: 'r-043' };
 
 /** The reference of the gap `sm` of Payments, which no risk names yet, and of the gap `st`, which `R-015` names. */
-export const GAP_SM = 'samm-assessments:assessment/payments-2026-q2#sm';
-export const GAP_ST = 'samm-assessments:assessment/payments-2026-q2#st';
+export const GAP_SM = `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`;
+export const GAP_ST = `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#st`;
 
 /** The reference of the threat `T-02`, which can be transferred, and of `T-07`, which is transferred to `R-009`. */
 export const THREAT_T02 = 'threat-models/service/payment-api/model/checkout-flow/threat/T-02';

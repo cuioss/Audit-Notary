@@ -27,6 +27,16 @@
       "because": "a report with its three names"
     },
     {
+      "return": "/reports/samm-compare?scope=01JZC1D3F5H7K9N1Q3S5V7X9Z2&from=01JZD2F4H6K8N0Q2S4V6X8Z0C3&to=01JZD3G5J7M9P1R3T5W7Y9B1D4",
+      "accepted": true,
+      "because": "a report with its three names, each value a ULID in upper case"
+    },
+    {
+      "return": "/reports/samm-compare?scope=.payments",
+      "accepted": false,
+      "because": "a value of a report that does not start with a letter or a digit"
+    },
+    {
       "return": "/categories",
       "accepted": true,
       "because": "the list of the document categories and their definitions"
@@ -495,6 +505,11 @@
       "return": "/samm/scope/payments/assessment/2026-q4/practice/sm",
       "accepted": true,
       "because": "an address of a module, three pairs deep"
+    },
+    {
+      "return": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm",
+      "accepted": true,
+      "because": "an address of a module whose ids are ULIDs"
     },
     {
       "return": "/incident-reports/year/2026/incident/01JZA4N7KQ3V8M2D6X9C1B5T0E?stage=notifications",

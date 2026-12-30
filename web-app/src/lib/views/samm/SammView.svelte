@@ -3,6 +3,7 @@
   import { get } from 'svelte/store';
   import FailedReads from '../../components/FailedReads.svelte';
   import { apiClient } from '../../api/client';
+  import { isApiError } from '../../api/errors';
   import type {
     DocumentSavedEvent,
     SammAssessment,
@@ -108,12 +109,16 @@
   let unlisted = $derived(
     scope !== null && scope.id === params.scope && Boolean(params.assessment) && !summary,
   );
+  /** The id of the scope the server answered as not found, which is no failed read: there is nothing to retry. */
+  let absentScope = $state<string | null>(null);
   /**
-   * The address leads nowhere: the scope does not have its assessment, or the model of the assessment does not have its
-   * practice. Neither has a name to wait for. A failed read of the scope is said first, with its retry. An assessment
-   * keeps its model version, so an earlier read of the scope is enough to say that the practice does not exist.
+   * The address leads nowhere: no scope has the id of the address, the scope does not have its assessment, or the model
+   * of the assessment does not have its practice. None has a name to wait for. A failed read of the scope is said first,
+   * with its retry. An assessment keeps its model version, so an earlier read of the scope is enough to say that the
+   * practice does not exist.
    */
   let missing = $derived.by(() => {
+    if (absentScope !== null && absentScope === params.scope) return true;
     if (reads.has('scope')) return false;
     if (unlisted) return scopeReadIn === visit;
     if (!summary || !params.practice || scope?.id !== params.scope) return false;
@@ -166,10 +171,21 @@
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
         scopeReadIn = readIn;
+        absentScope = null;
         reads.succeed('scope');
       }
     } catch (error) {
-      if (read === latestScopeRead) reads.fail('scope', error, () => ({ scope: id }));
+      if (read === latestScopeRead) scopeNotRead(id, error);
+    }
+  }
+
+  /** Takes the answer of a read of a scope that gave no scope: the scope does not exist, or its read failed. */
+  function scopeNotRead(id: string, error: unknown) {
+    if (isApiError(error) && error.outcome === 'NOT_FOUND') {
+      absentScope = id;
+      reads.succeed('scope');
+    } else {
+      reads.fail('scope', error, () => ({ scope: id }));
     }
   }
 
@@ -218,6 +234,7 @@
     if (untrack(() => scope?.id) === id) return;
     scope = null;
     assessment = null;
+    absentScope = null;
     // The failure of a read belongs to the scope asked: it does not stay over the next one, whose own is said anew.
     untrack(() => reads.succeed('scope'));
     let current = true;
@@ -231,12 +248,11 @@
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
         scopeReadIn = readIn;
+        absentScope = null;
         reads.succeed('scope');
       })
       .catch((error) => {
-        if (current && read === latestScopeRead) {
-          reads.fail('scope', error, () => ({ scope: id }));
-        }
+        if (current && read === latestScopeRead) scopeNotRead(id, error);
       });
     return () => {
       current = false;
