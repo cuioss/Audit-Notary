@@ -28,6 +28,7 @@ Pause and ask the user only for a real problem:
 
 - a "Done when" you cannot meet as written;
 - a rule that would have to bend;
+- a standing rule that contradicts `AGENTS.md`: stop and report it, do not choose;
 - a decision that is the user's: a new dependency, a version or release setting the spec does not approve, dismissing a
   Sonar finding. A spec that asks to change `release.current-version` or `release.next-version` is always such a
   problem, approved or not: that change is a release and goes through the release runbook only (`AGENTS.md`,
