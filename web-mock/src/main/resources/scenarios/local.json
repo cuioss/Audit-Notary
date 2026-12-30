@@ -246,14 +246,14 @@
             "kind": "review",
             "lens": "samm",
             "title": "Payments 2026 Q4: Strategy and Metrics",
-            "address": "/samm/scope/payments/assessment/2026-q4/practice/sm",
+            "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm",
             "due": "2026-11-27"
           },
           {
             "kind": "release",
             "lens": "samm",
             "title": "Payments 2026 Q4 assessment",
-            "address": "/samm/scope/payments/assessment/2026-q4/release",
+            "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/release",
             "due": "2026-12-04"
           },
           {
@@ -374,13 +374,13 @@
     "GET /api/v1/samm/scopes/organisation": {
       "body_file": "samm-scope-organisation.json"
     },
-    "GET /api/v1/documents/samm-assessments/payments-2026-q4": {
+    "GET /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4": {
       "body_file": "samm-assessment-payments-2026-q4.json"
     },
-    "GET /api/v1/documents/samm-assessments/payments-2026-q2": {
+    "GET /api/v1/documents/samm-assessments/01JZD2F4H6K8N0Q2S4V6X8Z0C3": {
       "body_file": "samm-assessment-payments-2026-q2.json"
     },
-    "GET /api/v1/documents/samm-assessments/payments-2025-q4": {
+    "GET /api/v1/documents/samm-assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2": {
       "body_file": "samm-assessment-payments-2025-q4.json"
     },
     "GET /api/v1/documents/samm-assessments/identity-2026-q4": {
@@ -415,7 +415,7 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/payments/compare?from=2025-q4&to=2026-q2": {
+    "GET /api/v1/samm/payments/compare?from=01JZD1E3G5J7M9P1R3T5W7Y9B2&to=01JZD2F4H6K8N0Q2S4V6X8Z0C3": {
       "body_file": "samm-compare-payments-2025-q4-2026-q2.json"
     },
     "GET /api/v1/samm/payments/compare?from=nope": {
@@ -520,21 +520,21 @@
         "action": "read"
       }
     },
-    "GET /api/v1/documents/samm-assessments/payments-2026-q4/diff": {
+    "GET /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/diff": {
       "body_file": "samm-diff-payments-2026-q4-draft.json"
     },
-    "PUT /api/v1/drafts/samm-assessments/payments-2026-q4": {
+    "PUT /api/v1/drafts/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4": {
       "body": {
         "outcome": "DRAFT_SAVED"
       }
     },
-    "POST /api/v1/documents/samm-assessments/payments-2026-q4/save": {
+    "POST /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/save": {
       "body": {
         "outcome": "SAVED",
         "parts": {}
       }
     },
-    "POST /api/v1/documents/samm-assessments/payments-2026-q4/transitions/samm.submit": {
+    "POST /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/transitions/samm.submit": {
       "status": 422,
       "body_file": "samm-submit-payments-2026-q4.json"
     },
@@ -2250,7 +2250,7 @@
         "action": "read"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2Fpayments-2026-q4%23sm": {
+    "GET /api/v1/isms/risks/draft?origin=samm-assessments%3Aassessment%2F01JZD3G5J7M9P1R3T5W7Y9B1D4%23sm": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_RELEASED"

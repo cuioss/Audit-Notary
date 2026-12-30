@@ -1,8 +1,8 @@
 {
-  "id": "payments-2026-q2",
+  "id": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
   "repository": "samm-assessments",
   "scope": "payments",
-  "slug": "2026-q2",
+  "slug": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
   "title": "Payments 2026 Q2",
   "date": "2026-06-16",
   "modelVersion": "v2.2.0",
@@ -481,7 +481,7 @@
         "role": "Chief Information Security Officer"
       },
       "kind": "release",
-      "tag": "assessments/payments-2026-q2/v1"
+      "tag": "assessments/01JZD2F4H6K8N0Q2S4V6X8Z0C3/v1"
     },
     {
       "at": "2026-06-17T16:05:00Z",
@@ -494,7 +494,7 @@
     }
   ],
   "release": {
-    "tag": "assessments/payments-2026-q2/v1",
+    "tag": "assessments/01JZD2F4H6K8N0Q2S4V6X8Z0C3/v1",
     "at": "2026-06-18T11:20:00Z",
     "by": {
       "pseudonym": "p-7d2e58",

@@ -77,8 +77,8 @@
   },
   "assessments": [
     {
-      "id": "2026-q4",
-      "document": "payments-2026-q4",
+      "id": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
+      "document": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
       "title": "Payments 2026 Q4",
       "date": "2026-11-24",
       "state": "draft",
@@ -88,8 +88,8 @@
       "release": null
     },
     {
-      "id": "2026-q2",
-      "document": "payments-2026-q2",
+      "id": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
+      "document": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
       "title": "Payments 2026 Q2",
       "date": "2026-06-16",
       "state": "released",
@@ -97,7 +97,7 @@
       "overall": 1.3583333333333332,
       "answered": 90,
       "release": {
-        "tag": "assessments/payments-2026-q2/v1",
+        "tag": "assessments/01JZD2F4H6K8N0Q2S4V6X8Z0C3/v1",
         "at": "2026-06-18T11:20:00Z",
         "by": {
           "pseudonym": "p-7d2e58",
@@ -107,8 +107,8 @@
       }
     },
     {
-      "id": "2025-q4",
-      "document": "payments-2025-q4",
+      "id": "01JZD1E3G5J7M9P1R3T5W7Y9B2",
+      "document": "01JZD1E3G5J7M9P1R3T5W7Y9B2",
       "title": "Payments 2025 Q4",
       "date": "2025-12-08",
       "state": "released",
@@ -116,7 +116,7 @@
       "overall": 0.9583333333333334,
       "answered": 90,
       "release": {
-        "tag": "assessments/payments-2025-q4/v1",
+        "tag": "assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2/v1",
         "at": "2025-12-10T15:02:00Z",
         "by": {
           "pseudonym": "p-7d2e58",

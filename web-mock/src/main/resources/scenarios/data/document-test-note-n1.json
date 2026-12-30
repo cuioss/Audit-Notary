@@ -27,7 +27,7 @@
           "catalogs/topic/key-management"
         ],
         "company": "catalogs/company/gip",
-        "related": "samm-assessments:assessment/payments-2026-q4",
+        "related": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4",
         "summary": "Rotate the signing keys every 90 days; the first rotation is due before the next release.",
         "body": "== Decision\n\nWe *agree* to rotate the keys, see `ops/keys`.\n\n* quarterly\n* before every release",
         "actions": [
