@@ -97,7 +97,7 @@
       "kind": "assessment",
       "title": "Payments 2026 Q4",
       "state": "draft",
-      "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4"
+      "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4"
     },
     {
       "repository": "samm-assessments",
@@ -106,7 +106,7 @@
       "kind": "assessment",
       "title": "Payments 2026 Q2",
       "state": "released",
-      "address": "/samm/scope/payments/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3"
+      "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3"
     },
     {
       "repository": "samm-assessments",
@@ -115,7 +115,7 @@
       "kind": "assessment",
       "title": "Payments 2025 Q4",
       "state": "released",
-      "address": "/samm/scope/payments/assessment/01JZD1E3G5J7M9P1R3T5W7Y9B2"
+      "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD1E3G5J7M9P1R3T5W7Y9B2"
     },
     {
       "repository": "samm-assessments",

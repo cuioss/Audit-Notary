@@ -353,9 +353,12 @@ describe('SammView', () => {
     expect(await findAlert()).toHaveTextContent('The list of the scopes could not be read.');
   });
 
-  it('shows a ULID no scope has as a scope that does not exist', async () => {
+  it.each([
+    ['a ULID no scope has', UNKNOWN_ULID],
+    ['the readable name of a scope, which is its title and not its id', 'payments'],
+  ])('shows %s as a scope that does not exist', async (_case, scope) => {
     await useProfile('workshop');
-    render(SammView, { params: { scope: UNKNOWN_ULID } });
+    render(SammView, { params: { scope } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(queryAlert()).toBeNull();
   });

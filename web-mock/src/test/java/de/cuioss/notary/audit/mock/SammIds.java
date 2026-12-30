@@ -14,12 +14,12 @@ package de.cuioss.notary.audit.mock;
  * The ids of the scope Payments and of its assessments in the scenarios. An assessment is named in two
  * places: by the segment of its address under the scope, which is also its id in the scope's list of assessments and
  * in a report, and by the id of its document, which the document requests, a release tag and a reference to it
- * carry. Both are its ULID. The scope has one id, which is the id of its document as well.
+ * carry. Both are its ULID. The scope has one id, its ULID, which is the id of its document as well.
  */
 public final class SammIds {
 
     /** The scope Payments: the segment of its address and the id of its document. */
-    public static final String PAYMENTS = "payments";
+    public static final String PAYMENTS = "01JZC1D3F5H7K9N1Q3S5V7X9Z2";
 
     /** The assessment Payments 2025 Q4, released: the segment of its address. */
     public static final String PAYMENTS_2025_Q4 = "01JZD1E3G5J7M9P1R3T5W7Y9B2";

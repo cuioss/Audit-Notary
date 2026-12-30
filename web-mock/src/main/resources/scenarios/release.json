@@ -243,7 +243,7 @@
             "kind": "release",
             "lens": "samm",
             "title": "Payments 2026 Q4 assessment",
-            "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/release",
+            "address": "/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/release",
             "due": "2026-12-04"
           },
           {
@@ -274,7 +274,7 @@
       "status": 200,
       "body_file": "samm-models.json"
     },
-    "GET /api/v1/samm/payments/trend": {
+    "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/trend": {
       "status": 200,
       "body_file": "samm-trend-payments.json"
     },
@@ -298,7 +298,7 @@
     "GET /api/v1/samm/scopes": {
       "body_file": "samm-scopes-release-review.json"
     },
-    "GET /api/v1/samm/scopes/payments": {
+    "GET /api/v1/samm/scopes/01JZC1D3F5H7K9N1Q3S5V7X9Z2": {
       "body_file": "samm-scope-payments-in-review.json"
     },
     "GET /api/v1/samm/scopes/identity": {
@@ -328,7 +328,7 @@
     "GET /api/v1/documents/samm-assessments/organisation-2026-h1": {
       "body_file": "samm-assessment-organisation-2026-h1.json"
     },
-    "GET /api/v1/samm/payments/compare": {
+    "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/compare": {
       "body_file": "samm-compare-payments.json"
     },
     "GET /api/v1/reports/summary": {
@@ -351,10 +351,10 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/payments/compare?from=01JZD1E3G5J7M9P1R3T5W7Y9B2&to=01JZD2F4H6K8N0Q2S4V6X8Z0C3": {
+    "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/compare?from=01JZD1E3G5J7M9P1R3T5W7Y9B2&to=01JZD2F4H6K8N0Q2S4V6X8Z0C3": {
       "body_file": "samm-compare-payments-2025-q4-2026-q2.json"
     },
-    "GET /api/v1/samm/payments/compare?from=nope": {
+    "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/compare?from=nope": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"
@@ -1331,7 +1331,7 @@
     "released": {
       "description": "The assessment is released as v1 and frozen.",
       "routes": {
-        "GET /api/v1/samm/scopes/payments": {
+        "GET /api/v1/samm/scopes/01JZC1D3F5H7K9N1Q3S5V7X9Z2": {
           "body_file": "samm-scope-payments-released.json"
         },
         "GET /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4": {
@@ -1340,7 +1340,7 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-release-released.json"
         },
-        "GET /api/v1/samm/payments/trend": {
+        "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/trend": {
           "body_file": "samm-trend-payments-released.json"
         },
         "GET /api/v1/reports/summary": {
@@ -1388,7 +1388,7 @@
             "tag": "assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/v1"
           }
         },
-        "GET /api/v1/samm/scopes/payments": {
+        "GET /api/v1/samm/scopes/01JZC1D3F5H7K9N1Q3S5V7X9Z2": {
           "body_file": "samm-scope-payments-released.json"
         },
         "GET /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4": {
@@ -1397,7 +1397,7 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-release-released.json"
         },
-        "GET /api/v1/samm/payments/trend": {
+        "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/trend": {
           "body_file": "samm-trend-payments-released.json"
         },
         "GET /api/v1/reports/summary": {
