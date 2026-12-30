@@ -23,7 +23,7 @@
         "pinned": true,
         "service": "catalogs/service/payment-api",
         "owner": "p-4c1a9e",
-        "related": "samm-assessments:assessment/payments-2025-q4",
+        "related": "samm-assessments:assessment/01JZD1E3G5J7M9P1R3T5W7Y9B2",
         "summary": "Check every year that each third party still needs the access it has.",
         "body": "== Check\n\n* List the third parties with access\n* Ask the owner whether the access is still needed",
         "actions": [

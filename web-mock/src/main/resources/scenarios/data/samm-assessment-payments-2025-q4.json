@@ -1,8 +1,8 @@
 {
-  "id": "payments-2025-q4",
+  "id": "01JZD1E3G5J7M9P1R3T5W7Y9B2",
   "repository": "samm-assessments",
   "scope": "payments",
-  "slug": "2025-q4",
+  "slug": "01JZD1E3G5J7M9P1R3T5W7Y9B2",
   "title": "Payments 2025 Q4",
   "date": "2025-12-08",
   "modelVersion": "v2.2.0",
@@ -468,7 +468,7 @@
         "role": "Chief Information Security Officer"
       },
       "kind": "release",
-      "tag": "assessments/payments-2025-q4/v1"
+      "tag": "assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2/v1"
     },
     {
       "at": "2025-12-09T09:40:00Z",
@@ -481,7 +481,7 @@
     }
   ],
   "release": {
-    "tag": "assessments/payments-2025-q4/v1",
+    "tag": "assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2/v1",
     "at": "2025-12-10T15:02:00Z",
     "by": {
       "pseudonym": "p-7d2e58",

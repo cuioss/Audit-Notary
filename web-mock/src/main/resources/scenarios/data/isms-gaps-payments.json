@@ -2,13 +2,13 @@
   "scope": "payments",
   "today": "2026-11-26",
   "assessment": {
-    "id": "2026-q2",
-    "document": "payments-2026-q2",
+    "id": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
+    "document": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
     "title": "Payments 2026 Q2",
     "date": "2026-06-16",
     "modelVersion": "v2.2.0",
     "release": {
-      "tag": "assessments/payments-2026-q2/v1",
+      "tag": "assessments/01JZD2F4H6K8N0Q2S4V6X8Z0C3/v1",
       "at": "2026-06-18T11:20:00Z"
     }
   },
@@ -20,7 +20,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#sm",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sm",
       "risk": null
     },
     {
@@ -30,7 +30,7 @@
       "target": 2,
       "gap": 0.875,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#pc",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#pc",
       "risk": null
     },
     {
@@ -40,7 +40,7 @@
       "target": 2,
       "gap": 0.125,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#eg",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#eg",
       "risk": null
     },
     {
@@ -50,7 +50,7 @@
       "target": 2.5,
       "gap": 1.25,
       "due": "2027-03-31",
-      "reference": "samm-assessments:assessment/payments-2026-q2#ta",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#ta",
       "risk": null
     },
     {
@@ -60,7 +60,7 @@
       "target": 2,
       "gap": 0.125,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#sr",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sr",
       "risk": null
     },
     {
@@ -70,7 +70,7 @@
       "target": 2,
       "gap": 0.125,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#sa",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sa",
       "risk": null
     },
     {
@@ -80,7 +80,7 @@
       "target": 2.5,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#sb",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sb",
       "risk": null
     },
     {
@@ -90,7 +90,7 @@
       "target": 2.5,
       "gap": 1.0,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#sd",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#sd",
       "risk": null
     },
     {
@@ -100,7 +100,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#dm",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#dm",
       "risk": null
     },
     {
@@ -110,7 +110,7 @@
       "target": 1.5,
       "gap": 0.75,
       "due": "2027-06-30",
-      "reference": "samm-assessments:assessment/payments-2026-q2#aa",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#aa",
       "risk": null
     },
     {
@@ -120,7 +120,7 @@
       "target": 1.5,
       "gap": 0.625,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#rt",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#rt",
       "risk": null
     },
     {
@@ -130,7 +130,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#st",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#st",
       "risk": {
         "id": "R-015",
         "entry": "r-015",
@@ -145,7 +145,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#im",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#im",
       "risk": null
     },
     {
@@ -155,7 +155,7 @@
       "target": 2,
       "gap": 0.25,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#em",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#em",
       "risk": null
     },
     {
@@ -165,7 +165,7 @@
       "target": 1.5,
       "gap": 0.625,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q2#om",
+      "reference": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#om",
       "risk": null
     }
   ]

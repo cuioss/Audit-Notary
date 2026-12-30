@@ -101,30 +101,30 @@
     },
     {
       "repository": "samm-assessments",
-      "id": "payments-2026-q4",
+      "id": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
       "category": "samm",
       "kind": "assessment",
       "title": "Payments 2026 Q4",
       "state": "draft",
-      "address": "/samm/scope/payments/assessment/2026-q4"
+      "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4"
     },
     {
       "repository": "samm-assessments",
-      "id": "payments-2026-q2",
+      "id": "01JZD2F4H6K8N0Q2S4V6X8Z0C3",
       "category": "samm",
       "kind": "assessment",
       "title": "Payments 2026 Q2",
       "state": "released",
-      "address": "/samm/scope/payments/assessment/2026-q2"
+      "address": "/samm/scope/payments/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3"
     },
     {
       "repository": "samm-assessments",
-      "id": "payments-2025-q4",
+      "id": "01JZD1E3G5J7M9P1R3T5W7Y9B2",
       "category": "samm",
       "kind": "assessment",
       "title": "Payments 2025 Q4",
       "state": "released",
-      "address": "/samm/scope/payments/assessment/2025-q4"
+      "address": "/samm/scope/payments/assessment/01JZD1E3G5J7M9P1R3T5W7Y9B2"
     },
     {
       "repository": "samm-assessments",

@@ -206,7 +206,7 @@
         "entry": null
       }
     },
-    "GET /api/v1/documents/samm-assessments/payments-2026-q4": {
+    "GET /api/v1/documents/samm-assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4": {
       "body_file": "samm-assessment-payments-2026-q4.json"
     }
   },
@@ -258,7 +258,7 @@
                 "kind": "review",
                 "lens": "samm",
                 "title": "Payments 2026 Q4: Strategy and Metrics",
-                "address": "/samm/scope/payments/assessment/2026-q4/practice/sm",
+                "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm",
                 "due": "2026-11-27"
               }
             ]
@@ -300,7 +300,7 @@
                 "kind": "review",
                 "lens": "samm",
                 "title": "Payments 2026 Q4: Strategy and Metrics",
-                "address": "/samm/scope/payments/assessment/2026-q4/practice/sm",
+                "address": "/samm/scope/payments/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4/practice/sm",
                 "due": "2026-11-27"
               }
             ]

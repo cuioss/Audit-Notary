@@ -106,9 +106,9 @@
       "releasedAt": "2026-07-02T13:30:00Z",
       "reviewDue": "2027-01-02",
       "reference": {
-        "ref": "samm-assessments:assessment/payments-2026-q2#st",
+        "ref": "samm-assessments:assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3#st",
         "title": "Payments 2026 Q2, Security Testing",
-        "address": "/samm/scope/payments/assessment/2026-q2/practice/st"
+        "address": "/samm/scope/payments/assessment/01JZD2F4H6K8N0Q2S4V6X8Z0C3/practice/st"
       },
       "address": "/isms/risk/R-015"
     },

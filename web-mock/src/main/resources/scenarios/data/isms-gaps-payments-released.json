@@ -2,13 +2,13 @@
   "scope": "payments",
   "today": "2026-11-26",
   "assessment": {
-    "id": "2026-q4",
-    "document": "payments-2026-q4",
+    "id": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
+    "document": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
     "title": "Payments 2026 Q4",
     "date": "2026-11-24",
     "modelVersion": "v2.2.0",
     "release": {
-      "tag": "assessments/payments-2026-q4/v1",
+      "tag": "assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/v1",
       "at": "2026-11-25T11:20:00Z"
     }
   },
@@ -20,7 +20,7 @@
       "target": 2,
       "gap": 0.5,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#sm",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#sm",
       "risk": null
     },
     {
@@ -30,7 +30,7 @@
       "target": 2,
       "gap": 0.25,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#pc",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#pc",
       "risk": null
     },
     {
@@ -40,7 +40,7 @@
       "target": 2.5,
       "gap": 1.125,
       "due": "2027-03-31",
-      "reference": "samm-assessments:assessment/payments-2026-q4#ta",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#ta",
       "risk": null
     },
     {
@@ -50,7 +50,7 @@
       "target": 2,
       "gap": 0.25,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#sa",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#sa",
       "risk": null
     },
     {
@@ -60,7 +60,7 @@
       "target": 2.5,
       "gap": 0.25,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#sb",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#sb",
       "risk": null
     },
     {
@@ -70,7 +70,7 @@
       "target": 2.5,
       "gap": 0.25,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#sd",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#sd",
       "risk": null
     },
     {
@@ -80,7 +80,7 @@
       "target": 2,
       "gap": 0.625,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#dm",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#dm",
       "risk": null
     },
     {
@@ -90,7 +90,7 @@
       "target": 1.5,
       "gap": 0.125,
       "due": "2027-06-30",
-      "reference": "samm-assessments:assessment/payments-2026-q4#aa",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#aa",
       "risk": null
     },
     {
@@ -100,7 +100,7 @@
       "target": 1.5,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#rt",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#rt",
       "risk": null
     },
     {
@@ -110,7 +110,7 @@
       "target": 2,
       "gap": 0.125,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#st",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#st",
       "risk": null
     },
     {
@@ -120,7 +120,7 @@
       "target": 2,
       "gap": 0.375,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#im",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#im",
       "risk": null
     },
     {
@@ -130,7 +130,7 @@
       "target": 2,
       "gap": 0.625,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#em",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#em",
       "risk": null
     },
     {
@@ -140,7 +140,7 @@
       "target": 1.5,
       "gap": 0.75,
       "due": null,
-      "reference": "samm-assessments:assessment/payments-2026-q4#om",
+      "reference": "samm-assessments:assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4#om",
       "risk": null
     }
   ]

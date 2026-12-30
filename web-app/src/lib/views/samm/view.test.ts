@@ -123,6 +123,7 @@ describe('SammView', () => {
 
   it.each([
     ['an assessment the scope does not list', { scope: PAYMENTS, assessment: '1999-q1' }],
+    ['an assessment by the readable name of its title', { scope: PAYMENTS, assessment: '2026-q4' }],
     [
       'an assessment whose ULID the scope does not list',
       { scope: PAYMENTS, assessment: UNKNOWN_ULID },
