@@ -230,7 +230,7 @@ public class RepositoryService {
     private void cloneOrOpen(StoreRepository repository, Path gitDir) {
         var existed = Files.isDirectory(gitDir);
         var result = operations.cloneIfMissing(
-                new RepositoryOperations.CloneInput(gitDir, repository.remote(), PUSH_SPECS, null));
+                new RepositoryOperations.CloneInput(gitDir, repository.remote(), PUSH_SPECS, null, false));
         if (result.outcome() == GitOutcome.OK) {
             LOGGER.info(INFO.REPOSITORY_READY, repository.alias());
             // A fresh clone has reached the remote; an existing one is opened without it, so its fetch state stays
