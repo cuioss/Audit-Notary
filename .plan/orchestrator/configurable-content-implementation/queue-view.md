@@ -8,7 +8,7 @@
 STATE: PLAN-21 (the seven minors of PLAN-06) runs since 2026-12-30, on the word of the operator; PLAN-03 of mock-becomes-the-server starts after it has landed (operator). PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. All claims were checked at 86f40a9b. Scope 3 (operator, 2026-12-25).
 NEXT ACTION: analyze the landing of PLAN-21 when it reports; until then nothing is emitted. The parked plans are read again against the test server before they are emitted.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
-OPEN FOR THE OPERATOR (handle-open goes on with these, one at a time): who holds the signing key without a path restriction, before ADR-0008 part 4 (ADR-0008, Open Points); whether the seven wording minors of PLAN-11's landing are corrected.
+OPEN FOR THE OPERATOR (handle-open, last question): whether the seven wording minors of PLAN-11's landing are corrected, in one small documentation plan together with the decided first Open Point of ADR-0008 (the operator of the server holds the key that ends a stop and pushes the repair; epic.md, Decisions, 2026-12-30). Such a plan starts after PLAN-21, which changes the same pages.
 A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.
 **Phase**: orchestrating
 **Archived**: 14 rows in queue/archive/, 14 files in plans/archive/ and 4 charters in workstreams/archive/

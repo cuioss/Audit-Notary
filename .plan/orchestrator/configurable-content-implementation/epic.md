@@ -140,6 +140,7 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-30 — **The seven minors of PLAN-06 become one small plan, PLAN-21** (owner, handle-open, proposal 1). Rejected: adding them to PLAN-07 and PLAN-09, which are parked for long, and leaving them in the landing record.
 - 2026-12-30 — **The watch on the tooling of plan-marshall is retired** (orchestrator, handle-open, 85%, threshold 70). `review-gate` counts the new review layout and ignores a quoted concern since cuioss/plan-marshall#2183, and it sees a refusal in a resolved thread since #2223; at PLAN-06 its counts agree with the lane's own on all 17 pull requests. That `resolve --spec` does not see project skills is a lesson of plan-marshall (`pm-mcp-core-m2-m4-262`); no spec here names one.
 - 2026-12-30 — **PLAN-21 runs before PLAN-03 of `mock-becomes-the-server`** (operator, proposal 1). PLAN-21 is the smaller one, and PLAN-03 then builds on the corrected id rules and mock data.
+- 2026-12-30 — **The operator of the server holds the key that ends a stop, and pushes the repair** (owner, handle-open, proposal 1). The key is listed without a path restriction, is kept offline and away from the server, and the commit is pushed with the technical user's credential, as the library expects. Rejected: a split between two people, and a second key for a configuration administrator, which undoes the path restriction. The first Open Point of ADR-0008 still has to be replaced by this rule; no plan carries that yet.
 
 ## Open Defects
 
