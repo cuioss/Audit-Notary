@@ -50,7 +50,7 @@ import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * The recipe wizard of a new threat model (UC-TM-1, rest-api.adoc, The Recipes, The Recipe Draft, A New Model): the choice of
- * a recipe at `/threat-models/{service}/new`, the steps of a recipe at `?recipe=`, the draft that is kept for the person
+ * a recipe at `/threat-models/service/{service}/model/new`, the steps of a recipe at `?recipe=`, the draft that is kept for the person
  * when they go on, the last page and the create. They run against the profiles `workshop` and `read-only` of the mock and
  * its states `recipe-draft-saved`, `threat-model-created`, `threat-model-create-invalid`, `threat-model-git-unavailable` and
  * `threat-model-recipes-none` (web-mock/README.adoc, Threat Models), for the Report scheduler: the only service with a

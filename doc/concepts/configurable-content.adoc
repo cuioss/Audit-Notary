@@ -695,12 +695,17 @@ A document category has one entry: its own `category.yaml`, beside `kinds.yaml` 
 * *`id`* is the first segment of every address of the category's documents and of every link to them
   (ADR-0008, _One Form for Links and Addresses_). It is fixed once chosen: a
   rename would break every bookmark and every stored link. It matches the segment rule of `canonical-addresses.json`
-  (`[a-z0-9][a-z0-9._-]{0,127}`) and differs from every reserved segment:
+  (`[a-z0-9][a-z0-9._-]{0,127}`) and holds only the characters of the first segment of a link, `[a-z0-9-]+`
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]),
+  so neither `.` nor `_`. The id of a document type in `kinds.yaml` matches the pattern of a type in an address,
+  `rule.type` of that file (`[a-z0-9][a-z0-9-]{0,63}`). The id of a category differs from every reserved segment:
 ** every content element's id, a module's among them (`samm`, `threat-models`, `incident-reports`, `isms`) and every other
    document category's;
 ** `catalogs` and `persons`, the other first segments of a link (ADR-0008);
 ** the segments of the fixed lenses: `due`, `reports`, `settings`;
 ** `categories` (the definitions and their editor), `directory`, `welcome`, `api`;
+** `q`, because the application answers the addresses below `/q/` itself, and `mcp`, because `/mcp` is the address of
+   the MCP server (xref:../specification/mcp-server.adoc#AUN-MCP-1[AUN-MCP-1]);
 ** the addresses outside the shell: `login`, `signed-out`, `login-problem`.
 
 * *Its display descriptor*, in `category.yaml` for the category and on each document type in `kinds.yaml`
@@ -816,7 +821,7 @@ one thing lives inside another; a version is a query, `?at=<version>` (the form 
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[One
 Form for Links and Addresses]). For example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
 `/supplier-assessment/assessment/<ulid>`. The first segment of a link is a content element, `catalogs` or `persons`; the
-first segment of a web address is that or a fixed lens. The id segment of a document is the id its specification gives
+first segment of a web address is a content element or a fixed lens, `catalogs` among them, and never `persons`. The id segment of a document is the id its specification gives
 it.
 
 * *One generic parser* reads every address. It knows no types: it splits the segments, finds the element by the first

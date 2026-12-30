@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { railOf } from '../../test/rail-fixture';
 import { ROUTES } from '../routes';
 import { bodyOf } from '../test/scenarioFetch';
+import { MODULE_GRAMMARS } from './grammar';
 import { MODULES, moduleOfRoute } from './registry';
 
 /**
@@ -82,6 +83,13 @@ describe('the module registry', () => {
     expect(
       MODULES.map(({ id, parts, settings }) => ({ id, parts, settings: [...settings].sort() })),
     ).toEqual(serverModules());
+  });
+
+  it('has a grammar with an entry for every module, and none for another element', () => {
+    expect(Object.keys(MODULE_GRAMMARS).sort()).toEqual(MODULES.map((module) => module.id).sort());
+    for (const module of MODULES) {
+      expect(MODULE_GRAMMARS[module.id].length, module.id).toBeGreaterThan(0);
+    }
   });
 
   it('lets a part rely on parts that exist only', () => {

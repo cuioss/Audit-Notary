@@ -565,8 +565,11 @@ holds the name, xref:../concepts/configurable-content.adoc#_the_display_descript
 Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
 translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
 Rule]); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
-the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, or an address outside the shell), does not
-match the segment rule of `canonical-addresses.json`, or equals another content element's id; and in `rail`, an entry
+the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, `q`, `mcp`, or an address outside the shell),
+does not match the segment rule of `canonical-addresses.json`, holds a character outside `[a-z0-9-]`, or equals another
+content element's id; a document type whose id does not match `rule.type` of `canonical-addresses.json`
+(xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configurable Content, The Document Category's
+Entry]); and in `rail`, an entry
 that names no content element of `categories`, an entry listed twice, a group id listed twice, and a group without a
 name in both languages. A part that relies on a part of another module is not refused while that module or part is off:
 it is not offered, and a part that creates entries of that other part is not offered while it is `shown` either. Against the service-level settings: with the login provider

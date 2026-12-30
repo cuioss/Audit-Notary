@@ -582,7 +582,7 @@ function draftNumber(value: unknown, german: boolean): string {
 
 /**
  * The answer of `GET /api/v1/isms/risks/draft?origin=` by the rules of the mock's `risk-draft` handler
- * (`RiskDraft.java`; rest-api.adoc, ISMS Origin): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
+ * (`RiskDraft.java`; rest-api.adoc, Risks from a Gap or a Threat): no `origin` is `422 REQUIRED`, one of neither form `422 PATTERN`; a gap
  * is looked up by its practice in the gap answer of its scope and its assessment, a threat by its id in the read of
  * the document that the read of its model names; a gap with a risk or a transferred threat is `409 ORIGIN_HAS_RISK`,
  * a threat neither accepted nor open without a countermeasure `409 ORIGIN_NOT_TRANSFERABLE`, an origin not held

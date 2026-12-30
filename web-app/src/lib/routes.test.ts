@@ -1489,7 +1489,7 @@ describe('the generic documents lens', () => {
     expect(checkReturn(old)).toBe('/');
   });
 
-  it.each(['settings', 'categories', 'login', 'api', 'due', 'persons'])(
+  it.each(['settings', 'categories', 'login', 'api', 'due', 'persons', 'q', 'mcp'])(
     'refuses to write the address of a category with the id %s, which is another address',
     (category) => {
       expect(() => formatAddress({ route: 'categories.category', params: { category } })).toThrow(

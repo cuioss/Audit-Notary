@@ -92,8 +92,9 @@ Tokens, fonts and checks:
 The address form is that of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_one_form_for_links_and_addresses[ADR-0008,
 One Form for Links and Addresses]: for example `/samm/scope/<scope>/assessment/<ulid>`, `/isms/risk/R-042` and
-`/supplier-assessment/assessment/<ulid>`. The first segment of an address is the id of a content element, `catalogs`,
-`persons` or the segment of a fixed lens; the reserved first segments are those of
+`/supplier-assessment/assessment/<ulid>`. The first segment of an address is the id of a content element or the
+segment of a fixed lens, `catalogs` among them; `persons` is the first segment of a link only, never of an address. The
+reserved first segments are those of
 xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configurable Content, The Document Category's
 Entry]. The parser knows no types: it splits the segments, finds the content element by the first one and hands the rest
 to it, and the element answers "not found" for a type it does not have. A module's grammar below its segment is its entry
@@ -179,11 +180,14 @@ or an act, as the element's grammar decides
 
 |The patterns
 |The element by `segment` (`[a-z0-9][a-z0-9._-]{0,127}`), a type and the further segment by `rule.type`
-(`[a-z0-9][a-z0-9-]{0,63}`), an id by `rule.id` (`[0-9A-Za-z][0-9A-Za-z._-]{0,127}`)
+(`[a-z0-9][a-z0-9-]{0,63}`), an id by `rule.id` (`[0-9A-Za-z][0-9A-Za-z._-]{0,127}`). The id of a document category
+and of a document type is narrower than the form
+(xref:../concepts/configurable-content.adoc#_the_document_categorys_entry[Configurable Content, The Document Category's
+Entry])
 
 |No content element
-|The first segment of an address of `addresses` or of `outsideShell`, and the names of `rule.reserved`: `api`, `due`
-and `persons`
+|The first segment of an address of `addresses` or of `outsideShell`, and the names of `rule.reserved`: `api`, `due`,
+`persons`, `q` and `mcp`
 
 |The query
 |The names of `rule.query`: `at`, `from`, `to`, `stage`, `recipe` and `origin`, each with its pattern of `queries`
@@ -234,8 +238,8 @@ the type of the address shows the not-found view; and an address may admit a few
 its
 canonical form (xref:rest-api.adoc#_allowed_queries[REST API Register, Allowed Queries of an Address]): `at` on a
 document address reads the document as it was at a release or a commit. `parseAddress` and `checkReturn` read them
-under the rules of that section; every other query parameter is ignored in an address and refused in a login's
-`return`.
+under the rules of that section: a query parameter the address does not admit is ignored when the address is read,
+and a login's `return` accepts each name of `rule.query` on every address of the form and refuses every other name.
 
 Provisionally (xref:rest-api.adoc#_directory_addresses[REST API Register, Directory and Catalog Requests]): the lens
 *Catalogs* has `/catalogs/<catalog>/new` and the administration pages
@@ -268,7 +272,8 @@ two releases of a risk); the segment `new` is reserved as an entry of the regist
 of a risk is its running number (`R-042`), and the id of a document is a ULID (case sensitive). The allowed queries are
 those of the route: the sheet of a risk (`/isms/risk/<number>`) and of a document (`/isms/<type>/<id>`) admits `at`, and
 the compare page (`/isms/<type>/<id>/compare` and `/isms/risk/<number>/compare`) admits `from` and `to`; any other query
-on a route is ignored when the address is read and refused in a login's `return`.
+on a route is ignored when the address is read. The check of a login's `return` is one of the form only: it accepts
+each name of `rule.query` on every address of the form, the names the route does not have included.
 
 Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
 Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor

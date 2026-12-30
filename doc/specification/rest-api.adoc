@@ -1805,7 +1805,7 @@ of an address of the one form (data; the excerpt shows them as they are in the f
     "type": "[a-z0-9][a-z0-9-]{0,63}",
     "id": "[0-9A-Za-z][0-9A-Za-z._-]{0,127}",
     "nesting": 4,
-    "reserved": ["api", "due", "persons"],
+    "reserved": ["api", "due", "persons", "q", "mcp"],
     "query": ["at", "from", "to", "stage", "recipe", "origin"]
   }
 }
@@ -3677,8 +3677,8 @@ segment `new` is reserved as `{model}`: the server never derives it as an addres
 as a collision and gets a number appended), and `/threat-models/service/{service}/model/new` is the wizard, never a
 model.
 `/threat-models/service/new` reads as the page of a service called `new` and finds none: the schema of the service
-catalog refuses the id `new`. The `recipe` name is refused on every other address (the rules of <<_allowed_queries>>);
-`at` is refused on the wizard.
+catalog refuses the id `new`. The `recipe` name is ignored when another address is read, and so is `at` on the wizard; the check
+of a login's `return` accepts both on every address of the form (the rules of <<_allowed_queries>>).
 
 [#_threat_model_data]
 === The Data Shape of a Threat Model
@@ -4259,7 +4259,8 @@ pair of the year, so it never stands where the id of an incident stands, and `/i
 is nothing.
 `stage` is a stage id, `[a-z0-9][a-z0-9-]{0,63}`; `at` is the pattern of the other addresses (`v<n>` or a commit
 id). Both may be written together (`?at=v1&stage=review`, in the order of the file). A name outside the set is ignored in an
-address and refused in a login's `return` (the rules of <<_allowed_queries>>). The query `stage` is part of the canonical
+address; a login's `return` accepts each name of `rule.query` on every address of the form and refuses every other name
+(the rules of <<_allowed_queries>>). The query `stage` is part of the canonical
 form because the step-up of a stage (`review`) leaves the page and returns to it (<<_the_step_up_handler>>): the person comes
 back to the same tab.
 
@@ -5447,7 +5448,8 @@ field. Without `from` the page offers the pairs of neighbouring releases and two
   into it only with ids of that length.
 
 * `origin` is the only way into the page with a prefill; it survives a step-up and a reload, which is why it is part of the
-  canonical form. It is refused on every other address.
+  canonical form. On every other address it is ignored when the address is read, and the check of a login's `return`
+  accepts it on every address of the form.
 
 * `/isms/policy` and `/isms/policy/new` name the type by its id; a type that the category does not have is the not-found
   view.
@@ -7131,8 +7133,9 @@ document type's entry
 |`error`
 
 |`ID_PATTERN`, `RESERVED_ID`
-|The id of a document category does not match the segment rule of `canonical-addresses.json`, or is reserved, the id of a
-module included; `RESERVED_ID` at `/placement/configuration` also a content element with the id `configuration`, the key
+|The id of a document category does not match the segment rule of `canonical-addresses.json` or holds a character
+outside `[a-z0-9-]`, or the id of a document type does not match `rule.type` of that file (`ID_PATTERN`); the id of a
+document category is reserved, the id of a module, `q` and `mcp` included; `RESERVED_ID` at `/placement/configuration` also a content element with the id `configuration`, the key
 of the configuration area's entry
 |`error`
 
@@ -7745,7 +7748,8 @@ blocked; the owner may change each one. The bodies are in <<_document_lifecycle_
 
 . *An address has an allowed query set.* `?at=<revision>` on `categories.document`; the document type of a new document
   is a segment of the address, never a query;
-  unknown names are ignored when an address is read and refused in a login's `return`; a known name with a bad value,
+  a name the route does not have is ignored when the address is read, and a login's `return` accepts each name of
+  `rule.query` and refuses every other name; a known name with a bad value,
   or twice, is an address that is not found. The reports admit `scope`, `from`, `to` and `as-of`, and `isms.risk`
   admits `at` (<<_decided_reports>>).
 
