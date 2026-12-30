@@ -205,7 +205,8 @@ and the rights and the status the installation, and neither carries the configur
 Search])
 |none
 |xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
-|`PROVISIONAL`; answered by the mock, not by the application
+|`SPECIFIED`; the refusal before the own entry is saved comes with the directory
+(xref:directory.adoc#AUN-DIR-2[AUN-DIR-2])
 
 6+h|Login and logout
 
@@ -7133,7 +7134,8 @@ document type's entry
 |`ID_PATTERN`, `RESERVED_ID`
 |The id of a document category does not match the segment rule of `canonical-addresses.json`, or is reserved, the id of a
 module included; `RESERVED_ID` at `/placement/configuration` also a content element with the id `configuration`, the key
-of the configuration area's entry
+of the configuration area's entry, and at `/rail/groups/<n>/id` a rail group with the id `registers`, the id of the group
+of the fixed lenses (<<_the_rail>>)
 |`error`
 
 |`UNKNOWN_PART`, `PART_MISSING`
@@ -9681,7 +9683,8 @@ assertions, and the limit (`testTimeout`, `vite.config.ts`) is 15 s. Neither a h
 with their commits and conditions, are in xref:../development/README.adoc[Development], _The slowest Vitest files_.
 
 . *The accessibility sweep is one table of views and runs in a target of its own.* It is not part of the default end-to-end run: the
-sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code. Its
+sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, the
+application or the test server. Its
 durations and its test counts, with their runs, commits and conditions, are in
 xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end suite_]. `a11y-sweep.spec.js` goes
 through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs.

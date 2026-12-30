@@ -381,6 +381,11 @@ rail:
 * Each group has an `id`, a `name` in English and German, and `entries`, the ids of content elements of `categories` in
   the order of the rail.
 * The groups `work` and `documents` always exist.
+
+* The id `registers` is reserved: it is the id of the group of the fixed lenses in the answer of `GET /api/v1/rail`
+  (xref:rest-api.adoc#_the_rail[REST API Register, The Rail]), and a group of the configuration with that id is refused
+  with `RESERVED_ID`.
+
 * This is the one rule of `rail.groups[].entries`: an entry that no group lists is not off, it falls to its default
   place, and the application's next write lists it there again. A switched-on module falls to the end of the first group,
   a switched-on document category to the end of `documents`. Switching off is the entry in `categories` alone; leaving
