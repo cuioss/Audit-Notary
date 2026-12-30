@@ -362,17 +362,50 @@ class ContentRulesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"samm", "threat-models", "incident-reports", "isms", "catalogs", "persons", "due", "reports", "settings", "categories", "directory",
-            "welcome", "api", "login", "signed-out", "login-problem"})
+            "welcome", "api", "q", "mcp", "login", "signed-out", "login-problem"})
     @DisplayName("a document category with a reserved id is refused")
     void reservedId(String id) throws Exception {
         assertTrue(violationsOfCategory(id).contains("categories/" + id + " RESERVED_ID"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Access Review", "supplier.assessment", "supplier_assessment", "-supplier"})
+    @DisplayName("a document category whose id no link can name is refused")
+    void idPattern(String id) throws Exception {
+        assertEquals(List.of("categories/" + id + " ID_PATTERN", "audit-notary.yaml#/placement/" + id + " ENTRY_MISSING"),
+                violationsOfCategory(id));
+    }
+
     @Test
-    @DisplayName("a document category whose id is no segment of an address is refused")
-    void idPattern() throws Exception {
-        assertEquals(List.of("categories/Access Review ID_PATTERN", "audit-notary.yaml#/placement/Access Review ENTRY_MISSING"),
-                violationsOfCategory("Access Review"));
+    @DisplayName("a document category whose id is as long as a segment of an address may be is accepted, one character more is refused")
+    void idLength() throws Exception {
+        var longest = "a".repeat(128);
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "+",
+                "  " + longest + ": { repository: samm-assessments }\n");
+        assertEquals(List.of(), violationsOfCategory(longest));
+
+        assertTrue(violationsOfCategory(longest + "a").contains("categories/" + longest + "a ID_PATTERN"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Note_v2", "note.v2", "-note", "note v2",
+            "a-type-whose-id-is-one-character-longer-than-a-type-of-an-address"})
+    @DisplayName("a document type whose id no link can name is refused")
+    void documentTypeIdPattern(String id) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), "- id: assessment", "- id: " + id);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(KINDS + "#/kinds/0/id ID_PATTERN"), violations());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"n", "2fa-note", "a-type-whose-id-is-as-long-as-the-type-of-an-address-is-allowed0"})
+    @DisplayName("a document type whose id a link can name is accepted")
+    void documentTypeId(String id) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), "- id: assessment", "- id: " + id);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(), violations());
     }
 
     private List<String> violationsOfCategory(String id) throws IOException {

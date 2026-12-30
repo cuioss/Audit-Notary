@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 
 /**
  * The built-in handler {@code risk-draft}: the answer of {@code GET /api/v1/isms/risks/draft?origin=} built from what the
- * scenario already answers (doc/specification/rest-api.adoc, <em>ISMS Origin</em>, the draft of a risk from an origin).
+ * scenario already answers (doc/specification/rest-api.adoc, <em>Risks from a Gap or a Threat</em>, the draft of a risk from an origin).
  * <ul>
  * <li>No {@code origin} is {@code 422 VALIDATION} with the pointer {@code /origin} and the code {@code REQUIRED}; a value
  * that is neither {@code samm/scope/<scope>/assessment/<assessment>/practice/<practice>} nor

@@ -545,7 +545,9 @@ catalogs' entry.
   technical user and the configuration administrators may push to `main` of that repository
   (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]). An installation that does not accept it keeps the
   configuration area in a repository of its own.
-* Until the links to documents have the path form, such a link names a repository alias, and a move or a rollover breaks it.
+* A link to a document names its content element, never a repository alias, so a move or a rollover leaves the link as
+  it is. Until the server reads such a link and resolves it through the map (<<_implementation_order>>), nothing
+  follows a link to a document that was moved or rolled over.
 * A further repository added for a boundary is a boundary only if the Git server limits who besides the technical
   user reads it; the configuration cannot check that.
 

@@ -10,7 +10,7 @@
   import { stillReading } from '../../reads/failures.svelte';
 
   /**
-   * The address of a new threat model of a service (`/threat-models/{service}/new`, UC-TM-1). Without `recipe` the page
+   * The address of a new threat model of a service (`/threat-models/service/{service}/model/new`, UC-TM-1). Without `recipe` the page
    * offers the recipes; with one it is the wizard of that recipe. A person without the right to edit and a service that is
    * retired get no wizard and are told why, with the way back to the service.
    */

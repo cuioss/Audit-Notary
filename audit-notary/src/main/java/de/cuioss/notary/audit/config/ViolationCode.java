@@ -61,7 +61,7 @@ public enum ViolationCode {
     UNKNOWN_MODULE,
     /** An id in a file that differs from the name of the file or its directory. */
     ID_MISMATCH,
-    /** The id of a document category does not match the segment rule of the addresses. */
+    /** The id of a document category or of a document type is none a link can name. */
     ID_PATTERN,
     /** The id of a document category is reserved, or is a key of {@code placement} that places something else. */
     RESERVED_ID,

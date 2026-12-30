@@ -172,6 +172,16 @@
       "because": "persons is the first segment of a link, never of an address"
     },
     {
+      "return": "/q/note/x",
+      "accepted": false,
+      "because": "the application answers the addresses below /q/ itself, so q is no content element"
+    },
+    {
+      "return": "/mcp/note/x",
+      "accepted": false,
+      "because": "/mcp is the address of the MCP server, so mcp is no content element"
+    },
+    {
       "return": "/due",
       "accepted": false,
       "because": "due is a route id, its address is /"

@@ -2,15 +2,15 @@
  * The one reader and the one writer of a reference in the web app. A reference is a typed link of the library
  * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28): a path of
  * segments separated by `/`, either `catalogs/<catalog>/<id>`, an entry of a catalog, or
- * `<alias>/<kind>/<id>[/<name>/<id>]...`, a document or a thing inside one. A tag is the text of a link to a catalog
+ * `<element>/<type>/<id>[/<type>/<id>]...`, a document or a thing inside one. A tag is the text of a link to a catalog
  * entry (GDR-STORE-23 of the same page). Every piece that cuts a reference into its parts, puts one together or asks
  * whether a text is one does it here, so the form is stated once.
  */
 
-/** The first segment of a link to a catalog entry, which no alias of a repository may be. */
+/** The first segment of a link to a catalog entry, which no content element may be. */
 export const CATALOGS = 'catalogs';
 
-/** The form of an alias, a kind, a catalog and the name of a part: lower-case letters, digits and hyphens. */
+/** The form of an element, a type, a catalog and the type of a further pair: lower-case letters, digits and hyphens. */
 const NAME = /^[a-z0-9-]+$/;
 
 /** The form of an id: letters, digits, underscores and hyphens. */
@@ -52,8 +52,8 @@ export function referenceId(text: string): string {
 
 /**
  * @param text a text
- * @returns whether it is a link to a document or to a thing inside one: `<alias>/<kind>/<id>` and any number of
- * further pairs `/<name>/<id>`, the alias not `catalogs`
+ * @returns whether it is a link to a document or to a thing inside one: `<element>/<type>/<id>` and any number of
+ * further pairs `/<type>/<id>`, the element not `catalogs`
  */
 function isDocumentLink(text: string): boolean {
   const segments = text.split('/');
