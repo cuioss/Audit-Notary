@@ -5,13 +5,13 @@
 ## START HERE
 
 **Resume anchor**: RESTART POINT 2026-12-30: PLAN-01 to 06, 11, 12, 17 to 20 are landed, analyzed and archived. PLAN-10 and PLAN-13 are transferred to the epic mock-becomes-the-server and archived.
-STATE: nothing runs and no row is staged. PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. Their claims were checked at 86f40a9b. Scope 3 (operator, 2026-12-25).
-NEXT ACTION: epic.md is not reconciled with the landing of PLAN-06 yet (it still says that PLAN-06 runs) and is not condensed: the command that writes epic.md and history.md was denied on 2026-12-30; ask the operator. Then finish handle-open and land the ledger. The parked plans are read again against the test server before they are emitted.
+STATE: nothing runs. PLAN-21 (the seven minors of PLAN-06, operator, 2026-12-30) is staged and not emitted. PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. All claims were checked at 86f40a9b. Scope 3 (operator, 2026-12-25).
+NEXT ACTION: emit PLAN-21 when PLAN-03 of mock-becomes-the-server has landed (12 shared places; that plan was emitted on 2026-12-30); read its claims again first. The parked plans are read again against the test server before they are emitted.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
-OPEN FOR THE OPERATOR: whether the seven minors of landings/PLAN-06.md become one small plan; before ADR-0008 part 4: who holds the signing key without a path restriction (ADR-0008, Open Points), and whether the seven wording minors of PLAN-11's landing are corrected.
+OPEN FOR THE OPERATOR (handle-open goes on with these, one at a time): who holds the signing key without a path restriction, before ADR-0008 part 4 (ADR-0008, Open Points); whether the seven wording minors of PLAN-11's landing are corrected.
 A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.
 **Phase**: orchestrating
-**Archived**: 14 rows in queue/archive/, 14 files in plans/archive/ and 5 charters in workstreams/archive/
+**Archived**: 14 rows in queue/archive/, 14 files in plans/archive/ and 4 charters in workstreams/archive/
 **Parked**:
 - PLAN-07 (WS-04)
 - PLAN-08 (WS-04)
@@ -20,7 +20,7 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 - PLAN-15 (WS-05)
 - PLAN-16 (WS-05)
 **Queue** (staged, in order):
-- (empty)
+1. PLAN-21 (WS-03)
 
 ## Ordered Queue
 
@@ -32,3 +32,4 @@ A SECOND orchestrator session may write in the shared ledger worktree: check git
 | 4 | PLAN-14 | WS-05 | parked | doc/concepts/category-samm.adoc; doc/concepts/configurable-content.adoc; doc/development/screenshot-critique.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/modules/; web-app/src/lib/samm/; web-app/src/lib/views/content/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 5 | PLAN-15 | WS-05 | parked | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/samm/; web-app/src/lib/stores/app.ts; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
 | 6 | PLAN-16 | WS-05 | parked | doc/concepts/category-samm.adoc; doc/development/screenshot-critique.adoc; doc/specification/category-samm.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; doc/use-cases/04-samm.adoc; web-app/src/lib/api/; web-app/src/lib/reports/; web-app/src/lib/samm/; web-app/src/lib/views/reports/; web-app/src/lib/views/samm/; web-app/src/main/resources/; web-e2e/tests/ | runbook |
+| 7 | PLAN-21 | WS-03 | staged | audit-notary/src/main/java/de/cuioss/notary/audit/config/; audit-notary/src/test/java/de/cuioss/notary/audit/; doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc; doc/concepts/configurable-content.adoc; doc/specification/configuration.adoc; doc/specification/rest-api.adoc; doc/specification/web-app.adoc; web-app/src/lib/; web-app/src/main/resources/META-INF/audit-notary/canonical-addresses.json; web-app/src/test/return-cases.json; web-e2e/tests/; web-mock/README.adoc; web-mock/src/ | runbook |
