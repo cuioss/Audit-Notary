@@ -278,7 +278,7 @@ test.describe('the fixtures of this spec', () => {
     expect(pair.to).toBe(PAIR.to);
     const scope = (await read(`/api/v1/samm/scopes/${PAYMENTS}`)).body;
     expect(scope.assessments.map((entry) => entry.id).sort()).toEqual(
-      PAYMENTS_ASSESSMENTS.map((entry) => entry.id),
+      PAYMENTS_ASSESSMENTS.map((entry) => entry.id).sort(),
     );
     await useScenario(request, 'workshop#model-versions-differ');
     const refused = await read(`${comparePath(PAIR.scope)}?from=${PAIR.from}&to=${PAIR.to}`);
@@ -1047,10 +1047,6 @@ test.describe('the comparison of two assessments', () => {
 
   test('an unknown scope is the page that is not found', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    // The mock answers a scope it does not know with MOCK_NO_ROUTE; the server answers NOT_FOUND, as here.
-    await page.route('**/api/v1/samm/scopes/nope', (route) =>
-      route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
-    );
     await loginToReports(page, compareAddress('nope'), 'not-found-view');
   });
 

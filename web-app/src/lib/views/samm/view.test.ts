@@ -359,6 +359,37 @@ describe('SammView', () => {
     expect(queryAlert()).toBeNull();
   });
 
+  it('shows a scope that was not found once a later read gives it', async () => {
+    await useProfile('workshop');
+    const found = await apiClient.getSammScope(PAYMENTS);
+    const read = vi
+      .spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new ApiError('NOT_FOUND', 404))
+      .mockResolvedValue(found);
+    render(SammView, { params: { scope: PAYMENTS } });
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    for (const listener of listeners) {
+      listener('document-created', { repository: 'samm-assessments', id: PAYMENTS, kind: 'scope' });
+    }
+    expect(await screen.findByTestId('scope-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('not-found-view')).toBeNull();
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes back the notice of a failed read when the next read says that the scope does not exist', async () => {
+    await useProfile('workshop');
+    vi.spyOn(apiClient, 'getSammScope')
+      .mockRejectedValueOnce(new ApiError('GIT_UNAVAILABLE', 503))
+      .mockRejectedValue(new ApiError('NOT_FOUND', 404));
+    render(SammView, { params: { scope: PAYMENTS } });
+    expect(await findAlert()).toBeInTheDocument();
+    for (const listener of listeners) {
+      listener('document-created', { repository: 'samm-assessments', id: PAYMENTS, kind: 'scope' });
+    }
+    expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
+    await vi.waitFor(() => expect(queryAlert()).toBeNull());
+  });
+
   it('says when a scope cannot be read', async () => {
     await useProfile('workshop');
     vi.spyOn(apiClient, 'getSammScope').mockRejectedValue(new ApiError('GIT_UNAVAILABLE', 503));

@@ -171,6 +171,7 @@
       if (read === latestScopeRead && loaded.id === params.scope) {
         scope = loaded;
         scopeReadIn = readIn;
+        absentScope = null;
         reads.succeed('scope');
       }
     } catch (error) {
@@ -180,8 +181,12 @@
 
   /** Takes the answer of a read of a scope that gave no scope: the scope does not exist, or its read failed. */
   function scopeNotRead(id: string, error: unknown) {
-    if (isApiError(error) && error.outcome === 'NOT_FOUND') absentScope = id;
-    else reads.fail('scope', error, () => ({ scope: id }));
+    if (isApiError(error) && error.outcome === 'NOT_FOUND') {
+      absentScope = id;
+      reads.succeed('scope');
+    } else {
+      reads.fail('scope', error, () => ({ scope: id }));
+    }
   }
 
   onMount(() => {
@@ -243,6 +248,7 @@
         if (!current || read !== latestScopeRead) return;
         scope = loaded;
         scopeReadIn = readIn;
+        absentScope = null;
         reads.succeed('scope');
       })
       .catch((error) => {
