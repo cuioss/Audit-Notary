@@ -62,9 +62,9 @@ SAMM's view at `/settings/content/samm` shows the tailoring read-only. This plan
 ## Claim Labels
 
 - OBSERVED: the section and its texts are described in `category-samm.adoc`, _The Tailoring in SAMM's Configuration View_, and drawn in `doc/resources/diagrams/admin-module-view-samm.svg`, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-samm.adoc:217-231 describes the section and admin-module-view-samm.svg:162-205 draws it
+  - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-samm.adoc:218 describes the section and admin-module-view-samm.svg:162 draws it
 - HYPOTHESIS: the generic view of PLAN-08 has a place for a section of a module's own; confirm at `web-app/src/lib/modules/` after its landing.
-  - verdict: unverifiable | checked_at: b8dc4c323d7a3d846ada8949f7a3f95684e1a25e | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PLAN-08 has not landed: lib/modules holds four lens components and registry.ts, no configuration view
+  - verdict: unverifiable | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PLAN-08 has not landed: lib/modules holds the lens components, the grammars and registry.ts, no configuration view
 
 ## Expected Surface
 
