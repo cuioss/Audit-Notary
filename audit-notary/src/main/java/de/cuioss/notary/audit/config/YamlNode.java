@@ -87,6 +87,13 @@ record YamlNode(String file, String pointer, @Nullable Object value, Consumer<Vi
     }
 
     /**
+     * @return whether the node is a text with white space around it, which {@link #text()} leaves out
+     */
+    boolean isPadded() {
+        return value instanceof String text && !text.equals(text.trim());
+    }
+
+    /**
      * @return the text without surrounding white space; empty, with a violation, when there is none
      */
     Optional<String> text() {

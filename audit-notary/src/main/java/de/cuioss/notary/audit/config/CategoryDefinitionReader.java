@@ -70,9 +70,10 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
         for (YamlNode kind : kinds.entries()) {
             if (kind.isMapping()) {
                 var id = kind.child(DescriptorReader.ID);
-                id.text().filter(name -> !shared.type().matcher(name).matches())
+                var name = id.text();
+                name.filter(text -> id.isPadded() || !shared.type().matcher(text).matches())
                         .ifPresent(_ -> id.report(ViolationCode.ID_PATTERN, "must match " + shared.type()));
-                id.text().filter(name -> !ids.add(name))
+                name.filter(text -> !ids.add(text))
                         .ifPresent(_ -> id.report(ViolationCode.DUPLICATE_ENTRY, "is listed twice"));
                 descriptors.display(kind.child(DescriptorReader.DISPLAY_KEY));
             } else {
