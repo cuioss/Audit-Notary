@@ -170,9 +170,9 @@ margin says, in domain words and whatever the method, that the user confirms the
   (xref:../specification/web-app.adoc#AUN-WEB-6[AUN-WEB-6] names the outcome, not yet the request field).
 
 . Whether the route inventory in `web-app/README.adoc` stays a hand-written table or is kept in step with
-  `canonical-addresses.json` (a check in `router-coverage.test.ts` that fails when an address of the registry is not named in
-  the README, or a table that is generated); until then the table is kept in step by hand. The same question holds for the profile
-  index of `web-mock/README.adoc` against the files of `scenarios/`.
+  `canonical-addresses.json` and `grammars.json` (a check in `router-coverage.test.ts` that fails when an address of the
+  registry is not named in the README, or a table that is generated); until then the table is kept in step by hand. The
+  same question holds for the profile index of `web-mock/README.adoc` against the files of `scenarios/`.
 
 Decided provisionally for the access use cases (UC-ACC-1, -2, -3, -6, -7), recorded with their reasons in
 xref:../specification/rest-api.adoc#_open_questions[REST API Register, Open Questions] (points 1 to 17); the owner may change each one:
@@ -302,8 +302,8 @@ the right changing their own entry; confirming an entry with unsaved changes.
 Decided provisionally for the SAMM lens (UC-SAMM-1 to UC-SAMM-5), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_samm[REST API Register, Open Questions] (points 1 to 30); the owner may change each one:
 
-. A new scope is the page `/samm/new` and a new assessment the page `/samm/<scope>/new`; the targets are edited in the
-  sheet of the scope, and the trend of the scope reads its own request.
+. A new scope is the page `/samm/scope/new` and a new assessment the page `/samm/scope/<scope>/assessment/new`; the
+  targets are edited in the sheet of the scope, and the trend of the scope reads its own request.
 
 . The practice sheet keeps comments as AsciiDoc fields and evidence as titled `https` links per practice; there is no
   upload.
@@ -344,10 +344,10 @@ xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register, Op
   the model sheet beside them; the sheet shows the evaluation of the model, the generated diagram, a threat table with status
   and countermeasures, and the data of the model as a generated form.
 
-. The recipe wizard is at `/threat-models/<service>/new?recipe=`, a sheet in the last column of the lens (decided
-  provisionally, xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register], point 27): the guidance of a
-  step above the sub-form of the model file's node the step fills, the draft kept between steps, a last page for the owner and
-  the review date.
+. The recipe wizard is at `/threat-models/service/<service>/model/new?recipe=`, a sheet in the last column of the lens
+  (decided provisionally, xref:../specification/rest-api.adoc#_decided_threat_models[REST API Register], point 27): the
+  guidance of a step above the sub-form of the model file's node the step fills, the draft kept between steps, a last
+  page for the owner and the review date.
 
 . A review of a released model starts with an act that prefills the review date with today; the first save starts the next version.
 
@@ -370,8 +370,8 @@ xref:../specification/rest-api.adoc#_decided_incidents[REST API Register, Open Q
   is marked and stays visible, also in the released report. The notifications are a table of who was notified, when and by
   which channel.
 
-. A new incident is a sheet at `/incidents/<year>/new`. The release page shows the diff by stage, then section, and the
-  generated report beside it.
+. A new incident is a sheet at `/incident-reports/year/<year>/new`. The release page shows the diff by stage, then
+  section, and the generated report beside it.
 
 For the owner (incident reports, points 1 to 50): `STAGES_OPEN` for `MANDATORY_FIELDS_MISSING` (9);
 a right of its own for completing a stage (11); step-up for reopening a stage (10); a deadline sent late as `MISSED` and the clock at the
@@ -384,17 +384,17 @@ xref:../specification/rest-api.adoc#_decided_isms[REST API Register, Open Questi
 
 . The lens *ISMS* has two areas in its first column: the document types with their documents, and the risk register; the
   sheet of a document or a risk stands beside them. Two releases of a document are compared at
-  `/isms/documents/<id>/compare`; the register as of a date stays in the lens *Reports*.
+  `/isms/<type>/<id>/compare`; the register as of a date stays in the lens *Reports*.
 
-. A new risk is the page `/isms/risks/new`, a sheet of the lens: nothing is stored and no number is shown until the first save
-  assigns it, and then the page moves to the entry.
+. A new risk is the page `/isms/risk/new`, a sheet of the lens: nothing is stored and no number is shown until the first
+  save assigns it, and then the page moves to the entry.
 
 . The scope sheet of the lens *SAMM* shows the gaps of the latest released assessment and offers *Create risk* for each; a
   threat of the lens *Threat models* offers *Transfer to risk register*. Both open the new risk prefilled, with the origin as a
   link, and the person completes and saves it.
 
 . The register has the rating as the one dot of a row, a filter by rating, treatment and state, and a page to compare two releases of
-  a risk, `/isms/risks/<entry>/compare`, as for a document.
+  a risk, `/isms/risk/<number>/compare`, as for a document.
 
 For the owner (ISMS, points 51 to 101): one workflow or one per type, and a document released once only (53); a generated page (55); the
 fields and vocabularies of the five types and likelihood and impact (56, 66); a paged request at a few thousand entries (58, 87); more

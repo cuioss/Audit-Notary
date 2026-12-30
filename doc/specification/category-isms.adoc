@@ -39,7 +39,7 @@ output; the year of an audit or a review is a field, not a part of the path.
 Path in `isms-register`: `risks/R-<n>.yaml`. The register is a numbered collection: its entries live on one
 collection branch (`refs/heads/risks`), with no branch per entry. The readable number is assigned on the first save
 by the library's running-number mechanism; it names the entry file, the Git tag of each release of the entry and the link target
-(`isms-register:risk/R-042`).
+(`isms/risk/R-042`).
 
 The value sets of the module stay `enum`s of its schemas, fixed by the module: the rating of a risk (`low` to
 `critical`), its treatment (`mitigate`, `accept`, `transfer`, `avoid`) and the severity of an audit finding (`major`,

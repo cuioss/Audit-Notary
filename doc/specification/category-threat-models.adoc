@@ -15,7 +15,8 @@ xref:../concepts/category-threat-models.adoc[Threat Models]. Repository: `threat
 * Every threat model must be stored in the central repository `threat-models` as a document of the per-document kind
   `threat-model` in the library's layout (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-3[GDR-FORMS-3]), at
   `models/<ulid>/`, and saved and released like every other document. The service is a field of the document, not a
-  part of its path, so a reference needs no service id and a renamed service moves no file.
+  part of its path, so a renamed service moves no file. A link to the model or to one of its threats names the service,
+  as the web address does (<<AUN-TM-4>>).
 
 [#AUN-TM-2]
 == AUN-TM-2: Open Format
@@ -69,7 +70,7 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-
 Transfer, issues and evaluation:
 
 * "Transfer to risk register" creates a draft risk in `isms-register` with the reference
-  `threat-models:threat-model/<ulid>#<threat-id>`.
+  `threat-models/service/<service>/model/<model>/threat/<threat-id>`.
 * A countermeasure records the ids of its issues, entered by the user or the agent.
 * Evaluation per service: open threats, untreated threats (without countermeasure and not transferred to the risk
   register), days after `last-review`, review due date.
@@ -156,8 +157,9 @@ xref:rest-api.adoc#_decided_threat_models[REST API Register, Open Questions]; th
 Decided provisionally for the transfer (UC-TM-3), recorded in
 xref:rest-api.adoc#_decided_isms[REST API Register, Open Questions]; the owner may change each one:
 
-. *Transfer* (AUN-TM-4): `GET /api/v1/isms/risks/draft?origin=threat-models:threat-model/<id>%23<threat>` prepares a risk (the `#` is
-  percent-encoded, otherwise it starts the URL fragment and the server never receives the threat; nothing is stored); the first save of the risk, `POST /api/v1/documents/isms-register` with `origin`, creates it with the reference
-  and sets `transferred` on the threat in a second commit. An `accepted` threat is transferable, with or without a
-  countermeasure; an `open` threat with a countermeasure, a mitigated threat and a threat that is transferred already are
-  refused (`ORIGIN_NOT_TRANSFERABLE`, `ORIGIN_HAS_RISK`).
+. *Transfer* (AUN-TM-4):
+  `GET /api/v1/isms/risks/draft?origin=threat-models/service/<service>/model/<model>/threat/<threat>`
+  prepares a risk (nothing is stored); the first save of the risk, `POST /api/v1/documents/isms-register` with `origin`,
+  creates it with the reference and sets `transferred` on the threat in a second commit. An `accepted` threat is
+  transferable, with or without a countermeasure; an `open` threat with a countermeasure, a mitigated threat and a
+  threat that is transferred already are refused (`ORIGIN_NOT_TRANSFERABLE`, `ORIGIN_HAS_RISK`).

@@ -124,7 +124,7 @@ lens (_The Views_)
 
 == The Views
 
-One directory per lens below `src/lib/views/`; each lens has the addresses of `canonical-addresses.json` named in
+One directory per lens below `src/lib/views/`; each lens has the addresses named in
 _Routing_. The mock states and profiles each view is tested against are in the `README.adoc` of `web-mock`; the use cases it
 serves are named in their `Design` lines (`doc/use-cases/`).
 
@@ -330,19 +330,23 @@ marks) is in `src/lib/components/`; its use is the rules of the design skill.
 
 The addresses are data, `canonical-addresses.json`, shared with the server's check of the `return` of a login and with the mock:
 one canonical address per kind of object, and reloading an address restores the same view. The file lists the addresses
-of
-the fixed lenses and of the modules, and its `rule` is the one form of every other address, `/<element>/<type>/<id>`: the
+of the fixed lenses, and its `rule` is the one form of every other address, `/<element>/<type>/<id>`: the
 element, up to four pairs of a type and an id, and at most one further segment. What stands below the first segment of
-such an address is the grammar of its element, `src/lib/modules/grammars.json`: `modules` by the id of a module, which
-holds none, and `category`, the generic grammar of a document category. `routes.ts` parses and formats them
-(`compileForm`
+such an address is the grammar of its element, `src/lib/modules/grammars.json`: `modules` by the id of a module
+(`samm`, `threat-models`, `incident-reports`, `isms`), and `category`, the generic grammar of a document category. The
+id segment of a document is its id: a ULID for a SAMM scope and a SAMM assessment, the running number `R-<n>` for a
+risk. The mock gives ULIDs to the scope Payments and its assessments and readable ids to its other scopes, where the
+segment of an assessment is not its document id: the scope `shop` has the assessment `2026-q3`, whose document is
+`shop-2026-q3` (`web-mock/README.adoc`).
+`routes.ts` parses and formats them (`compileForm`
 reads the rule, `compileGrammar` a grammar and refuses one the form could never reach),
 `lensOf` names the fixed lens of an address and `moduleOfRoute` its module, and a query is part of an address only when the
-file lists its name (`at`, `kind`, `scope`, `from`, `to`, `recipe`, `stage`, `as-of`, `origin`, `file`). `AppRouter.svelte` chooses the view, the one of a module
-through the module registry; an address without a view, and one of a module without an entry in the rail, is answered by
-`NotFoundView`, and `router-coverage.test.ts` renders every canonical address and fails when one reaches a
-placeholder. `checkReturn` is the check of a login's `return`, one of the form only: `src/test/return-cases.json` holds
-its cases, read by `returnCases.test.ts` and by `ReturnCasesTest` of `audit-notary` and of `web-mock`, so the three
+file lists its name (`at`, `scope`, `from`, `to`, `recipe`, `stage`, `as-of`, `origin`, `file`). `AppRouter.svelte`
+chooses the view, the one of a module through the module registry; an address without a view, and one of a module
+without an entry in the rail, is answered by `NotFoundView`, and `router-coverage.test.ts` renders every canonical
+address and fails when one reaches a placeholder. `checkReturn` is the check of a login's `return`, one of the form
+only: `src/test/return-cases.json` holds its cases, read by `returnCases.test.ts` and by `ReturnCasesTest` of
+`audit-notary` and of `web-mock`, so the three
 checks give the same outcome for every case of the table. The served `address` of a rail entry, of a search result, of a link of a threat model, of a link of a
 report and of a created category is a link only when it passes that check, the parser reads it and its route has a view
 (`isAppAddress`).
@@ -355,17 +359,20 @@ report and of a created category is a link only when it passes that check, the p
 |`/`, `/welcome` (the first login)
 
 |SAMM
-|`/samm`, `/samm/new`, `/samm/{scope}`, `/samm/{scope}/new`, `/samm/{scope}/{assessment}`, `…/release`, `…/{practice}`
+|`/samm`, `/samm/scope/new`, `/samm/scope/{scope}`, `/samm/scope/{scope}/assessment/new`,
+`/samm/scope/{scope}/assessment/{assessment}`, `…/release`, `…/practice/{practice}`
 
 |Threat models
-|`/threat-models`, `/threat-models/{service}`, `…/new` (`?recipe=`), `…/{model}` (`?at=`), `…/{model}/release`
+|`/threat-models`, `/threat-models/service/{service}`, `…/model/new` (`?recipe=`), `…/model/{model}` (`?at=`),
+`…/model/{model}/release`
 
 |Incidents
-|`/incidents`, `/incidents/{year}`, `…/new`, `…/{incident}` (`?stage=`, `?at=`), `…/{incident}/release`
+|`/incident-reports`, `/incident-reports/year/{year}`, `…/new`, `…/incident/{incident}` (`?stage=`, `?at=`),
+`…/incident/{incident}/release`
 
 |ISMS
-|`/isms`, `/isms/risks`, `…/new` (`?origin=`), `…/{entry}`, `…/release`, `…/compare`; `/isms/documents`, `…/new`, `…/{ismsdocument}`,
-`…/release`, `…/compare`
+|`/isms`, `/isms/risk`, `…/new` (`?origin=`), `…/{entry}` (`?at=`), `…/release`, `…/compare`; `/isms/documents`,
+`/isms/new`, `/isms/{type}`, `…/new`, `…/{ismsdocument}` (`?at=`), `…/release`, `…/compare`
 
 |Documents
 |`/categories`, `/categories/{category}/edit` (`?file=`), `…/activate`; of a document category `/{category}`,

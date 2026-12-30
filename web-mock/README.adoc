@@ -423,9 +423,9 @@ it answers `RELEASED`; `password`: the status names the step-up by password (loc
 the password, answers `RELEASED`; `wrong-password` answers `401 INVALID_CREDENTIALS`; both name `loginProvider: local` in the status, while the login
 stays the one of the identity provider; `changed` answers `CHANGED_SINCE_REVIEW`; `too-many-logins` answers the release
 `503 TOO_MANY_LOGINS` with `Retry-After: 60`, writes nothing and keeps the state (`POST /mock/goto/review` leaves it);
-`released` serves the frozen assessment as version 1, with its Git tag `assessments/payments-2026-q4/v1` (its trend holds
-the third point); `released-meanwhile` answers the release, a draft, a save and a submit `409 DOCUMENT_RELEASED` with that
-version and serves the released reads (assessment,
+`released` serves the frozen assessment as version 1, with its Git tag `assessments/01JZD3G5J7M9P1R3T5W7Y9B1D4/v1` (its
+trend holds the third point); `released-meanwhile` answers the release, a draft, a save and a submit
+`409 DOCUMENT_RELEASED` with that version and serves the released reads (assessment,
 scope, list, trend, and the summary and the trend report). The models and the four trends are read in every state. The
 user holds no right on `threat-models`: the summary has no `threatModels` section and the threat evaluation answers `403 FORBIDDEN`; the
 trend report, the risk register and the comparison pair answer as in `workshop` (_Reports_); the schema, the recipes, the
@@ -447,7 +447,8 @@ the threat models as `workshop` does and has no write route for them: the user h
 threat model is not walked through (_Threat Models_). The user holds `read` and `edit` on `isms-incidents-2026` and `read`
 on `isms-incidents-2025`: the years, both lists, the nine incidents and the report of the *Credential stuffing* are read,
 no incident write has a route (_Incident Reports_). It reads the register, both lists, a risk and a policy of a release and the
-gaps of `payments` as `workshop` does; the user holds `read` and `edit` on both ISMS repositories, no write has a route (_ISMS_)
+gaps of the scope Payments as `workshop` does; the user holds `read` and `edit` on both ISMS repositories, no write has
+a route (_ISMS_)
 
 |`catalog-admin`
 |`ready`, `service-created`, `service-retired`, `catalog-invalid`, `catalog-id-taken`, `catalog-rejected`,
@@ -733,14 +734,14 @@ is where the bundled data is listed
 |The scopes, their targets and assessments (`-in-review`, `-released` for the `release` profile)
 
 |`samm-assessment-<document>.json`
-|The assessments with their answers, parts and signed history; `payments-2026-q4` also as `-saved-by-other`,
-`-in-review` and `-released`
+|The assessments with their answers, parts and signed history, the file named by the scope and the period of the title;
+`payments-2026-q4` also as `-saved-by-other`, `-in-review` and `-released`
 
 |`samm-compare-payments*.json`, `samm-diff-payments-2026-q4.json`
 |The comparison with *Payments 2026 Q2* and the diff of the release
 
 |`samm-models.json`, `samm-trend-<scope>.json`, `samm-trend-payments-released.json`
-|The pinned models and the trend of `payments` (also with the released *Payments 2026 Q4* as the third point), `shop` and
+|The pinned models and the trend of Payments (also with the released *Payments 2026 Q4* as the third point), `shop` and
 `organisation` (_SAMM Completion_); the trend of `identity` and `mobile` is inline
 
 |`samm-scope-mobile*.json`, `samm-scopes-scope-created.json`, `samm-scopes-empty-*.json`,
@@ -749,7 +750,7 @@ is where the bundled data is listed
 the empty assessment of `empty`
 
 |`samm-scope-payments-targets-saved.json`
-|`payments` with the targets of the state `targets-saved`
+|The scope Payments with the targets of the state `targets-saved`
 
 |`samm-compare-payments-2025-q4-2026-q2.json`
 |The comparison pair of the report page, computed from the two assessments and the model (_Reports_)
@@ -954,7 +955,7 @@ that the cap of 100 sets `truncated`; `GET /api/v1/catalogs/team` answers `catal
 
 |`GET /api/v1/references/resolve`
 |`references-resolve.json` whatever the `ref` query: found with an address, found without an address
-(`test-notes:note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G`), found and retired (`catalogs/service/ledger`), not found
+(`test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G`), found and retired (`catalogs/service/ledger`), not found
 (`isms/risk/R-999`, `catalogs/service/unknown-service`); the client picks its entries by `ref`
 
 |`POST /api/v1/render/asciidoc`
@@ -1277,6 +1278,16 @@ The requests of UC-SAMM-1 to UC-SAMM-5 (`doc/specification/rest-api.adoc`, _SAMM
 the register says otherwise). The creates answer fixed ids and the data files hold what a state shows afterwards: the mock
 stores nothing, and the e2e flows type the same values.
 
+*The ids of the scopes.* The scope Payments has a ULID as its id, `01JZC1D3F5H7K9N1Q3S5V7X9Z2`, and so have its
+assessments:
+2025 Q4 `01JZD1E3G5J7M9P1R3T5W7Y9B2`, 2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3` and 2026 Q4
+`01JZD3G5J7M9P1R3T5W7Y9B1D4`. The id is the address segment and the document id
+(`/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4`). The scopes `shop`,
+`identity`, `organisation` and `mobile` keep readable ids: an assessment of `shop` has the segment `2026-q3` and the
+document id `shop-2026-q3`. This page names the scope Payments and its assessments by their titles; the data files keep
+`payments` and the period in their names. In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
+scope the profile does not hold, and the web app shows the not-found view for it.
+
 *The fixed ids.*
 
 [cols="1,3"]
@@ -1284,7 +1295,8 @@ stores nothing, and the e2e flows type the same values.
 |What |Value
 
 |Created scope
-|`mobile` (id and document), address `/samm/mobile`, "Mobile Apps", subject `catalogs/team/mobile` (read as `{"kind": "team", "id":
+|`mobile` (id and document), address `/samm/scope/mobile`, "Mobile Apps", subject `catalogs/team/mobile` (read as
+`{"kind": "team", "id":
 "mobile", "name": "Mobile Apps"}`), model `v2.2.0`, targets `sm` 2, `ta` 2.5 due 2027-03-31, `sb` 1.5; created at
 `2026-11-26T09:30:00Z` by Alex Example; blobs `c41e07d` (data) and `9a02f5b` (targets)
 
@@ -1298,7 +1310,7 @@ Jordan Weber; at `2026-11-26T09:35:00Z`
 |Created assessment of `mobile` (`empty`)
 |`2026-q4`, document `mobile-2026-q4`, "Mobile Apps 2026 Q4", assessor Sam Firstuser (`p-0a11ce`); at `2026-11-26T09:40:00Z`
 
-|Targets saved on `payments`
+|Targets saved on Payments
 |`ta` becomes `{"target": 3, "due": "2027-03-31"}`, `rt` `{"target": 2, "due": "2027-09-30"}`, `om` is removed; the new blob
 is `a41f09c`, saved at `2026-11-26T09:45:00Z` by Alex Example; the conflict names the blob `c05e92a` and the field `/ta`
 (Jordan Weber saved `{"target": 2}`)
@@ -1310,12 +1322,14 @@ contract's example), not those of a file
 
 *The routes of `workshop`.* The links of `ready` are `POST /api/v1/samm/scopes` (to `scope-created`), `POST
 /api/v1/samm/shop/assessments` (to `shop-assessment-created`), `POST /api/v1/samm/organisation/assessments` (to
-`organisation-assessment-created`) and `POST /api/v1/documents/samm-assessments/payments/save` (to `targets-saved`). The
-scenario level answers `GET /api/v1/samm/models`, `GET /api/v1/samm/models/v2.1.0` (`404 NOT_FOUND`: a listed older
-version has no model file), the four trends, `POST /api/v1/samm/payments/assessments` and `.../identity/assessments`
-(`409 ASSESSMENT_OPEN` with `2026-q4` and `draft` or `in-review`), the same save of `payments` (a repeated one) and of the
-other three scopes (`200 SAVED`, a fixed blob, no state change) and, for each of the four released assessments
-`payments-2026-q2`, `payments-2025-q4`, `shop-2026-q3` and `organisation-2026-h1`, the draft, the save, the submit and the
+`organisation-assessment-created`) and `POST /api/v1/documents/samm-assessments/01JZC1D3F5H7K9N1Q3S5V7X9Z2/save` (to
+`targets-saved`). The scenario level answers `GET /api/v1/samm/models`, `GET /api/v1/samm/models/v2.1.0`
+(`404 NOT_FOUND`: a listed older version has no model file), the four trends,
+`POST /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessments` and
+`.../identity/assessments` (`409 ASSESSMENT_OPEN` with the open assessment, *Payments 2026 Q4* or `2026-q4`, and `draft`
+or `in-review`), the same save of Payments (a repeated one) and of the other three scopes (`200 SAVED`, a fixed blob, no
+state change) and, for each of the four released assessments *Payments 2026 Q2*, *Payments 2025 Q4*, `shop-2026-q3` and
+`organisation-2026-h1`, the draft, the save, the submit and the
 release: `409 DOCUMENT_RELEASED` with version 1, the Git tag `assessments/<id>/v1` (16 routes). Every write has `requires` `edit` on
 `samm-assessments`, except the frozen ones, which answer the same to everyone.
 
@@ -1332,15 +1346,15 @@ release: `409 DOCUMENT_RELEASED` with version 1, the Git tag `assessments/<id>/v
 `/targets/ta/target` `ENUM`, `/targets/rt/due` `PATTERN`
 
 |`targets-saved`
-|`GET .../scopes/payments` shows the saved targets and the new blob; the event `document-saved` (`part` `targets`, `fields`
-`/ta`, `/rt`, `/om`, `by` Alex Example) is pushed after 300 ms
+|`GET .../scopes/01JZC1D3F5H7K9N1Q3S5V7X9Z2` shows the saved targets and the new blob; the event `document-saved`
+(`part` `targets`, `fields` `/ta`, `/rt`, `/om`, `by` Alex Example) is pushed after 300 ms
 
 |`targets-invalid`
-|The save of `payments` answers `422 VALIDATION` with `part` `targets`: `/ta/target` `ENUM`, `/rt/due` `PATTERN`
+|The save of Payments answers `422 VALIDATION` with `part` `targets`: `/ta/target` `ENUM`, `/rt/due` `PATTERN`
 
 |`targets-conflict`, `targets-conflict-resolved`
-|The first save of `payments` answers `409 CONFLICT` (blob `c05e92a`, field `/ta`, both entries, by Jordan Weber) and moves
-on; the next one answers `200 SAVED` and moves to `targets-saved`
+|The first save of Payments answers `409 CONFLICT` (blob `c05e92a`, field `/ta`, both entries, by Jordan Weber) and
+moves on; the next one answers `200 SAVED` and moves to `targets-saved`
 
 |`shop-assessment-created`, `organisation-assessment-created`
 |The list and the scope read show the open draft (the list: `open` and `assessments` 2), the read of the document is empty
@@ -1353,23 +1367,24 @@ pushed
 `PSEUDONYM_UNKNOWN`
 
 |`assessment-released-meanwhile`
-|The save, the draft, the submit and the release of `payments-2026-q4` answer `409 DOCUMENT_RELEASED` with the version; the assessment, the scope, the
-list and the trend read as released (the third point); the event `document-transitioned` (Noor Haddad, version 1) is
-pushed after 300 ms
+|The save, the draft, the submit and the release of *Payments 2026 Q4* answer `409 DOCUMENT_RELEASED` with the version;
+the assessment, the scope, the list and the trend read as released (the third point); the event `document-transitioned`
+(Noor Haddad, version 1) is pushed after 300 ms
 
 |`evidence-invalid`
-|The save and the draft of `payments-2026-q4` answer `422` with `part` `sb`: `/evidence/sb/1/url` `PATTERN`,
+|The save and the draft of *Payments 2026 Q4* answer `422` with `part` `sb`: `/evidence/sb/1/url` `PATTERN`,
 `/evidence/sb/0/title` `REQUIRED`, `/answers/sb/sb-b-1/comment` `MAX_LENGTH`
 
 |`model-versions-differ`
-|`GET /api/v1/samm/payments/compare` answers `422 MODEL_VERSIONS_DIFFER` with `2026-q2` on `v2.1.0` and `2026-q4` on
-`v2.2.0`
+|`GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/compare` answers `422 MODEL_VERSIONS_DIFFER` with *Payments 2026 Q2* on
+`v2.1.0` and *Payments 2026 Q4* on `v2.2.0`
 
 |`models-none`
 |`GET /api/v1/samm/models` answers `{"models": []}`
 
 |`samm-git-unavailable`
-|The status is `degraded` with `samm-assessments` `DOWN`; the creates and every save of the targets (`payments`, `identity`, `shop`, `organisation`) answer `503
+|The status is `degraded` with `samm-assessments` `DOWN`; the creates and every save of the targets (Payments,
+`identity`, `shop`, `organisation`) answer `503
 GIT_UNAVAILABLE`; the draft and every read stay `200`
 |===
 
@@ -1386,13 +1401,13 @@ carries the pipeline link of `sb`; every other assessment has `"evidence": {}`. 
 
 *The trend.* `points` are the released assessments of the model version, oldest first; `omitted` is 0 everywhere (every
 assessment of the data is `v2.2.0`). The scores are those of AUN-SAMM-5, computed from the answers and held in the data, not
-rounded: the overall of a point is the overall of the scope read, the five functions average to it. `payments` has the
-points `2025-q4` and `2026-q2` (`released` adds `2026-q4`, 1.65), `shop` and `organisation` one each, `identity` and
+rounded: the overall of a point is the overall of the scope read, the five functions average to it. Payments has the
+points 2025 Q4 and 2026 Q2 (`released` adds 2026 Q4, 1.65), `shop` and `organisation` one each, `identity` and
 `mobile` none (`modelVersion: null`).
 
 *Limits.* The created scope and the created assessments are fixed: the request body is not read or echoed, so a flow that
 types another title still gets `mobile`. `v2.1.0` is listed but has no model file, and `model-versions-differ` answers by
-state while the data of both assessments still say `v2.2.0`. The creates of `payments` and `identity` are refused by
+state while the data of both assessments still say `v2.2.0`. The creates of Payments and `identity` are refused by
 their path (`ASSESSMENT_OPEN`), not because the data holds an open assessment; a scope other than the four and `mobile`
 has no route. The scope read of `mobile` is the same in `empty`, where its first save is by Alex Example, while the
 assessment names Sam Firstuser. After a create the state allows no second create of a scope.
@@ -1428,31 +1443,33 @@ differences named in the table:
 |`read` on `isms-register`
 |The register as of now and the keys below
 
-|`GET /api/v1/samm/payments/compare?from=2025-q4&to=2026-q2`
+|`GET /api/v1/samm/<scope>/compare?from=<assessment>&to=<assessment>` for Payments, from 2025 Q4 to 2026 Q2
 |as the keyless route of the profile; only this order is keyed: the specified reverse order (`delta` changes its sign) is not served, the keyless route answers it
 |`samm-compare-payments-2025-q4-2026-q2.json` in `workshop`, `read-only`, `release`, `degraded` and `local`; `?from=nope` answers
 `404 NOT_FOUND`
 |===
 
-*The summary* (`workshop`): `samm` 4 scopes, 1 without a release, 2 open, the latest of `payments` (`2026-q2`, 1.3583333333333332,
-change 0.3999999999999998), `shop` (`2026-q3`, 1.2333333333333334) and `organisation` (`2026-h1`, 1.2083333333333335), the
-last two with `change` `null`; `threatModels` 8 services, 6 with a model, 2 without, 13 open and 10 untreated threats, 2
-overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 due soon, 1 overdue, the newest release
-`2026-11-12T10:41:00Z`. The variants follow the state: `scope-created` 5 scopes and 2 without release,
-`shop-assessment-created` and `organisation-assessment-created` 3 open, `assessment-released-meanwhile` (and `release`
-`released`, `released-meanwhile`) 1 open with *Payments 2026 Q4* (`2026-11-24`, 1.65, change 0.29166666666666674) as latest.
+*The summary* (`workshop`): `samm` 4 scopes, 1 without a release, 2 open, the latest of Payments (2026 Q2,
+1.3583333333333332, change 0.3999999999999998), `shop` (`2026-q3`, 1.2333333333333334) and `organisation` (`2026-h1`,
+1.2083333333333335), the last two with `change` `null`; `threatModels` 8 services, 6 with a model, 2 without, 13 open
+and 10 untreated threats, 2 overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 due soon, 1
+overdue, the newest release `2026-11-12T10:41:00Z`. The variants follow the state: `scope-created` 5 scopes and 2
+without release, `shop-assessment-created` and `organisation-assessment-created` 3 open, `assessment-released-meanwhile`
+(and `release` `released`, `released-meanwhile`) 1 open with *Payments 2026 Q4* (`2026-11-24`, 1.65, change
+0.29166666666666674) as latest.
 `no-threat-models` counts 0 with a model and 8 without, `risk-register-empty` counts no risk.
 
 *The trend of every scope* repeats the points of the request of each scope (`samm-trend-*.json`, unrounded, without
 `practices`) in the order of the scope list; `identity` has `"modelVersion": null` and no point. `scope-created` adds
-*Mobile Apps* last without a point. `trend-mixed-models`: `payments` is `v2.2.0` with one point and `omitted` 1, `shop` is
+*Mobile Apps* last without a point. `trend-mixed-models`: Payments is `v2.2.0` with one point and `omitted` 1, `shop` is
 `v2.1.0` (its point still says `v2.2.0` in the data: a documented contradiction, the page reads the report's version).
 
 *The threat evaluation* (the dates are computed from today; `v` is the version of the last release):
 
 [cols="3,1,1,1,1,1,1,1"]
 |===
-|Service, model (address `/threat-models/<service>/<model>`) |State, `v` |Last review |Days ago |Review due |Due in |Status |Threats (all/open/untreated/transferred)
+|Service, model (address `/threat-models/service/<service>/model/<model>`) |State, `v` |Last review |Days ago |Review
+due |Due in |Status |Threats (all/open/untreated/transferred)
 
 |`customer-portal`, `portal` (very high, `P6M`)
 |released, 2
@@ -1510,9 +1527,9 @@ overdue, 1 due soon; `risks` 7 entries (critical 1, high 3, medium 2, low 1), 1 
 |===
 
 The services without a model are `notification-gateway` (planned, `mobile`) and `report-scheduler` (active,
-`security-office`), both `normal`, at `/threat-models/<service>`; the retired `ledger` is in neither list. The figures
-are those of the threat models (_Threat Models_): `checkout-flow` has 3 open threats (2 untreated), 4 mitigated and 2
-accepted, one of them `T-07` "Replay of a payment authorisation", transferred and the origin of the risk `R-009`;
+`security-office`), both `normal`, at `/threat-models/service/<service>`; the retired `ledger` is in neither list. The
+figures are those of the threat models (_Threat Models_): `checkout-flow` has 3 open threats (2 untreated), 4 mitigated
+and 2 accepted, one of them `T-07` "Replay of a payment authorisation", transferred and the origin of the risk `R-009`;
 `login-flow` 4 open (3 untreated) and 3 mitigated; `storage` 1 open with a countermeasure, 3 mitigated and 1 accepted;
 `portal` 2 open (both untreated), 3 mitigated and 1 accepted; `report-generation` 3 mitigated and 1 accepted;
 `notification-flows` 3 open, all untreated. `no-threat-models` lists no model and the eight services that are not
@@ -1529,7 +1546,7 @@ ones (`notification-gateway`, `notification-service`, `report-scheduler`, `repor
 |none
 |`reports-risks-now.json`
 |`R-004` v3 high, `R-007` v1 low, `R-009` v2 critical (origin `T-07`), `R-012` v2 high, `R-015` v1 medium (origin
-`payments-2026-q2#st`), `R-018` v1 high, `R-021` v1 medium; every address is `/isms/risks/<entry>`
+the practice `st` of *Payments 2026 Q2*), `R-018` v1 high, `R-021` v1 medium; every address is `/isms/risk/<number>`
 
 |`2026-03-01`, `audit-2026-03`
 |`reports-risks-2026-03.json`, `reports-risks-audit-2026-03.json`
@@ -1556,7 +1573,7 @@ every address is pinned, `?at=v1`
 |State |What changes
 
 |`trend-mixed-models`
-|The trend report: `payments` `v2.2.0` with one point and `omitted` 1, `shop` `v2.1.0`
+|The trend report: Payments `v2.2.0` with one point and `omitted` 1, `shop` `v2.1.0`
 
 |`no-threat-models`
 |The evaluation lists no model and eight services without one; the summary counts them
@@ -1584,11 +1601,12 @@ files of `workshop` after `recovered`.
 * *Any other `as-of` value is read as of now.* The keys are those of the table; the keyless route answers every other value
 (also a date that exists), and the date of the answer then reads today.
 
-* *The comparison keys cover one pair.* The keyless route answers the pair `2026-q2` to `2026-q4` whatever is asked, the
-swapped order and the scopes other than `payments` (one assessment each) are not mocked. A state that overrides the keyless
-route wins over the keys of the scenario (a state is looked up first): in `model-versions-differ` every pair, `from=nope`
-included, answers `422 MODEL_VERSIONS_DIFFER`, the pair `2025-q4` to `2026-q2` of the report page and of the assessment sheet
-too.
+* *The comparison keys cover one pair.* The keyless route answers the pair 2026 Q2 to 2026 Q4 of Payments whatever is
+  asked, the swapped order and the scopes other than Payments (one assessment each) are not mocked. A state that
+  overrides the keyless route wins over the keys of the scenario (a state is looked up first): in
+  `model-versions-differ` every pair, `from=nope`
+included, answers `422 MODEL_VERSIONS_DIFFER`, the pair 2025 Q4 to 2026 Q2 of the report page and of the assessment
+sheet too.
 
 * *In the state `risk-register-empty` and in `empty` the keys are repeated for the same reason* (the keyless route of the
 state would answer every value), the `422` values included.
@@ -1623,8 +1641,8 @@ person who edits may release in the mock, so that the review and the release can
 `degraded` and `local` hold `read` and `edit` (no release there). Jordan Weber (`p-2b7f10`, *Developer*) is the other
 person of the conflict. Working saves are by Alex Example (role *Security Champion*), releases by Noor Haddad.
 
-*The six models* (the document id is `<service>-<model>`, the address `/threat-models/<service>/<model>`; `v` is the
-version of the last release, the dates are those of the evaluation):
+*The six models* (the document id is `<service>-<model>`, the address `/threat-models/service/<service>/model/<model>`;
+`v` is the version of the last release, the dates are those of the evaluation):
 
 [cols="3,2,1,1,1,1,1,1,1"]
 |===
@@ -1755,9 +1773,10 @@ in the base, the states below walk them
 readable afterwards); `409 SERVICE_RETIRED` for `ledger`; `404 NOT_FOUND` for any other service
 
 |`GET /api/v1/references/resolve`, `GET /api/v1/search?q=`
-|`references-resolve.json` also holds `threat-models:threat-model/payment-api-checkout-flow#T-07` (found, title *Payment
-API, checkout flow: T-07*, address `/threat-models/payment-api/checkout-flow`); the search index lists the six models
-(category `threat-models`, kind `threat-model`, the state and the address of the model), so `q=checkout` finds one
+|`references-resolve.json` also holds `threat-models/service/payment-api/model/checkout-flow/threat/T-07` (found, title
+*Payment API, checkout flow: T-07*, address `/threat-models/service/payment-api/model/checkout-flow`); the search index
+lists the six models (category `threat-models`, kind `threat-model`, the state and the address of the model), so
+`q=checkout` finds one
 |===
 
 *The diagram* of a model is drawn from its zones, components and data flows and held in the data: zones side by side, the
@@ -1890,9 +1909,9 @@ and in every state read of the two (the release `-released-at-v1` included); the
 `incidents-documents-2026.json` and its copy, and their entries in every search index carry the same references as
 `tags`. The other incidents carry no tag, so a filter drops their rows.
 
-*The nine incidents* (the id is a ULID and the address segment, `/incidents/<year>/<id>`; the stages are triage, privacy
-assessment, response, notifications, review: `C` completed, `O` open, `N` not applicable, `N*` not applicable and unanswered, `^`
-completed with a reopened predecessor; deadlines at `asOf`, open/met/missed):
+*The nine incidents* (the id is a ULID and the address segment, `/incident-reports/year/<year>/incident/<id>`; the
+stages are triage, privacy assessment, response, notifications, review: `C` completed, `O` open, `N` not applicable,
+`N*` not applicable and unanswered, `^` completed with a reopened predecessor; deadlines at `asOf`, open/met/missed):
 
 [cols="2,2,1,3,2,2"]
 |===
@@ -2011,13 +2030,13 @@ of the pointer; no other incident has one (`404 NOT_FOUND`)
 |One hit, the card data; `documents-index*.json` list the nine incidents (category `incident-reports`, kind `incident`)
 
 |`GET /api/v1/references/resolve`
-|`references-resolve.json` also holds `isms-incidents-2026:incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K`
+|`references-resolve.json` also holds `incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K`
 
 |`GET /api/v1/due`
 |Three items of the kind `deadline`, lens `incidents`, replace the placeholder `inc-0007`: `card-data` `gdpr-art33` MISSED (due
 2026-11-22), `phishing-link` `gdpr-art33` OPEN (2026-11-27), `card-data` `nis2-final-report` OPEN (2026-12-22). The member
-`deadline` is `{rule, status}`; the address is `/incidents/2026/<id>?stage=notifications`. A met or late-sent deadline and one
-without a date is no item (_Limits_)
+`deadline` is `{rule, status}`; the address is `/incident-reports/year/2026/incident/<id>?stage=notifications`. A met or
+late-sent deadline and one without a date is no item (_Limits_)
 |===
 
 *German terms of the reports to be confirmed by the owner.* The German reports of `content-language-de` use these terms,
@@ -2248,8 +2267,9 @@ of two releases show no change of `/tags`. Their rows in `isms-documents.json`, 
 and the state copies of these lists, and their entries in every search index, carry the same references as `tags`. The
 other documents and risks carry no tag, so a filter drops their rows.
 
-*The eight risks* (the id is the document id, the address segment is lower case; every release equals the summary of the files
-`reports-risks-*.json`, the golden source of the releases; the working data of a released risk is that of its last release):
+*The eight risks* (the id is the document id and the address segment, `/isms/risk/R-004`; every release equals the
+summary of the files `reports-risks-*.json`, the golden source of the releases; the working data of a released risk is
+that of its last release):
 
 [cols="1,3,3"]
 |===
@@ -2290,7 +2310,7 @@ other documents and risks carry no tag, so a filter drops their rows.
 
 The numbers are not consecutive; the next free number is `R-043` (`R-001` in `empty`).
 
-*The eight documents* (the id is a ULID, the address `/isms/documents/<id>`, `owner` `catalogs/role/ciso`):
+*The eight documents* (the id is a ULID, the address `/isms/<type>/<id>`, `owner` `catalogs/role/ciso`):
 
 [cols="2,2,1,3"]
 |===
@@ -2338,7 +2358,8 @@ The numbers are not consecutive; the next free number is `R-043` (`R-001` in `em
 |===
 
 *The routes of the base* (`requires` `read` on the repository of the route unless named; `workshop` answers all of them, `read-only`
-the same, `release` those of `isms-register`, `degraded` and `local` the lists, the schema, the gaps of `payments` and a few entries and releases):
+the same, `release` those of `isms-register`, `degraded` and `local` the lists, the schema, the gaps of Payments and a
+few entries and releases):
 
 [cols="2,3"]
 |===
@@ -2414,14 +2435,18 @@ status), the search index (`documents-index-isms-created.json`), a save and a dr
 base. The event `document-created`
 
 |`risk-origin-gap`, `risk-created-from-gap`
-|By `goto`; the link `created-from-gap` answers `201 R-043` with the origin `…payments-2026-q2#sm` recorded: *Strategy and Metrics of the Payments scope is
-below its target* (medium, mitigate, `catalogs/team/payments`); `risk-r-043-gap.json`, the register with the origin object, the gaps of `payments` carry
-`R-043` on `sm` (`isms-gaps-payments-risk.json`), the draft of `#sm` answers `409 ORIGIN_HAS_RISK`. The event `document-created`
+|By `goto`; the link `created-from-gap` answers `201 R-043` with the origin `…/practice/sm` of *Payments 2026 Q2*
+recorded: *Strategy and Metrics of the Payments scope is
+below its target* (medium, mitigate, `catalogs/team/payments`); `risk-r-043-gap.json`, the register with the origin
+object, the gaps of Payments carry `R-043` on `sm` (`isms-gaps-payments-risk.json`), the draft of that origin answers
+`409 ORIGIN_HAS_RISK`. The event `document-created`
 
 |`risk-origin-threat`, `risk-created-from-threat`
-|By `goto`; the link `created-from-threat` answers `201 R-043` with the origin `…#T-02` recorded: *Account takeover by credential stuffing at checkout*
-(high, mitigate, review 2027-05-26); the register, the risk, and the transfer in the threat model (`threat-model-payment-api-checkout-flow-transferred.json` on both read
-routes, its revisions, the page of the service, the list of the models, the evaluation `reports-threat-evaluation-transferred.json`); the draft of `#T-02`
+|By `goto`; the link `created-from-threat` answers `201 R-043` with the origin `…/threat/T-02` recorded: *Account
+takeover by credential stuffing at checkout* (high, mitigate, review 2027-05-26); the register, the risk, and the
+transfer in the threat model (`threat-model-payment-api-checkout-flow-transferred.json` on both read
+routes, its revisions, the page of the service, the list of the models, the evaluation
+`reports-threat-evaluation-transferred.json`); the draft of that origin
 answers `409 ORIGIN_HAS_RISK`. The events `document-created` and `document-saved` (`threat-models`, part `model`, `fields` `["/threats"]`)
 
 |`risk-origin-not-recorded`, `risk-created-not-recorded`, `risk-release-transfer-pending`
@@ -2934,8 +2959,8 @@ does not claim the others. A change of the engine, not of a fixture, would be ne
 risk is the exception: its route without a query is the handler `risk-draft` (_ISMS_), so
 `GET /api/v1/isms/risks/draft?origin=<reference>` with a reference that no key lists is drafted from
 the gap and threat-model answers of the scenario, or refused: an origin that these answers do not hold, such as
-`threat-models:threat-model/payment-api-checkout-flow#T-98`, answers `404 NOT_FOUND`. An origin that is missing or holds blanks only answers
-`422 VALIDATION` with `/origin` `REQUIRED`, as _ISMS_ says.
+`threat-models/service/payment-api/model/checkout-flow/threat/T-98`, answers `404 NOT_FOUND`. An origin that is missing
+or holds blanks only answers `422 VALIDATION` with `/origin` `REQUIRED`, as _ISMS_ says.
 
 == Document Lifecycle
 

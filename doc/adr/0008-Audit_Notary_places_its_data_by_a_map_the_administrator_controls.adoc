@@ -82,10 +82,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31];
 the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
 Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`, in the web
-app, in the mock and in the check of an owner in the configuration, and the web addresses of the document categories in
-that form with its rule, its parser and the return check of a login. It has not built the links to documents in the path
-form, the web addresses of the modules in that form and the rollover, of which it reads and validates the dated entries of the
-placement map. The parts of this record that are not built say so.
+app, in the mock and in the check of an owner in the configuration; the form of a link to a document, in the web app
+and in the mock; and the web addresses of the modules and of the document categories in that form with its rule, its
+parser and the return check of a login. It has not built the server's reading of a link to a document, the link to a
+person and the rollover, of which it reads and validates the dated entries of the placement map. The parts of this
+record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
@@ -351,8 +352,9 @@ is treated as AUN-CONF-4 states.
 === One Form for Links and Addresses
 
 _The form is the library's (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
-Built for a reference to a catalog entry, for a tag and for the web addresses of the document categories; not built
-for a link to a document and for the web addresses of the modules (<<_implementation_order>>)._
+Built for the web addresses and, in the web app and the mock, for a reference to a catalog entry, a tag and a link to a
+document. Not built are the link to a person, the server's reading of a link to a document and its resolution through
+the map (<<_implementation_order>>)._
 
 * *A link is `<element>/<type>/<id>`*, nested by further `/<type>/<id>` pairs only where one thing lives inside
   another. The first segment is a content element, `catalogs` or `persons`, resolved through the map. The parser knows
@@ -362,17 +364,20 @@ Examples:
 
 [cols="1,1"]
 |===
-|The form of a link to a document until the path form is built |The form
+|What the link names |The link
 
-|`isms-register:risk/R-042`
+|A risk of the register
 |`isms/risk/R-042`
 
-|`samm-assessments:assessment/<ulid>#sm`
+|A practice of a SAMM assessment
 |`samm/scope/<scope>/assessment/<ulid>/practice/sm`
 
-|a pseudonym `p-…`
+|A person, which a document stores as the pseudonym `p-…` until the form is built for it
 |`persons/person/p-…`
 |===
+
+A link to a document is its web address without the leading slash, and a part inside a document is a further pair,
+never a fragment.
 
 * *The id segment of a document is the id its specification gives it*: for a SAMM scope and a SAMM assessment their
   ULIDs (xref:../specification/category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]), for a risk its running number. A readable
@@ -381,7 +386,7 @@ Examples:
   because it is part of every link.
 * *The web address has the same form*, `/samm/scope/<scope>/assessment/<ulid>`; a version is a query,
   `?at=<version>`. xref:../specification/web-app.adoc#AUN-WEB-3[AUN-WEB-3] states the form; `canonical-addresses.json`
-  then keeps the fixed lenses and the generic rule, and the login's return check is one of that form
+  keeps the fixed lenses and the generic rule, and the login's return check is one of that form
   (xref:../concepts/configurable-content.adoc#_implementation_order[Configurable Content, Implementation Order]).
 
 [#_the_move]
@@ -477,9 +482,6 @@ the application is built on; each is rewritten with the part of <<_implementatio
 |===
 |Page |Rewritten with
 
-|`canonical-addresses.json`; the reference forms in xref:../specification/rest-api.adoc[REST API Register]
-|The links and addresses
-
 |xref:../concepts/category-samm.adoc[SAMM], xref:../concepts/category-threat-models.adoc[Threat Models],
 xref:../concepts/category-incident-reports.adoc[Incident Response Reports], xref:../concepts/category-isms.adoc[ISMS]
 and their specifications (xref:../specification/category-samm.adoc[SAMM],
@@ -487,7 +489,7 @@ xref:../specification/category-threat-models.adoc[Threat Models],
 xref:../specification/category-incident-reports.adoc[Incident Reports], xref:../specification/category-isms.adoc[ISMS]);
 xref:../use-cases/04-samm.adoc[UC-SAMM], xref:../use-cases/05-threat-models.adoc[UC-TM],
 xref:../use-cases/07-isms.adoc[UC-ISMS]
-|The links and addresses for their reference forms; the server's repository handling for the repository each names
+|The server's repository handling for the repository each names
 
 |xref:../concepts/authentication-and-identity.adoc[Authentication and Identity] and the reading paths of
 <<_rights_per_content_element>>
@@ -653,10 +655,12 @@ rewrites to the content element
 
 |3. Links and addresses
 |The form `<element>/<type>/<id>` for links, resolved through the map, and the web addresses in the same form, with the
-address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built is the form of a
-reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner, and of the web addresses:
-the rule in `canonical-addresses.json`, the generic parser, the login's return check and the addresses of the document
-categories; open are the links to documents, their resolution through the map and the web addresses of the modules
+address form of AUN-WEB-3 and `canonical-addresses.json` (<<_one_form_for_links_and_addresses>>). Built are the form of
+a reference to a catalog entry and of a tag, in the web app, the mock and the check of an owner; the form of a link to a
+document, in the web app and the mock; and the web addresses: the rule in `canonical-addresses.json`, the generic
+parser, the login's return check and the addresses of the modules and of the document categories. Open are the link to
+a person, the server's reading of a link to a document and its resolution through the map, which the server builds with
+its documents
 |AUN-DP-2 (the reference form)
 
 |4. The path-scoped signer and the frozen repository

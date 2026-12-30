@@ -114,8 +114,8 @@ lives inside another (`isms/risk/R-042`, `samm/scope/<scope>/assessment/<ulid>/p
 and a rollover. The application checks on save that the target exists
 (xref:../specification/data-protection.adoc#AUN-DP-2[AUN-DP-2]). The form is the library's
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-28[GDR-STORE-28]).
-A reference to a catalog entry has it; a link to a document has the form `<alias>:<kind>/<id>` until Audit Notary
-builds the path form for it.
+The web app and the mock have it for a reference to a catalog entry and for a link to a document; the server's reading
+of a link to a document is not built yet.
 
 == Personal Data in the Categories
 

@@ -86,7 +86,7 @@ Not a diagram editor; Threat Dragon has one. The value lies in the life cycle:
 . *Links*: threat modelling is a stream of the SAMM practice _Threat Assessment_ (business function _Design_;
   https://owaspsamm.org/model/design/threat-assessment/[SAMM, Threat Assessment]), so
   maintained threat models are direct evidence for that practice in a SAMM assessment; accepted or untreated
-  threats become entries of the ISMS risk register (`isms-register:risk/…`), countermeasures record their issue ids.
+  threats become entries of the ISMS risk register (`isms/risk/…`), countermeasures record their issue ids.
 
 == What to Observe
 

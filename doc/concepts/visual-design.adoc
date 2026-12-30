@@ -411,7 +411,8 @@ and the level, and every link of a stacked row is a target of 44 px (its padding
 Four things complete the SAMM lens (UC-SAMM-1 to UC-SAMM-5); each reads in the register's words and adds no component
 to the closed vocabulary beyond the three named here.
 
-*A new scope and a new assessment* are sheets in the object column at `/samm/new` and `/samm/{scope}/new`, built like
+*A new scope and a new assessment* are sheets in the object column at `/samm/scope/new` and
+`/samm/scope/{scope}/assessment/new`, built like
 the form of a new document: the fields stand in one narrow column of the record, the status holds the save state and the one
 act (*Create scope*, *Start assessment*), the margin says in a line what is not stored yet. Nothing is stored before that
 act, and leaving the page asks (`LeaveGuard`, the one dialog every new object shares). The subject of a scope is a group of
@@ -486,10 +487,11 @@ are compared and copied); one whose threat is not in the model carries the box *
 by the id of the row (`Remove T-03`), because the page holds two tables. A list is saved as a whole and a conflict is one
 panel entry per list, told by the ids and names of its entries.
 
-*The recipe wizard* (`/threat-models/{service}/new`) is a sheet in the last column of the lens, like the sheets of a new scope and
-a new assessment, and not a page of its own: the person keeps the service beside them. Without a recipe the sheet offers the
-recipes, each with what it covers, the number of its steps and, for one the person has started, where they stopped (a dot, the
-state is information) and the act *Continue*; with one it reads the steps of the recipe. The wizard's piece of the closed vocabulary
+*The recipe wizard* (`/threat-models/service/{service}/model/new`) is a sheet in the last column of the lens, like the
+sheets of a new scope and a new assessment, and not a page of its own: the person keeps the service beside them. Without
+a recipe the sheet offers the recipes, each with what it covers, the number of its steps and, for one the person has
+started, where they stopped (a dot, the state is information) and the act *Continue*; with one it reads the steps of the
+recipe. The wizard's piece of the closed vocabulary
 is `Stepper`: the steps as a numbered list, the current one marked by `aria-current="step"` and an ink underline, the steps
 already reached by a check and as acts that go back to them (they are named "<step> (done)" for a screen reader), the steps not
 yet reached as plain text, so that the way forward is the sheet's own act and never a jump. On a phone only the count ("Step 2 of
@@ -563,10 +565,11 @@ where the act is disabled. A release the server refuses because a stage is not c
 a link of the secondary look for each stage (`ReleaseFlow` takes `explain`, the refusal only one document type knows). The deadlines
 do not block the release.
 
-*A new incident* is a sheet in the last column (`NewIncidentSheet`, `/incidents/{year}/new`): the title and the time the organisation
-became aware as two forms of the form kit, the primary act *Create incident* with the reason it waits (the title), and the leave guard
-of the unsaved. A person without the right, a year older than the one before the current year, and a listed year while
-no repository is set up for the current year get a sentence and the way back to the year; a year that is not listed is not found.
+*A new incident* is a sheet in the last column (`NewIncidentSheet`, `/incident-reports/year/{year}/new`): the title and
+the time the organisation became aware as two forms of the form kit, the primary act *Create incident* with the reason
+it waits (the title), and the leave guard of the unsaved. A person without the right, a year older than the one before
+the current year, and a listed year while no repository is set up for the current year get a sentence and the way back
+to the year; a year that is not listed is not found.
 
 == The ISMS Documents
 
@@ -586,10 +589,10 @@ many releases it has had) and, for a document in work, the working version and w
 the date and the days when it is within 30 days or overdue. It has no colour, no box and no seal gold; an overdue review that needs a
 person is the Due lens's item, not a mark on the sheet.
 
-*The comparison of two releases* is a page, `/isms/documents/<id>/compare`: a dashboard page with the breadcrumb of the lens. Two
-pickers over the releases and the act *Show the changes* stand at the top, then the pairs of neighbouring releases when none is
-chosen, or the two sides (version, date, who released it, a link to read it) and the record of the changes. The act is a link in the
-primary look that says what is missing while it cannot be taken.
+*The comparison of two releases* is a page, `/isms/<type>/<id>/compare`: a dashboard page with the breadcrumb of the
+lens. Two pickers over the releases and the act *Show the changes* stand at the top, then the pairs of neighbouring
+releases when none is chosen, or the two sides (version, date, who released it, a link to read it) and the record of the
+changes. The act is a link in the primary look that says what is missing while it cannot be taken.
 
 *One component is shared.* `DiffRecord` is the record of changes of the release page: one folding section per
 property of the document, each change with the words of its field, the earlier value struck out and the later value marked as added;
