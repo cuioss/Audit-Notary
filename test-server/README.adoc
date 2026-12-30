@@ -204,7 +204,7 @@ of `config/` and, per file, the top-level keys whose value replaces the one of t
 |`test-note` names an icon the icon set does not have
 |===
 
-`Configurations` reads the file at the start: it copies `config/`, replaces the keys and validates the result as the
+`Configurations` reads the file at the start: it copies `config/` below the data directory, replaces the keys and validates the result as the
 application validates its configuration directory. The start fails for a configuration that is not valid, that names a
 file `config/` does not hold, or that changes more than the content elements: the repositories, the placement, the
 rights and the other settings are those of `config/` in every configuration. `ConfigurationsTest` keeps these rules.

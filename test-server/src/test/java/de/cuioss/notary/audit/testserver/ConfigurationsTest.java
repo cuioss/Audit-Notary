@@ -41,13 +41,14 @@ class ConfigurationsTest {
     private Configurations load(String named) throws IOException {
         var file = temp.resolve("configurations.yaml");
         Files.writeString(file, named);
-        return Configurations.load(DIRECTORY, file, new LibraryRepositoryRules());
+        return Configurations.load(DIRECTORY, file, temp.resolve("work"), new LibraryRepositoryRules());
     }
 
     @Test
     @DisplayName("the configurations of the module are read, the default first, and each differs from it as it says")
-    void configurationsOfTheModule() {
-        var configurations = Configurations.load(DIRECTORY, Path.of("configurations.yaml"), new LibraryRepositoryRules());
+    void configurationsOfTheModule() throws Exception {
+        var configurations = Configurations.load(DIRECTORY, Path.of("configurations.yaml"), temp.resolve("work"),
+                new LibraryRepositoryRules());
         var standard = configurations.content(Configurations.DEFAULT).orElseThrow();
         var moduleOff = configurations.content("module-off").orElseThrow();
         var longName = configurations.content("long-name").orElseThrow();
@@ -61,6 +62,9 @@ class ConfigurationsTest {
         assertEquals("Test notes", standard.displays().get("test-note").name().get("en"));
         assertEquals("Records of processing activities and technical measures",
                 longName.displays().get("test-note").name().get("en"));
+        try (var left = Files.list(temp.resolve("work"))) {
+            assertEquals(List.of(), left.toList(), "no written configuration is left behind");
+        }
         assertEquals(standard.rail(), longName.rail());
         assertTrue(configurations.content("no-such-configuration").isEmpty());
     }

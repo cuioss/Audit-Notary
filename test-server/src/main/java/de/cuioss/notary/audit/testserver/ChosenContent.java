@@ -41,13 +41,15 @@ public class ChosenContent implements AppliedContent {
     /**
      * @param directory the configuration directory, {@code audit-notary.config.dir}
      * @param named     the file of the other configurations, {@code audit-notary.test-server.configurations}
+     * @param data      the data directory of the application, {@code audit-notary.data.dir}
      * @param rules     the rules of the Git library on the repositories
      * @throws IllegalStateException if a configuration cannot be used
      */
     @Inject
     public ChosenContent(@ConfigProperty(name = "audit-notary.config.dir") String directory,
-            @ConfigProperty(name = "audit-notary.test-server.configurations") String named, RepositoryRules rules) {
-        this(Configurations.load(Path.of(directory), Path.of(named), rules));
+            @ConfigProperty(name = "audit-notary.test-server.configurations") String named,
+            @ConfigProperty(name = "audit-notary.data.dir") String data, RepositoryRules rules) {
+        this(Configurations.load(Path.of(directory), Path.of(named), Path.of(data, "configurations"), rules));
     }
 
     /**

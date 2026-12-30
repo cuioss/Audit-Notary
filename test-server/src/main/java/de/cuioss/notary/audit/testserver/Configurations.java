@@ -57,12 +57,13 @@ public record Configurations(Map<String, ContentSettings> contents) {
     /**
      * @param directory the configuration directory
      * @param named     the file that names the other configurations
+     * @param work      a directory of the server's own, below which each configuration is written before it is read
      * @param rules     the rules of the Git library on the repositories
      * @return the configurations
      * @throws IllegalStateException if a configuration is not valid, names a file the directory does not hold, or
      *                               differs from the directory in more than its content elements
      */
-    public static Configurations load(Path directory, Path named, RepositoryRules rules) {
+    public static Configurations load(Path directory, Path named, Path work, RepositoryRules rules) {
         var loader = ConfigurationLoader.fromProcessEnvironment(rules);
         var base = valid(DEFAULT, loader, directory);
         Map<String, ContentSettings> contents = new LinkedHashMap<>();
@@ -74,7 +75,7 @@ public record Configurations(Map<String, ContentSettings> contents) {
                 if (DEFAULT.equals(name)) {
                     throw refused(name, "is the directory " + directory);
                 }
-                contents.put(name, content(name, variant.getValue(), directory, loader, base));
+                contents.put(name, content(name, variant.getValue(), new Directories(directory, work), loader, base));
             }
         } catch (IOException e) {
             throw new UncheckedIOException("The configurations of " + named + " cannot be read", e);
@@ -97,14 +98,19 @@ public record Configurations(Map<String, ContentSettings> contents) {
         return List.copyOf(contents.keySet());
     }
 
-    private static ContentSettings content(String name, JsonNode files, Path directory, ConfigurationLoader loader,
-            AuditNotaryConfiguration base) throws IOException {
-        var copy = Files.createTempDirectory("audit-notary-configuration-");
+    /** The configuration directory, and the directory below which a configuration is written. */
+    private record Directories(Path configuration, Path work) {
+    }
+
+    private static ContentSettings content(String name, JsonNode files, Directories directories,
+            ConfigurationLoader loader, AuditNotaryConfiguration base) throws IOException {
+        Files.createDirectories(directories.work());
+        var copy = Files.createTempDirectory(directories.work(), "configuration-");
         try {
             if (!files.isObject()) {
                 throw refused(name, "names no files");
             }
-            copy(directory, copy);
+            copy(directories.configuration(), copy);
             for (var file : files.properties()) {
                 replaceKeys(name, copy, file.getKey(), file.getValue());
             }
