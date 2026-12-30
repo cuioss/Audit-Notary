@@ -12,6 +12,7 @@ import SchemaForm from './SchemaForm.svelte';
 import { createFormServices } from './services';
 import { CLEAN_NOTE, MARKED_NOTE, useMessages, useProfile } from './testkit';
 import type { JsonObject } from './schema';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -880,7 +881,7 @@ describe('DocumentRefField (AUN-WEB-4, The Pickers)', () => {
     await open('test-note', { ...CLEAN_NOTE });
     const frame = field('Related document').closest('.field') as HTMLElement;
     const link = await within(frame).findByRole('link', { name: 'Payments 2026 Q4' });
-    expect(link).toHaveAttribute('href', '/samm/scope/payments/assessment/2026-q4');
+    expect(link).toHaveAttribute('href', `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     // What the reference resolves to is part of the field's description (UA-043).
     expect(field('Related document')).toHaveAccessibleDescription(/Payments 2026 Q4/);
   });

@@ -7,6 +7,7 @@ import { clearModels, loadModel } from '../../samm/store';
 import { resetKit, useProfile } from '../documents/testkit';
 import ScopeSheet from './ScopeSheet.svelte';
 import * as riskAddresses from '../../isms/risks';
+import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q2_DOCUMENT } from '../../test/sammIds';
 
 /**
  * The gaps of a scope in its sheet (UC-SAMM-6) against the `workshop`, `read-only` and `release` profiles (AUN-TEST-1): the
@@ -30,7 +31,7 @@ afterEach(resetKit);
  */
 async function open(
   profile: string,
-  scopeId = 'payments',
+  scopeId = PAYMENTS,
   lang: 'en' | 'de' = 'en',
   answers: Record<string, unknown> = {},
 ): Promise<{ scope: SammScope; model: SammModel }> {
@@ -95,7 +96,7 @@ describe('the gaps of a scope', () => {
     const create = screen.getByTestId('gap-create-sm');
     expect(create).toHaveAttribute(
       'href',
-      riskAddresses.newRiskAddress('samm-assessments:assessment/payments-2026-q2#sm'),
+      riskAddresses.newRiskAddress(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`),
     );
     expect(create).toHaveTextContent('Create risk');
     expect(create).toHaveAccessibleName('Create risk for Strategy and Metrics');
@@ -115,17 +116,20 @@ describe('the gaps of a scope', () => {
   });
 
   it('shows a gap that has a risk as a number only, when the address of the risk is not the app’s', async () => {
-    await open('workshop', 'payments', 'en', {
-      'GET /api/v1/samm/payments/gaps': {
-        scope: 'payments',
+    await open('workshop', PAYMENTS, 'en', {
+      [`GET /api/v1/samm/${PAYMENTS}/gaps`]: {
+        scope: PAYMENTS,
         today: '2026-11-26',
         assessment: {
-          id: '2026-q2',
-          document: 'payments-2026-q2',
+          id: PAYMENTS_2026_Q2,
+          document: PAYMENTS_2026_Q2_DOCUMENT,
           title: 'Payments 2026 Q2',
           date: '2026-06-16',
           modelVersion: 'v2.2.0',
-          release: { tag: 'assessments/payments-2026-q2/v1', at: '2026-06-18T11:20:00Z' },
+          release: {
+            tag: `assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1`,
+            at: '2026-06-18T11:20:00Z',
+          },
         },
         gaps: [
           {
@@ -135,7 +139,7 @@ describe('the gaps of a scope', () => {
             target: 2,
             gap: 0.75,
             due: null,
-            reference: 'samm-assessments:assessment/payments-2026-q2#st',
+            reference: `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#st`,
             risk: {
               id: 'R-015',
               entry: 'r-015',
@@ -152,17 +156,20 @@ describe('the gaps of a scope', () => {
   });
 
   it('says that every practice with a target has reached it, when none is a gap', async () => {
-    await open('workshop', 'payments', 'en', {
-      'GET /api/v1/samm/payments/gaps': {
-        scope: 'payments',
+    await open('workshop', PAYMENTS, 'en', {
+      [`GET /api/v1/samm/${PAYMENTS}/gaps`]: {
+        scope: PAYMENTS,
         today: '2026-11-26',
         assessment: {
-          id: '2026-q2',
-          document: 'payments-2026-q2',
+          id: PAYMENTS_2026_Q2,
+          document: PAYMENTS_2026_Q2_DOCUMENT,
           title: 'Payments 2026 Q2',
           date: '2026-06-16',
           modelVersion: 'v2.2.0',
-          release: { tag: 'assessments/payments-2026-q2/v1', at: '2026-06-18T11:20:00Z' },
+          release: {
+            tag: `assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1`,
+            at: '2026-06-18T11:20:00Z',
+          },
         },
         gaps: [],
       },
@@ -174,7 +181,7 @@ describe('the gaps of a scope', () => {
   });
 
   it('is written in German', async () => {
-    await open('workshop', 'payments', 'de');
+    await open('workshop', PAYMENTS, 'de');
     await screen.findByTestId('gaps-table');
     expect(screen.getByRole('heading', { level: 2, name: 'Lücken' })).toBeInTheDocument();
     expect(screen.getByTestId('gaps-toggle')).toHaveTextContent('Alle 15 Lücken zeigen');
@@ -193,11 +200,14 @@ describe('a scope without gaps to show', () => {
   });
 
   it('draws no section for a person who may not read the assessments, nor a failure', async () => {
-    await open('workshop', 'payments', 'en', {
-      'GET /api/v1/samm/payments/gaps': new Response(JSON.stringify({ outcome: 'FORBIDDEN' }), {
-        status: 403,
-        headers: { 'Content-Type': 'application/json' },
-      }),
+    await open('workshop', PAYMENTS, 'en', {
+      [`GET /api/v1/samm/${PAYMENTS}/gaps`]: new Response(
+        JSON.stringify({ outcome: 'FORBIDDEN' }),
+        {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      ),
     });
     await vi.waitFor(() => expect(screen.queryByTestId('gaps-section')).toBeNull());
     expect(screen.queryByTestId('gaps-failure')).toBeNull();
@@ -205,7 +215,7 @@ describe('a scope without gaps to show', () => {
 
   it('tells a failure of the read, and keeps the rest of the sheet', async () => {
     await useProfile('workshop');
-    const scope = await apiClient.getSammScope('payments');
+    const scope = await apiClient.getSammScope(PAYMENTS);
     vi.spyOn(apiClient, 'getSammGaps').mockRejectedValue(
       new ApiError('GIT_UNAVAILABLE', 503, [], {}),
     );

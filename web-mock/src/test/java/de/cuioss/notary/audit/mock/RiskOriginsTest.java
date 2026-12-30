@@ -26,6 +26,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -110,6 +111,11 @@ class RiskOriginsTest {
     private static final Pattern RISK_ADDRESS = Pattern.compile("/isms/risk/(R-[A-Za-z0-9._-]+)");
     private static final Pattern SERVICE_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)");
     private static final Pattern MODEL_ADDRESS = Pattern.compile("/threat-models/service/([^/]+)/model/([^/]+)");
+    private static final String ASSESSMENTS = "/api/v1/documents/samm-assessments/";
+    private static final String SCOPE_LIST = "/api/v1/samm/scopes";
+    private static final String SCOPES = SCOPE_LIST + "/";
+    /** The documents of the assessments the workshop lists, for a scenario that answers no read of a scope. */
+    private static final Map<String, String> WORKSHOP_DOCUMENTS = workshopDocuments();
     private static final Pattern PRACTICE_ADDRESS = Pattern
             .compile("/samm/scope/([^/]+)/assessment/([^/]+)(?:/practice/[^/]+|/release)?");
 
@@ -316,7 +322,7 @@ class RiskOriginsTest {
      */
     private static void open(MockClient client, String where, String address, String source, Population population,
             List<String> unanswered) {
-        String read = readOf(address);
+        String read = readOf(client, address);
         if (read == null) {
             population.unmapped.add(address);
             return;
@@ -339,9 +345,11 @@ class RiskOriginsTest {
      * ({@code web-app/src/lib/views/isms/RisksView.svelte}), a service and a threat model read
      * {@code /api/v1/threat-models/…} ({@code web-app/src/lib/api/client.ts}), a practice reads its assessment.
      *
+     * @param client  the client that reads the scope of a practice
+     * @param address the address
      * @return the request, or {@code null} for an address this test does not map
      */
-    private static @Nullable String readOf(String address) {
+    private static @Nullable String readOf(MockClient client, String address) {
         int mark = address.indexOf('?');
         String path = mark < 0 ? address : address.substring(0, mark);
         String query = mark < 0 ? "" : address.substring(mark);
@@ -359,9 +367,40 @@ class RiskOriginsTest {
         }
         var practice = PRACTICE_ADDRESS.matcher(path);
         if (practice.matches() && query.isEmpty()) {
-            return "/api/v1/documents/samm-assessments/" + practice.group(1) + "-" + practice.group(2);
+            return assessmentRead(client, practice.group(1), practice.group(2));
         }
         return null;
+    }
+
+    /**
+     * The read of the assessment of a practice: the document the scope lists for the assessment. Where the scenario
+     * answers no read of the scope, the document is the one the workshop lists for the assessment; an assessment that
+     * neither lists is asked for by its id.
+     */
+    private static String assessmentRead(MockClient client, String scope, String assessment) {
+        var answer = client.get(SCOPES + scope);
+        if (answer.statusCode() == 200) {
+            for (var listed : json(answer).path("assessments")) {
+                if (assessment.equals(listed.path("id").asText())) {
+                    return ASSESSMENTS + listed.path("document").asText();
+                }
+            }
+        }
+        return ASSESSMENTS + WORKSHOP_DOCUMENTS.getOrDefault(scope + "/" + assessment, assessment);
+    }
+
+    /** @return the documents of the assessments the workshop lists, by the id of the scope, a slash and the id of the assessment */
+    private static Map<String, String> workshopDocuments() {
+        Map<String, String> documents = new HashMap<>();
+        try (var client = MockClient.start("workshop").login()) {
+            for (var scope : json(client.get(SCOPE_LIST)).path("scopes")) {
+                String id = scope.path("id").asText();
+                for (var listed : json(client.get(SCOPES + id)).path("assessments")) {
+                    documents.put(id + "/" + listed.path("id").asText(), listed.path("document").asText());
+                }
+            }
+        }
+        return Map.copyOf(documents);
     }
 
     /**

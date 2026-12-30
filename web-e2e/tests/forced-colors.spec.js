@@ -4,6 +4,7 @@ import { loginToConfiguration, setting, toggleOf } from './helpers/configuration
 import { login } from './helpers/login.js';
 import { useScenario } from './helpers/mock.js';
 import { loginToSamm } from './helpers/samm.js';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from './helpers/samm-ids.js';
 
 /**
  * Forced colours (doc/concepts/visual-design.adoc, Accessibility; audit-notary-design §5): the system drops shadows and
@@ -13,8 +14,8 @@ import { loginToSamm } from './helpers/samm.js';
  */
 test.use({ forcedColors: 'active' });
 
-const ASSESSMENT = '/samm/scope/payments/assessment/2026-q4';
-const PRACTICE = '/samm/scope/payments/assessment/2026-q4/practice/sm';
+const ASSESSMENT = `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`;
+const PRACTICE = `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`;
 
 /**
  * @param page the page

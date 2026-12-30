@@ -10,11 +10,18 @@ import { breadcrumb } from '../../stores/breadcrumb';
 import { findAlert, findStatusNotice, queryAlert } from '../../test/notices';
 import { bodyOf, scenarioFetch } from '../../test/scenarioFetch';
 import SammReleaseView from './SammReleaseView.svelte';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4,
+  PAYMENTS_2026_Q4_DOCUMENT,
+} from '../../test/sammIds';
 
 /**
  * The release of a SAMM assessment (UC-SAMM-4) against the `release` profile of `web-mock`.
  */
-const PARAMS = { scope: 'payments', assessment: '2026-q4' };
+const PARAMS = { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 };
 
 /**
  * Stubs fetch with a scenario, reads its session and status into the stores, as the shell does.
@@ -101,7 +108,7 @@ describe('SammReleaseView', () => {
     expect(screen.getByText('Released by Noor Haddad', { exact: false })).toBeInTheDocument();
     expect(screen.getByTestId('release-open')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q4',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
     );
     expect(scenario.state()).toBe('released');
   });
@@ -212,7 +219,7 @@ describe('SammReleaseView', () => {
     }) as { answers: Record<string, unknown> };
     delete document.answers.sm;
     await prepare('release', (path) =>
-      path === '/api/v1/documents/samm-assessments/payments-2026-q4'
+      path === `/api/v1/documents/samm-assessments/${PAYMENTS_2026_Q4_DOCUMENT}`
         ? new Response(JSON.stringify(document), { status: 200 })
         : null,
     );
@@ -264,7 +271,7 @@ describe('SammReleaseView', () => {
 
   it('shows the changes since the last release with the earlier answer', async () => {
     const diff = bodyOf({ body_file: 'samm-diff-payments-2026-q4.json' }) as DocumentDiff;
-    diff.from = 'assessments/payments-2026-q2/v1';
+    diff.from = `assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1`;
     diff.sections[0].changes[0].before = 0.25;
     diff.sections[0].changes[1].after = null;
     diff.sections[0].changes[2].pointer = '/answers/sm/unknown/answer';
@@ -275,7 +282,7 @@ describe('SammReleaseView', () => {
     render(SammReleaseView, { params: PARAMS });
     await act();
     expect(
-      screen.getByText('Changes since version assessments/payments-2026-q2/v1.'),
+      screen.getByText(`Changes since version assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1.`),
     ).toBeInTheDocument();
     const record = screen.getByTestId('record-sm');
     expect(record.querySelectorAll('del')).toHaveLength(1);
@@ -286,7 +293,7 @@ describe('SammReleaseView', () => {
 
   it('is the not-found view for an assessment the scope does not list, not a failure (UA-082)', async () => {
     await prepare('release');
-    render(SammReleaseView, { params: { scope: 'payments', assessment: 'nope' } });
+    render(SammReleaseView, { params: { scope: PAYMENTS, assessment: 'nope' } });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(queryAlert()).toBeNull();
     expect(get(breadcrumb)).toEqual([]);
@@ -359,7 +366,7 @@ describe('SammReleaseView', () => {
     expect(await screen.findByText('Since Payments 2026 Q2')).toBeInTheDocument();
     // The next read hangs: until it answers, nothing of the earlier comparison stands under the labels of the next release.
     vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(() => new Promise(() => {}));
-    await view.rerender({ params: { scope: 'payments', assessment: '2026-q2' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q2 } });
     await vi.waitFor(() => expect(screen.queryByText('Since Payments 2026 Q2')).toBeNull());
   });
 
@@ -370,7 +377,7 @@ describe('SammReleaseView', () => {
     expect(screen.getByTestId('record-sm')).toBeInTheDocument();
     // The next read hangs: until it answers, no seal, record or act of the earlier assessment stands under the new address.
     vi.spyOn(apiClient, 'getSammScope').mockImplementationOnce(() => new Promise(() => {}));
-    await view.rerender({ params: { scope: 'payments', assessment: '2026-q2' } });
+    await view.rerender({ params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q2 } });
     await vi.waitFor(() => expect(screen.queryByTestId('release-act')).toBeNull());
     expect(screen.queryByTestId('record-sm')).toBeNull();
     expect(screen.queryByTestId('release-seal')).toBeNull();

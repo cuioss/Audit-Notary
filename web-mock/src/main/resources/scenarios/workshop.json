@@ -219,6 +219,12 @@
     "GET /api/v1/samm/scopes/organisation": {
       "body_file": "samm-scope-organisation.json"
     },
+    "GET /api/v1/samm/scopes/{scope}": {
+      "status": 404,
+      "body": {
+        "outcome": "NOT_FOUND"
+      }
+    },
     "GET /api/v1/documents/samm-assessments/payments-2026-q4": {
       "body_file": "samm-assessment-payments-2026-q4.json"
     },

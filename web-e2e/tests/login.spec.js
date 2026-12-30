@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { useScenario } from './helpers/mock.js';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from './helpers/samm-ids.js';
 
 /**
  * AUN-AUTH-1 as the browser sees it, with the mock in place of the identity provider: a 401 sends the user
@@ -12,8 +13,8 @@ test.beforeEach(async ({ request }) => {
 test('a deep link without session returns to the same address after the login', async ({
   page,
 }) => {
-  await page.goto('/samm/scope/payments/assessment/2026-q4');
-  await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4');
+  await page.goto(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
+  await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
   await expect(
     page.getByRole('link', { name: 'Your entry, signed in as Alex Example' }),
   ).toBeVisible();

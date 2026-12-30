@@ -39,6 +39,8 @@ import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -755,7 +757,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals(List.of("Payments 2025 Q4", "Payments 2026 Q2", "Payments 2026 Q4",
                                 "Security Testing of the payments scope is below its target"), titles),
                         () -> assertEquals("samm-assessments", answer.path("results").get(0).path("repository").asText()),
-                        () -> assertEquals("/samm/scope/payments/assessment/2025-q4", answer.path("results").get(0).path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + PAYMENTS + "/assessment/" + PAYMENTS_2025_Q4, answer.path("results").get(0).path("address").asText()),
                         () -> assertEquals("assessment", answer.path("results").get(0).path("kind").asText()));
             }
         }

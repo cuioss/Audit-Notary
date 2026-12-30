@@ -35,6 +35,7 @@ import {
   submitPath,
   trendPath,
 } from './helpers/samm.js';
+import { PAYMENTS, PAYMENTS_2026_Q4, PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * The SAMM completion (UC-SAMM-1 to UC-SAMM-5, rest-api.adoc, SAMM Requests): a new scope, the targets of a scope, a new
@@ -96,7 +97,7 @@ test.describe('the fixtures of this spec', () => {
       await (await page.request.get(`/api/v1/documents/samm-assessments/${OPEN.document}`)).json()
     ).evidence.sb;
     expect(evidence).toEqual(EVIDENCE);
-    const scope = await (await page.request.get(`${SCOPES_PATH}/payments`)).json();
+    const scope = await (await page.request.get(`${SCOPES_PATH}/${PAYMENTS}`)).json();
     for (const [practice, target] of Object.entries(PAYMENTS_TARGETS)) {
       expect(scope.targets[practice], practice).toEqual(target);
     }
@@ -109,7 +110,7 @@ test.describe('the fixtures of this spec', () => {
 
   test('the steps of a target are the ones the page offers', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, '/samm/scope/payments');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}`);
     const options = page.getByTestId('targets-sm-target').locator('option');
     await expect(options).toHaveCount(TARGET_STEPS.length + 1);
     expect(await options.evaluateAll((all) => all.map((option) => option.value))).toEqual([
@@ -404,7 +405,7 @@ test.describe('a new scope', () => {
   });
 });
 
-const SCOPE = '/samm/scope/payments';
+const SCOPE = `/samm/scope/${PAYMENTS}`;
 
 test.describe('the targets of a scope', () => {
   test('are changed on the page, kept there without a draft and saved for everyone as the part targets', async ({
@@ -430,7 +431,7 @@ test.describe('the targets of a scope', () => {
     expect((await writes(request)).filter((act) => act.path.includes('/drafts/'))).toEqual([]);
     await page.getByTestId('save-targets').click();
     await expect(page.getByTestId('save-state')).toContainText('Saved for everyone at');
-    const saved = await sent(request, savePath('payments'));
+    const saved = await sent(request, savePath(PAYMENTS));
     expect(saved).toHaveLength(1);
     expect(saved[0].body).toEqual({
       parts: {
@@ -466,7 +467,7 @@ test.describe('the targets of a scope', () => {
     await clearActs(request);
     await page.getByTestId('save-targets').click();
     await expect(page.getByTestId('save-state')).toContainText('Saved for everyone at');
-    const [save] = await sent(request, savePath('payments'));
+    const [save] = await sent(request, savePath(PAYMENTS));
     expect(save.body.parts.targets.fields).toEqual({ '/ta': { target: 1 } });
   });
 
@@ -524,7 +525,7 @@ test.describe('the targets of a scope', () => {
     await page.getByTestId('save-targets').click();
     await expect(page.getByTestId('save-state')).toContainText('Saved for everyone at');
     expect(await stateOf(page)).toBe('targets-saved');
-    expect(await sent(request, savePath('payments'))).toHaveLength(1);
+    expect(await sent(request, savePath(PAYMENTS))).toHaveLength(1);
   });
 
   test('keep their own value when the person keeps it in a conflict', async ({ page, request }) => {
@@ -584,7 +585,7 @@ test.describe('the targets of a scope', () => {
     await expect(page.getByTestId('targets-om-target')).toHaveValue('');
     await expect(page.getByText('saved the targets.')).toHaveCount(0);
     // The mock has no state for a save by someone else: the read of the scope is changed to show one.
-    await patchRead(page, '**/api/v1/samm/scopes/payments', (scope) => ({
+    await patchRead(page, `**/api/v1/samm/scopes/${PAYMENTS}`, (scope) => ({
       ...scope,
       targets: { ...scope.targets, sm: { target: 3 } },
       parts: {
@@ -598,7 +599,7 @@ test.describe('the targets of a scope', () => {
     }));
     await broadcast(request, 'document-saved', {
       repository: 'samm-assessments',
-      id: 'payments',
+      id: PAYMENTS,
       part: 'targets',
       fields: ['/sm'],
       by: { pseudonym: JORDAN.pseudonym, name: JORDAN.name },
@@ -807,7 +808,7 @@ test.describe('a new assessment', () => {
     await expect(page.getByTestId('scope-sheet')).toContainText(
       'Payments 2026 Q4 is still open. Release it before you start another.',
     );
-    await page.goto(newAssessmentAddress('payments'));
+    await page.goto(newAssessmentAddress(PAYMENTS));
     const notice = page.getByTestId('open-notice');
     await expect(notice).toContainText('Payments 2026 Q4 is still open');
     await page.getByTestId('new-assessment-title').fill('Payments 2026 Q4 again');
@@ -818,9 +819,9 @@ test.describe('a new assessment', () => {
     await notice.getByRole('link', { name: 'Open the assessment' }).click();
     await expect(page.getByRole('dialog')).toContainText('Leave this page?');
     await page.getByTestId('leave-confirm').click();
-    await expect(page).toHaveURL(assessmentAddress('payments', '2026-q4'));
+    await expect(page).toHaveURL(assessmentAddress(PAYMENTS, PAYMENTS_2026_Q4));
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
-    expect(await sent(request, assessmentsPath('payments'))).toEqual([]);
+    expect(await sent(request, assessmentsPath(PAYMENTS))).toEqual([]);
   });
 
   test('names the open assessment the server answers with, when it was started meanwhile', async ({
@@ -833,11 +834,11 @@ test.describe('a new assessment', () => {
     // Only that first read is stale: the read that follows the refusal is the truth, and shows the open assessment.
     await patchRead(
       page,
-      '**/api/v1/samm/scopes/payments',
+      `**/api/v1/samm/scopes/${PAYMENTS}`,
       (scope) => ({ ...scope, assessments: [] }),
       { times: 1 },
     );
-    await loginToSamm(page, newAssessmentAddress('payments'));
+    await loginToSamm(page, newAssessmentAddress(PAYMENTS));
     await expect(page.getByTestId('open-notice')).toHaveCount(0);
     await fillNewAssessment(page, 'Payments 2026 Q4 again');
     await page.getByTestId('create-assessment').click();
@@ -845,10 +846,10 @@ test.describe('a new assessment', () => {
     await expect(notice).toBeVisible();
     await expect(notice.getByRole('link', { name: 'Open the assessment' })).toHaveAttribute(
       'href',
-      assessmentAddress('payments', '2026-q4'),
+      assessmentAddress(PAYMENTS, PAYMENTS_2026_Q4),
     );
-    expect(await sent(request, assessmentsPath('payments'))).toHaveLength(1);
-    await expect(page).toHaveURL(newAssessmentAddress('payments'));
+    expect(await sent(request, assessmentsPath(PAYMENTS))).toHaveLength(1);
+    await expect(page).toHaveURL(newAssessmentAddress(PAYMENTS));
     await expect(page.getByTestId('create-assessment')).toHaveAttribute('aria-disabled', 'true');
   });
 
@@ -960,7 +961,7 @@ test.describe('a new assessment', () => {
 });
 
 const SB = assessmentAddress(OPEN.scope, OPEN.assessment, 'sb');
-const SB_FILE = '/api/v1/documents/samm-assessments/payments-2026-q4';
+const SB_FILE = `/api/v1/documents/samm-assessments/${PAYMENTS_2026_Q4_DOCUMENT}`;
 
 test.describe('the evidence links and the comment of a practice', () => {
   test('are listed with the address as a link only when it is https, and each says what it belongs to', async ({
@@ -1301,7 +1302,7 @@ test.describe('the comparison of two model versions', () => {
   test('is refused by the server with MODEL_VERSIONS_DIFFER', async ({ page, request }) => {
     await useScenario(request, 'workshop#model-versions-differ');
     await login(page, '/samm');
-    const answer = await page.request.get(comparePath('payments'));
+    const answer = await page.request.get(comparePath(PAYMENTS));
     expect(answer.status()).toBe(422);
     expect((await answer.json()).outcome).toBe('MODEL_VERSIONS_DIFFER');
   });
@@ -1358,7 +1359,7 @@ test.describe('the trend of a scope', () => {
     await expect(chart).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Overall score over time' })).toBeVisible();
     await expect(chart.locator('.trend__marker')).toHaveCount(2);
-    const points = await (await page.request.get(trendPath('payments'))).json();
+    const points = await (await page.request.get(trendPath(PAYMENTS))).json();
     expect(points.omitted).toBe(0);
     expect(points.points.map((point) => point.title)).toEqual([
       'Payments 2025 Q4',
@@ -1385,7 +1386,7 @@ test.describe('the trend of a scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await patchRead(page, `**${trendPath('payments')}`, (trend) => ({ ...trend, omitted: 2 }));
+    await patchRead(page, `**${trendPath(PAYMENTS)}`, (trend) => ({ ...trend, omitted: 2 }));
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('trend-omitted')).toHaveText(
       '2 released assessments taken with another model version are not shown; the trend shows v2.2.0 only.',
@@ -1401,7 +1402,7 @@ test.describe('the trend of a scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await patchRead(page, `**${trendPath('payments')}`, (trend) => ({ ...trend, omitted: 1 }));
+    await patchRead(page, `**${trendPath(PAYMENTS)}`, (trend) => ({ ...trend, omitted: 1 }));
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('trend-omitted')).toHaveText(
       'One released assessment taken with another model version is not shown; the trend shows v2.2.0 only.',
@@ -1444,7 +1445,7 @@ test.describe('the trend of a scope', () => {
   }) => {
     await useScenario(request, 'workshop');
     const refuse = (route) => route.fulfill({ status: 503, json: { outcome: 'GIT_UNAVAILABLE' } });
-    await page.route(`**${trendPath('payments')}`, refuse);
+    await page.route(`**${trendPath(PAYMENTS)}`, refuse);
     await loginToSamm(page, SCOPE);
     await expect(page.getByTestId('targets-sm-target')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Overall score over time' })).toBeVisible();
@@ -1452,7 +1453,7 @@ test.describe('the trend of a scope', () => {
       'The overall score over time could not be read.',
     );
     // The read goes through the next time: the chart takes the place of the notice.
-    await page.unroute(`**${trendPath('payments')}`, refuse);
+    await page.unroute(`**${trendPath(PAYMENTS)}`, refuse);
     await page.getByTestId('trend-retry').click();
     await expect(page.getByTestId('trend-failure')).toHaveCount(0);
     await expect(page.getByRole('img', { name: /Overall score of the released/ })).toBeVisible();
@@ -1484,7 +1485,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     for (const [path, data] of [
       [SCOPES_PATH, { title: 'x', subject: 'organisation' }],
       [assessmentsPath('shop'), { title: 'x' }],
-      [savePath('payments'), { parts: { targets: { blob: 'x', fields: {} } } }],
+      [savePath(PAYMENTS), { parts: { targets: { blob: 'x', fields: {} } } }],
     ]) {
       const answer = await page.request.post(path, { headers, data });
       expect(answer.status(), path).toBe(403);
@@ -1502,14 +1503,14 @@ test.describe('the profile read-only and the degraded installation', () => {
     for (const [path, data] of [
       [SCOPES_PATH, { title: 'x', subject: 'organisation' }],
       [assessmentsPath('shop'), { title: 'x' }],
-      [savePath('payments'), { parts: { targets: { blob: 'x', fields: {} } } }],
+      [savePath(PAYMENTS), { parts: { targets: { blob: 'x', fields: {} } } }],
     ]) {
       const answer = await page.request.post(path, { headers, data });
       expect(answer.status(), path).toBe(503);
       expect((await answer.json()).outcome, path).toBe('GIT_UNAVAILABLE');
     }
     expect((await page.request.get(MODELS_PATH)).ok()).toBe(true);
-    expect((await page.request.get(trendPath('payments'))).ok()).toBe(true);
+    expect((await page.request.get(trendPath(PAYMENTS))).ok()).toBe(true);
   });
 
   test('keep the models and the trends readable in the local installation', async ({
@@ -1523,7 +1524,7 @@ test.describe('the profile read-only and the degraded installation', () => {
     await page.getByTestId('login-submit').click();
     await expect(page).toHaveURL('/samm');
     expect((await page.request.get(MODELS_PATH)).ok()).toBe(true);
-    expect((await page.request.get(trendPath('payments'))).ok()).toBe(true);
+    expect((await page.request.get(trendPath(PAYMENTS))).ok()).toBe(true);
     await expect(page.getByTestId('new-scope')).toBeVisible();
   });
 });

@@ -39,6 +39,7 @@ import {
 } from './helpers/reports.js';
 import * as threatAddresses from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
+import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2 } from './helpers/samm-ids.js';
 
 /**
  * The lens Reports (UC-SAMM-5, UC-TM-4, UC-ISMS-3, rest-api.adoc, Reports Requests): the dashboard, the trend of the SAMM
@@ -275,7 +276,7 @@ test.describe('the fixtures of this spec', () => {
     );
     expect(pair.from).toBe(PAIR.from);
     expect(pair.to).toBe(PAIR.to);
-    const scope = (await read('/api/v1/samm/scopes/payments')).body;
+    const scope = (await read(`/api/v1/samm/scopes/${PAYMENTS}`)).body;
     expect(scope.assessments.map((entry) => entry.id).sort()).toEqual(
       PAYMENTS_ASSESSMENTS.map((entry) => entry.id),
     );
@@ -370,10 +371,10 @@ test.describe('the dashboard', () => {
       );
     }
     await page
-      .getByTestId('reports-latest-payments')
+      .getByTestId(`reports-latest-${PAYMENTS}`)
       .getByRole('link', { name: 'Payments' })
       .click();
-    await expect(page).toHaveURL(trendAddress('payments'));
+    await expect(page).toHaveURL(trendAddress(PAYMENTS));
     await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
   });
 
@@ -477,10 +478,10 @@ test.describe('the dashboard', () => {
         ['Mit offenem Assessment', '2'],
       ]);
     await expect(page.getByTestId('reports-threats')).toContainText('Überfällige Überprüfungen');
-    await expect(page.getByTestId('reports-latest-payments')).toContainText(
+    await expect(page.getByTestId(`reports-latest-${PAYMENTS}`)).toContainText(
       '+0,4 seit der Freigabe davor',
     );
-    await expect(page.getByTestId('reports-latest-payments')).toContainText('16.06.2026');
+    await expect(page.getByTestId(`reports-latest-${PAYMENTS}`)).toContainText('16.06.2026');
   });
 });
 
@@ -580,7 +581,7 @@ test.describe('the trend of every scope', () => {
       ]);
     // Each row head is the assessment, which opens it.
     await table.getByRole('link', { name: 'Payments 2026 Q2' }).click();
-    await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q2');
+    await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q2}`);
   });
 
   test('opens one scope by business function from the picker, from the table and from the dashboard', async ({
@@ -590,9 +591,9 @@ test.describe('the trend of every scope', () => {
     await useScenario(request, 'workshop');
     await loginToReports(page, TREND_ADDRESS, 'samm-trend-view');
     await choose(page, 'trend-scope', 'Payments');
-    await expect(page).toHaveURL(trendAddress('payments'));
+    await expect(page).toHaveURL(trendAddress(PAYMENTS));
     await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
-    await expect(page.getByTestId('trend-scope')).toHaveValue('payments');
+    await expect(page.getByTestId('trend-scope')).toHaveValue(PAYMENTS);
     await page.getByTestId('trend-all').click();
     await expect(page).toHaveURL(TREND_ADDRESS);
     await expect(page.getByTestId('trend-chart')).toBeVisible();
@@ -706,7 +707,7 @@ test.describe('the trend of every scope', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('SAMM-Reifegrad im Verlauf');
     const chart = page.getByTestId('trend-chart');
     await expect(chart.getByRole('list', { name: 'Bereiche' })).toBeVisible();
-    await expect(chart.locator('[data-series="payments"] .chart__value')).toHaveText('1,36');
+    await expect(chart.locator(`[data-series="${PAYMENTS}"] .chart__value`)).toHaveText('1,36');
     await expect
       .poll(() => rowsOf(page, 'trend-table'))
       .toContainEqual(['Payments 2026 Q2', 'Payments', '16.06.2026', '1,36', 'v2.2.0']);
@@ -727,7 +728,7 @@ test.describe('the trend of one scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     await expect(page.getByTestId('samm-trend-view')).toContainText(
       'The five business functions of Payments over its released assessments.',
     );
@@ -757,7 +758,7 @@ test.describe('the trend of one scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     const table = page.getByRole('table', { name: 'Assessments of Payments' });
     await expect(table.getByRole('columnheader')).toHaveText([
       'Assessment',
@@ -778,16 +779,16 @@ test.describe('the trend of one scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     await page.getByTestId('trend-compare').click();
-    await expect(page).toHaveURL(compareAddress('payments'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS));
     await expect(page.getByTestId('samm-compare-view')).toBeVisible();
     await page.goBack();
     await page.getByRole('link', { name: 'Open the scope in SAMM' }).click();
-    await expect(page).toHaveURL('/samm/scope/payments');
+    await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}`);
     await page.goBack();
-    await page.getByTestId('trend-point-2025-q4').getByRole('link').click();
-    await expect(page).toHaveURL('/samm/scope/payments/assessment/2025-q4');
+    await page.getByTestId(`trend-point-${PAYMENTS_2025_Q4}`).getByRole('link').click();
+    await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2025_Q4}`);
   });
 
   test('draws a scope with one released assessment, and says there is nothing to draw for one with none', async ({
@@ -811,7 +812,7 @@ test.describe('the trend of one scope', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#trend-mixed-models');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     await expect(page.getByTestId('trend-omitted')).toHaveText(
       'Payments: one released assessment taken with another model version is not shown; only v2.2.0 is drawn.',
     );
@@ -820,7 +821,7 @@ test.describe('the trend of one scope', () => {
 
   test('is read in German', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('samm-trend-view')).toContainText(
       'Die fünf Geschäftsfunktionen von Payments über seine freigegebenen Assessments.',
@@ -844,7 +845,7 @@ test.describe('the comparison of two assessments', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare two assessments');
     await expect(page.getByTestId('compare-from')).toHaveCount(0);
     await choose(page, 'compare-scope', 'Payments');
-    await expect(page).toHaveURL(compareAddress('payments'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS));
     // The pairs are the neighbouring released assessments: the draft of 2026 Q4 is none of them.
     const pairs = page.getByTestId('compare-pairs').getByRole('link');
     await expect(pairs).toHaveText(['Payments 2025 Q4 and Payments 2026 Q2']);
@@ -862,7 +863,7 @@ test.describe('the comparison of two assessments', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, compareAddress('payments'), 'samm-compare-view');
+    await loginToReports(page, compareAddress(PAYMENTS), 'samm-compare-view');
     const show = page.getByTestId('compare-show');
     await expect(show).toHaveAttribute('aria-disabled', 'true');
     await expect(page.getByTestId('samm-compare-view')).toContainText(
@@ -875,20 +876,23 @@ test.describe('the comparison of two assessments', () => {
       'Choose two different assessments.',
     );
     await choose(page, 'compare-from', PAYMENTS_ASSESSMENTS[0].option);
-    await expect(show).toHaveAttribute('href', compareAddress('payments', '2025-q4', '2026-q2'));
+    await expect(show).toHaveAttribute(
+      'href',
+      compareAddress(PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2),
+    );
     await show.click();
-    await expect(page).toHaveURL(compareAddress('payments', '2025-q4', '2026-q2'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2));
     await expect(page.getByTestId('compare-result')).toBeVisible();
     // The pickers follow the address.
-    await expect(page.getByTestId('compare-from')).toHaveValue('2025-q4');
-    await expect(page.getByTestId('compare-to')).toHaveValue('2026-q2');
+    await expect(page.getByTestId('compare-from')).toHaveValue(PAYMENTS_2025_Q4);
+    await expect(page.getByTestId('compare-to')).toHaveValue(PAYMENTS_2026_Q2);
   });
 
   test('a pair opens its comparison', async ({ page, request }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, compareAddress('payments'), 'samm-compare-view');
+    await loginToReports(page, compareAddress(PAYMENTS), 'samm-compare-view');
     await page.getByTestId('compare-pairs').getByRole('link').click();
-    await expect(page).toHaveURL(compareAddress('payments', '2025-q4', '2026-q2'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2));
     await expect(page.getByTestId('compare-result')).toBeVisible();
   });
 
@@ -898,8 +902,8 @@ test.describe('the comparison of two assessments', () => {
   }) => {
     await useScenario(request, 'workshop');
     // The mock has two released assessments of Payments; a third, released between the draft and the second, is added.
-    await patchRead(page, '**/api/v1/samm/scopes/payments', (scope) => {
-      const released = scope.assessments.find((entry) => entry.id === '2026-q2');
+    await patchRead(page, `**/api/v1/samm/scopes/${PAYMENTS}`, (scope) => {
+      const released = scope.assessments.find((entry) => entry.id === PAYMENTS_2026_Q2);
       return {
         ...scope,
         assessments: [
@@ -908,13 +912,13 @@ test.describe('the comparison of two assessments', () => {
         ],
       };
     });
-    await loginToReports(page, compareAddress('payments'), 'samm-compare-view');
+    await loginToReports(page, compareAddress(PAYMENTS), 'samm-compare-view');
     await expect(page.getByTestId('compare-pairs').getByRole('link')).toHaveText([
       'Payments 2025 Q4 and Payments 2026 Q2',
       'Payments 2026 Q2 and Payments 2026 Q3',
     ]);
     await page.getByTestId('compare-pairs').getByRole('link').nth(1).click();
-    await expect(page).toHaveURL(compareAddress('payments', '2026-q2', '2026-q3'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS, PAYMENTS_2026_Q2, '2026-q3'));
   });
 
   test('shows the overall score and each business function as a dumbbell, and states them again in a table', async ({
@@ -1007,10 +1011,7 @@ test.describe('the comparison of two assessments', () => {
     }
     // The practices are named as the model names them, not by their ids.
     await expect(practice.locator('.dumbbell__name')).toHaveText('Strategy and Metrics');
-    await expect(page.getByTestId('compare-trend')).toHaveAttribute(
-      'href',
-      trendAddress('payments'),
-    );
+    await expect(page.getByTestId('compare-trend')).toHaveAttribute('href', trendAddress(PAYMENTS));
   });
 
   test('refuses to compare two model versions, naming both assessments and both versions', async ({
@@ -1040,7 +1041,7 @@ test.describe('the comparison of two assessments', () => {
     const notice = page.getByTestId('compare-missing');
     await expect(notice).toContainText('An assessment is missing');
     await expect(notice).toContainText('is no assessment of this scope');
-    await expect(page.getByTestId('compare-to')).toHaveValue('2026-q2');
+    await expect(page.getByTestId('compare-to')).toHaveValue(PAYMENTS_2026_Q2);
     await expect(page.getByTestId('compare-result')).toHaveCount(0);
   });
 
@@ -1558,7 +1559,7 @@ const REPORT_VIEWS = {
 
 /** The addresses of the states of a report that the sweep visits besides the plain address of each. */
 const REPORT_STATES = [
-  [trendAddress('payments'), 'samm-trend-view'],
+  [trendAddress(PAYMENTS), 'samm-trend-view'],
   [compareAddress(PAIR.scope, PAIR.from, PAIR.to), 'samm-compare-view'],
   [risksAddress('2026-03-01'), 'risk-register-view'],
 ];
@@ -1600,7 +1601,7 @@ test.describe('the focus after a choice', () => {
     const picker = page.getByTestId('trend-scope');
     await picker.focus();
     await picker.selectOption({ label: 'Payments' });
-    await expect(page).toHaveURL(trendAddress('payments'));
+    await expect(page).toHaveURL(trendAddress(PAYMENTS));
     await expect(page.getByTestId('trend-functions-chart')).toBeVisible();
     await expect(picker).toBeFocused();
   });
@@ -1611,7 +1612,7 @@ test.describe('the focus after a choice', () => {
     const picker = page.getByTestId('compare-scope');
     await picker.focus();
     await picker.selectOption({ label: 'Payments' });
-    await expect(page).toHaveURL(compareAddress('payments'));
+    await expect(page).toHaveURL(compareAddress(PAYMENTS));
     await expect(page.getByTestId('compare-pairs')).toBeVisible();
     await expect(picker).toBeFocused();
   });

@@ -154,6 +154,7 @@ import {
   typeMaxAge,
 } from './helpers/configuration.js';
 import * as threatAddresses from './helpers/threats.js';
+import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from './helpers/samm-ids.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -834,7 +835,7 @@ test.describe('at 390 px', () => {
     await expect(page.getByTestId('create-assessment')).toBeInViewport();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'new assessment (phone)');
-    await page.goto(newAssessmentAddress('payments'));
+    await page.goto(newAssessmentAddress(PAYMENTS));
     await expect(page.getByTestId('open-notice')).toBeVisible();
     await expectTarget(page.getByTestId('open-notice').getByRole('link'));
     await expectNoSideways(page);
@@ -846,7 +847,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, '/samm/scope/payments');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}`);
     await expect(page.getByTestId('targets-ta-target')).toBeVisible();
     await expectStackedRow(page.getByTestId('targets'), 'ta');
     await expectTarget(page.getByTestId('targets-ta-target'));
@@ -865,7 +866,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop#targets-conflict');
-    await loginToSamm(page, '/samm/scope/payments');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}`);
     await choose(page, 'targets-ta-target', '3');
     await page.getByTestId('save-targets').scrollIntoViewIfNeeded();
     await page.getByTestId('save-targets').click();
@@ -879,7 +880,7 @@ test.describe('at 390 px', () => {
 
   test('the targets read only fit and offer no control', async ({ page, request }) => {
     await useScenario(request, 'read-only');
-    await loginToSamm(page, '/samm/scope/payments');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}`);
     await expect(page.getByTestId('targets')).toBeVisible();
     await expect(page.getByTestId('targets-ta-target')).toHaveCount(0);
     await expectNoSideways(page);
@@ -1022,7 +1023,7 @@ test.describe('at 390 px', () => {
     await useScenario(request, 'workshop');
     await loginToReports(page, REPORTS_ADDRESS, 'reports-view');
     // The links exist once the figures are read: wait for them before the links are counted.
-    const row = page.getByTestId('reports-latest-payments');
+    const row = page.getByTestId(`reports-latest-${PAYMENTS}`);
     await expect(row).toBeVisible();
     await expectNoSideways(page);
     const links = await page.getByTestId('reports-view').locator('a.link').all();
@@ -1065,7 +1066,10 @@ test.describe('at 390 px', () => {
     // The table is a list of stacked rows: no column heads, each cell names itself.
     await expectStacked(page.getByTestId('trend-table'));
     await expect(
-      page.getByTestId('trend-row-payments-2026-q2').locator('td[data-label]').first(),
+      page
+        .getByTestId(`trend-row-${PAYMENTS}-${PAYMENTS_2026_Q2}`)
+        .locator('td[data-label]')
+        .first(),
     ).toBeVisible();
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'trend (phone)');
@@ -1076,7 +1080,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToReports(page, trendAddress('payments'), 'samm-trend-view');
+    await loginToReports(page, trendAddress(PAYMENTS), 'samm-trend-view');
     await page.getByTestId('trend-functions-chart').scrollIntoViewIfNeeded();
     await expectNoSideways(page);
     await expectDrawnAtItsWidth(page, 'trend-functions-chart');
@@ -2380,7 +2384,7 @@ test.describe('at 390 px', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await loginToSamm(page, '/samm/scope/payments');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}`);
     await expect(page.getByTestId('gaps-table')).toBeVisible();
     await page.getByTestId('gaps-table').scrollIntoViewIfNeeded();
     await expectTarget(page.getByTestId('gap-create-sm'));
@@ -2858,7 +2862,7 @@ test.describe('the shell bars at 390 px', () => {
   }) => {
     await useScenario(request, 'workshop');
     // On a phone the sheet stands alone and the top bar names no lens, so the sheet is the sign that the page is drawn.
-    await loginToSamm(page, '/samm/scope/payments/assessment/2026-q4/practice/sm');
+    await loginToSamm(page, `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`);
     const main = page.getByRole('main');
     const acts = main.locator('a[href], button:not([disabled]), input, select, textarea');
     await expect(acts.last()).toBeAttached();

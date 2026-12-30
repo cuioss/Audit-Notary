@@ -19,6 +19,7 @@ import ThreatEvaluationTable from './ThreatEvaluationTable.svelte';
 import ThreatEvaluationView from './ThreatEvaluationView.svelte';
 import * as threatAddresses from '../../threats/model';
 import * as riskAddresses from '../../isms/risks';
+import { PAYMENTS, PAYMENTS_2025_Q4, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4 } from '../../test/sammIds';
 
 /**
  * The lens Reports against the `web-mock` profiles (AUN-TEST-1): the dashboard, the trend of every scope, the comparison of
@@ -57,8 +58,8 @@ describe('ReportsView', () => {
     const samm = await screen.findByTestId('reports-samm');
     expect(within(samm).getByRole('heading', { level: 2 })).toHaveTextContent('SAMM maturity');
     expect(samm).toHaveTextContent('Scopes');
-    expect(within(samm).getByTestId('reports-latest-payments')).toHaveTextContent('1.36');
-    expect(within(samm).getByTestId('reports-latest-payments')).toHaveTextContent('+0.4');
+    expect(within(samm).getByTestId(`reports-latest-${PAYMENTS}`)).toHaveTextContent('1.36');
+    expect(within(samm).getByTestId(`reports-latest-${PAYMENTS}`)).toHaveTextContent('+0.4');
     expect(within(samm).getByTestId('reports-latest-shop')).toHaveTextContent(
       'No earlier release of this model version',
     );
@@ -106,7 +107,7 @@ describe('ReportsView', () => {
   it('keeps the list semantics of the styled list of the latest assessments (UA-105)', async () => {
     await useProfile('workshop');
     render(ReportsView);
-    const row = await screen.findByTestId('reports-latest-payments');
+    const row = await screen.findByTestId(`reports-latest-${PAYMENTS}`);
     const list = row.closest('ul');
     expect(list).toHaveAttribute('role', 'list');
   });
@@ -167,8 +168,12 @@ describe('SammTrendView', () => {
     // The scope without a released assessment has no line; the table names it.
     expect(legend).not.toHaveTextContent('Identity Platform');
     const table = screen.getByTestId('trend-table');
-    expect(within(table).getByTestId('trend-row-payments-2025-q4')).toHaveTextContent('0.96');
-    expect(within(table).getByTestId('trend-row-payments-2026-q2')).toHaveTextContent('1.36');
+    expect(
+      within(table).getByTestId(`trend-row-${PAYMENTS}-${PAYMENTS_2025_Q4}`),
+    ).toHaveTextContent('0.96');
+    expect(
+      within(table).getByTestId(`trend-row-${PAYMENTS}-${PAYMENTS_2026_Q2}`),
+    ).toHaveTextContent('1.36');
     expect(within(table).getByTestId('trend-none-identity')).toHaveTextContent(
       'No released assessment yet',
     );
@@ -193,17 +198,17 @@ describe('SammTrendView', () => {
 
   it('shows the five business functions of one scope in the order of the model', async () => {
     await useProfile('workshop');
-    render(SammTrendView, { query: { scope: 'payments' }, onnavigate: navigate });
+    render(SammTrendView, { query: { scope: PAYMENTS }, onnavigate: navigate });
     expect(await screen.findByTestId('trend-functions-chart')).toBeInTheDocument();
     const legend = await screen.findByRole('list', { name: 'Business functions' });
     await vi.waitFor(() => expect(legend).toHaveTextContent('Governance'));
     expect(legend.querySelectorAll('li')).toHaveLength(5);
     const table = screen.getByTestId('trend-functions-table');
-    expect(within(table).getByTestId('trend-point-2026-q2')).toHaveTextContent('1.36');
-    expect(within(table).getByTestId('trend-point-2026-q2')).toHaveTextContent('1.42');
+    expect(within(table).getByTestId(`trend-point-${PAYMENTS_2026_Q2}`)).toHaveTextContent('1.36');
+    expect(within(table).getByTestId(`trend-point-${PAYMENTS_2026_Q2}`)).toHaveTextContent('1.42');
     expect(screen.getByTestId('trend-compare')).toHaveAttribute(
       'href',
-      '/reports/samm-compare?scope=payments',
+      `/reports/samm-compare?scope=${PAYMENTS}`,
     );
     expect(screen.getByTestId('trend-all')).toHaveAttribute('href', '/reports/samm-trend');
   });
@@ -228,9 +233,9 @@ describe('SammTrendView', () => {
     await useProfile('workshop');
     render(SammTrendView, { onnavigate: navigate });
     const select = (await screen.findByTestId('trend-scope')) as HTMLSelectElement;
-    await fireEvent.change(select, { target: { value: 'payments' } });
+    await fireEvent.change(select, { target: { value: PAYMENTS } });
     // The choice only changes what the page shows: the navigation leaves the focus on the picker.
-    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-trend?scope=payments', {
+    expect(navigate).toHaveBeenLastCalledWith(`/reports/samm-trend?scope=${PAYMENTS}`, {
       keepFocus: true,
     });
     await fireEvent.change(select, { target: { value: '' } });
@@ -248,7 +253,7 @@ describe('SammTrendView', () => {
     select.focus();
     await view.rerender({
       pathname: '/reports/samm-trend',
-      search: '?scope=payments',
+      search: `?scope=${PAYMENTS}`,
       onnavigate: navigate,
     });
     expect(await screen.findByTestId('trend-functions-chart')).toBeInTheDocument();
@@ -266,7 +271,7 @@ describe('SammTrendView', () => {
     await findAlert();
     expect(read).toHaveBeenCalledTimes(1);
 
-    await view.rerender({ query: { scope: 'payments' }, onnavigate: navigate });
+    await view.rerender({ query: { scope: PAYMENTS }, onnavigate: navigate });
     expect(await screen.findByTestId('trend-functions-chart')).toBeInTheDocument();
     expect(queryAlert()).toBeNull();
     expect(read).toHaveBeenCalledTimes(2);
@@ -370,15 +375,15 @@ describe('SammTrendView', () => {
 });
 
 describe('SammCompareView', () => {
-  const PAIR = { scope: 'payments', from: '2025-q4', to: '2026-q2' };
+  const PAIR = { scope: PAYMENTS, from: PAYMENTS_2025_Q4, to: PAYMENTS_2026_Q2 };
 
   it('offers the scope first, and the pairs once a scope is chosen', async () => {
     await useProfile('workshop');
     render(SammCompareView, { onnavigate: navigate });
     const select = (await screen.findByTestId('compare-scope')) as HTMLSelectElement;
-    await fireEvent.change(select, { target: { value: 'payments' } });
+    await fireEvent.change(select, { target: { value: PAYMENTS } });
     // The choice only changes what the page shows: the navigation leaves the focus on the picker.
-    expect(navigate).toHaveBeenLastCalledWith('/reports/samm-compare?scope=payments', {
+    expect(navigate).toHaveBeenLastCalledWith(`/reports/samm-compare?scope=${PAYMENTS}`, {
       keepFocus: true,
     });
   });
@@ -394,7 +399,7 @@ describe('SammCompareView', () => {
     select.focus();
     await view.rerender({
       pathname: '/reports/samm-compare',
-      search: '?scope=payments',
+      search: `?scope=${PAYMENTS}`,
       onnavigate: navigate,
     });
     expect(await screen.findByTestId('compare-pairs')).toBeInTheDocument();
@@ -412,7 +417,7 @@ describe('SammCompareView', () => {
     await findAlert();
     expect(read).toHaveBeenCalledTimes(1);
 
-    await view.rerender({ query: { scope: 'payments' }, onnavigate: navigate });
+    await view.rerender({ query: { scope: PAYMENTS }, onnavigate: navigate });
     expect(await screen.findByTestId('compare-pairs')).toBeInTheDocument();
     expect(queryAlert()).toBeNull();
     expect(read).toHaveBeenCalledTimes(2);
@@ -424,13 +429,13 @@ describe('SammCompareView', () => {
 
   it('offers the pairs of released assessments of a scope and two pickers', async () => {
     await useProfile('workshop');
-    render(SammCompareView, { query: { scope: 'payments' }, onnavigate: navigate });
+    render(SammCompareView, { query: { scope: PAYMENTS }, onnavigate: navigate });
     const pairs = await screen.findByTestId('compare-pairs');
     const link = within(pairs).getByRole('link');
     expect(link).toHaveTextContent('Payments 2025 Q4 and Payments 2026 Q2');
     expect(link).toHaveAttribute(
       'href',
-      '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+      `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
     );
     // Nothing is chosen yet: the act says what is missing.
     expect(screen.getByTestId('compare-show')).toHaveAttribute('aria-disabled', 'true');
@@ -439,31 +444,31 @@ describe('SammCompareView', () => {
 
   it('turns two chosen assessments into a link, and refuses the same one twice', async () => {
     await useProfile('workshop');
-    render(SammCompareView, { query: { scope: 'payments' }, onnavigate: navigate });
+    render(SammCompareView, { query: { scope: PAYMENTS }, onnavigate: navigate });
     const from = (await screen.findByTestId('compare-from')) as HTMLSelectElement;
     const to = screen.getByTestId('compare-to') as HTMLSelectElement;
     await vi.waitFor(() => expect(from.options.length).toBeGreaterThan(1));
-    await fireEvent.change(from, { target: { value: '2025-q4' } });
-    await fireEvent.change(to, { target: { value: '2025-q4' } });
+    await fireEvent.change(from, { target: { value: PAYMENTS_2025_Q4 } });
+    await fireEvent.change(to, { target: { value: PAYMENTS_2025_Q4 } });
     expect(screen.getByText('Choose two different assessments.')).toBeInTheDocument();
-    await fireEvent.change(to, { target: { value: '2026-q2' } });
+    await fireEvent.change(to, { target: { value: PAYMENTS_2026_Q2 } });
     expect(screen.getByTestId('compare-show')).toHaveAttribute(
       'href',
-      '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+      `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
     );
   });
 
   it('puts the earlier assessment first however the two were picked', async () => {
     await useProfile('workshop');
-    render(SammCompareView, { query: { scope: 'payments' }, onnavigate: navigate });
+    render(SammCompareView, { query: { scope: PAYMENTS }, onnavigate: navigate });
     const from = (await screen.findByTestId('compare-from')) as HTMLSelectElement;
     const to = screen.getByTestId('compare-to') as HTMLSelectElement;
     await vi.waitFor(() => expect(from.options.length).toBeGreaterThan(1));
-    await fireEvent.change(from, { target: { value: '2026-q2' } });
-    await fireEvent.change(to, { target: { value: '2025-q4' } });
+    await fireEvent.change(from, { target: { value: PAYMENTS_2026_Q2 } });
+    await fireEvent.change(to, { target: { value: PAYMENTS_2025_Q4 } });
     expect(screen.getByTestId('compare-show')).toHaveAttribute(
       'href',
-      '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+      `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
     );
   });
 
@@ -514,11 +519,11 @@ describe('SammCompareView', () => {
     const from = screen.getByTestId('compare-from') as HTMLSelectElement;
     await vi.waitFor(() => expect(from.options.length).toBeGreaterThan(2));
     // The person picks another earlier assessment and does not show it; a link then changes only the later side.
-    await fireEvent.change(from, { target: { value: '2026-q2' } });
-    expect(from.value).toBe('2026-q2');
-    await view.rerender({ query: { ...PAIR, to: '2026-q4' }, onnavigate: navigate });
+    await fireEvent.change(from, { target: { value: PAYMENTS_2026_Q2 } });
+    expect(from.value).toBe(PAYMENTS_2026_Q2);
+    await view.rerender({ query: { ...PAIR, to: PAYMENTS_2026_Q4 }, onnavigate: navigate });
     await vi.waitFor(() =>
-      expect((screen.getByTestId('compare-to') as HTMLSelectElement).value).toBe('2026-q4'),
+      expect((screen.getByTestId('compare-to') as HTMLSelectElement).value).toBe(PAYMENTS_2026_Q4),
     );
     expect((screen.getByTestId('compare-from') as HTMLSelectElement).value).toBe(PAIR.from);
   });
@@ -556,7 +561,7 @@ describe('SammCompareView', () => {
     await useProfile('workshop');
     const compare = vi.spyOn(apiClient, 'compareSamm');
     render(SammCompareView, {
-      query: { scope: 'payments', from: '2026-q2', to: '2026-q2' },
+      query: { scope: PAYMENTS, from: PAYMENTS_2026_Q2, to: PAYMENTS_2026_Q2 },
       onnavigate: navigate,
     });
     expect(await screen.findByTestId('compare-same')).toHaveTextContent(
@@ -577,7 +582,7 @@ describe('SammCompareView', () => {
       onnavigate: navigate,
     });
     expect(await findAlert()).toHaveTextContent('No connection');
-    await rerender({ query: { scope: 'payments' }, onnavigate: navigate });
+    await rerender({ query: { scope: PAYMENTS }, onnavigate: navigate });
     expect(await screen.findByTestId('compare-from')).toBeInTheDocument();
     expect(queryAlert()).toBeNull();
   });

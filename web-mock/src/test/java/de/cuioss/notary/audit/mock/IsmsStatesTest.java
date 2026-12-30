@@ -45,6 +45,8 @@ import static de.cuioss.notary.audit.mock.IsmsTest.risk;
 import static de.cuioss.notary.audit.mock.IsmsTest.text;
 import static de.cuioss.notary.audit.mock.IsmsTest.texts;
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -67,7 +69,7 @@ class IsmsStatesTest {
     private static final String CORE = "/api/v1/documents/isms-core/";
     private static final String RELEASES = "/api/v1/releases/";
     private static final String DRAFT = "/api/v1/isms/risks/draft?origin=";
-    private static final String GAP = "samm-assessments:assessment/payments-2026-q2#sm";
+    private static final String GAP = "samm-assessments:assessment/" + PAYMENTS_2026_Q2_DOCUMENT + "#sm";
     private static final String THREAT = "threat-models/service/payment-api/model/checkout-flow/threat/T-02";
     private static final String THREAT_MODEL = "/api/v1/threat-models/payment-api/checkout-flow";
     private static final String POLICY = "01JZB1C3E5G7J9M1P3R5T7W9Y2";
@@ -756,7 +758,7 @@ class IsmsStatesTest {
                 goTo(client, "risk-origin-gap");
                 var created = post(client, "/api/v1/documents/isms-register", 201, "CREATED");
                 var read = get(client, REGISTER + "R-043");
-                var gaps = get(client, "/api/v1/samm/payments/gaps");
+                var gaps = get(client, "/api/v1/samm/" + PAYMENTS + "/gaps");
                 var draft = client.get(DRAFT + encodeOrigin(GAP));
                 var register = get(client, "/api/v1/isms/register");
                 var sm = list(gaps.path("gaps")).stream().filter(gap -> "sm".equals(gap.path("practice").asText())).findFirst().orElseThrow();
@@ -1270,7 +1272,7 @@ class IsmsStatesTest {
                     assertEquals(risk(id), get(client, REGISTER + id), id);
                 }
                 assertEquals(data("isms-documents.json"), get(client, "/api/v1/documents/isms-core"));
-                assertEquals(data("isms-gaps-payments.json"), get(client, "/api/v1/samm/payments/gaps"));
+                assertEquals(data("isms-gaps-payments.json"), get(client, "/api/v1/samm/" + PAYMENTS + "/gaps"));
                 assertEquals(data("reports-risks-now.json"), get(client, "/api/v1/isms/risks"));
                 assertEquals(data("due-workshop-lifecycle.json"), get(client, "/api/v1/due"));
                 assertEquals(404, client.get(REGISTER + "R-999").statusCode());

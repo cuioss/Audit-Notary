@@ -23,6 +23,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4_DOCUMENT;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -109,7 +110,7 @@ class EventStreamTest {
         var saved = awaitEvent("document-saved");
         assertAll(
                 () -> assertTrue(status.data().has("degraded")),
-                () -> assertEquals("payments-2026-q4", saved.data().path("id").asText()),
+                () -> assertEquals(PAYMENTS_2026_Q4_DOCUMENT, saved.data().path("id").asText()),
                 () -> assertTrue(Long.parseLong(saved.id()) > Long.parseLong(status.id())));
     }
 }

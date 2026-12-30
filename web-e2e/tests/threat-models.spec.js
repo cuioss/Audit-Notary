@@ -38,6 +38,7 @@ import {
   threatStatuses,
 } from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
+import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * The lens Threat models (UC-TM-1 to UC-TM-4, rest-api.adoc, Threat Model Requests) as far as the lens is built: the
@@ -1326,7 +1327,7 @@ test.describe('the sheet follows the stream (AUN-WEB-5)', () => {
     // `sheet.test.ts`. Here the totals prove that the event of the threat models reads each endpoint once, not twice.
     await broadcast(request, 'document-saved', {
       repository: 'samm-assessments',
-      id: 'payments-2026-q4',
+      id: PAYMENTS_2026_Q4_DOCUMENT,
       fields: ['/answers/sb-b-1'],
       part: 'data',
       by,

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
+import { PAYMENTS, PAYMENTS_2026_Q4, PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
 
 /**
  * Access (UC-ACC-1, -2, -3, -6, -7): the login of local test accounts and with the identity provider, the pages
@@ -10,8 +11,8 @@ import { LOCAL_ACCOUNT, login, loginLocal } from './helpers/login.js';
 const SESSION_COOKIE = '__Host-audit-notary-session';
 const LOCAL_NOTICE = 'This installation uses local test accounts';
 const NO_RIGHTS_NOTICE = 'Your organisation has not granted you access yet';
-const RELEASE = '/samm/scope/payments/assessment/2026-q4/release';
-const RELEASE_ENDPOINT = '/api/v1/releases/samm-assessments/payments-2026-q4';
+const RELEASE = `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`;
+const RELEASE_ENDPOINT = `/api/v1/releases/samm-assessments/${PAYMENTS_2026_Q4_DOCUMENT}`;
 
 /** @returns the link of the top bar to the own entry, by the name it is announced with */
 function profileLink(page) {
@@ -31,16 +32,15 @@ test.describe('login with local test accounts (UC-ACC-1, UC-ACC-7)', () => {
   test('a deep link without session leads to the login page and returns to the same address', async ({
     page,
   }) => {
-    await page.goto('/samm/scope/payments/assessment/2026-q4');
-    await expect(page).toHaveURL(
-      /\/login\?return=%2Fsamm%2Fscope%2Fpayments%2Fassessment%2F2026-q4$/,
-    );
+    const address = `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`;
+    await page.goto(address);
+    await expect(page).toHaveURL(`/login?return=${encodeURIComponent(address)}`);
     await expect(page.getByTestId('login-view')).toBeVisible();
     await expect(page.getByTestId('view-title')).toHaveCount(0);
     await page.getByTestId('login-username').fill(LOCAL_ACCOUNT.username);
     await page.getByTestId('login-password').fill(LOCAL_ACCOUNT.password);
     await page.getByTestId('login-submit').click();
-    await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4');
+    await expect(page).toHaveURL(address);
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
     await expect(profileLink(page)).toBeVisible();
     const cookies = await page.context().cookies();
@@ -185,7 +185,7 @@ test.describe('a session without a right (UC-ACC-7)', () => {
     });
     await login(page, '/');
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
-    await page.goto('/samm/scope/payments/assessment/2026-q4');
+    await page.goto(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     await expect(page.getByTestId('no-rights-view')).toBeVisible();
     await page.goto('/settings');
     await expect(page.getByTestId('settings-view')).toBeVisible();
@@ -325,7 +325,7 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await login(page, '/samm/scope/payments/assessment/2026-q4');
+    await login(page, `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     await expect(page.locator('.app-shell')).toHaveAttribute('data-stream', 'connected');
     const before = await csrfToken(page);
     await page.evaluate(() => {
@@ -334,7 +334,7 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     const reloaded = page.waitForEvent('load');
     await gotoState(request, 'session-replaced');
     await reloaded;
-    await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4');
+    await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
     await expect(profileLink(page)).toBeVisible();
     expect(await page.evaluate(() => window.__beforeReplacement)).toBeUndefined();
@@ -348,7 +348,7 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     request,
   }) => {
     await useScenario(request, 'workshop');
-    await login(page, '/samm/scope/payments/assessment/2026-q4');
+    await login(page, `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     await expect(page.locator('.app-shell')).toHaveAttribute('data-stream', 'connected');
     const cookieBefore = (await page.context().cookies())[0].value;
     // Every read that is refused leads to the login: the one of the session, or one of the page that was still under way.
@@ -362,7 +362,7 @@ test.describe('the session changes under an open tab (UC-ACC-6)', () => {
     await expect
       .poll(async () => (await page.context().cookies()).map((cookie) => cookie.value))
       .not.toContain(cookieBefore);
-    await expect(page).toHaveURL('/samm/scope/payments/assessment/2026-q4');
+    await expect(page).toHaveURL(`/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`);
     await expect(page.getByTestId('assessment-sheet')).toBeVisible();
   });
 });

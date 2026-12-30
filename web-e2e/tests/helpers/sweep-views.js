@@ -32,6 +32,13 @@ import { openAllSections } from './configuration.js';
 import { chooseTag, tagField } from './directory.js';
 import { field } from './documents.js';
 import { withoutRail } from './rail.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2025_Q4,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4,
+} from './samm-ids.js';
 
 /** The steps that use a control of the page and leave the focus in it, each with the control it names. */
 const CONTROL_STEPS = new WeakMap();
@@ -103,7 +110,7 @@ const NOTE_IN_REVIEW = '01JZ8T5C7E9G1J3M5P7R9V1X3Z';
 const POLICY = '01JZB1C3E5G7J9M1P3R5T7W9Y2';
 const CARD_DATA = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
 const CREDENTIAL_STUFFING = '01JZ9V7P9S1T3W5Y7A9C1E3G5J';
-const ORIGIN = encodeURIComponent('samm-assessments:assessment/payments-2026-q2#sm');
+const ORIGIN = encodeURIComponent(`samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`);
 
 /** The views inside the shell: the person signs in, then the page is opened. */
 export const SHELL_VIEWS = [
@@ -119,40 +126,40 @@ export const SHELL_VIEWS = [
 
   ['samm', 'samm', 'workshop', '/samm', 'samm-view'],
   ['samm.new', 'samm.new', 'workshop', '/samm/scope/new', 'samm-view'],
-  ['samm.scope', 'samm.scope', 'workshop', '/samm/scope/payments', 'samm-view', 'targets'],
+  ['samm.scope', 'samm.scope', 'workshop', `/samm/scope/${PAYMENTS}`, 'samm-view', 'targets'],
   [
     'samm.assessment.new',
     'samm.assessment.new',
     'workshop',
-    '/samm/scope/payments/assessment/new',
+    `/samm/scope/${PAYMENTS}/assessment/new`,
     'samm-view',
   ],
   [
     'samm.assessment',
     'samm.assessment',
     'workshop',
-    '/samm/scope/payments/assessment/2026-q4',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
     'samm-view',
   ],
   [
     'samm.release',
     'samm.release',
     'release',
-    '/samm/scope/payments/assessment/2026-q4/release',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`,
     'release-view',
   ],
   [
     'samm.practice',
     'samm.practice',
     'workshop',
-    '/samm/scope/payments/assessment/2026-q4/practice/sm',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
     'samm-view',
   ],
   [
     'samm.practice read only',
     'samm.practice',
     'read-only',
-    '/samm/scope/payments/assessment/2026-q4/practice/sm',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
     'samm-view',
   ],
 
@@ -507,14 +514,14 @@ export const SHELL_VIEWS = [
     'reports.samm-trend of a scope',
     'reports.samm-trend',
     'workshop',
-    '/reports/samm-trend?scope=payments',
+    `/reports/samm-trend?scope=${PAYMENTS}`,
     'samm-trend-view',
   ],
   [
     'reports.samm-compare',
     'reports.samm-compare',
     'workshop',
-    '/reports/samm-compare?scope=payments&from=2025-q4&to=2026-q2',
+    `/reports/samm-compare?scope=${PAYMENTS}&from=${PAYMENTS_2025_Q4}&to=${PAYMENTS_2026_Q2}`,
     'samm-compare-view',
   ],
   [

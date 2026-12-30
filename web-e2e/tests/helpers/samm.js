@@ -1,6 +1,13 @@
 import { expect } from '@playwright/test';
 import { chooseCatalogEntry } from './catalogs.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4,
+  PAYMENTS_2026_Q4_DOCUMENT,
+} from './samm-ids.js';
 
 /**
  * What the SAMM completion of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, SAMM
@@ -92,14 +99,18 @@ export const JORDAN = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
 
 /** The released assessment of Payments the frozen flows read, and the tag its writes answer. */
 export const RELEASED = {
-  scope: 'payments',
-  assessment: '2026-q2',
-  document: 'payments-2026-q2',
-  tag: 'assessments/payments-2026-q2/v1',
+  scope: PAYMENTS,
+  assessment: PAYMENTS_2026_Q2,
+  document: PAYMENTS_2026_Q2_DOCUMENT,
+  tag: `assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1`,
 };
 
 /** The open workshop of Payments. */
-export const OPEN = { scope: 'payments', assessment: '2026-q4', document: 'payments-2026-q4' };
+export const OPEN = {
+  scope: PAYMENTS,
+  assessment: PAYMENTS_2026_Q4,
+  document: PAYMENTS_2026_Q4_DOCUMENT,
+};
 
 /** The evidence links of the practice `sb` of the open workshop, in order. */
 export const EVIDENCE = [

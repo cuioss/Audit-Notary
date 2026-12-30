@@ -25,6 +25,13 @@ import ScopeListColumn from './ScopeListColumn.svelte';
 import ScopeSheet from './ScopeSheet.svelte';
 import SinceList from './SinceList.svelte';
 import TargetsEditor from './TargetsEditor.svelte';
+import {
+  PAYMENTS,
+  PAYMENTS_2026_Q2,
+  PAYMENTS_2026_Q2_DOCUMENT,
+  PAYMENTS_2026_Q4,
+  PAYMENTS_2026_Q4_DOCUMENT,
+} from '../../test/sammIds';
 
 /**
  * The SAMM sheets and columns against the data of the `web-mock` profiles (AUN-TEST-1).
@@ -44,12 +51,18 @@ interface Fixture {
  * @param slug the assessment's address segment
  * @returns the data the sheets take
  */
-async function fixture(profile: string, scopeId = 'payments', slug = '2026-q4'): Promise<Fixture> {
+async function fixture(
+  profile: string,
+  scopeId = PAYMENTS,
+  slug = PAYMENTS_2026_Q4,
+): Promise<Fixture> {
   const scenario = scenarioFetch(profile);
   vi.stubGlobal('fetch', scenario.fetch);
   session.set(await apiClient.getSession());
   const scope = await apiClient.getSammScope(scopeId);
-  const assessment = await apiClient.getSammAssessment(`${scopeId}-${slug}`);
+  const listed = scope.assessments.find((entry) => entry.id === slug);
+  if (!listed) throw new Error(`the scope ${scopeId} lists no assessment ${slug}`);
+  const assessment = await apiClient.getSammAssessment(listed.document);
   const model = await loadModel(scope.modelVersion);
   return { scope, assessment, model, state: scenario.state };
 }
@@ -89,10 +102,10 @@ describe('ScopeListColumn', () => {
   it('lists every scope and marks the selected one', async () => {
     vi.stubGlobal('fetch', scenarioFetch('workshop').fetch);
     const scopes = await apiClient.getSammScopes();
-    render(ScopeListColumn, { scopes, selected: 'payments' });
+    render(ScopeListColumn, { scopes, selected: PAYMENTS });
     const list = screen.getByTestId('scope-list');
     expect(list.querySelectorAll('li')).toHaveLength(scopes.scopes.length);
-    expect(screen.getByTestId('scope-payments')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId(`scope-${PAYMENTS}`)).toHaveAttribute('aria-current', 'page');
   });
 });
 
@@ -112,7 +125,7 @@ describe('SammOverview', () => {
     );
     expect(screen.getByRole('link', { name: 'Payments' })).toHaveAttribute(
       'href',
-      '/samm/scope/payments',
+      `/samm/scope/${PAYMENTS}`,
     );
   });
 
@@ -144,12 +157,17 @@ describe('AssessmentListColumn', () => {
 
   it('lists the assessments, the draft with its answered count', async () => {
     const { scope } = await fixture('workshop');
-    render(AssessmentListColumn, { scope, selected: '2026-q4' });
+    render(AssessmentListColumn, { scope, selected: PAYMENTS_2026_Q4 });
     expect(screen.getByTestId('assessment-list').querySelectorAll('li')).toHaveLength(
       scope.assessments.length,
     );
-    expect(screen.getByTestId('assessment-2026-q4')).toHaveAttribute('aria-current', 'page');
-    expect(await screen.findByTestId('assessment-answered-2026-q4')).toHaveTextContent('63');
+    expect(screen.getByTestId(`assessment-${PAYMENTS_2026_Q4}`)).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(await screen.findByTestId(`assessment-answered-${PAYMENTS_2026_Q4}`)).toHaveTextContent(
+      '63',
+    );
   });
 
   it('counts the questions of the model the draft names, not a number of its own (UA-090)', async () => {
@@ -164,7 +182,7 @@ describe('AssessmentListColumn', () => {
     const read = vi.spyOn(apiClient, 'getSammModel').mockResolvedValue(smaller);
     try {
       render(AssessmentListColumn, { scope, selected: null });
-      const answered = await screen.findByTestId('assessment-answered-2026-q4');
+      const answered = await screen.findByTestId(`assessment-answered-${PAYMENTS_2026_Q4}`);
       expect(answered).toHaveTextContent(new RegExp(`63\\D+${total}\\b`));
       expect(answered).not.toHaveTextContent('90');
       expect(read).toHaveBeenCalledTimes(1);
@@ -752,7 +770,7 @@ describe('AssessmentSheet', () => {
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('assessment-review')).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q4/release',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/release`,
     );
     expect(await screen.findByTestId('since-list')).toBeInTheDocument();
     await fireEvent.click(screen.getByTestId('maturity-view-table'));
@@ -760,10 +778,12 @@ describe('AssessmentSheet', () => {
   });
 
   it('shows the release, its tag and the gaps of a released assessment', async () => {
-    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { scope, assessment, model } = await fixture('workshop', PAYMENTS, PAYMENTS_2026_Q2);
     render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('assessment-state')).toHaveTextContent('v1');
-    expect(screen.getByTestId('release-tag')).toHaveTextContent('assessments/payments-2026-q2/v1');
+    expect(screen.getByTestId('release-tag')).toHaveTextContent(
+      `assessments/${PAYMENTS_2026_Q2_DOCUMENT}/v1`,
+    );
     expect(screen.getByTestId('gap-list').querySelectorAll('li').length).toBeGreaterThan(0);
     expect(screen.queryByTestId('assessment-submit')).not.toBeInTheDocument();
   });
@@ -779,7 +799,7 @@ describe('AssessmentSheet', () => {
   });
 
   it('keeps the list semantics of its styled lists of gaps and of people (UA-105)', async () => {
-    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { scope, assessment, model } = await fixture('workshop', PAYMENTS, PAYMENTS_2026_Q2);
     const { container } = render(AssessmentSheet, { scope, assessment, model });
     expect(screen.getByTestId('gap-list')).toHaveAttribute('role', 'list');
     const people = container.querySelectorAll('ul.people');
@@ -796,7 +816,7 @@ describe('AssessmentSheet', () => {
   });
 
   it('leaves out the comparison the server cannot give', async () => {
-    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { scope, assessment, model } = await fixture('workshop', PAYMENTS, PAYMENTS_2026_Q2);
     vi.spyOn(apiClient, 'compareSamm').mockRejectedValue(new Error('gone'));
     render(AssessmentSheet, { scope, assessment, model });
     await vi.waitFor(() => expect(apiClient.compareSamm).toHaveBeenCalled());
@@ -819,7 +839,7 @@ describe('PracticeSheet', () => {
     expect(screen.getByText('Nothing changed since the last save.')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^Next:/ })).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q4/practice/pc',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/pc`,
     );
     expect(screen.queryByRole('link', { name: /^Previous:/ })).not.toBeInTheDocument();
   });
@@ -829,7 +849,7 @@ describe('PracticeSheet', () => {
     render(PracticeSheet, { scope, assessment, model, practiceId: 'pc' });
     expect(screen.getByRole('link', { name: /^Previous:/ })).toHaveAttribute(
       'href',
-      '/samm/scope/payments/assessment/2026-q4/practice/sm',
+      `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}/practice/sm`,
     );
   });
 
@@ -843,7 +863,7 @@ describe('PracticeSheet', () => {
       () => expect(screen.getByTestId('save-state')).toHaveTextContent(/Saved for you at/),
       { timeout: 4000 },
     );
-    expect(draft).toHaveBeenCalledWith('samm-assessments', 'payments-2026-q4', {
+    expect(draft).toHaveBeenCalledWith('samm-assessments', PAYMENTS_2026_Q4_DOCUMENT, {
       parts: { sm: { blob: '003db47', fields: { 'sm-a-1/answer': 1 } } },
     });
   });
@@ -1026,10 +1046,12 @@ describe('PracticeSheet', () => {
       .mockResolvedValue({ outcome: 'DRAFT_SAVED', at: '' });
     const { rerender } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
     await fireEvent.click(screen.getByTestId('answer-sm-a-1-3'));
-    await rerender({ assessment: { ...assessment, id: 'payments-2026-q2', slug: '2026-q2' } });
+    await rerender({
+      assessment: { ...assessment, id: PAYMENTS_2026_Q2_DOCUMENT, slug: PAYMENTS_2026_Q2 },
+    });
     expect(draft).toHaveBeenCalledWith(
       'samm-assessments',
-      'payments-2026-q4',
+      PAYMENTS_2026_Q4_DOCUMENT,
       expect.objectContaining({
         parts: { sm: expect.objectContaining({ fields: { 'sm-a-1/answer': 1 } }) },
       }),
@@ -1050,7 +1072,11 @@ describe('PracticeSheet', () => {
       expect(screen.getByTestId('save-state')).toHaveAttribute('data-state', 'failed'),
     );
     unmount();
-    expect(draft).toHaveBeenCalledWith('samm-assessments', 'payments-2026-q4', expect.anything());
+    expect(draft).toHaveBeenCalledWith(
+      'samm-assessments',
+      PAYMENTS_2026_Q4_DOCUMENT,
+      expect.anything(),
+    );
   });
 
   it('says when a draft or a save fails and keeps the work', async () => {
@@ -1391,7 +1417,7 @@ describe('PracticeSheet', () => {
   });
 
   it('is frozen once released', async () => {
-    const { scope, assessment, model } = await fixture('workshop', 'payments', '2026-q2');
+    const { scope, assessment, model } = await fixture('workshop', PAYMENTS, PAYMENTS_2026_Q2);
     render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
     expect(screen.getByTestId('save-state')).toHaveTextContent(
       'Released assessments are frozen. Nothing here can change.',
@@ -1401,9 +1427,9 @@ describe('PracticeSheet', () => {
   it('says who saved the practice meanwhile and marks the questions', async () => {
     const { scope, assessment, model } = await fixture('workshop');
     const { rerender } = render(PracticeSheet, { scope, assessment, model, practiceId: 'sm' });
-    const other = await apiClient.getSammAssessment('payments-2026-q4');
+    const other = await apiClient.getSammAssessment(PAYMENTS_2026_Q4_DOCUMENT);
     vi.stubGlobal('fetch', scenarioFetch('workshop#saved-by-other').fetch);
-    const saved = await apiClient.getSammAssessment('payments-2026-q4');
+    const saved = await apiClient.getSammAssessment(PAYMENTS_2026_Q4_DOCUMENT);
     expect(other.parts.sm.blob).not.toBe(saved.parts.sm.blob);
     await rerender({ assessment: saved });
     // Said in the polite region of the shell: the sheet draws no region of its own (UA-031).
@@ -1427,8 +1453,8 @@ describe('SinceList', () => {
   function comparisonOf(model: SammModel): SammComparison {
     const practices: SammComparison['functions'][number]['practices'] = [];
     return {
-      from: '2026-q2',
-      to: '2026-q4',
+      from: PAYMENTS_2026_Q2,
+      to: PAYMENTS_2026_Q4,
       modelVersion: 'v2.2.0',
       overall: { from: 1, to: 1.5, delta: 0.5 },
       functions: [

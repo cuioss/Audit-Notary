@@ -16,6 +16,7 @@ import { NOTES, field, noteAddress } from './helpers/documents.js';
 import { pinClock } from './helpers/incidents.js';
 import { useScenario } from './helpers/mock.js';
 import { OUTSIDE_VIEWS, SHELL_VIEWS, controlOf } from './helpers/sweep-views.js';
+import { PAYMENTS, PAYMENTS_2026_Q4 } from './helpers/samm-ids.js';
 
 /**
  * The accessibility sweep (plan step 11, AUN-WEB-2): every canonical address, those `canonical-addresses.json` lists and
@@ -602,7 +603,7 @@ test.describe('the person picker, its list open', () => {
 const OPEN_TOOLTIPS = [
   [
     'the tooltip of a seal lobe',
-    '/samm/scope/payments/assessment/2026-q4',
+    `/samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
     'samm-view',
     async (page) => {
       await page.getByTestId('maturity-seal').locator('a[data-practice="sm"]').focus();

@@ -27,6 +27,7 @@ import { IsmsLists } from '../isms/lists.svelte';
 import RisksView from './isms/RisksView.svelte';
 import SammView from './samm/SammView.svelte';
 import ThreatModelsView from './threats/ThreatModelsView.svelte';
+import { PAYMENTS, PAYMENTS_2026_Q2_DOCUMENT, PAYMENTS_2026_Q4 } from '../test/sammIds';
 
 /**
  * What every lens with a chain of levels does when reads fail (AUN-WEB-3): each failed read is on the page with its own
@@ -155,7 +156,7 @@ const LENSES: Lens[] = [
     name: 'SAMM',
     profile: 'workshop',
     view: lens(SammView),
-    props: { route: 'samm.scope', params: { scope: 'payments' } },
+    props: { route: 'samm.scope', params: { scope: PAYMENTS } },
     first: {
       read: 'getSammModels',
       en: 'The list of the SAMM model versions could not be read.',
@@ -163,8 +164,8 @@ const LENSES: Lens[] = [
     },
     second: {
       read: 'getSammScope',
-      en: 'The scope “payments” could not be read.',
-      de: 'Der Bereich „payments“ konnte nicht gelesen werden.',
+      en: `The scope “${PAYMENTS}” could not be read.`,
+      de: `Der Bereich „${PAYMENTS}“ konnte nicht gelesen werden.`,
     },
   },
   {
@@ -299,7 +300,7 @@ const NOTE = {
 };
 const PRACTICE_ASSESSMENT = {
   route: 'samm.assessment',
-  params: { scope: 'payments', assessment: '2026-q4' },
+  params: { scope: PAYMENTS, assessment: PAYMENTS_2026_Q4 },
 };
 const ISMS_POLICY = {
   route: 'isms.document',
@@ -313,7 +314,7 @@ const MODEL = {
 };
 
 /** A SAMM gap a risk can be made from. */
-const GAP = 'samm-assessments:assessment/payments-2026-q2#sm';
+const GAP = `samm-assessments:assessment/${PAYMENTS_2026_Q2_DOCUMENT}#sm`;
 
 /**
  * Every read of every lens under its name there, at an address that needs it: its request and the sentence that names what
@@ -478,7 +479,7 @@ const EVERY_READ: [string, unknown, Record<string, unknown>, Read, string, strin
     SammView,
     PRACTICE_ASSESSMENT,
     'getSammScope',
-    'The scope “payments” could not be read.',
+    `The scope “${PAYMENTS}” could not be read.`,
   ],
   [
     'SAMM, model',
@@ -627,7 +628,7 @@ describe('a failure of an address that was left', () => {
     [
       'another scope',
       SammView,
-      { route: 'samm.scope', params: { scope: 'payments' } },
+      { route: 'samm.scope', params: { scope: PAYMENTS } },
       { route: 'samm.scope', params: { scope: 'ledger' } },
       'getSammScope',
     ],
@@ -675,7 +676,7 @@ describe('a failure of an address that was left', () => {
     const held = hold('getSammAssessment');
     const { rerender } = render(lens(SammView), { ...PRACTICE_ASSESSMENT, onnavigate: vi.fn() });
     await vi.waitFor(() => expect(held.length).toBeGreaterThan(0));
-    await rerender({ route: 'samm.scope', params: { scope: 'payments' } });
+    await rerender({ route: 'samm.scope', params: { scope: PAYMENTS } });
     await screen.findByTestId('scope-sheet');
     held.forEach(({ fail }) => fail());
     await settle();
