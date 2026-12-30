@@ -3676,9 +3676,9 @@ model, the workflow acts, the history; with `at` the model as it was at that rev
 segment `new` is reserved as `{model}`: the server never derives it as an address segment (a title that yields it is treated
 as a collision and gets a number appended), and `/threat-models/service/{service}/model/new` is the wizard, never a
 model.
-`/threat-models/service/new` reads as the page of a service called `new`, which the catalog does not prevent and the
-register does not reserve. The `recipe` name is refused on every other address (the rules of <<_allowed_queries>>); `at`
-is refused on the wizard.
+`/threat-models/service/new` reads as the page of a service called `new` and finds none: the schema of the service
+catalog refuses the id `new`. The `recipe` name is refused on every other address (the rules of <<_allowed_queries>>);
+`at` is refused on the wizard.
 
 [#_threat_model_data]
 === The Data Shape of a Threat Model
@@ -3916,7 +3916,7 @@ What the shape says (the rules the server enforces, and the mock follows):
 
 * *The ids* of the file are chosen by the application when a person adds a row: `T-<nn>` for a threat, `M-<nn>` for a
   mitigation (the next free number, two digits at least); the reference of AUN-TM-4 ends with the threat id
-  (`…#T-07`). The ids of components, data flows and trust zones are lower-case words.
+  (`…/threat/T-07`). The ids of components, data flows and trust zones are lower-case words.
 
 * *The counts of the evaluation* are read from the file as it is saved (<<_threat_evaluation>>): `total` is the number of
   threats, `open`, `mitigated` and `accepted` those of that status, `untreated` the open ones that no mitigation names and

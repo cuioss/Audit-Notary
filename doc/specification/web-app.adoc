@@ -268,7 +268,7 @@ two releases of a risk); the segment `new` is reserved as an entry of the regist
 of a risk is its running number (`R-042`), and the id of a document is a ULID (case sensitive). The allowed queries are
 those of the route: the sheet of a risk (`/isms/risk/<number>`) and of a document (`/isms/<type>/<id>`) admits `at`, and
 the compare page (`/isms/<type>/<id>/compare` and `/isms/risk/<number>/compare`) admits `from` and `to`; any other query
-on a route is refused.
+on a route is ignored when the address is read and refused in a login's `return`.
 
 Provisionally (xref:rest-api.adoc#_category_addresses[REST API Register,
 Category and Configuration Requests]): the lens *Documents* has `/categories/<category>/edit` (the definition and the editor

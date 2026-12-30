@@ -335,7 +335,8 @@ element, up to four pairs of a type and an id, and at most one further segment. 
 such an address is the grammar of its element, `src/lib/modules/grammars.json`: `modules` by the id of a module
 (`samm`, `threat-models`, `incident-reports`, `isms`), and `category`, the generic grammar of a document category. The
 id segment of a document is its id: a ULID for a SAMM scope and a SAMM assessment, the running number `R-<n>` for a
-risk.
+risk. The mock gives ULIDs to the scope Payments and its assessments and readable ids to its other scopes, such as
+`shop` with the assessment `2026-q3` (`web-mock/README.adoc`).
 `routes.ts` parses and formats them (`compileForm`
 reads the rule, `compileGrammar` a grammar and refuses one the form could never reach),
 `lensOf` names the fixed lens of an address and `moduleOfRoute` its module, and a query is part of an address only when the

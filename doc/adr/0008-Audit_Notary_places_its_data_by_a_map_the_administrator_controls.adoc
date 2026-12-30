@@ -82,10 +82,11 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31];
 the requirements name ADR-0018 of the libraries as their source; read at `342a1c1` of `main` on 2026-12-27). Of them
 Audit Notary has built the form of a reference to a catalog entry and of a tag, `catalogs/<catalog>/<id>`, in the web
-app, in the mock and in the check of an owner in the configuration, and the web addresses of the document categories in
-that form with its rule, its parser and the return check of a login. It has not built the links to documents in the path
-form, the web addresses of the modules in that form and the rollover, of which it reads and validates the dated entries of the
-placement map. The parts of this record that are not built say so.
+app, in the mock and in the check of an owner in the configuration; the form of a link to a document, in the web app
+and in the mock; and the web addresses of the modules and of the document categories in that form with its rule, its
+parser and the return check of a login. It has not built the server's reading of a link to a document, the link to a
+person and the rollover, of which it reads and validates the dated entries of the placement map. The parts of this
+record that are not built say so.
 
 The content elements are named as in
 xref:../concepts/terms.adoc[Terms]: a *content element* is a module or a document category. This record adds the
