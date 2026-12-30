@@ -14,16 +14,20 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The content elements of the configuration (AUN-CONF-1): the switches, the rail, the content language and the states
- * of the module parts.
+ * The content elements of the configuration (AUN-CONF-1): the switches, the rail, the content language, the states of
+ * the module parts and the display descriptors.
  *
  * @param language the content language, {@code en} or {@code de}
  * @param elements the entries of {@code categories} in file order: every module and every document category
  * @param rail     the rail groups in file order; an element no group lists falls to its default place
  * @param parts    the states of the parts per module that has a module file, by the id of the part
+ * @param displays the display descriptors per content element whose module file or category definition was read
  */
 public record ContentSettings(String language, List<Element> elements, List<RailGroup> rail,
-Map<String, Map<String, PartState>> parts) {
+Map<String, Map<String, PartState>> parts, Map<String, DisplayDescriptor> displays) {
+
+    /** The id of the rail group of the fixed lenses Catalogs, Reports and Settings; no group of {@code rail} has it. */
+    public static final String REGISTERS = "registers";
 
     /** The languages the content language can have, the first being the proposed default. */
     public static final List<String> LANGUAGES = List.of("en", "de");
@@ -35,11 +39,13 @@ Map<String, Map<String, PartState>> parts) {
      * @param elements the content elements
      * @param rail     the rail groups
      * @param parts    the states of the parts
+     * @param displays the display descriptors
      */
     public ContentSettings {
         elements = List.copyOf(elements);
         rail = List.copyOf(rail);
         parts = Map.copyOf(parts);
+        displays = Map.copyOf(displays);
     }
 
     /**

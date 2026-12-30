@@ -63,7 +63,10 @@ public enum ViolationCode {
     ID_MISMATCH,
     /** The id of a document category does not match the segment rule of the addresses. */
     ID_PATTERN,
-    /** The id of a document category is reserved, or is a key of {@code placement} that places something else. */
+    /**
+     * The id of a document category is reserved, or is a key of {@code placement} that places something else; or a
+     * rail group has the id of the group of the fixed lenses.
+     */
     RESERVED_ID,
     /** A module part its module does not declare. */
     UNKNOWN_PART,

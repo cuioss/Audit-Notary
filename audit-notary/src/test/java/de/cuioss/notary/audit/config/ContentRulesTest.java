@@ -32,6 +32,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,6 +118,32 @@ class ContentRulesTest {
         assertEquals(4, content.parts().size());
     }
 
+    @Test
+    @DisplayName("the display descriptors of the module files and of the category definition are kept as written")
+    void displays() {
+        var content = loader.read(directory).configuration().content();
+
+        assertEquals(Set.of("samm", "threat-models", "incident-reports", "isms", "supplier-assessment"),
+                content.displays().keySet());
+        assertEquals(new DisplayDescriptor(
+                Map.of("en", "Supplier assessments", "de", "Lieferantenbewertungen"),
+                Map.of("en", "Assessments of the suppliers", "de", "Bewertungen der Lieferanten"), "kind-document", "blue"),
+                content.displays().get("supplier-assessment"));
+        assertEquals(Map.of("en", "SAMM", "de", "SAMM"), content.displays().get("samm").name());
+    }
+
+    @Test
+    @DisplayName("an icon outside the icon set is a warning, and the descriptor keeps its name")
+    void unknownIconIsKept() throws Exception {
+        ExampleConfiguration.replace(directory.resolve(CATEGORY), "icon: kind-document", "icon: clipboard-list");
+
+        var result = loader.read(directory);
+
+        assertEquals(List.of(), result.violations());
+        assertEquals(List.of(CATEGORY + "#/display/icon ICON_UNKNOWN"), result.warnings().stream().map(ContentRulesTest::text).toList());
+        assertEquals("clipboard-list", result.configuration().content().displays().get("supplier-assessment").icon());
+    }
+
     static List<String> modules() {
         return ModuleRegistry.MODULES.stream().map(ModuleDeclaration::id).toList();
     }
@@ -163,6 +190,7 @@ class ContentRulesTest {
             "a rail group without a name in German|name: {en: Work, de: Arbeit}|name: {en: Work}|/rail/groups/0/name/de REQUIRED",
             "a rail group without a name|      name: {en: Work, de: Arbeit}~|``|/rail/groups/0/name REQUIRED",
             "a rail group id of another form|id: documents|id: My Documents|/rail/groups/1/id PATTERN",
+            "a rail group with the id of the group of the fixed lenses|id: documents|id: registers|/rail/groups/1/id RESERVED_ID",
             "an unknown key of the rail|rail:~|rail:~  order: 1~|/rail/order UNKNOWN_PROPERTY",
             "an unknown key of a rail group|    - id: work~|    - id: work~      icon: star~|/rail/groups/0/icon UNKNOWN_PROPERTY",
             "a rail group without entries|      entries: [supplier-assessment]~|``|/rail/groups/1/entries REQUIRED",
