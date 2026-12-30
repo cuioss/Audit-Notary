@@ -267,20 +267,21 @@ class PlacementRulesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"supplier.assessment", "supplier_assessment"})
-    @DisplayName("an entry without a path whose key the Git library does not take: PATTERN at the entry")
+    @DisplayName("a document category whose id the Git library does not take as a path: ID_PATTERN at the category, with and without a path of its entry")
     void keyThatIsNoPath(String id) throws Exception {
         addCategory(id);
         ExampleConfiguration.place(file, "+", "  " + id + ": { repository: samm-assessments }\n");
 
         var found = loader.read(directory).violations();
 
-        assertEquals(List.of("/placement/" + id + " PATTERN"),
-                found.stream().map(violation -> violation.pointer() + " " + violation.code()).toList());
+        assertEquals(List.of("categories/" + id + " ID_PATTERN", "audit-notary.yaml#/placement/" + id + " PATTERN"),
+                found.stream().map(violation -> violation.place() + " " + violation.code()).toList());
         assertEquals("has a key that cannot serve as the path, which the Git library takes as segments of [a-z0-9-]+, "
-                + "separated by /: the entry needs a path", found.getFirst().rule());
+                + "separated by /: the entry needs a path", found.getLast().rule());
 
         ExampleConfiguration.place(file, id, "  " + id + ": { repository: samm-assessments, path: supplier }\n");
-        assertEquals(Optional.of(new PlacementMap.Place(CONTENT, "supplier", null)), map().place(id, NEW_YEAR));
+        assertEquals(List.of("categories/" + id + " ID_PATTERN"), loader.read(directory).violations().stream()
+                .map(violation -> violation.place() + " " + violation.code()).toList());
     }
 
     @Test
