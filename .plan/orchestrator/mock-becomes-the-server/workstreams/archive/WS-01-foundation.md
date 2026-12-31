@@ -23,8 +23,8 @@ The suite runs against the application with a test login and a seed, and what th
 | PLAN-05-checks-on-main-cover-the-server | shipped, #307 | the path lists of the release guard and the skills; `/land-spec` reads the native integration tests |
 | PLAN-06-ratchet-and-placement-defects | shipped, #312 | the eleven minor defects of the test server and of the placement validation |
 | PLAN-07-release-asks-for-the-integration-tests | shipped, #318 | the native integration tests become a condition of a release |
-| PLAN-03-rail-from-the-server | staged | the first area that moves, and the recorded answers |
+| PLAN-03-rail-from-the-server | shipped, #332 and #335 | the first area that moves, and the recorded answers |
 
 ## Sequencing and Surface Notes
 
-- PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06 and PLAN-07 have landed; PLAN-03 is next and waits for the end of PLAN-06 of `configurable-content-implementation`.
+- All seven plans have landed. Step 4 is WS-02.

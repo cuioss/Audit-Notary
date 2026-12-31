@@ -64,8 +64,8 @@ writes in one plan, because a scripted write is not seen by a real read. The pla
 |------|--------------------------|-----------|--------|
 | 1 | The test server, the test login, the clock, the ratchet; the reset measured | — | PLAN-01 (landed as #289) |
 | 2 | The placement map; the rights per content element (ADR-0008, part 2) | the map: —; the rights: 1 | PLAN-04 (the map, landed as #286), PLAN-02 (the rights, landed as #297) |
-| 3 | The rail, and the recording for the unit tests; the first area to move | 2 | PLAN-03 |
-| 4 | Persons, catalogs and tags; the first login | 3; the dependency `git-directory` | no |
+| 3 | The rail, and the recording for the unit tests; the first area to move | 2 | PLAN-03 (landed as #332 and #335) |
+| 4 | Persons, catalogs and tags; the first login | 3; the dependency `git-directory` | PLAN-08, PLAN-09; the catalogs and the persons wait for the owner's answer on the path (`workstreams/WS-02-persons-and-catalogs.md`) |
 | 5 | The document categories: list, read, revisions, diff, draft, save, submit, release, search; the Maven module `categories` | 4; the dependency `git-forms` | no |
 | 6 | The AsciiDoc preview and the generated output | 5; the owner's choice of a renderer | no |
 | 7 | SAMM with scores and tailoring | 5 | no |
@@ -82,7 +82,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
-- PLAN-03 — changes `web-mock` and `web-app/src/lib/test/`; nothing of the web app or the mock runs beside it. Its deliverable 6 also corrects the pages that describe the suite before the test server (`landings/PLAN-01.md`) and those that describe the rights per repository (`landings/PLAN-02.md`); its deliverable 3 settles the right to read per scenario. PLAN-06 of `configurable-content-implementation`, for which it was held, has landed with #329; it was emitted on 2026-12-30.
+- PLAN-03 — shipped as #332 and #335 (`landings/PLAN-03.md`). `testing.adoc` describes how an area moves; the later steps follow it.
+- PLAN-08 — waits for nothing. It changes the tests of the mock and of the web app; no other plan that changes them runs beside it.
+- PLAN-09 — waits for nothing and runs beside PLAN-08. It attaches neither the catalogs nor the persons.
 - PLAN-06 — shipped as #312 (`landings/PLAN-06.md`). The answers list is now compared with the specification, method and path as written.
 - PLAN-07 — shipped as #318 (`landings/PLAN-07.md`). Step 0 of the release runbook reads the job `integration-tests / test` of the newest run that ran the tests.
 - Lane: every plan runs as `/land-spec <spec path>`, read from `main`, with no model and no effort.
@@ -130,15 +132,24 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 20, Path A publishes a merge commit no run has tested (85): accepted, as the runbook states it. That merge adds two version lines and nothing else, the commit below it is tested, the end-to-end results always had the same limit, and the first release is a dispatch of a tested commit. A check of the merge commit itself would need a change of the central release workflow in `cuioss-organization`.
   - 21, a dispatch that repairs a failed version-bump release stops at Step 0 (85): no change now, because it stops and never lets a release through, and the first release does not meet it. Follow-up: a correction of the runbook before the second release, in the next plan that changes it; a watch carries it.
 
+- 2027-01-01 — **Step 4 is cut** (orchestrator), after the landing of PLAN-03. The pseudonyms come first (PLAN-08), beside the writer (PLAN-09); then the catalogs, then the persons.
+  - The data files of the mock keep the short pseudonyms, and the readers expand them. Rejected: rewriting 418 files in at least five pull requests, although each of the 363 data files goes away with its step.
+- 2027-01-01 — **handle-open, fourth run**, threshold 70. Decided by the orchestrator:
+  - 22, the groups `work` and `documents` (85): the page follows the code. The rail is complete without them, and a new rule would refuse configurations that work. Follow-up: a sentence of PLAN-09.
+  - 23, the write for the user's own name and memberships (95): the library has it; the watch is closed, PLAN-08 corrects the page.
+  - 24, the rights per repository in ADR-0008 (80): stays in `landings/PLAN-03.md`. PLAN-22 of the other epic changes that record next; a second plan in it now gains nothing.
+  - 25, the path of the organisation catalogs (below the threshold): put to the owner, see _Open Defects_.
+
 ## Open Defects
 
 > Snapshot of generation 1: `history.md:102-110`. What changed since stands here only; every entry here is live.
 
-- **The application does not answer `GET /api/v1/rail`** (major before a release): PLAN-03. Taken over from `configurable-content-implementation`, landings/PLAN-05.md, L3-1.
-  [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
-  [decided 2026-12-29 — _Decisions_, handle-open item 1]
+> ↪ Archived to history.md § "PLAN-03: the application does not answer the rail" — PLAN-03 built it (#332, `landings/PLAN-03.md`)
 
-- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06 and PLAN-07 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The library refuses the organisation catalogs at a path** (blocks the catalogs and the persons of step 4). `Catalogs.attach` answers `directory.repository: an alias with a path`; `configuration.adoc`, _Placement_, and AUN-DIR-4 place them at a path, by default `catalogs` beside the configuration area and the documents. Either the library learns the path, or the catalogs get a repository of their own.
+  [keep: open_item — the owner's answer is open]
+
+- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06, PLAN-07 and PLAN-03 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
 > ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
@@ -158,9 +169,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [decided 2026-12-29 — _Decisions_, handle-open items 8 and 17; the renderer is approved when step 6 is cut]
 - **Step-up in production** waits for a release of Token Sheriff and for a plan that adopts it. The 25 plans of its epic `client-framework-aspects` have shipped, the session module and the BFF extension among them; the newest release is 0.9.10 (2026-11-23), which `pom.xml` uses, and 0.9.11 is not cut. The test login can stand in for it, so the steps go on; a release in production can not.
   [decided 2026-12-29 — _Decisions_, handle-open item 9]
-- **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
-  [decided 2026-12-29 — _Decisions_, handle-open item 10]
-- **The duration of the suite.** The baseline of PLAN-01, as the lane measured it: the default target 15m 52s against 16m 15s with the mock, the start of a test server 4.0 to 5.4 s, one reset of real Git data (200 documents, 3 revisions, 2 repositories) 192.7 ms at the median, with a limit of 300 ms. Every step compares with it.
+> ↪ Archived to history.md § "PLAN-03: the user's own name and memberships" — the library has the write since its #275 (`saveNameAndMemberships`); PLAN-08 corrects the page
+- **The duration of the suite.** The baseline of PLAN-01, as the lane measured it: the default target 15m 52s against 16m 15s with the mock, the start of a test server 4.0 to 5.4 s, one reset of real Git data (200 documents, 3 revisions, 2 repositories) 192.7 ms at the median, with a limit of 300 ms. Every step compares with it. On `main` after PLAN-03 the default target took 1271 to 1370 s for 1106 tests, the sweeps 1947 to 2747 s for 1318 (runs 52895781356, 52902744972, 52916850732).
   [keep: open_item — steps 2 to 13 compare with it]
   [decided 2026-12-29 — _Decisions_, handle-open item 11]
 - **What the test server hides.** The scenario replaces `degraded`, `repositories`, `user.name`, `rights` and `firstLoginRequired`, which the application answers too (`landings/PLAN-01.md`, L1-1). `rights` holds the application's rights per element for the scenario's user, and behind them the scripted rows per repository (`landings/PLAN-02.md`). Until such a member leaves `answers.txt`, the suite does not test the application's value; the step that moves its area takes it out.
