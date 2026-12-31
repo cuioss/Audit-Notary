@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-21 is the only staged plan; it waits for PLAN-03 of `mock-becomes-the-server`, which is emitted and shares 12 places with it.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-22, documents only, is the one staged plan and may run now; everything else is parked.
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
@@ -42,9 +42,9 @@ Work that is known and not staged, each with what it waits for:
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
 | ADR-0008, the rest of part 2: the reading paths with their filter by element, the configuration area at a path, and the migration that writes `content-language` | the steps of `mock-becomes-the-server` that move the areas; the map (#286) and the rights per content element (#297) are built |
-| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the owner's word on who holds the key without a path restriction (ADR-0008, _Open Points_) |
+| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and PLAN-22, which corrects the text it is built from |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
-| The server's side of `GET /api/v1/rail` and of the administration views | the rights per content element (part 2) and the session of Token Sheriff (ADR-0004); the rail is wanted before a release, see _Open Defects_ |
+| The server's side of the administration views | step 12 of `mock-becomes-the-server` and the session of Token Sheriff (ADR-0004) |
 
 ## Decisions
 
@@ -139,11 +139,17 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-30 — The claims of the six parked specs were read and stamped again at `86f40a9b`: 18 hold, 4 are questions a run settles, none is contradicted. PLAN-15 and PLAN-16 name the link to a practice and the test ids PLAN-06 brought; a line reference in PLAN-09 is corrected.
 - 2026-12-30 — **The seven minors of PLAN-06 become one small plan, PLAN-21** (owner, handle-open, proposal 1). Rejected: adding them to PLAN-07 and PLAN-09, which are parked for long, and leaving them in the landing record.
 - 2026-12-30 — **The watch on the tooling of plan-marshall is retired** (orchestrator, handle-open, 85%, threshold 70). `review-gate` counts the new review layout and ignores a quoted concern since cuioss/plan-marshall#2183, and it sees a refusal in a resolved thread since #2223; at PLAN-06 its counts agree with the lane's own on all 17 pull requests. That `resolve --spec` does not see project skills is a lesson of plan-marshall (`pm-mcp-core-m2-m4-262`); no spec here names one.
+- 2026-12-30 — **PLAN-21 runs before PLAN-03 of `mock-becomes-the-server`** (operator, proposal 1). PLAN-21 is the smaller one, and PLAN-03 then builds on the corrected id rules and mock data.
+- 2026-12-30 — **The operator of the server holds the key that ends a stop, and pushes the repair** (owner, handle-open, proposal 1). The key is listed without a path restriction, is kept offline and away from the server, and the commit is pushed with the technical user's credential, as the library expects. Rejected: a split between two people, and a second key for a configuration administrator, which undoes the path restriction. PLAN-22 writes it into ADR-0008.
+- 2026-12-30 — **The seven wording minors of PLAN-11 and the holder of the key go into one documentation plan, PLAN-22** (owner, handle-open, proposal 1). It runs after PLAN-21, which changes the same pages.
+- 2026-12-31 — PLAN-21 (#331, #333, `620bb440`) is analyzed: four of four, no blocker, no major; the check of the login only refuses more. PLAN-03 of `mock-becomes-the-server` (#332, #335) ran beside it, against the order chosen on 2026-12-30; the merged state is consistent.
+- 2026-12-31 — The claims of the parked specs and of PLAN-22 were read and stamped again at `620bb440`: none is contradicted. PLAN-07 names the rule on `registers` as built on the server.
+- 2026-12-31 — **PLAN-22 also names the two further reasons for which the library stops a branch** (orchestrator, handle-open, 90%, threshold 70): a tree above the bound or unreadable, and a branch that cannot be checked (GDR-STORE-26). Part 4 of ADR-0008 is built from these paragraphs, and the plan rewrites them anyway. Which outcome the application gives for the second stays open for part 4.
+- 2026-12-31 — **The defect on the rail and the watch on the group id `registers` are closed**: the application answers `GET /api/v1/rail` and refuses the id with `RESERVED_ID` since #332 (`RailResource.java`, `ContentReader.java:206`).
 
 ## Open Defects
 
-- **The application does not answer `GET /api/v1/rail`**, so the web app it serves shows no module and no category; major before a release. PLAN-03 of `mock-becomes-the-server` answers it. (history.md:488-489)
-  [keep: open_item — a staged plan of another epic carries it]
+None.
 
 ## Watches
 
@@ -153,14 +159,14 @@ Open, each with its trigger:
 
 - **The German SAMM texts** wait for an official translation upstream; no condition of the release. (history.md:501-501)
 - **Six documentation minors, M-1 to M-6, stay unplanned** by an earlier decision; no trigger. (history.md:502-502)
-- **Tests that fail under load.** `transfer.test.ts` and `configuration.test.ts` near their 15 s limit (history.md:503-503); `documents.spec.js:169`, where a preview counts as a write (landings/PLAN-06.md). Look again when one fails a second time.
+- **Tests that fail under load.** `transfer.test.ts` and `configuration.test.ts` near their 15 s limit (history.md:503-503); `documents.spec.js:169`, where a preview counts as a write (landings/PLAN-06.md). `threat-model-wizard.spec.js:859`, `reports.spec.js:997` and `mobile.spec.js:620` failed once each on the machine of the run (landings/PLAN-21.md). Look again when one fails a second time, or once in CI.
   [keep: open_item — the tests are as they were]
 - **A step-up after the view was left** can still send the browser to the identity provider. (history.md:504-505)
   [keep: owed_outside — Token Sheriff's step-up]
 - **Signing out can end at the login** in two rare cases; #274 is a stopgap. (history.md:506-507)
   [keep: owed_outside — Token Sheriff's logout]
-- **The group id `registers` is not reserved** yet; it is decided that it is. (history.md:508-509)
-  [keep: open_item — PLAN-07 carries it]
+- **The creation of a category and the rules of its ids disagree** (landings/PLAN-21.md, L1-1 and L3-1). A type id derived from a long category id passes the limit of 64 characters, and the refusals of the request name no reserved id. Look when step 12 of `mock-becomes-the-server` or PLAN-09 is prepared: the application does not answer the request yet.
+  [keep: open_item — nothing carries it yet]
 - **The library's rules after a rollover** (GDR-STORE-31): read them when ADR-0008 parts 5 and 6 are planned. (history.md:510-510)
 - **The library's protection rules** (GDR-STORE-5, -6, -16): the operator's documentation names them with ADR-0008 part 2. (history.md:511-511)
 - **A missing catalog file** is unreadable for the library, not empty: look when the server's writing of catalogs is planned. (history.md:512-512)
@@ -172,6 +178,6 @@ Carried by a parked plan, to be closed by its landing:
 - **Screenshot critiques owed**, five parts: PLAN-08, deliverable 6. (history.md:518-518)
 - **Violation codes without a text**: PLAN-07, deliverable 6; `KIND_REQUIRED`: PLAN-09, deliverable 5. (history.md:519-519)
 
-Closed: the tooling of plan-marshall (Decisions, 2026-12-30; history.md:499-500). Earlier closed entries: history.md:521.
+Closed: the tooling of plan-marshall (Decisions, 2026-12-30; history.md:499-500). The rail (Decisions, 2026-12-31; history.md:675-676) and `registers` (history.md:508-509). Earlier closed entries: history.md:521.
 
 <!-- condensed: history.md -->

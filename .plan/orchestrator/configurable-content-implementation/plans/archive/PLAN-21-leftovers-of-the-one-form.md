@@ -75,6 +75,7 @@ wrongly, one test of the mock has a gap, and four scopes of the mock still have 
 - OBSERVED: the old form of a threat model's address stands in seven comments: `ThreatModelsView.svelte:42`, `ThreatModelReleaseView.svelte:45`, `NewModelSheet.svelte:13`, `RecipeChoice.svelte:18`, `web-e2e/tests/helpers/wizard.js:6`, `threat-model-wizard.spec.js:53` and `threat-models.spec.js:48`, read at `86f40a9b`.
   - verdict: corroborated | checked_at: 86f40a9b959c8197774129eac05738468351d23f | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines while PLAN-06 was analyzed (landings/PLAN-06.md)
 - HYPOTHESIS: about 45 files name one of the four scopes in an address, a link or a request; other files of the mock hold the bare id. Count them before the first edit of deliverable 3 and apply the cut of _Size_.
+  - verdict: contradicted | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/analyze | rescoped: yes | evidence: 85 files changed in #333; the cut of Size was applied
 
 ## Expected Surface
 
