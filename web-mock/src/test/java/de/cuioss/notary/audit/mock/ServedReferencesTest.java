@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -92,25 +93,37 @@ class ServedReferencesTest {
             Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
             Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
 
-    /**
-     * The request whose answer names a SAMM scope or an assessment in a member of its own; the pinned models have ids of
-     * their own.
-     */
+    /** The request for a SAMM scope, an assessment or a SAMM report; the pinned models have ids of their own. */
     private static final Pattern SAMM_REQUEST = Pattern
             .compile("/api/v1/samm/(?!models)|/samm-assessments/|/api/v1/reports/samm-");
 
-    /** The members of such an answer that hold the id of a scope or of an assessment wherever they stand. */
+    /** The request for a comparison of two assessments, whose answer names them in {@code from} and {@code to}. */
+    private static final Pattern COMPARISON_REQUEST = Pattern.compile("/api/v1/samm/[^/?\\s]+/compare");
+
+    /** The repository of the SAMM documents, by which an entry of any list names one of them. */
+    private static final String SAMM_REPOSITORY = "samm-assessments";
+
+    /** The member that lists the document types of a category: their ids are no ids of documents. */
+    private static final String DOCUMENT_TYPES = "kinds";
+
+    /** The members that hold the id of a scope or of an assessment in every answer. */
     private static final List<String> SAMM_MEMBERS = List.of("scope", "assessment");
 
-    /** The members that hold the id of a scope or of an assessment where the object is one of {@link #SAMM_OBJECTS}. */
+    /** The members that hold the id of a scope or of an assessment where the object is one of them. */
     private static final List<String> ID_MEMBERS = List.of("id", "document", "slug");
 
+    /** The members that name the two assessments in the answer to a comparison. */
+    private static final List<String> COMPARED = List.of("from", "to");
+
+    /** The member whose value is an assessment in every answer. */
+    private static final String ASSESSMENT = "assessment";
+
     /**
-     * The members of such an answer whose value, or whose elements, are a scope or an assessment; the empty name is the
-     * answer itself. The subject of a scope, a practice and a person are none: their ids are those of a catalog, of
-     * the model and of the directory.
+     * The members of the answer to a SAMM request whose value, or whose elements, are a scope or an assessment; the
+     * empty name is the answer itself. The subject of a scope, a practice and a person are none: their ids are those
+     * of a catalog, of the model and of the directory.
      */
-    private static final List<String> SAMM_OBJECTS = List.of("", "scopes", "assessments", "assessment", "points", "from", "to");
+    private static final List<String> SAMM_OBJECTS = List.of("", "scopes", "assessments", "points", "from", "to");
 
     /** The id no scenario holds, by which the routes of an unknown scope or assessment are keyed: it names none. */
     private static final String UNKNOWN = "nope";
@@ -206,9 +219,29 @@ class ServedReferencesTest {
         collect(where, "", node, findings, named);
     }
 
-    private static boolean holdsASammId(String where, String parent, String member) {
-        return SAMM_REQUEST.matcher(where).find()
-                && (SAMM_MEMBERS.contains(member) || ID_MEMBERS.contains(member) && SAMM_OBJECTS.contains(parent));
+    /**
+     * Says whether a member holds the id of a SAMM scope or of an assessment.
+     *
+     * @param where  the scenario, the state and the request the answer belongs to
+     * @param parent the member the object stands in, empty for the answer itself
+     * @param object the object the member belongs to
+     * @param member the name of the member
+     * @return whether its text is such an id
+     */
+    private static boolean holdsASammId(String where, String parent, JsonNode object, String member) {
+        if (SAMM_MEMBERS.contains(member)) {
+            return true;
+        }
+        if (COMPARED.contains(member)) {
+            return COMPARISON_REQUEST.matcher(where).find();
+        }
+        if (!ID_MEMBERS.contains(member)) {
+            return false;
+        }
+        boolean sammDocument = SAMM_REPOSITORY.equals(object.path("repository").asText())
+                && !DOCUMENT_TYPES.equals(parent);
+        return sammDocument || ASSESSMENT.equals(parent)
+                || SAMM_REQUEST.matcher(where).find() && SAMM_OBJECTS.contains(parent);
     }
 
     private static void collect(String where, String parent, JsonNode node, SortedSet<String> findings,
@@ -223,7 +256,7 @@ class ServedReferencesTest {
                 if (isAFinding(member.getKey())) {
                     findings.add(where + ": the member " + member.getKey());
                 }
-                if (member.getValue().isTextual() && holdsASammId(where, parent, member.getKey())) {
+                if (member.getValue().isTextual() && holdsASammId(where, parent, node, member.getKey())) {
                     named.add(member.getValue().asText());
                     if (isNoSammId(member.getValue().asText())) {
                         findings.add(where + ": the member " + member.getKey() + " " + member.getValue().asText());
@@ -343,32 +376,68 @@ class ServedReferencesTest {
         assertFalse(hasAReadableSammId(text), text);
     }
 
-    @Test
-    @DisplayName("the walk finds a readable id in a member of an answer to a SAMM request that holds the id of a scope or of an assessment, and in no other answer")
-    void shouldFindAReadableSammIdInAMember() throws Exception {
-        String shape = """
-                {"id": "%1$s", "document": "%1$s", "slug": "%1$s", "scope": "%1$s", "points": [{"assessment": "%2$s", "document": "%2$s"}],
-                 "assessments": [{"id": "%2$s", "document": "%2$s"}], "assessment": {"id": "%2$s"},
-                 "subject": {"kind": "team", "id": "identity"}, "practices": [{"id": "sm"}]}
-                """;
-        var answer = MockClient.MAPPER.readTree(shape.formatted("identity", "2026-q4"));
-        var withUlids = MockClient.MAPPER.readTree(shape.formatted(SammIds.IDENTITY, SammIds.IDENTITY_2026_Q4));
-        SortedSet<String> ofSamm = new TreeSet<>();
-        SortedSet<String> ofUlids = new TreeSet<>();
-        SortedSet<String> ofAnother = new TreeSet<>();
-
-        collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", answer, ofSamm, new TreeSet<>());
-        collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", withUlids, ofUlids, new TreeSet<>());
-        collect("workshop#ready GET /api/v1/isms/policies", answer, ofAnother, new TreeSet<>());
-        SortedSet<String> ofALink = new TreeSet<>();
-        collect("workshop#ready link create-shop-assessment POST /api/v1/samm/" + SammIds.IDENTITY + "/assessments", answer, ofALink,
+    private static SortedSet<String> findingsIn(String where, String answer, String id) throws Exception {
+        SortedSet<String> findings = new TreeSet<>();
+        collect(where.replace("<scope>", SammIds.SHOP), MockClient.MAPPER.readTree(answer.replace("<id>", id)), findings,
                 new TreeSet<>());
+        return findings;
+    }
 
-        // the id, the document, the slug and the member scope of the scope; the id, the document and the member assessment of the assessment
-        assertAll(() -> assertEquals(7, ofSamm.size(), ofSamm::toString),
-                () -> assertEquals(ofSamm.size(), ofALink.size(), ofALink::toString),
-                () -> assertEquals(0, ofUlids.size(), ofUlids::toString),
-                () -> assertEquals(0, ofAnother.size(), ofAnother::toString));
+    @ParameterizedTest(name = "{0}: {1}")
+    @DisplayName("the walk finds a readable id in each member that holds the id of a SAMM scope or of an assessment, and none where it is a ULID")
+    @CsvSource(delimiter = '|', textBlock = """
+            GET /api/v1/samm/scopes/<scope> | {"id": "<id>"}
+            GET /api/v1/samm/scopes/<scope> | {"document": "<id>"}
+            GET /api/v1/samm/scopes/<scope> | {"assessments": [{"id": "<id>"}]}
+            GET /api/v1/samm/scopes/<scope> | {"assessments": [{"document": "<id>"}]}
+            GET /api/v1/samm/scopes | {"scopes": [{"id": "<id>"}]}
+            GET /api/v1/samm/scopes | {"scopes": [{"latest": {"assessment": "<id>"}}]}
+            GET /api/v1/samm/scopes | {"scopes": [{"open": {"assessment": "<id>"}}]}
+            GET /api/v1/samm/<scope>/trend | {"scope": "<id>"}
+            GET /api/v1/samm/<scope>/trend | {"points": [{"assessment": "<id>"}]}
+            GET /api/v1/samm/<scope>/trend | {"points": [{"document": "<id>"}]}
+            GET /api/v1/samm/<scope>/compare | {"from": "<id>"}
+            GET /api/v1/samm/<scope>/compare?from=a&to=b | {"to": "<id>"}
+            GET /api/v1/documents/samm-assessments/<scope> | {"slug": "<id>"}
+            GET /api/v1/documents/samm-assessments/<scope> | {"id": "<id>"}
+            link create-shop-assessment POST /api/v1/samm/<scope>/assessments | {"scope": "<id>"}
+            link create-shop-assessment POST /api/v1/samm/<scope>/assessments | {"id": "<id>"}
+            GET /api/v1/isms/gaps?scope=<scope> | {"scope": "<id>"}
+            GET /api/v1/isms/gaps?scope=<scope> | {"assessment": {"id": "<id>"}}
+            GET /api/v1/isms/gaps?scope=<scope> | {"assessment": {"document": "<id>"}}
+            GET /api/v1/reports/summary | {"samm": {"latest": [{"scope": "<id>"}]}}
+            GET /api/v1/reports/summary | {"samm": {"latest": [{"assessment": "<id>"}]}}
+            GET /api/v1/search | {"entries": [{"repository": "samm-assessments", "id": "<id>"}]}
+            event document-saved | {"repository": "samm-assessments", "id": "<id>"}
+            """)
+    void shouldFindAReadableSammIdInAMember(String request, String answer) throws Exception {
+        String where = "workshop#ready " + request;
+
+        SortedSet<String> readable = findingsIn(where, answer, "shop-2026-q3");
+        SortedSet<String> ulid = findingsIn(where, answer, SammIds.SHOP_2026_Q3);
+
+        assertAll(() -> assertEquals(1, readable.size(), readable::toString),
+                () -> assertEquals(0, ulid.size(), ulid::toString));
+    }
+
+    @ParameterizedTest(name = "{0}: {1}")
+    @DisplayName("the walk takes a readable id in a member that holds no id of a SAMM scope or of an assessment")
+    @CsvSource(delimiter = '|', textBlock = """
+            GET /api/v1/samm/scopes/<scope> | {"subject": {"kind": "team", "id": "identity"}}
+            GET /api/v1/samm/scopes/<scope> | {"practices": [{"id": "sm"}]}
+            GET /api/v1/samm/scopes/<scope> | {"from": "draft", "to": "v1"}
+            GET /api/v1/samm/<scope>/compare | {"overall": {"from": 1.5, "to": 2.0}}
+            GET /api/v1/samm/models/v2.2.0 | {"id": "v2.2.0"}
+            GET /api/v1/documents/isms-register/R-042 | {"id": "R-042", "document": "R-042", "slug": "r-042"}
+            GET /api/v1/documents/isms-register/R-042/diff | {"from": "draft", "to": "v1"}
+            GET /api/v1/search | {"entries": [{"repository": "isms-register", "id": "R-042"}]}
+            GET /api/v1/admin/categories/samm | {"kinds": [{"id": "scope", "repository": "samm-assessments"}]}
+            event document-saved | {"repository": "isms-register", "id": "R-042"}
+            """)
+    void shouldTakeAReadableIdOfAnotherKind(String request, String answer) throws Exception {
+        SortedSet<String> findings = findingsIn("workshop#ready " + request, answer, "unused");
+
+        assertEquals(0, findings.size(), findings::toString);
     }
 
     @Test
