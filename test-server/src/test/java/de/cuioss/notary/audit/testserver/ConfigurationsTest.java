@@ -129,7 +129,7 @@ class ConfigurationsTest {
 
     @Test
     @DisplayName("a part that a configuration switches off is off, as the application reads the word")
-    void partSwitchedOff() throws IOException {
+    void partSwitchedOff() throws Exception {
         var configurations = load("""
                 part-off:
                   modules/incident-reports.yaml:
