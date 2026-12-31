@@ -1,6 +1,6 @@
-RESTART POINT 2026-12-30: PLAN-01 to 06, 11, 12, 17 to 20 are landed, analyzed and archived. PLAN-10 and PLAN-13 are transferred to the epic mock-becomes-the-server and archived.
-STATE: PLAN-21 (the seven minors of PLAN-06) runs since 2026-12-30, on the word of the operator; PLAN-03 of mock-becomes-the-server starts after it has landed (operator). PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. All claims were checked at 86f40a9b. Scope 3 (operator, 2026-12-25).
-NEXT ACTION: analyze the landing of PLAN-21 when it reports, then emit PLAN-22 (staged; documents only; its passages are found by their words, because PLAN-21 moves the lines). Until then nothing is emitted. The parked plans are read again against the test server before they are emitted.
+RESTART POINT 2027-01-01: PLAN-01 to 06, 11, 12, 17 to 21 are landed, analyzed and archived. PLAN-10 and PLAN-13 are transferred to the epic mock-becomes-the-server and archived.
+STATE: nothing runs. PLAN-22 (documents only: the frozen repository) is staged and emitted with the landing of this ledger; its row turns to running on the word of the operator. PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. All claims were checked at 620bb440. Scope 3 (operator, 2026-12-25).
+NEXT ACTION: analyze the landing of PLAN-22 when it reports. The parked plans are read again against the application before they are emitted.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
-OPEN FOR THE OPERATOR: whether the pages also name two further causes of a held branch, a tree above the bound and a branch the library cannot check (GDR-STORE-26 of the library); out of scope of PLAN-22 as staged.
+OPEN FOR THE OPERATOR: nothing.
 A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.

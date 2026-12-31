@@ -10,7 +10,7 @@ workstream: WS-06
 ## Objective
 
 Part 4 of ADR-0008, the path-scoped signer and the frozen repository, will be built from the text of the ADR and of `configuration.adoc`. That text leaves open who holds the key that ends a stop, which the owner has decided, and it has seven small
-errors that the analysis of PLAN-11 found. This plan writes the decision down and corrects the seven. It changes documents only.
+errors that the analysis of PLAN-11 found. It also misses two reasons for which the library stops a branch since then. This plan writes the decision down, corrects the seven and names the two. It changes documents only.
 
 ## Deliverables
 
@@ -29,6 +29,12 @@ errors that the analysis of PLAN-11 found. This plan writes the decision down an
    - Back-dating a commit undoes a restriction that narrows a used key by validity periods; the sentence says so, as the library does (`doc/concepts/deployment.adoc`).
    - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
    - Persona: documenter
+3. **The two further reasons for a stop.** ADR-0008 and _The Frozen Repository_ of `configuration.adoc` name them, as GDR-STORE-26 of the library states them, and part 4 of _Implementation Order_ covers them:
+   - A commit whose tree is above the library's bound (GDR-CORE-9), or whose tree cannot be read, holds the branch, also when no key is restricted. The repository is frozen as for an offending commit, but the stop ends in another way: once the tree is within the bound again, and with the whole tree restored by a key without restriction
+     when a restricted key signed that commit or the one after it. The sentences that every other unverified commit holds nothing, and that the page names files changed outside the path, are true beside it.
+   - A branch the library cannot check takes no save, and with `main` in that state no release. It is a state of its own and not a held branch: when a fetch found the fault, the readers go on with the tip that was checked last, and when the opening found it, nothing is read from the branch. It ends with the fetch that can check the branch again, not with a repair commit. Which outcome the application answers with is not decided; the text says that part 4 settles it.
+   - Skills: pm-documents:ref-documentation, pm-documents:ref-asciidoc, pm-documents:ref-narrative-styles
+   - Persona: documenter
 
 ## Standing Constraints
 
@@ -37,7 +43,7 @@ errors that the analysis of PLAN-11 found. This plan writes the decision down an
 - The names of the kinds of content are those of `doc/concepts/terms.adoc`.
 - A statement about the library cites its concept or requirement by absolute address (`AGENTS.md`).
 - What is not built stays marked as not built.
-- Out of scope: that the library also holds a branch for a tree above its bound, and stops a branch it cannot check (GDR-STORE-26). A deviation the run finds beyond this spec is reported, not corrected.
+- A deviation the run finds beyond this spec is reported, not corrected.
 - The pull request carries `skip-bot-review`, because it changes no code; the checks still pass before the merge.
 
 ## Owner's Choices
@@ -45,29 +51,33 @@ errors that the analysis of PLAN-11 found. This plan writes the decision down an
 1. The operator of the server holds the key that ends a stop and pushes the repair with the technical user's credential (2026-12-30).
 2. The seven corrections and the decision go into one plan (2026-12-30).
 
+Deliverable 3 is the orchestrator's decision (2026-12-31), not the owner's.
+
 ## Done when
 
 - No page says that it is open or undecided who holds the key that ends a stop, and ADR-0008, `configuration.adoc` and `doc/concepts/deployment.adoc` name the same holder and the same way to push.
 - _Open Points_ of ADR-0008 keeps the point on the move of the catalogs.
 - Each of the seven corrections is in every place its item names, and no page claims the opposite.
+- ADR-0008 and `configuration.adoc` name the tree above the bound and the branch that cannot be checked, each with a link to GDR-STORE-26, and neither page says that only a commit outside the paths or one above 16 MiB stops a repository.
 - AUN-AUTH-5 is unchanged.
 - The AsciiDoc validation and the link check of `pm-documents:ref-asciidoc` find nothing in the changed files.
 
 ## Claim Labels
 
-- OBSERVED: ADR-0008 leaves the holder open at `:344-346` and in the first of _Open Points_ (`:555-562`), and `configuration.adoc:915` says "who holds it is open", read at `8792249e`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- OBSERVED: ADR-0008 says of the reads "the last commit before the held one" (`:328`), names a merge and a rename but no root commit (`:309-310`), and says "knows no human signer" (`:348`) and "limits human writes" (`:596`), read at `8792249e`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- OBSERVED: `configuration.adoc:793-797` names saves only, and `:902` saves and releases; ADR-0007 names saves only (`:343-345`); `rest-api.adoc:81` names a save, a transition, a release and the request of a release, read at `8792249e`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- OBSERVED: the decided point stands in the list _Decided provisionally_ for the incident reports at `rest-api.adoc:8540`, read at `8792249e`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- OBSERVED: `doc/concepts/deployment.adoc:123-125` says without the qualifier that back-dating undoes a restriction added to a used key, and `:128` asks for the further key without naming its holder, read at `8792249e`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- OBSERVED: the library covers branches only, counts every file of a root commit as changed, and lets a repair reach `main` only through a push with the technical user's credential (GDR-STORE-26; `identity-and-signing.adoc`, _Paths of a Signing Key_), read at `d44ae83c`.
-  - verdict: corroborated | checked_at: 8792249e87d73f04c45dbc3ba8d77b4c6c835fd9 | by: configurable-content-implementation/handle-open | rescoped: n/a | evidence: read at the named lines when the plan was staged
-- HYPOTHESIS: the line numbers move with PLAN-21, which changes the same files. Find each passage by its words, and verify that PLAN-21 left it standing.
+- OBSERVED: ADR-0008 leaves the holder open at `:344-346` and in the first of _Open Points_ (`:556-563`), and `configuration.adoc:923` says "who holds it is open", read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: ADR-0008 says of the reads "the last commit before the held one" (`:328`), names a merge and a rename but no root commit (`:309-310`), and says "knows no human signer" (`:348`) and "limits human writes" (`:597`), read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: `configuration.adoc:799-803` names saves only, and `:910` saves and releases; ADR-0007 names saves only (`:343-345`); `rest-api.adoc:81` names a save, a transition, a release and the request of a release, read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: the decided point stands in the list _Decided provisionally_ for the incident reports at `rest-api.adoc:8550`, read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: `doc/concepts/deployment.adoc:123-125` says without the qualifier that back-dating undoes a restriction added to a used key, and `:128` asks for the further key without naming its holder, read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: the library covers branches only, counts every file of a root commit as changed, and lets a repair reach `main` only through a push with the technical user's credential (GDR-STORE-26; `identity-and-signing.adoc`, _Paths of a Signing Key_), read at `85bbeecb`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
+- OBSERVED: the library holds a branch before a commit whose tree is above the bound or cannot be read, with and without a restricted entry, and stops a branch it cannot check (`git-store.adoc:541-573`), read at `85bbeecb`; no page of `doc/` names either, read at `620bb440`.
+  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: read again at 620bb440 and, for the library, 85bbeecb
 
 ## Expected Surface
 
@@ -80,7 +90,7 @@ errors that the analysis of PLAN-11 found. This plan writes the decision down an
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-21
-- Overlaps with: PLAN-03 of the epic `mock-becomes-the-server` in ADR-0008, `configuration.adoc` and `rest-api.adoc`. The one that lands second merges `main` first.
+- Overlaps with: the next plan of the epic `mock-becomes-the-server`, not staged yet, as far as it changes `configuration.adoc` or `rest-api.adoc`. The one that lands second merges `main` first.
 - Adjacent to: part 4 of ADR-0008, which is not planned yet and is built from this text.
 
 ## Hand-Off Command
