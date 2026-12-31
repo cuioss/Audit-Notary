@@ -86,6 +86,9 @@ class ServedReferencesTest {
             Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
             Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
 
+    /** The scope no scenario holds, by which the routes of an unknown scope are keyed: it names no scope, so no id. */
+    private static final String UNKNOWN_SCOPE = "nope";
+
     private static List<Scenario> scenarios = List.of();
     private static Pattern oldForm = Pattern.compile("(?!)");
 
@@ -131,14 +134,14 @@ class ServedReferencesTest {
 
     /**
      * @param text a text of an answer, a member name, the key of a route or the address of a link
-     * @return the ids by which the text names a SAMM scope or an assessment
+     * @return the ids by which the text names a SAMM scope or an assessment; none for the scope no scenario holds
      */
     private static List<String> sammIds(String text) {
         List<String> ids = new ArrayList<>();
         for (Pattern pattern : SAMM_IDS) {
             var matcher = pattern.matcher(text);
             while (matcher.find()) {
-                for (int group = 1; group <= matcher.groupCount(); group++) {
+                for (int group = 1; group <= matcher.groupCount() && !UNKNOWN_SCOPE.equals(matcher.group(1)); group++) {
                     if (matcher.group(group) != null) {
                         ids.add(matcher.group(group));
                     }
@@ -151,10 +154,10 @@ class ServedReferencesTest {
     /**
      * @param text a text of an answer, a member name, the key of a route or the address of a link
      * @return whether the text names a SAMM scope or an assessment by another id than a ULID; {@code new} is the word
-     *         of the grammar in the place of either
+     *         of the grammar in the place of either, and a placeholder in braces is the pattern of a route
      */
     private static boolean hasAReadableSammId(String text) {
-        return sammIds(text).stream().anyMatch(id -> !"new".equals(id) && !ULID.matcher(id).matches());
+        return sammIds(text).stream().anyMatch(id -> !"new".equals(id) && !id.matches("\\{[a-z]+}") && !ULID.matcher(id).matches());
     }
 
     private static boolean isAFinding(String text) {
@@ -279,6 +282,8 @@ class ServedReferencesTest {
             "GET /api/v1/samm/scopes", "GET /api/v1/samm/scopes/" + SammIds.SHOP, "GET /api/v1/samm/models/v2.1.0",
             "GET /api/v1/samm/" + SammIds.SHOP + "/trend", "/reports/samm-trend", "/reports/samm-trend?scope=" + SammIds.SHOP,
             "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=" + SammIds.SHOP_2026_Q3 + "&to=" + SammIds.SHOP_2026_Q4,
+            "GET /api/v1/samm/scopes/{scope}", "GET /api/v1/samm/nope/gaps",
+            "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2Fnope%2Fassessment%2F2026%2Fpractice%2Fsm",
             "/isms/scope/shop", "catalogs/service/shop", "samm-scope-shop.json", "assessments/" + SammIds.SHOP_2026_Q3 + "/v1"})
     void shouldPassASammUlid(String text) {
         assertFalse(hasAReadableSammId(text), text);
