@@ -172,7 +172,9 @@ before it reuses a server it finds on its port.
 The application of the test server reads its content elements, their display descriptors and the rail through the
 interface `AppliedContent` of the application, which the test server implements with the configuration a test chose
 (`ChosenContent`). `default` is the configuration of `config/`. `configurations.yaml` names the others: each lists files
-of `config/` and, per file, the top-level keys whose value replaces the one of the file.
+of `config/` and, per file, the top-level keys whose value replaces the one of the file. Where the key holds a list of
+entries with an id, as `categories` does, a mapping from id to members replaces only the entries it names, and the list
+keeps its other entries and its order.
 
 [cols="1,3"]
 |===

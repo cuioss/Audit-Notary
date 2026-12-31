@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import de.cuioss.notary.audit.config.ContentSettings;
 import de.cuioss.notary.audit.config.PartState;
 import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 import org.junit.jupiter.api.DisplayName;
@@ -94,7 +95,9 @@ class ConfigurationsTest {
             "a rail group with a reserved id|audit-notary.yaml|rail: {groups: [{id: registers, name: {en: A, de: B}, entries: []}]}|is not valid",
             "a file the directory does not hold|modules/none.yaml|module: none|is no file of the configuration directory",
             "a file outside the directory|../configurations.yaml|module: none|is no file of the configuration directory",
-            "a file without keys|audit-notary.yaml|[rail]|names no keys of audit-notary.yaml"})
+            "a file without keys|audit-notary.yaml|[rail]|names no keys of audit-notary.yaml",
+            "an entry the list does not have|audit-notary.yaml|categories: {no-such: {off: true}}|names the entry no-such of audit-notary.yaml#/categories",
+            "an entry without members|audit-notary.yaml|categories: {samm: off}|names the entry samm of audit-notary.yaml#/categories"})
     @DisplayName("a configuration is refused when it changes more than the content elements, is not valid or names no file")
     void refused(String what, String file, String keys, String reason) {
         var named = "broken:\n  " + file + ":\n    " + keys + "\n";
@@ -103,6 +106,25 @@ class ConfigurationsTest {
 
         assertTrue(refused.getMessage().contains(reason), refused.getMessage());
         assertTrue(refused.getMessage().contains("broken"), refused.getMessage());
+    }
+
+    @Test
+    @DisplayName("a mapping from id to members replaces the entries it names, and the list keeps the others and its order")
+    void entriesById() throws Exception {
+        var configurations = load("""
+                switched:
+                  audit-notary.yaml:
+                    categories: {isms: {off: true}, meeting-minutes: {}}
+                """);
+
+        var base = configurations.content(Configurations.DEFAULT).orElseThrow().elements();
+        var switched = configurations.content("switched").orElseThrow().elements();
+        assertEquals(base.stream().map(ContentSettings.Element::id).toList(),
+                switched.stream().map(ContentSettings.Element::id).toList());
+        assertEquals(List.of("isms", "supplier-assessment"),
+                switched.stream().filter(ContentSettings.Element::off).map(ContentSettings.Element::id).toList());
+        assertEquals(List.of("meeting-minutes", "supplier-assessment"),
+                base.stream().filter(ContentSettings.Element::off).map(ContentSettings.Element::id).toList());
     }
 
     @Test

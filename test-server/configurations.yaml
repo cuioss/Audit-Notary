@@ -5,6 +5,9 @@
 #     <file below config/>:
 #       <top-level key>: <its value in this configuration>
 #
+# Where the key holds a list of entries with an id, a mapping from id to members replaces only the entries it names:
+# the list keeps its other entries and its order.
+#
 # A configuration changes the content elements only: categories and rail of audit-notary.yaml, and the files of the
 # module files and the category definitions. The test server refuses to start when one changes anything else, or is
 # not valid.
@@ -12,7 +15,7 @@
 # A module is switched off.
 module-off:
   audit-notary.yaml:
-    categories: [{id: samm}, {id: threat-models, off: true}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes, off: true}, {id: supplier-assessment, off: true}]
+    categories: {threat-models: {off: true}}
     rail:
       groups:
         - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, incident-reports, isms]}
@@ -29,7 +32,7 @@ category-placed:
 # A module and a document category that no group lists fall to their default places.
 unlisted:
   audit-notary.yaml:
-    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes}, {id: supplier-assessment, off: true}]
+    categories: {meeting-minutes: {}}
     rail:
       groups:
         - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, isms]}
@@ -46,7 +49,7 @@ reordered:
 # Two document categories are switched on.
 category-two:
   audit-notary.yaml:
-    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note}, {id: meeting-minutes}, {id: supplier-assessment, off: true}]
+    categories: {meeting-minutes: {}}
     rail:
       groups:
         - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, incident-reports, isms]}
@@ -55,7 +58,7 @@ category-two:
 # No document category is switched on.
 no-category:
   audit-notary.yaml:
-    categories: [{id: samm}, {id: threat-models}, {id: incident-reports}, {id: isms}, {id: test-note, off: true}, {id: meeting-minutes, off: true}, {id: supplier-assessment, off: true}]
+    categories: {test-note: {off: true}}
     rail:
       groups:
         - {id: work, name: {en: Work, de: Arbeit}, entries: [samm, threat-models, incident-reports, isms]}

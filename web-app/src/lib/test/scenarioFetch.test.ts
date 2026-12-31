@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages } from '../../test/catalogue-fixture';
-import { LENSES } from '../routes';
+import { lensAddress, LENSES, type Lens } from '../routes';
 import {
   bodyOf,
   CONFIGURATION_OF_A_STATE,
@@ -376,6 +376,12 @@ describe('scenarioFetch', () => {
           entries.map(({ element }) => element),
         ),
       ).toEqual([...LENSES]);
+      // And each stands at the address the web app has for that lens.
+      expect(
+        (groups as unknown as { entries: { element: Lens; address: string }[] }[]).flatMap(
+          ({ entries }) => entries.map(({ element, address }) => [element, address]),
+        ),
+      ).toEqual(LENSES.map((lens) => [lens, lensAddress(lens)]));
       for (const locale of ['en', 'de'] as const) {
         const messages = loadMessages(locale);
         expect([...keys, 'shell.group.registers'].filter((key) => !messages[key])).toEqual([]);

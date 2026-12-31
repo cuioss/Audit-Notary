@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import com.fasterxml.jackson.dataformat.yaml.YAMLParser;
@@ -47,6 +48,8 @@ public record Configurations(Map<String, ContentSettings> contents) {
 
     /** The name of the configuration of the directory itself. */
     public static final String DEFAULT = "default";
+
+    private static final String ID = "id";
 
     /**
      * Reads a file as the application reads it ({@code ConfigurationFiles}): a word as {@code off} stays the text it is,
@@ -177,8 +180,36 @@ public record Configurations(Map<String, ContentSettings> contents) {
         if (!keys.isObject()) {
             throw refused(name, "names no keys of " + file);
         }
-        keys.properties().forEach(key -> tree.set(key.getKey(), key.getValue()));
+        for (var key : keys.properties()) {
+            if (tree.get(key.getKey()) instanceof ArrayNode entries && key.getValue() instanceof ObjectNode byId) {
+                replaceEntries(name, file + "#/" + key.getKey(), entries, byId);
+            } else {
+                tree.set(key.getKey(), key.getValue());
+            }
+        }
         YAML.writeValue(path.toFile(), tree);
+    }
+
+    /**
+     * Replaces entries of a list by their id: the list of the directory keeps its entries and their order, and each
+     * entry a configuration names is the id with the members written there.
+     */
+    private static void replaceEntries(String name, String list, ArrayNode entries, ObjectNode byId) {
+        for (var replacement : byId.properties()) {
+            var place = -1;
+            for (int index = 0; index < entries.size(); index++) {
+                if (replacement.getKey().equals(entries.get(index).path(ID).asText())) {
+                    place = index;
+                }
+            }
+            if (place < 0 || !(replacement.getValue() instanceof ObjectNode members)) {
+                throw refused(name, "names the entry " + replacement.getKey() + " of " + list
+                        + ", which the list does not have or which is given no mapping");
+            }
+            var entry = YAML.createObjectNode().put(ID, replacement.getKey());
+            entry.setAll(members);
+            entries.set(place, entry);
+        }
     }
 
     private static AuditNotaryConfiguration valid(String name, ConfigurationLoader loader, Path directory) {
