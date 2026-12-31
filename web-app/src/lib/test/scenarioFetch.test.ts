@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { LENSES } from '../routes';
 import {
   bodyOf,
   CONFIGURATION_OF_A_STATE,
@@ -369,6 +370,12 @@ describe('scenarioFetch', () => {
         entries.flatMap(({ display }) => [display.name, display.description]),
       );
       expect(keys).toHaveLength(8);
+      // The fixed lenses of the application are those of the web app, in its order.
+      expect(
+        (groups as unknown as { entries: { element: string }[] }[]).flatMap(({ entries }) =>
+          entries.map(({ element }) => element),
+        ),
+      ).toEqual([...LENSES]);
       for (const locale of ['en', 'de'] as const) {
         const messages = loadMessages(locale);
         expect([...keys, 'shell.group.registers'].filter((key) => !messages[key])).toEqual([]);
