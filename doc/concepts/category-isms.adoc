@@ -113,7 +113,7 @@ without the application
 evidence
 
 |Rights
-|Coarse per repository, cut by confidentiality; enforced by the application
+|Per content element, a module or a document category; enforced by the application
 |verinice.PRO names a granular authorization and role concept (verinice.PRO page); veo manages users and access rights
 in Keycloak (https://verinice.com/en/ressources/learn/technical-background[verinice technical details])
 

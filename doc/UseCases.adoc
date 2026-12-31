@@ -23,7 +23,7 @@ other use case is still to be implemented, in the order of <<order>>. Four requi
 and no single one names them: the persistence only through the libraries
 (xref:specification/architecture-and-modules.adoc#AUN-GEN-4[AUN-GEN-4]), the single-page application served
 same-origin (xref:specification/web-app.adoc#AUN-WEB-1[AUN-WEB-1]), its visual language and accessibility
-(xref:specification/web-app.adoc#AUN-WEB-2[AUN-WEB-2]), and the mock server the web app is tested against
+(xref:specification/web-app.adoc#AUN-WEB-2[AUN-WEB-2]), and the test server the web app is tested against, the application with the scripted answers of the mock
 (xref:specification/testing.adoc#AUN-TEST-1[AUN-TEST-1]).
 
 == Conventions
