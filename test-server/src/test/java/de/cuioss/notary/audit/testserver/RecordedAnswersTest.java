@@ -257,13 +257,27 @@ class RecordedAnswersTest {
         assertEquals("clipboard-list", unknownIcon.path("icon").asText());
     }
 
-    /** The profiles and states whose scripted list of the categories is held against the rail. */
+    /**
+     * The profiles and states whose scripted list of the categories is held against the rail: every profile that scripts
+     * the list, under the default configuration, and every state that scripts one of its own, under its configuration.
+     */
     static Stream<Arguments> scriptedLists() throws IOException {
         var pairs = configurationsOfTheStates();
-        for (String profile : List.of(WORKSHOP, "read-only", "category-admin")) {
-            pairs.put(profile, Configurations.DEFAULT);
+        for (String profile : scenarios()) {
+            if (MAPPER.readTree(SCENARIOS.resolve(profile + ".json").toFile()).path("routes")
+                    .has("GET /api/v1/categories")) {
+                pairs.put(profile, Configurations.DEFAULT);
+            }
         }
         return pairs.entrySet().stream().map(pair -> Arguments.of(pair.getKey(), pair.getValue()));
+    }
+
+    @Test
+    @DisplayName("the scripted list of the categories of more than one profile is held against the rail")
+    void scriptedListsOfTheProfiles() throws IOException {
+        var profiles = scriptedLists().map(pair -> (String) pair.get()[0]).filter(name -> !name.contains("#")).toList();
+
+        assertTrue(profiles.containsAll(List.of(WORKSHOP, "read-only", "category-admin", "release")), profiles::toString);
     }
 
     @ParameterizedTest
