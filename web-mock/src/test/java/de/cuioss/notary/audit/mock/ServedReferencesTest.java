@@ -364,7 +364,8 @@ class ServedReferencesTest {
         collect("workshop#ready link create-shop-assessment POST /api/v1/samm/" + SammIds.IDENTITY + "/assessments", answer, ofALink,
                 new TreeSet<>());
 
-        assertAll(() -> assertEquals(8, ofSamm.size(), ofSamm::toString),
+        // the id, the document and the member scope of the scope; the id, the document and the member assessment of the assessment
+        assertAll(() -> assertEquals(6, ofSamm.size(), ofSamm::toString),
                 () -> assertEquals(ofSamm.size(), ofALink.size(), ofALink::toString),
                 () -> assertEquals(0, ofUlids.size(), ofUlids::toString),
                 () -> assertEquals(0, ofAnother.size(), ofAnother::toString));
