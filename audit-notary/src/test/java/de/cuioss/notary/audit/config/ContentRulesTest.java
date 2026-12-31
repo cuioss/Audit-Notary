@@ -32,7 +32,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
+import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -123,8 +123,9 @@ class ContentRulesTest {
     void displays() {
         var content = loader.read(directory).configuration().content();
 
-        assertEquals(Set.of("samm", "threat-models", "incident-reports", "isms", "supplier-assessment"),
-                content.displays().keySet());
+        var elements = new TreeSet<>(List.of("supplier-assessment"));
+        ModuleRegistry.MODULES.forEach(module -> elements.add(module.id()));
+        assertEquals(elements, content.displays().keySet());
         assertEquals(new DisplayDescriptor(
                         Map.of("en", "Supplier assessments", "de", "Lieferantenbewertungen"),
                         Map.of("en", "Assessments of the suppliers", "de", "Bewertungen der Lieferanten"), "kind-document", "blue"),

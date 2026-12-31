@@ -1109,15 +1109,18 @@ const RECORDED_FILES = new Map<string, Recorded>();
 export const DEFAULT_CONFIGURATION = 'default';
 
 /**
- * The states that script a list of the categories of their own, each with the configuration that list belongs to: a test
- * that starts in one of them reads the rows the application answers under that configuration, as an end-to-end test chooses it beside the state
- * (`RecordedAnswersTest` of `test-server` holds each pair against the scripted list of the categories).
+ * The states that script a list of the categories of their own, each with the configuration that list belongs to
+ * (`src/test/state-configurations.json`): a test that starts in one of them reads the rows the application answers
+ * under that configuration, as an end-to-end test chooses it beside the state. `RecordedAnswersTest` of `test-server`
+ * reads the same file and holds each pair against the scripted list of the categories.
  */
-export const CONFIGURATION_OF_A_STATE: ReadonlyMap<string, string> = new Map([
-  ['workshop#category-two', 'category-two'],
-  ['workshop#category-switched-off', DEFAULT_CONFIGURATION],
-  ['workshop#category-only-switched-off', 'no-category'],
-]);
+export const CONFIGURATION_OF_A_STATE: ReadonlyMap<string, string> = new Map(
+  Object.entries(
+    JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../test/state-configurations.json'), 'utf8'),
+    ) as Record<string, string>,
+  ),
+);
 
 /**
  * The recorded answer of a row the application answers, for the user of a profile under a configuration of the test
@@ -1458,6 +1461,12 @@ export function scenarioFetch(
           },
         });
       }
+      // A row the application answers is not behind the gates of the mock: the test server asks the application, which
+      // has the session check alone before it.
+      const recorded = RECORDED.get(key);
+      if (recorded !== undefined) {
+        return answer({ body: recordedAnswer(recorded, configuration, name) });
+      }
       const firstLogin = current.first_login_required ?? scenario.first_login_required;
       if (firstLogin && !FIRST_LOGIN_REQUESTS.has(key)) {
         return answer({ status: 403, body: { outcome: 'FIRST_LOGIN_REQUIRED' } });
@@ -1499,9 +1508,6 @@ export function scenarioFetch(
         },
       });
     }
-    const recorded = RECORDED.get(key);
-    if (recorded !== undefined)
-      return answer({ body: recordedAnswer(recorded, configuration, name) });
     const found =
       mostSpecific(Object.entries(current.routes ?? {}), method, url, 'text') ??
       mostSpecific(Object.entries(scenario.routes), method, url, 'text');

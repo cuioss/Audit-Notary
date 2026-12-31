@@ -14,20 +14,25 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import com.fasterxml.jackson.dataformat.yaml.YAMLParser;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.ConfigurationLoader;
 import de.cuioss.notary.audit.config.ContentSettings;
+import de.cuioss.notary.audit.config.PlacementMap;
 import de.cuioss.notary.audit.config.RepositoryRules;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -43,7 +48,12 @@ public record Configurations(Map<String, ContentSettings> contents) {
     /** The name of the configuration of the directory itself. */
     public static final String DEFAULT = "default";
 
-    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory());
+    /**
+     * Reads a file as the application reads it ({@code ConfigurationFiles}): a word as {@code off} stays the text it is,
+     * so that a file written back states what it stated.
+     */
+    private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory()
+            .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS));
 
     /**
      * Keeps the order of the names.
@@ -129,17 +139,31 @@ public record Configurations(Map<String, ContentSettings> contents) {
         return new IllegalStateException("The configuration " + name + " " + reason);
     }
 
-    /** The parts of a configuration, beside its content elements, that differ from those of the directory. */
+    /**
+     * The parts of a configuration, beside its content elements, that differ from those of the directory: every
+     * component of the record is compared, the content by its language alone and the placement by its entries.
+     */
     private static List<String> changedBesideContent(AuditNotaryConfiguration base, AuditNotaryConfiguration read) {
-        Map<String, Boolean> same = new LinkedHashMap<>();
-        same.put("repositories", base.repositories().equals(read.repositories()));
-        same.put("rights", base.rights().equals(read.rights()));
-        same.put("oidc", base.oidc().equals(read.oidc()));
-        same.put("web", base.web().equals(read.web()));
-        same.put("fetch", base.fetchInterval().equals(read.fetchInterval()));
-        same.put("placement", base.placement().entries().equals(read.placement().entries()));
-        same.put("content-language", base.content().language().equals(read.content().language()));
-        return same.entrySet().stream().filter(part -> !part.getValue()).map(Map.Entry::getKey).toList();
+        List<String> changed = new ArrayList<>();
+        for (RecordComponent part : AuditNotaryConfiguration.class.getRecordComponents()) {
+            if (!Objects.equals(compared(part, base), compared(part, read))) {
+                changed.add(part.getName());
+            }
+        }
+        return changed;
+    }
+
+    /** What is compared of a part of a configuration. */
+    private static Object compared(RecordComponent part, AuditNotaryConfiguration configuration) {
+        try {
+            return switch (part.getAccessor().invoke(configuration)) {
+                case ContentSettings content -> content.language();
+                case PlacementMap placement -> placement.entries();
+                case Object other -> other;
+            };
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("The part " + part.getName() + " of a configuration cannot be read", e);
+        }
     }
 
     private static void replaceKeys(String name, Path copy, String file, JsonNode keys) throws IOException {

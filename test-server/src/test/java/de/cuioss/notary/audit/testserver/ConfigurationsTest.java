@@ -10,7 +10,9 @@
  */
 package de.cuioss.notary.audit.testserver;
 
-import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import de.cuioss.notary.audit.config.PartState;
 import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,10 +21,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
-import java.lang.reflect.RecordComponent;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -53,8 +54,11 @@ class ConfigurationsTest {
         var moduleOff = configurations.content("module-off").orElseThrow();
         var longName = configurations.content("long-name").orElseThrow();
 
-        assertEquals(List.of("default", "module-off", "category-placed", "unlisted", "reordered", "category-two",
-                "no-category", "long-name", "icon-unknown"), configurations.names());
+        var named = new ArrayList<>(List.of(Configurations.DEFAULT));
+        new ObjectMapper(new YAMLFactory()).readTree(Path.of("configurations.yaml").toFile()).fieldNames()
+                .forEachRemaining(named::add);
+        assertEquals(named, configurations.names());
+        assertTrue(named.size() > 1);
         assertFalse(standard.elements().get(1).off());
         assertTrue(moduleOff.elements().get(1).off());
         assertEquals("threat-models", moduleOff.elements().get(1).id());
@@ -85,8 +89,8 @@ class ConfigurationsTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
             "a right|audit-notary.yaml|rights: {readers: [{element: samm, actions: [read]}]}|changes more than the content elements: [rights]",
-            "the fetch interval|audit-notary.yaml|fetch: {interval: PT2H}|changes more than the content elements: [fetch]",
-            "the content language|audit-notary.yaml|content-language: de|changes more than the content elements: [content-language]",
+            "the fetch interval|audit-notary.yaml|fetch: {interval: PT2H}|changes more than the content elements: [fetchInterval]",
+            "the content language|audit-notary.yaml|content-language: de|changes more than the content elements: [content]",
             "a rail group with a reserved id|audit-notary.yaml|rail: {groups: [{id: registers, name: {en: A, de: B}, entries: []}]}|is not valid",
             "a file the directory does not hold|modules/none.yaml|module: none|is no file of the configuration directory",
             "a file outside the directory|../configurations.yaml|module: none|is no file of the configuration directory",
@@ -124,12 +128,19 @@ class ConfigurationsTest {
     }
 
     @Test
-    @DisplayName("every part of a configuration beside its content elements is compared with the directory")
-    void everyPartIsCompared() {
-        assertEquals(List.of("repositories", "rights", "oidc", "web", "fetchInterval", "content", "placement"),
-                Arrays.stream(AuditNotaryConfiguration.class.getRecordComponents()).map(RecordComponent::getName)
-                        .toList(),
-                "a part added to the configuration is compared in Configurations.changedBesideContent as well");
+    @DisplayName("a part that a configuration switches off is off, as the application reads the word")
+    void partSwitchedOff() throws IOException {
+        var configurations = load("""
+                part-off:
+                  modules/incident-reports.yaml:
+                    parts:
+                      - {id: incident, state: off, name: {en: Incidents, de: Vorfälle}}
+                """);
+
+        assertEquals(PartState.USED, configurations.content(Configurations.DEFAULT).orElseThrow().parts()
+                .get("incident-reports").get("incident"));
+        assertEquals(PartState.OFF, configurations.content("part-off").orElseThrow().parts().get("incident-reports")
+                .get("incident"));
     }
 
     @Test

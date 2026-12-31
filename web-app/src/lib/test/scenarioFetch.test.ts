@@ -375,12 +375,17 @@ describe('scenarioFetch', () => {
       }
     });
 
-    it('refuses the rail before the own entry is saved', async () => {
+    it('answers the rail before the own entry is saved, as the application does, and not without a session', async () => {
       const scenario = scenarioFetch('first-login');
-      const refused = await scenario.fetch('/api/v1/rail');
-      expect(refused.status).toBe(403);
+      const answered = await scenario.fetch('/api/v1/rail');
+      expect(answered.status).toBe(200);
+      expect(await drawn('first-login')).toBe(
+        'work: due samm | registers: catalogs reports settings',
+      );
+      const refused = await scenario.fetch('/api/v1/samm/models');
       expect(await refused.json()).toEqual({ outcome: 'FIRST_LOGIN_REQUIRED' });
-      expect((await scenario.fetch('/api/v1/directory/me')).status).toBe(200);
+      const ended = scenarioFetch('workshop#session-ended');
+      expect((await ended.fetch('/api/v1/rail')).status).toBe(401);
     });
   });
 

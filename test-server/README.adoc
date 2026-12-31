@@ -185,8 +185,8 @@ of `config/` and, per file, the top-level keys whose value replaces the one of t
 |The rail lists the document category `test-note` in the group `work`, between `samm` and `threat-models`
 
 |`unlisted`
-|`meeting-minutes` is switched on, and no group of the rail lists `incident-reports`, `test-note` and
-`meeting-minutes`
+|`meeting-minutes` is switched on and listed in `documents`, and no group of the rail lists `incident-reports` and
+`test-note`
 
 |`reordered`
 |The group `documents` is first, and the modules stand in another order
@@ -212,7 +212,8 @@ rights and the other settings are those of `config/` in every configuration. `Co
 `GET /mock/configuration` answers `{"configuration": <chosen>, "configurations": [<names>]}`, and
 `POST /mock/configuration` with `{"configuration": <name>}` chooses one and answers the same body; a name no
 configuration has answers `404`. A switch of the scenario (`POST /mock/scenario`) chooses `default` again. The choice
-changes what the application answers from the next request on. A page that is open reads the rail again when the test
+changes what the application answers from the next request on. The rail is answered for the groups of the user of the
+current scenario, as the session is, also to a session that a switch of the scenario kept. A page that is open reads the rail again when the test
 broadcasts `configuration-applied` (`POST /mock/broadcast`).
 
 [#_the_recorded_answers]

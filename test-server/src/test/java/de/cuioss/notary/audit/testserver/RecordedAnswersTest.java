@@ -23,7 +23,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -33,8 +35,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import static io.restassured.RestAssured.given;
@@ -56,6 +60,7 @@ class RecordedAnswersTest {
     static final String RECORD = "audit-notary.record";
 
     private static final Path RECORDED = Path.of("../web-app/src/test/recorded");
+    private static final Path STATE_CONFIGURATIONS = Path.of("../web-app/src/test/state-configurations.json");
     private static final Path SCENARIOS = Path.of("../web-mock/src/main/resources/scenarios");
     private static final String RAIL = "/api/v1/rail";
     private static final String REGISTERS = "registers: catalogs reports settings";
@@ -214,15 +219,18 @@ class RecordedAnswersTest {
         assertEquals(scenarios(), named);
     }
 
-    @Test
-    @DisplayName("every state that scripts a list of the categories of its own is held against a configuration")
-    void everyStateWithCategoriesIsNamed() throws Exception {
-        var named = new TreeSet<String>();
-        for (String row : RecordedAnswersTest.class
-                .getDeclaredMethod("categoriesAgreeWithTheScriptedList", String.class, String.class)
-                .getAnnotation(CsvSource.class).value()) {
-            named.add(row.substring(0, row.indexOf(',')));
+    /** The states that script a list of the categories of their own, each with its configuration. */
+    private static Map<String, String> configurationsOfTheStates() throws IOException {
+        Map<String, String> pairs = new TreeMap<>();
+        for (var pair : MAPPER.readTree(STATE_CONFIGURATIONS.toFile()).properties()) {
+            pairs.put(pair.getKey(), pair.getValue().asText());
         }
+        return pairs;
+    }
+
+    @Test
+    @DisplayName("every state that scripts a list of the categories of its own names its configuration")
+    void everyStateWithCategoriesIsNamed() throws Exception {
         var scripting = new TreeSet<String>();
         for (String scenario : scenarios()) {
             var states = MAPPER.readTree(SCENARIOS.resolve(scenario + ".json").toFile()).path("states");
@@ -234,7 +242,7 @@ class RecordedAnswersTest {
         }
 
         assertFalse(scripting.isEmpty());
-        assertEquals(List.of(), scripting.stream().filter(state -> !named.contains(state)).toList());
+        assertEquals(scripting, configurationsOfTheStates().keySet());
     }
 
     @Test
@@ -249,9 +257,17 @@ class RecordedAnswersTest {
         assertEquals("clipboard-list", unknownIcon.path("icon").asText());
     }
 
+    /** The profiles and states whose scripted list of the categories is held against the rail. */
+    static Stream<Arguments> scriptedLists() throws IOException {
+        var pairs = configurationsOfTheStates();
+        for (String profile : List.of(WORKSHOP, "read-only", "category-admin")) {
+            pairs.put(profile, Configurations.DEFAULT);
+        }
+        return pairs.entrySet().stream().map(pair -> Arguments.of(pair.getKey(), pair.getValue()));
+    }
+
     @ParameterizedTest
-    @CsvSource({"workshop, default", "workshop#category-two, category-two", "workshop#category-switched-off, default",
-            "workshop#category-only-switched-off, no-category", "read-only, default", "category-admin, default"})
+    @MethodSource("scriptedLists")
     @DisplayName("the document categories of the rail are the switched-on ones of the scripted list of the categories")
     void categoriesAgreeWithTheScriptedList(String reference, String configuration) {
         var rail = rail(reference, configuration);

@@ -148,6 +148,22 @@ class TestServerTest {
         }
 
         @Test
+        @DisplayName("a session that a switch of the scenario keeps reads the rail of the user of the new scenario")
+        void railAfterSwitch() {
+            var cookie = login();
+
+            given().contentType("application/json").body(Map.of("scenario", "no-rights")).post("/mock/scenario").then()
+                    .statusCode(200);
+            var none = with(cookie).get(RAIL).then().statusCode(200).extract().jsonPath();
+            given().contentType("application/json").body(Map.of("scenario", "release")).post("/mock/scenario").then()
+                    .statusCode(200);
+            var approver = with(cookie).get(RAIL).then().statusCode(200).extract().jsonPath();
+
+            assertEquals(List.of("due"), none.getList(FIRST_ENTRIES));
+            assertEquals(List.of("due", "samm", "isms"), approver.getList(FIRST_ENTRIES));
+        }
+
+        @Test
         @DisplayName("a switch to a scenario that does not exist keeps the chosen configuration")
         void refusedSwitchKeepsIt() {
             choose("module-off", 200);

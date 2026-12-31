@@ -15,7 +15,9 @@ import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.mock.runtime.MockEngine;
 import de.cuioss.notary.audit.mock.runtime.MockRequest;
 import de.cuioss.notary.audit.mock.runtime.MockResponse;
+import de.cuioss.notary.audit.security.UserSession;
 import de.cuioss.notary.audit.web.Cookies;
+import de.cuioss.notary.audit.web.RequestGate;
 import de.cuioss.tools.logging.CuiLogger;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.HttpMethod;
@@ -58,6 +60,7 @@ public class TestServerRoutes {
     public static final String MARK = "X-Audit-Notary-Test-Server";
 
     static final String EVENTS_REQUEST = "/api/v1/events";
+    private static final String RAIL_REQUEST = "/api/v1/rail";
 
     /** The control route that chooses the configuration of the application; the test server alone has it. */
     public static final String CONFIGURATION = "/mock/configuration";
@@ -105,15 +108,37 @@ public class TestServerRoutes {
         router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
             context.response().putHeader(MARK, ownOrigin);
             if (SCENARIO.equals(context.normalizedPath()) && context.request().method() == HttpMethod.POST) {
-                context.addEndHandler(_ -> {
-                    if (context.response().getStatusCode() == 200) {
-                        content.reset();
-                    }
-                });
+                answer(context, this::switched);
+            } else {
+                answer(context, MockEngine::handle);
             }
-            answer(context, MockEngine::handle);
         });
         router.route(SECURITY_CHECK).order(BEHIND_GATE).handler(this::securityCheck);
+    }
+
+    /**
+     * Switches the scenario and, when the switch succeeded, chooses the default configuration again: before the answer
+     * is written, so that a configuration chosen after the answer is not undone.
+     */
+    private MockResponse switched(MockEngine engine, MockRequest request) {
+        var response = engine.handle(request);
+        if (response.status() == 200) {
+            content.reset();
+        }
+        return response;
+    }
+
+    /**
+     * Gives the request the groups of the user of the current scenario, as the session and the status are answered for
+     * that user: a session that a switch of the scenario keeps then reads the rail of the new user.
+     */
+    private void asUserOfTheScenario(RoutingContext context) {
+        if (context.get(RequestGate.SESSION_KEY) instanceof UserSession session) {
+            var groups = scripted.engine().reference().scenario().user().groups();
+            context.put(RequestGate.SESSION_KEY, new UserSession(session.id(), session.issuer(), session.subject(),
+                    session.name(), groups, session.authTime(), session.acr(), session.csrfToken(), session.created(),
+                    session.lastAccess()));
+        }
     }
 
     /**
@@ -199,6 +224,8 @@ public class TestServerRoutes {
                     streams.track(context.request());
                 } else if (Additions.LOGOUT_REQUEST.equals(path)) {
                     afterLogout(context);
+                } else if (RAIL_REQUEST.equals(path)) {
+                    asUserOfTheScenario(context);
                 }
                 context.next();
             }

@@ -339,15 +339,16 @@ until the request is built on the server, and that test is added with the reques
 [#_an_area_moves]
 === How an Area Moves from the Scenarios to the Application
 
-An area of the REST API moves when the application answers its requests. The steps are the same for every area, and each
-has a test that fails when it is left out.
+An area of the REST API moves when the application answers its requests. The steps are the same for every area. A test
+fails for a route a scenario still scripts beside the application, for a row that names the application without a
+resource method, and for a recorded answer that differs from what the test server answers; the status of the row in
+the register and the removal of a handler with its data files and states are checked by review.
 
 . *The application answers.* The resource and its service are built in `audit-notary`, with their unit tests and a native
   integration test. A rule that a test of `web-mock` stated for the scripted answer moves to the test of the service.
 
 . *The row names the application.* The row of `answers.txt` becomes `application`, or `application with additions` when
-  a scenario still adds members, and the row of xref:rest-api.adoc[the REST API register] `SPECIFIED`. `AnswersTest`
-  fails while a scenario still scripts the request, and when the application has no resource method for the row.
+  a scenario still adds members, and the row of xref:rest-api.adoc[the REST API register] `SPECIFIED`.
 
 . *The seed holds the data.* What the scenarios answered becomes data of the seed: configuration in
   `test-server/config/`, and a variant a test needs a named configuration of `configurations.yaml`. The seed grants what
@@ -358,7 +359,8 @@ has a test that fails when it is left out.
 
 . *The answers are recorded.* `RecordedAnswersTest` gets a test for the row and writes its file below
   `web-app/src/test/recorded/`; `scenarioFetch.ts` lists the row with its file, and the fixtures of the unit tests read
-  the same file. The twin of the handler in `scenarioFetch.ts` is removed.
+  the same file. The twin of the handler in `scenarioFetch.ts` is removed. A state that scripts answers of another
+  configuration names it in `web-app/src/test/state-configurations.json`, which both sides read.
 
 . *The end-to-end tests choose the configuration.* A test that used a state of the area names the configuration beside
   the profile (`workshop@module-off`, `useConfiguration` of `web-e2e/tests/helpers/mock.js`).
