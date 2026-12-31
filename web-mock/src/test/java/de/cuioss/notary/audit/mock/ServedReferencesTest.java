@@ -69,25 +69,37 @@ class ServedReferencesTest {
     /** A segment of a link or of a path, up to its end in either writing. */
     private static final String SEGMENT = "([^/%?&#\"\\s]+)";
 
+    /** A SAMM comparison: the report of the web app and the request of the REST API. */
+    private static final String COMPARISON = "(?:/reports/samm-compare|/api/v1/samm/[^/?\"\\s]+/compare)";
+
     /** The form of a ULID, the id of a SAMM scope and of an assessment (doc/specification/category-samm.adoc, AUN-SAMM-1). */
     private static final Pattern ULID = Pattern.compile("[0-7][0-9A-HJKMNP-TV-Z]{25}");
 
     /**
      * Where a text names a SAMM scope, and an assessment where one follows it: a link or a web address
      * ({@code samm/scope/<scope>/assessment/<assessment>}), the read of a scope and a request below one of the REST
-     * API, and the scope and the assessments in the query of a SAMM report.
+     * API, a request for a document of the repository of the assessments, the tag of a release
+     * ({@code assessments/<id>/v<n>}), and the scope and the assessments in the query of a SAMM report or comparison.
      */
     private static final List<Pattern> SAMM_IDS = List.of(
             Pattern.compile("(?<![A-Za-z0-9_-])samm" + SLASH + "scope" + SLASH + SEGMENT + "(?:" + SLASH + "assessment" + SLASH
                     + SEGMENT + ")?"),
             Pattern.compile("/api/v1/samm/scopes/" + SEGMENT),
             Pattern.compile("/api/v1/samm/(?!scopes[/?\\s]|models[/?\\s])" + SEGMENT + "/"),
+            Pattern.compile("/api/v1/(?:documents|drafts|releases)/samm-assessments/" + SEGMENT),
+            Pattern.compile("(?<![A-Za-z0-9_/-])assessments/" + SEGMENT + "/v[0-9]+(?![A-Za-z0-9_/-])"),
             Pattern.compile("/reports/samm-[a-z-]+\\?(?:[^\"\\s#]*&)?scope=" + SEGMENT),
-            Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
-            Pattern.compile("/reports/samm-compare\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
+            Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
+            Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
 
-    /** The scope no scenario holds, by which the routes of an unknown scope are keyed: it names no scope, so no id. */
-    private static final String UNKNOWN_SCOPE = "nope";
+    /** The request whose answer names a SAMM scope or an assessment in a member of its own. */
+    private static final Pattern SAMM_REQUEST = Pattern.compile("/api/v1/samm/|/samm-assessments/|/api/v1/reports/samm-");
+
+    /** The members of such an answer that hold the id of a scope or of an assessment. */
+    private static final List<String> SAMM_MEMBERS = List.of("scope", "assessment");
+
+    /** The id no scenario holds, by which the routes of an unknown scope or assessment are keyed: it names none. */
+    private static final String UNKNOWN = "nope";
 
     private static List<Scenario> scenarios = List.of();
     private static Pattern oldForm = Pattern.compile("(?!)");
@@ -141,7 +153,7 @@ class ServedReferencesTest {
         for (Pattern pattern : SAMM_IDS) {
             var matcher = pattern.matcher(text);
             while (matcher.find()) {
-                for (int group = 1; group <= matcher.groupCount() && !UNKNOWN_SCOPE.equals(matcher.group(1)); group++) {
+                for (int group = 1; group <= matcher.groupCount() && !UNKNOWN.equals(matcher.group(1)); group++) {
                     if (matcher.group(group) != null) {
                         ids.add(matcher.group(group));
                     }
@@ -157,7 +169,11 @@ class ServedReferencesTest {
      *         of the grammar in the place of either, and a placeholder in braces is the pattern of a route
      */
     private static boolean hasAReadableSammId(String text) {
-        return sammIds(text).stream().anyMatch(id -> !"new".equals(id) && !id.matches("\\{[a-z]+}") && !ULID.matcher(id).matches());
+        return sammIds(text).stream().anyMatch(ServedReferencesTest::isNoSammId);
+    }
+
+    private static boolean isNoSammId(String id) {
+        return !"new".equals(id) && !UNKNOWN.equals(id) && !id.matches("\\{[a-z]+}") && !ULID.matcher(id).matches();
     }
 
     private static boolean isAFinding(String text) {
@@ -182,6 +198,13 @@ class ServedReferencesTest {
             node.properties().forEach(member -> {
                 if (isAFinding(member.getKey())) {
                     findings.add(where + ": the member " + member.getKey());
+                }
+                if (SAMM_MEMBERS.contains(member.getKey()) && member.getValue().isTextual()
+                        && SAMM_REQUEST.matcher(where).find()) {
+                    named.add(member.getValue().asText());
+                    if (isNoSammId(member.getValue().asText())) {
+                        findings.add(where + ": the member " + member.getKey() + " " + member.getValue().asText());
+                    }
                 }
                 collect(where, member.getValue(), findings, named);
             });
@@ -267,6 +290,10 @@ class ServedReferencesTest {
             "/isms/risks/new?origin=samm%2Fscope%2Fshop%2Fassessment%2F" + SammIds.SHOP_2026_Q3 + "%2Fpractice%2Fsm",
             "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2F" + SammIds.SHOP + "%2Fassessment%2F2026-q3%2Fpractice%2Fsm",
             "GET /api/v1/samm/scopes/shop", "GET /api/v1/samm/shop/gaps", "POST /api/v1/samm/mobile/assessments",
+            "GET /api/v1/documents/samm-assessments/shop-2026-q3", "PUT /api/v1/drafts/samm-assessments/shop-2026-q4",
+            "POST /api/v1/releases/samm-assessments/2026-q3", "assessments/shop-2026-q3/v1",
+            "GET /api/v1/samm/" + SammIds.SHOP + "/compare?from=2026-q3&to=" + SammIds.SHOP_2026_Q4,
+            "GET /api/v1/samm/" + SammIds.SHOP + "/compare?from=" + SammIds.SHOP_2026_Q3 + "&to=2026-q4",
             "/reports/samm-trend?scope=shop", "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=2026-q3&to=" + SammIds.SHOP_2026_Q4,
             "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=" + SammIds.SHOP_2026_Q3 + "&to=2026-q4"})
     void shouldFindAReadableSammId(String text) {
@@ -283,10 +310,34 @@ class ServedReferencesTest {
             "GET /api/v1/samm/" + SammIds.SHOP + "/trend", "/reports/samm-trend", "/reports/samm-trend?scope=" + SammIds.SHOP,
             "/reports/samm-compare?scope=" + SammIds.SHOP + "&from=" + SammIds.SHOP_2026_Q3 + "&to=" + SammIds.SHOP_2026_Q4,
             "GET /api/v1/samm/scopes/{scope}", "GET /api/v1/samm/nope/gaps",
+            "GET /api/v1/samm/" + SammIds.SHOP + "/compare?from=nope", "GET /api/v1/samm/" + SammIds.SHOP + "/compare",
+            "GET /api/v1/samm/" + SammIds.SHOP + "/compare?from=" + SammIds.SHOP_2026_Q3 + "&to=" + SammIds.SHOP_2026_Q4,
+            "POST /api/v1/documents/samm-assessments/" + SammIds.SHOP_2026_Q4 + "/transitions/samm.submit",
+            "GET /api/v1/documents/samm-assessments/" + SammIds.SHOP + "/diff", "GET /api/v1/documents/isms-register/R-042",
             "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2Fnope%2Fassessment%2F2026%2Fpractice%2Fsm",
             "/isms/scope/shop", "catalogs/service/shop", "samm-scope-shop.json", "assessments/" + SammIds.SHOP_2026_Q3 + "/v1"})
     void shouldPassASammUlid(String text) {
         assertFalse(hasAReadableSammId(text), text);
+    }
+
+    @Test
+    @DisplayName("the walk finds a readable id in the member scope or assessment of an answer to a SAMM request, and in no other answer")
+    void shouldFindAReadableSammIdInAMember() throws Exception {
+        var answer = MockClient.MAPPER.readTree("{\"scope\":\"identity\",\"points\":[{\"assessment\":\"2026-q4\"}],"
+                + "\"subject\":{\"kind\":\"team\",\"id\":\"identity\"}}");
+        var withUlids = MockClient.MAPPER.readTree("{\"scope\":\"" + SammIds.IDENTITY + "\",\"points\":[{\"assessment\":\""
+                + SammIds.IDENTITY_2026_Q4 + "\"}],\"subject\":{\"kind\":\"team\",\"id\":\"identity\"}}");
+        SortedSet<String> ofSamm = new TreeSet<>();
+        SortedSet<String> ofUlids = new TreeSet<>();
+        SortedSet<String> ofAnother = new TreeSet<>();
+
+        collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", answer, ofSamm, new TreeSet<>());
+        collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", withUlids, ofUlids, new TreeSet<>());
+        collect("workshop#ready GET /api/v1/isms/policies", answer, ofAnother, new TreeSet<>());
+
+        assertAll(() -> assertEquals(2, ofSamm.size(), ofSamm::toString),
+                () -> assertEquals(0, ofUlids.size(), ofUlids::toString),
+                () -> assertEquals(0, ofAnother.size(), ofAnother::toString));
     }
 
     @Test
