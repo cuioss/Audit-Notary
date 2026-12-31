@@ -21,7 +21,7 @@ GET /api/v1/messages | application with additions | the labels of the fixture ca
 GET /api/v1/session | application with additions | user.name, user.pseudonym, rights, firstLoginRequired, directoryConfirmationDue
 GET /api/v1/due | scripted
 GET /api/v1/events | application
-GET /api/v1/rail | scripted
+GET /api/v1/rail | application
 
 # Login
 GET /api/v1/auth/login | test login

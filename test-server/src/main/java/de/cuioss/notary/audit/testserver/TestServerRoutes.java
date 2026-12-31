@@ -10,13 +10,17 @@
  */
 package de.cuioss.notary.audit.testserver;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.mock.runtime.MockEngine;
 import de.cuioss.notary.audit.mock.runtime.MockRequest;
 import de.cuioss.notary.audit.mock.runtime.MockResponse;
+import de.cuioss.notary.audit.security.UserSession;
 import de.cuioss.notary.audit.web.Cookies;
+import de.cuioss.notary.audit.web.RequestGate;
 import de.cuioss.tools.logging.CuiLogger;
 import io.vertx.core.buffer.Buffer;
+import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.HttpServerRequest;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
@@ -24,6 +28,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import org.jspecify.annotations.Nullable;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -55,6 +60,13 @@ public class TestServerRoutes {
     public static final String MARK = "X-Audit-Notary-Test-Server";
 
     static final String EVENTS_REQUEST = "/api/v1/events";
+    private static final String RAIL_REQUEST = "/api/v1/rail";
+
+    /** The control route that chooses the configuration of the application; the test server alone has it. */
+    public static final String CONFIGURATION = "/mock/configuration";
+
+    private static final String SCENARIO = "/mock/scenario";
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static final CuiLogger LOGGER = new CuiLogger(TestServerRoutes.class);
 
@@ -71,15 +83,18 @@ public class TestServerRoutes {
     private final LiveSessions sessions;
     private final LiveStreams streams;
     private final String ownOrigin;
+    private final ChosenContent content;
 
     /**
      * @param scripted      the scenario
      * @param sessions      the sessions of the test login
      * @param streams       the open event streams
      * @param configuration the configuration of the application, for its origin
+     * @param content       the configuration a test chose
      */
     public TestServerRoutes(ScriptedAnswers scripted, LiveSessions sessions, LiveStreams streams,
-            AuditNotaryConfiguration configuration) {
+            AuditNotaryConfiguration configuration, ChosenContent content) {
+        this.content = content;
         this.scripted = scripted;
         this.sessions = sessions;
         this.streams = streams;
@@ -89,11 +104,41 @@ public class TestServerRoutes {
     void register(@Observes Router router) {
         router.route("/api/v1/*").order(BEFORE_GATE).handler(this::replacedSession);
         router.route("/api/v1/*").order(BEHIND_GATE).handler(this::api);
+        router.route(CONFIGURATION).order(BEHIND_GATE).handler(this::configuration);
         router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
             context.response().putHeader(MARK, ownOrigin);
-            answer(context, MockEngine::handle);
+            if (SCENARIO.equals(context.normalizedPath()) && context.request().method() == HttpMethod.POST) {
+                answer(context, this::switched);
+            } else {
+                answer(context, MockEngine::handle);
+            }
         });
         router.route(SECURITY_CHECK).order(BEHIND_GATE).handler(this::securityCheck);
+    }
+
+    /**
+     * Switches the scenario and, when the switch succeeded, chooses the default configuration again: before the answer
+     * is written, so that a configuration chosen after the answer is not undone.
+     */
+    private MockResponse switched(MockEngine engine, MockRequest request) {
+        var response = engine.handle(request);
+        if (response.status() == 200) {
+            content.reset();
+        }
+        return response;
+    }
+
+    /**
+     * Gives the request the groups of the user of the current scenario, as the session and the status are answered for
+     * that user: a session that a switch of the scenario keeps then reads the rail of the new user.
+     */
+    private void asUserOfTheScenario(RoutingContext context) {
+        if (context.get(RequestGate.SESSION_KEY) instanceof UserSession session) {
+            var groups = scripted.engine().reference().scenario().user().groups();
+            context.put(RequestGate.SESSION_KEY, new UserSession(session.id(), session.issuer(), session.subject(),
+                    session.name(), groups, session.authTime(), session.acr(), session.csrfToken(), session.created(),
+                    session.lastAccess()));
+        }
     }
 
     /**
@@ -117,6 +162,41 @@ public class TestServerRoutes {
         var prefix = Cookies.SESSION + "=";
         return Arrays.stream(header.split(";")).map(String::strip).filter(cookie -> cookie.startsWith(prefix))
                 .map(cookie -> cookie.substring(prefix.length())).findFirst();
+    }
+
+    /**
+     * The control route of the configurations: {@code GET} answers the chosen one and the names, {@code POST} with
+     * {@code {"configuration": "<name>"}} chooses one and answers the same; a name no configuration has is answered
+     * {@code 404}, and nothing changes.
+     */
+    void configuration(RoutingContext context) {
+        context.response().putHeader(MARK, ownOrigin);
+        var method = context.request().method();
+        if (method == HttpMethod.GET) {
+            writeConfiguration(context, 200);
+        } else if (method == HttpMethod.POST) {
+            context.request().body().onSuccess(body -> writeConfiguration(context, choose(body) ? 200 : 404))
+                    .onFailure(context::fail);
+            context.request().resume();
+        } else {
+            context.response().setStatusCode(405).putHeader(CACHE_CONTROL, NO_STORE).end();
+        }
+    }
+
+    private boolean choose(Buffer body) {
+        try {
+            var name = MAPPER.readTree(body.getBytes()).path("configuration");
+            return name.isTextual() && content.choose(name.asText());
+        } catch (IOException _) {
+            return false;
+        }
+    }
+
+    private void writeConfiguration(RoutingContext context, int status) {
+        var body = MAPPER.createObjectNode().put("configuration", content.chosen());
+        content.names().forEach(body.putArray("configurations")::add);
+        context.response().setStatusCode(status).putHeader(CONTENT_TYPE, JSON).putHeader(CACHE_CONTROL, NO_STORE)
+                .end(body.toString());
     }
 
     /** Tells the sessions of the test login about a logout the application has answered. */
@@ -144,6 +224,8 @@ public class TestServerRoutes {
                     streams.track(context.request());
                 } else if (Additions.LOGOUT_REQUEST.equals(path)) {
                     afterLogout(context);
+                } else if (RAIL_REQUEST.equals(path)) {
+                    asUserOfTheScenario(context);
                 }
                 context.next();
             }

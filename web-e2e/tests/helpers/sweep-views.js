@@ -8,7 +8,8 @@
  *
  * - `name` names the state in the title of a test; the first row of a route carries the route id as its name.
  * - `route` is the route id of `canonical-addresses.json` the address belongs to.
- * - `scenario` is the profile of the mock, `name` or `name#state` (web-mock/README.adoc).
+ * - `scenario` is the profile of the mock, `name` or `name#state` (web-mock/README.adoc), with `@configuration` behind
+ *   it for another configuration of the test server (test-server/README.adoc).
  * - `address` is a canonical address, with its query.
  * - `view` is the test id the page shows when it is drawn (the same ids as `router-coverage.test.ts`).
  * - `ready` is optional: the test id of a part that the view draws only after its own request is answered (the view test id
@@ -118,7 +119,7 @@ export const SHELL_VIEWS = [
   ['due without a release request', 'due', 'empty', '/', 'due-view'],
   ['due while the stream is degraded', 'due', 'degraded', '/', 'due-view'],
   // A document category with a long name in the rail; the phone's "More" is opened in rail.spec.js.
-  ['due rail long name', 'due', 'workshop#rail-long-name', '/', 'due-view'],
+  ['due rail long name', 'due', 'workshop@long-name', '/', 'due-view'],
   ['welcome', 'welcome', 'first-login', '/welcome', 'welcome-view'],
   ['no rights', 'due', 'no-rights', '/', 'no-rights-view'],
   ['not found', 'reports.report', 'workshop', '/reports/trends', 'not-found-view'],

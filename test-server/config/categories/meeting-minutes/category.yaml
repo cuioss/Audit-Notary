@@ -1,0 +1,7 @@
+# The document category meeting-minutes of the scenarios of web-mock: its display descriptor is the one the rail answers.
+id: meeting-minutes
+display:
+  name: {en: Meeting minutes, de: Besprechungsprotokolle}
+  description: {en: "What was decided in which meeting", de: "Was in welcher Besprechung beschlossen wurde"}
+  icon: kind-report
+  color: grey

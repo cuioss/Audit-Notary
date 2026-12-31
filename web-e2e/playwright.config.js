@@ -10,10 +10,10 @@ import {
 
 /**
  * The end-to-end suite (doc/specification/testing.adoc): the Vite dev server of web-app, whose `/api` and
- * `/mock` go to web-mock, which the global setup starts.
+ * `/mock` go to the test server (test-server), which the global setup starts.
  *
- * One worker per process: the mock is one instance whose profile the tests switch. A sharded run
- * (scripts/run-shards.js) starts one process per shard, each with its own ports, its own mock, its own dev server
+ * One worker per process: the test server is one instance whose profile the tests switch. A sharded run
+ * (scripts/run-shards.js) starts one process per shard, each with its own ports, its own test server, its own dev server
  * with its own dependency cache, and its own output directory.
  *
  * Three projects: `desktop` and `phone` are the functional suite, `sweeps` the two sweeps over every view (the

@@ -11,7 +11,8 @@
     <packaging>pom</packaging>
     <name>Audit Notary Web E2E</name>
     <description>The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of web-app and
-        the mock server web-mock (doc/specification/testing.adoc, AUN-TEST-1). Runs with the profile e2e, the two sweeps
+        the test server test-server, the application with the scripted answers of web-mock
+        (doc/specification/testing.adoc, AUN-TEST-1). Runs with the profile e2e, the two sweeps
         over every view with the profile e2e-sweeps.
     </description>
 

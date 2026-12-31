@@ -57,15 +57,17 @@ record ModuleFileReader(DescriptorReader descriptors) {
     }
 
     /**
-     * @param module the declaration of the module
-     * @param file   the mapping of its file
+     * @param module   the declaration of the module
+     * @param file     the mapping of its file
+     * @param displays receives the display descriptor of the module, by its id
      * @return the states of its parts
      */
-    Map<String, PartState> read(ModuleDeclaration module, YamlNode file) {
+    Map<String, PartState> read(ModuleDeclaration module, YamlNode file, Map<String, DisplayDescriptor> displays) {
         file.allowKeys(KEYS);
         file.child(MODULE_KEY).text().filter(id -> !id.equals(module.id())).ifPresent(_ -> file.child(MODULE_KEY)
                 .report(ViolationCode.ID_MISMATCH, "must equal the name of the file"));
-        descriptors.display(file.child(DescriptorReader.DISPLAY_KEY));
+        descriptors.display(file.child(DescriptorReader.DISPLAY_KEY))
+                .ifPresent(display -> displays.put(module.id(), display));
         DescriptorReader.owner(file.child(DescriptorReader.OWNER_KEY));
         var states = parts(module, file.child(PARTS_KEY));
         settings(module, file.child(SETTINGS_KEY));

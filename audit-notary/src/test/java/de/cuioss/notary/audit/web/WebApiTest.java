@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -101,6 +102,47 @@ class WebApiTest {
         @DisplayName("answers the due list for a session")
         void due() {
             given().cookie(Cookies.SESSION, session.id()).get("/api/v1/due").then().statusCode(200);
+        }
+
+        @Test
+        @DisplayName("answers the rail of the session: what its groups may read, between the fixed lenses")
+        void rail() {
+            var body = given().cookie(Cookies.SESSION, session.id()).get("/api/v1/rail").then().statusCode(200)
+                    .extract().jsonPath();
+
+            assertEquals(List.of("work", "registers"), body.getList("groups.id"));
+            assertEquals(Map.of("en", "Work", "de", "Arbeit"), body.getMap("groups[0].name"));
+            assertEquals("shell.group.registers", body.getString("groups[1].name"));
+            assertEquals(List.of("due", "samm"), body.getList("groups[0].entries.element"));
+            assertEquals(Map.of("element", "due", "source", "lens", "address", "/", "display",
+                            Map.of("name", "lens.due", "description", "lens.due.description", "icon", "lens-due", "color", "grey")),
+                    body.getMap("groups[0].entries[0]"));
+            assertEquals(Map.of("element", "samm", "source", "module", "address", "/samm", "display",
+                            Map.of("name", Map.of("en", "SAMM", "de", "SAMM"),
+                                    "description", Map.of("en", "OWASP SAMM assessments of teams and services",
+                                            "de", "OWASP-SAMM-Bewertungen von Teams und Diensten"),
+                                    "icon", "lens-samm", "color", "blue")),
+                    body.getMap("groups[0].entries[1]"));
+            assertEquals(List.of("catalogs", "reports", "settings"), body.getList("groups[1].entries.element"));
+        }
+
+        @Test
+        @DisplayName("answers a session without a right the fixed lenses only")
+        void railWithoutRights() {
+            var visitor = sessions.open(new LoginIdentity("https://idp.example.org/realms/audit-notary", "sub-2",
+                    "Kim Visitor", List.of("visitors"), Instant.now(), "1"));
+
+            var body = given().cookie(Cookies.SESSION, visitor.id()).get("/api/v1/rail").then().statusCode(200)
+                    .extract().jsonPath();
+
+            assertEquals(List.of(List.of("due"), List.of("catalogs", "reports", "settings")),
+                    body.getList("groups.entries.element"));
+        }
+
+        @Test
+        @DisplayName("refuses the rail without a session")
+        void railUnauthenticated() {
+            assertEquals("UNAUTHENTICATED", given().get("/api/v1/rail").then().statusCode(401).extract().path("outcome"));
         }
 
         @Test

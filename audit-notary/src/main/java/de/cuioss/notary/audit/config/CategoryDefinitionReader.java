@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.config;
 
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -40,10 +41,11 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
             DescriptorReader.OWNER_KEY);
 
     /**
-     * @param id the id of the document category, the name of its directory
+     * @param id       the id of the document category, the name of its directory
+     * @param displays receives the display descriptor of the document category, by its id
      * @return the ids of its document types; empty when they cannot be read, with the violation reported
      */
-    Optional<Set<String>> read(String id) {
+    Optional<Set<String>> read(String id, Map<String, DisplayDescriptor> displays) {
         var descriptors = new DescriptorReader(shared.icons());
         var directory = ConfigurationFiles.CATEGORIES + "/" + id;
         if (ModuleRegistry.RESERVED_IDS.contains(id) || shared.outsideShell().contains(id)) {
@@ -57,7 +59,8 @@ record CategoryDefinitionReader(ConfigurationFiles files, SharedNames shared) {
             category.child(DescriptorReader.ID).text().filter(own -> !own.equals(id))
                     .ifPresent(_ -> category.child(DescriptorReader.ID).report(ViolationCode.ID_MISMATCH,
                             "must equal the name of the directory"));
-            descriptors.display(category.child(DescriptorReader.DISPLAY_KEY));
+            descriptors.display(category.child(DescriptorReader.DISPLAY_KEY))
+                    .ifPresent(display -> displays.put(id, display));
             DescriptorReader.owner(category.child(DescriptorReader.OWNER_KEY));
         });
         return files.read(directory + "/kinds.yaml").flatMap(definition -> documentTypes(definition, descriptors));

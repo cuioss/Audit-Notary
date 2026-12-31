@@ -79,6 +79,35 @@ class WebLoginIT {
     }
 
     @Test
+    @DisplayName("the rail the web app reads holds the modules of the configuration the user may read, and the fixed lenses")
+    void rail() {
+        var login = Stack.login("alex-assessor", "/");
+        var answer = Stack.request().cookie(Stack.SESSION_COOKIE, login.sessionId()).get(Stack.BASE + "/api/v1/rail");
+        var rail = answer.jsonPath();
+
+        assertEquals(200, answer.statusCode(), "the web app shows its notice when the read of the rail fails");
+        assertEquals(List.of("work", "registers"), rail.getList("groups.id"));
+        assertEquals(List.of(List.of("due", "samm"), List.of("catalogs", "reports", "settings")),
+                rail.getList("groups.entries.element"));
+        assertEquals("module", rail.getString("groups[0].entries[1].source"));
+        assertEquals("SAMM", rail.getString("groups[0].entries[1].display.name.en"));
+        assertEquals("/samm", rail.getString("groups[0].entries[1].address"));
+        assertEquals("lens.due", rail.getString("groups[0].entries[0].display.name"));
+        assertEquals("shell.group.registers", rail.getString("groups[1].name"));
+    }
+
+    @Test
+    @DisplayName("the rail of a user without a right on a content element holds the fixed lenses only")
+    void railWithoutRights() {
+        var login = Stack.login("otto-outsider", "/");
+        var rail = Stack.request().cookie(Stack.SESSION_COOKIE, login.sessionId()).get(Stack.BASE + "/api/v1/rail")
+                .jsonPath();
+
+        assertEquals(List.of(List.of("due"), List.of("catalogs", "reports", "settings")),
+                rail.getList("groups.entries.element"));
+    }
+
+    @Test
     @DisplayName("a callback without the login transaction opens no session")
     void callbackWithoutTransaction() {
         var answer = Stack.request().get(Stack.BASE + "/api/v1/auth/callback?code=forged&state=forged");

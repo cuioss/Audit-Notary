@@ -61,10 +61,11 @@ final class ContentReader {
         typesByCategory.clear();
         var kinds = typesByCategory;
         var directories = files.categoryDirectories();
-        directories.orElse(List.of()).forEach(id -> kinds.put(id, definitions.read(id)));
+        var displays = new HashMap<String, DisplayDescriptor>();
+        directories.orElse(List.of()).forEach(id -> kinds.put(id, definitions.read(id, displays)));
         var elements = elements(kinds, directories.isPresent());
-        var parts = modules(elements);
-        return new ContentSettings(language, List.copyOf(elements.values()), rail(elements), parts);
+        var parts = modules(elements, displays);
+        return new ContentSettings(language, List.copyOf(elements.values()), rail(elements), parts, displays);
     }
 
     /**
@@ -146,7 +147,8 @@ final class ContentReader {
         return excluded;
     }
 
-    private Map<String, Map<String, PartState>> modules(Map<String, ContentSettings.Element> elements) {
+    private Map<String, Map<String, PartState>> modules(Map<String, ContentSettings.Element> elements,
+            Map<String, DisplayDescriptor> displays) {
         var reader = new ModuleFileReader(new DescriptorReader(shared.icons()));
         var listed = files.moduleFiles();
         if (listed.isEmpty()) {
@@ -162,7 +164,7 @@ final class ContentReader {
             // The file of a module that is switched off stays as it is; when it is there, it is checked as well.
             if (present.contains(module.id()) || element != null && !element.off()) {
                 files.read(moduleFile(module.id()))
-                        .ifPresent(file -> parts.put(module.id(), reader.read(module, file)));
+                        .ifPresent(file -> parts.put(module.id(), reader.read(module, file, displays)));
             }
         }
         return parts;
@@ -200,6 +202,8 @@ final class ContentReader {
         var id = node.text().orElse("");
         if (!id.isEmpty() && !GROUP_ID.matcher(id).matches()) {
             node.report(ViolationCode.PATTERN, "must match " + GROUP_ID);
+        } else if (ContentSettings.REGISTERS.equals(id)) {
+            node.report(ViolationCode.RESERVED_ID, "is the id of the group of the fixed lenses, choose another one");
         } else if (!id.isEmpty() && !ids.add(id)) {
             node.report(ViolationCode.DUPLICATE_GROUP, "is the id of another group");
         }

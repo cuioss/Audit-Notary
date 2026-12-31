@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadMessages } from '../../test/catalogue-fixture';
+import { lensAddress, LENSES, type Lens } from '../routes';
 import {
   bodyOf,
+  CONFIGURATION_OF_A_STATE,
   FIRST_LOGIN_REQUESTS,
   HANDLERS,
   mockMessages,
@@ -245,62 +247,96 @@ describe('scenarioFetch', () => {
     );
   });
 
-  describe('the rail handler of the mock', () => {
-    /** The groups of the answer, each as `id: element element`, as the mock's `RailTest` writes them. */
-    async function drawn(profile: string, state?: string): Promise<string> {
-      const scenario = scenarioFetch(profile);
-      if (state !== undefined) scenario.goto(state);
-      const answer = (await (await scenario.fetch('/api/v1/rail')).json()) as {
-        groups: { id: string; entries: { element: string }[] }[];
-      };
+  describe('the rail, which the application answers', () => {
+    /** The groups of the answer, each as `id: element element`. */
+    async function drawn(reference: string, configuration?: string): Promise<string> {
+      const answer = (await (
+        await scenarioFetch(reference, configuration).fetch('/api/v1/rail')
+      ).json()) as { groups: { id: string; entries: { element: string }[] }[] };
       return answer.groups
         .map(({ id, entries }) => `${id}: ${entries.map(({ element }) => element).join(' ')}`)
         .join(' | ');
     }
 
-    // The rows of the mock's `RailTest`: the twin answers what the mock answers.
+    // The rows of `RecordedAnswersTest` of `test-server`: the twin answers what the test server answered.
     it.each([
       [
         'workshop',
         undefined,
         'work: due samm threat-models incident-reports isms | documents: test-note',
       ],
+      ['workshop', 'module-off', 'work: due samm incident-reports isms | documents: test-note'],
       [
         'workshop',
-        'rail-module-off',
-        'work: due samm incident-reports isms | documents: test-note',
-      ],
-      [
-        'workshop',
-        'rail-category-placed',
+        'category-placed',
         'work: due samm test-note threat-models incident-reports isms',
       ],
       [
         'workshop',
-        'rail-unlisted',
+        'unlisted',
         'work: due samm threat-models isms incident-reports | documents: meeting-minutes test-note',
       ],
       [
         'workshop',
-        'rail-reordered',
+        'reordered',
         'documents: due test-note | work: isms samm incident-reports threat-models',
       ],
       [
-        'workshop',
-        'category-only-switched-off',
+        'workshop#category-only-switched-off',
+        undefined,
         'work: due samm threat-models incident-reports isms',
+      ],
+      [
+        'workshop#category-two',
+        undefined,
+        'work: due samm threat-models incident-reports isms | documents: test-note meeting-minutes',
       ],
       ['catalog-admin', undefined, 'work: due samm'],
       ['category-admin', undefined, 'work: due | documents: test-note'],
       ['no-rights', undefined, 'work: due'],
       ['empty', undefined, 'work: due samm threat-models isms'],
-    ])('answers the rail of %s in the state %s', async (profile, state, expected) => {
-      expect(await drawn(profile, state)).toBe(
-        `${expected} | registers: catalogs reports settings`,
-      );
+    ])(
+      'answers the rail of %s under the configuration %s',
+      async (reference, configuration, expected) => {
+        expect(await drawn(reference, configuration)).toBe(
+          `${expected} | registers: catalogs reports settings`,
+        );
+      },
+    );
+
+    it('names the configuration of every state that scripts a list of the categories of its own', () => {
+      const scripting = fs
+        .readdirSync(SCENARIO_DIR)
+        .filter((file) => file.endsWith('.json'))
+        .flatMap((file) => {
+          const { states } = JSON.parse(fs.readFileSync(path.join(SCENARIO_DIR, file), 'utf8')) as {
+            states?: Record<string, { routes?: Record<string, unknown> }>;
+          };
+          return Object.entries(states ?? {})
+            .filter(([, state]) => state.routes?.['GET /api/v1/categories'] !== undefined)
+            .map(([state]) => `${file.slice(0, -'.json'.length)}#${state}`);
+        });
+      expect(scripting).not.toEqual([]);
+      expect(scripting.filter((state) => !CONFIGURATION_OF_A_STATE.has(state))).toEqual([]);
     });
 
-    it('answers the members of an entry and nothing of the data file besides', async () => {
+    it('answers the recorded answer whatever the state of the scenario is', async () => {
+      const scenario = scenarioFetch('workshop');
+      const before = await (await scenario.fetch('/api/v1/rail')).json();
+      scenario.goto('saved-by-other');
+      expect(await (await scenario.fetch('/api/v1/rail')).json()).toEqual(before);
+    });
+
+    it('fails for a configuration no answer of the profile is recorded under', async () => {
+      await expect(scenarioFetch('read-only', 'module-off').fetch('/api/v1/rail')).rejects.toThrow(
+        'rail.json records no answer for read-only under module-off',
+      );
+      await expect(
+        scenarioFetch('workshop', 'no-such-configuration').fetch('/api/v1/rail'),
+      ).rejects.toThrow('rail.json records no answer for workshop under no-such-configuration');
+    });
+
+    it('answers the members of an entry', async () => {
       const answer = await scenarioFetch('workshop').fetch('/api/v1/rail');
       const { groups } = (await answer.json()) as {
         groups: { name: unknown; entries: unknown[] }[];
@@ -334,18 +370,35 @@ describe('scenarioFetch', () => {
         entries.flatMap(({ display }) => [display.name, display.description]),
       );
       expect(keys).toHaveLength(8);
+      // The fixed lenses of the application are those of the web app, in its order.
+      expect(
+        (groups as unknown as { entries: { element: string }[] }[]).flatMap(({ entries }) =>
+          entries.map(({ element }) => element),
+        ),
+      ).toEqual([...LENSES]);
+      // And each stands at the address the web app has for that lens.
+      expect(
+        (groups as unknown as { entries: { element: Lens; address: string }[] }[]).flatMap(
+          ({ entries }) => entries.map(({ element, address }) => [element, address]),
+        ),
+      ).toEqual(LENSES.map((lens) => [lens, lensAddress(lens)]));
       for (const locale of ['en', 'de'] as const) {
         const messages = loadMessages(locale);
         expect([...keys, 'shell.group.registers'].filter((key) => !messages[key])).toEqual([]);
       }
     });
 
-    it('refuses the rail before the own entry is saved, and answers it afterwards', async () => {
+    it('answers the rail before the own entry is saved, as the application does, and not without a session', async () => {
       const scenario = scenarioFetch('first-login');
-      const refused = await scenario.fetch('/api/v1/rail');
-      expect(refused.status).toBe(403);
+      const answered = await scenario.fetch('/api/v1/rail');
+      expect(answered.status).toBe(200);
+      expect(await drawn('first-login')).toBe(
+        'work: due samm | registers: catalogs reports settings',
+      );
+      const refused = await scenario.fetch('/api/v1/samm/models');
       expect(await refused.json()).toEqual({ outcome: 'FIRST_LOGIN_REQUIRED' });
-      expect((await scenario.fetch('/api/v1/directory/me')).status).toBe(200);
+      const ended = scenarioFetch('workshop#session-ended');
+      expect((await ended.fetch('/api/v1/rail')).status).toBe(401);
     });
   });
 
