@@ -274,7 +274,7 @@ class RecordedAnswersTest {
 
     @Test
     @DisplayName("the scripted list of the categories of more than one profile is held against the rail")
-    void scriptedListsOfTheProfiles() throws IOException {
+    void scriptedListsOfTheProfiles() throws Exception {
         var profiles = scriptedLists().map(pair -> (String) pair.get()[0]).filter(name -> !name.contains("#")).toList();
 
         assertTrue(profiles.containsAll(List.of(WORKSHOP, "read-only", "category-admin", "release")), profiles::toString);
