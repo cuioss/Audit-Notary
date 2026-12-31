@@ -1057,8 +1057,8 @@ It does not check yet: the message files, the schemas, workflows, templates and 
 member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
 `repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
 default; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
-ignores. Nothing in the server uses the content elements it has read yet: it does not answer
-`GET /api/v1/rail`, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. Of the rules on `placement` it runs those that
+ignores. Of the content elements it has read, the server uses the switched-on ones, their display descriptors and the
+rail groups: it answers `GET /api/v1/rail` from them, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. Of the rules on `placement` it runs those that
 need only the file: it does not check yet the alias of a deleted repository, the placement history with the `catalogs`
 entry that differs from the applied one, and the path of the `configuration` entry against
 `audit-notary.configuration.path`, a start setting that is not built. It reads the placement map and serves nothing
