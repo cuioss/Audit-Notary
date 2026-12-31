@@ -1282,30 +1282,9 @@ stores nothing, and the e2e flows type the same values.
 document id (`/samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2/assessment/01JZD3G5J7M9P1R3T5W7Y9B1D4`). This page names a scope
 and an assessment by their titles; the data files keep a readable name of the scope and the period in their names.
 
-[cols="2,3,5"]
-|===
-|Scope |Its id |Its assessments
-
-|*Payments*
-|`01JZC1D3F5H7K9N1Q3S5V7X9Z2`
-|2025 Q4 `01JZD1E3G5J7M9P1R3T5W7Y9B2`, 2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3`, 2026 Q4 `01JZD3G5J7M9P1R3T5W7Y9B1D4`
-
-|*Identity Platform*
-|`01JZC2E4G6J8M0P2R4T6W8Y0A3`
-|2026 Q4 `01JZD4H6K8N0Q2S4V6X8Z0C2E5`
-
-|*Web shop*
-|`01JZC3F5H7K9N1Q3S5V7X9Z1B4`
-|2026 Q3 `01JZD5J7M9P1R3T5W7Y9B1D3F6`, the created 2026 Q4 `01JZD6K8N0Q2S4V6X8Z0C2E4G7`
-
-|*Organisation*
-|`01JZC4G6J8M0P2R4T6W8Y0A2C5`
-|2026 H1 `01JZD7M9P1R3T5W7Y9B1D3F5H8`, the created 2026 H2 `01JZD8N0Q2S4V6X8Z0C2E4G6J9`
-
-|*Mobile Apps*, the created scope
-|`01JZC5H7K9N1Q3S5V7X9Z1B3D6`
-|The created 2026 Q4 `01JZD9P1R3T5W7Y9B1D3F5H7K0`
-|===
+The ids are the constants of `src/test/java/de/cuioss/notary/audit/mock/SammIds.java`, one for each scope and each
+assessment, the ones the states create included; `web-e2e/tests/helpers/samm-ids.js` and
+`web-app/src/lib/test/sammIds.ts` hold the same constants for the tests in their language.
 
 In `workshop`, `GET /api/v1/samm/scopes/{scope}` answers `404 NOT_FOUND` for a
 scope the profile does not hold, and the web app shows the not-found view for it.
