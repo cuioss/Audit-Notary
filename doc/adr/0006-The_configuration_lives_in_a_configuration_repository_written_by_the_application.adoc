@@ -24,8 +24,9 @@ holds two different things:
 
 * what the container needs to start at all: the identity provider, the application's origin, the remotes and the Git
   credential; and
-* the policy of the organisation: which repositories exist, who may do what in which of them, which categories are on,
-  when step-up is required, how long drafts live.
+
+* the policy of the organisation: which repositories exist, who may do what on which content element, which
+  categories are on, when step-up is required, how long drafts live.
 
 The second part changes with the organisation, not with the deployment: a new incident repository every year, a new
 group with rights, a document category switched on. As a mounted file each such change is a change of the deployment,

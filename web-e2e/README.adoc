@@ -81,7 +81,7 @@ What the runner does:
 
 * Every output line carries the prefix `[i/N]`. The runner ends with one summary line per shard and a total with the
   wall time, and exits non-zero when a shard failed or was interrupted. A shard it interrupted does not reach its global
-  teardown, so the runner stops that shard's mock itself (`test-server/stop.sh -p <port>`).
+  teardown, so the runner stops that shard's test server itself (`test-server/stop.sh -p <port>`).
 
 [#a-linux-browser]
 === In the browser CI uses
@@ -259,7 +259,7 @@ shows as a failing gate.
 of `playwright.config.js` is already up by then. It then warms the dev server up: a browser loads `/login` and the shell
 once and waits until each has drawn itself, so the first test of a run does not pay for the first transform of every
 module (see _Cold start_). Then it writes the ready marker `.ready` into the output base, which `scripts/run-shards.js`
-waits for, and after the suite it stops the mock with `test-server/stop.sh -p <port>`
+waits for, and after the suite it stops the test server with `test-server/stop.sh -p <port>`
 
 |`scripts/run-shards.js`
 |The shard runner of `npm run test:e2e` and `npm run test:sweeps` (see _Running_)

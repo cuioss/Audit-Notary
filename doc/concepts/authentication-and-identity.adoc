@@ -169,10 +169,10 @@ applies as it stands; the application adds three things:
 [#_rights]
 == Rights
 
-Who may read and write a repository through the application comes from the identity provider through Token Sheriff:
-a configured mapping from groups to repositories and to the actions *read*, *edit*, *approve* and *administer
-catalogs*. No right is derived from the roles of the directory; who may approve is a matter of access, not of the
-catalog of roles. Deriving rights from roles is a possible extension; the assignment of such a role then needs a
+Who may read and write a content element through the application comes from the identity provider through Token
+Sheriff: a configured mapping from groups to content elements, the configuration area and the catalogs, and to the
+actions *read*, *edit*, *approve*, *administer catalogs* and *administer categories*. A repository grants no right. No
+right is derived from the roles of the directory; who may approve is a matter of access, not of the catalog of roles. Deriving rights from roles is a possible extension; the assignment of such a role then needs a
 confirmation or comes from the identity provider.
 
 The mapping is part of the configuration area and changes without a restart. One right stays outside it:

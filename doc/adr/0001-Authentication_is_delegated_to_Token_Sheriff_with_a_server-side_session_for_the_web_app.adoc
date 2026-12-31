@@ -32,7 +32,7 @@ application; the identity provider is the external system.
   (xref:../specification/authentication.adoc#AUN-AUTH-1[AUN-AUTH-1]).
 * Step-up for releases uses RFC 9470 through the client.
 * Agents present bearer tokens that `token-sheriff-validation-quarkus` validates.
-* Rights come from identity-provider groups, mapped per repository. Directory roles grant nothing.
+* Rights come from identity-provider groups, mapped per content element. Directory roles grant nothing.
 
 The details are in xref:../concepts/authentication-and-identity.adoc[Authentication and Identity].
 
