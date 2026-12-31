@@ -31,8 +31,10 @@ const CHOICE_PROPS: Record<string, string> = {
  */
 const EXEMPT: { finding: string; reason: string }[] = [
   {
-    finding: 'views/SettingsView.svelte: ChoiceGroup "theme" <- array literal in views/SettingsView.svelte',
-    reason: 'The theme is a setting of the user’s interface, not a value of a document (What Is Not a Choice).',
+    finding:
+      'views/SettingsView.svelte: ChoiceGroup "theme" <- array literal in views/SettingsView.svelte',
+    reason:
+      'The theme is a setting of the user’s interface, not a value of a document (What Is Not a Choice).',
   },
   {
     finding:
@@ -49,7 +51,8 @@ const EXEMPT: { finding: string; reason: string }[] = [
   {
     finding:
       'views/reports/ThreatEvaluationTable.svelte: Select <- THREAT_SORTS -> array literal in reports/reports.ts',
-    reason: 'The sort order of the threat evaluation is how a view is shown, not a value of a document (What Is Not a Choice).',
+    reason:
+      'The sort order of the threat evaluation is how a view is shown, not a value of a document (What Is Not a Choice).',
   },
   {
     finding:
@@ -135,7 +138,8 @@ function walk(node: unknown, visit: (node: Node) => void, seen = new WeakSet<obj
 function isLiteralValue(expression: unknown): boolean {
   const node = unwrapped(expression);
   if (!isNode(node)) return false;
-  if (node.type === 'Literal') return typeof node.value === 'string' || typeof node.value === 'number';
+  if (node.type === 'Literal')
+    return typeof node.value === 'string' || typeof node.value === 'number';
   return node.type === 'TemplateLiteral' && (node.expressions as unknown[]).length === 0;
 }
 
@@ -149,7 +153,9 @@ function isLiteralChoice(element: unknown): boolean {
   if (node.type !== 'ObjectExpression') return isLiteralValue(node);
   return (node.properties as Node[]).some(
     (property) =>
-      property.type === 'Property' && nameOf(property.key) === 'value' && isLiteralValue(property.value),
+      property.type === 'Property' &&
+      nameOf(property.key) === 'value' &&
+      isLiteralValue(property.value),
   );
 }
 
@@ -169,7 +175,11 @@ function returnedValues(fn: unknown): unknown[] {
       node.forEach(visit);
       return;
     }
-    if (!isNode(node) || node.type.endsWith('FunctionExpression') || node.type === 'FunctionDeclaration') {
+    if (
+      !isNode(node) ||
+      node.type.endsWith('FunctionExpression') ||
+      node.type === 'FunctionDeclaration'
+    ) {
       return;
     }
     if (node.type === 'ReturnStatement') values.push(node.argument);
@@ -278,7 +288,8 @@ class Sources {
       fragment = tree.fragment;
       // `{@const name = ...}` declares a name of the markup.
       walk(fragment, (node) => {
-        if (node.type === 'ConstTag' && isNode(node.declaration)) declare(node.declaration, bindings);
+        if (node.type === 'ConstTag' && isNode(node.declaration))
+          declare(node.declaration, bindings);
       });
     } else {
       // A script module is read as the module script of a component: the parser of Svelte reads its TypeScript.
@@ -458,7 +469,9 @@ describe('the options of the choice components', () => {
    * @returns the findings of the planted component, read from the planted files only
    */
   const plant = (files: Record<string, string>, scanned: string) => {
-    const planted = new Map(Object.entries(files).map(([name, text]) => [path.join(lib, name), text]));
+    const planted = new Map(
+      Object.entries(files).map(([name, text]) => [path.join(lib, name), text]),
+    );
     const sources = new Sources(lib, (file) => planted.get(file) ?? null);
     return literalOptions(path.join(lib, scanned), sources).map(named);
   };
@@ -480,7 +493,9 @@ describe('the options of the choice components', () => {
         },
         'views/samm/Planted.svelte',
       ),
-    ).toEqual(['views/samm/Planted.svelte: ChoiceGroup <- array literal in views/samm/Planted.svelte']);
+    ).toEqual([
+      'views/samm/Planted.svelte: ChoiceGroup <- array literal in views/samm/Planted.svelte',
+    ]);
   });
 
   it('knows an imported constant mapped to the options of a Select', () => {
@@ -498,7 +513,9 @@ describe('the options of the choice components', () => {
         },
         'views/isms/Planted.svelte',
       ),
-    ).toEqual(['views/isms/Planted.svelte: Select <- RISK_RATINGS -> array literal in api/types.ts']);
+    ).toEqual([
+      'views/isms/Planted.svelte: Select <- RISK_RATINGS -> array literal in api/types.ts',
+    ]);
   });
 
   it('follows a constant through $derived, a re-export and an import under another name', () => {
@@ -556,7 +573,8 @@ describe('the options of the choice components', () => {
     expect(
       plant(
         {
-          'choices/choices.ts': 'export function enumOptions(values: string[]) { return values; }\n',
+          'choices/choices.ts':
+            'export function enumOptions(values: string[]) { return values; }\n',
           'views/threats/Served.svelte': component(
             [
               "  import Select from '../../components/Select.svelte';",
@@ -594,7 +612,9 @@ describe('the options of the choice components', () => {
     const exempt = new Set(EXEMPT.map((entry) => entry.finding));
     expect(findings.filter((finding) => !exempt.has(finding))).toEqual([]);
     // An exemption whose list is gone goes from the list too.
-    expect(EXEMPT.map((entry) => entry.finding).filter((finding) => !findings.includes(finding))).toEqual([]);
+    expect(
+      EXEMPT.map((entry) => entry.finding).filter((finding) => !findings.includes(finding)),
+    ).toEqual([]);
   });
 
   it('names a reason for every exemption', () => {

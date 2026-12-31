@@ -38,9 +38,9 @@ because the web app posts it.
 <<_addresses_outside_the_shell>> lists them with the requests they make.
 
 * The control routes of the mock (`/mock/*`) are no part of the API; the test server has them, the application does not.
-* *What the application serves today.* The application answers the shell requests only: `GET /api/v1/status` (without the
+* *What the application serves today.* The application answers the shell requests and the rail only: `GET /api/v1/status` (without the
 members `loginProvider` and `stepUp`), `GET /api/v1/messages`, `GET /api/v1/session` (without `directoryConfirmationDue`),
-`GET /api/v1/events`, `GET /api/v1/due` (always an empty list) and the login endpoints `GET /api/v1/auth/login`,
+`GET /api/v1/events`, `GET /api/v1/due` (always an empty list), `GET /api/v1/rail` and the login endpoints `GET /api/v1/auth/login`,
 `GET /api/v1/auth/callback` and `POST /api/v1/auth/logout`. Every other row is answered by the scripted answers of `web-mock` only, until the
 document, directory and administration services are built; `test-server/src/main/resources/answers.txt` lists for every row who
 answers it in the test server (xref:testing.adoc#AUN-TEST-1[AUN-TEST-1]); the web app is built against the rows, not against the application
@@ -205,7 +205,8 @@ and the rights and the status the installation, and neither carries the configur
 Search])
 |none
 |xref:web-app.adoc#AUN-WEB-3[AUN-WEB-3], xref:web-app.adoc#AUN-WEB-9[AUN-WEB-9]
-|`PROVISIONAL`; answered by the mock, not by the application
+|`SPECIFIED`; the refusal before the own entry is saved comes with the directory
+(xref:directory.adoc#AUN-DIR-2[AUN-DIR-2])
 
 6+h|Login and logout
 
@@ -7140,7 +7141,8 @@ document type's entry
 |The id of a document category does not match the segment rule of `canonical-addresses.json` or holds a character
 outside `[a-z0-9-]`, or the id of a document type does not match `rule.type` of that file (`ID_PATTERN`); the id of a
 document category is reserved, the id of a module, `q` and `mcp` included; `RESERVED_ID` at `/placement/configuration` also a content element with the id `configuration`, the key
-of the configuration area's entry
+of the configuration area's entry, and at `/rail/groups/<n>/id` a rail group with the id `registers`, the id of the group
+of the fixed lenses (<<_the_rail>>)
 |`error`
 
 |`UNKNOWN_PART`, `PART_MISSING`
@@ -9689,7 +9691,8 @@ assertions, and the limit (`testTimeout`, `vite.config.ts`) is 15 s. Neither a h
 with their commits and conditions, are in xref:../development/README.adoc[Development], _The slowest Vitest files_.
 
 . *The accessibility sweep is one table of views and runs in a target of its own.* It is not part of the default end-to-end run: the
-sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code. Its
+sweep target (`-Pe2e-sweeps`) runs on demand and in the workflow E2E Sweeps after a merge on `main` that changes the web code, the
+application or the test server. Its
 durations and its test counts, with their runs, commits and conditions, are in
 xref:../development/README.adoc#e2e-test-counts[Development, _End-to-end suite_]. `a11y-sweep.spec.js` goes
 through every canonical address with axe in both themes and both languages, the keyboard, reduced motion, the phone and the dialogs.

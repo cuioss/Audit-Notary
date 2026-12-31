@@ -50,13 +50,16 @@ Built in the mock only:
 
 Built in the server only:
 
+* the list of the rail, `GET /api/v1/rail`, from `categories`, `rail` and the display descriptors of the module files and
+  of `category.yaml`, with the entries the user may read
+  (xref:../specification/rest-api.adoc#_the_rail[REST API Register, The Rail]);
+
 * the module registry: the modules with their parts, what each part relies on, their settings and the catalogs they offer;
 * the validation of `categories`, `rail` and `content-language`, of the module files and of the display descriptors in
   `category.yaml` and `kinds.yaml`, at the start and with `--validate-config`
   (xref:../specification/configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]).
 
-Nothing else is built yet: the server reads these files, shows
-nothing of them and does not answer `GET /api/v1/rail`. Of the first step of <<_implementation_order>> two parts are
+Nothing else is built yet: beside the rail, the server shows nothing of these files. Of the first step of <<_implementation_order>> two parts are
 open: the migration that writes `content-language`, and the display block in the files of a category that the mock
 serves.
 

@@ -66,7 +66,7 @@ describe('the place of an address', () => {
   });
 
   it('is unknown for every address of a module that is switched off, and says nothing of the module', async () => {
-    railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
+    railRead.set({ state: 'ready', list: await railOf('module-off') });
     for (const address of ['/threat-models', threatAddresses.serviceAddress('payment-api')]) {
       expect(place(address)).toEqual(place('/no/such/address/at-all'));
     }
@@ -74,8 +74,8 @@ describe('the place of an address', () => {
   });
 
   it('is unknown for a module the user may not read', async () => {
-    const rights = [{ repository: 'samm-assessments', actions: ['read'] }];
-    railRead.set({ state: 'ready', list: await railOf('rail.json', rights) });
+    // The user of `first-login` may read SAMM alone.
+    railRead.set({ state: 'ready', list: await railOf('default', 'first-login') });
     expect(place('/isms').answer).toBe('unknown');
     expect(place('/samm').answer).toBe('view');
   });
@@ -94,7 +94,7 @@ describe('the place of an address', () => {
   });
 
   it('answers with its view for a session without a right, which the page tells in place of every view', async () => {
-    railRead.set({ state: 'ready', list: await railOf('rail.json', []) });
+    railRead.set({ state: 'ready', list: await railOf('default', 'no-rights') });
     session.set({
       user: { pseudonym: 'p', name: 'Alex Example' },
       rights: [],

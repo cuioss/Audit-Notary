@@ -12,6 +12,7 @@ package de.cuioss.notary.audit.config;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -46,26 +47,29 @@ record DescriptorReader(Set<String> icons) {
      * beside them.
      *
      * @param node the mapping that holds the members
+     * @return the descriptor as the mapping states it; a member that is missing is empty, and its violation reported
      */
-    void descriptor(YamlNode node) {
-        texts(node.child(NAME));
-        texts(node.child("description"));
-        node.child("icon").text().filter(icon -> !icons.contains(icon)).ifPresent(_ -> node.child("icon")
+    DisplayDescriptor descriptor(YamlNode node) {
+        var name = texts(node.child(NAME));
+        var description = texts(node.child("description"));
+        var icon = node.child("icon").text();
+        icon.filter(named -> !icons.contains(named)).ifPresent(_ -> node.child("icon")
                 .report(ViolationCode.ICON_UNKNOWN, "names no icon of the icon set, so no icon is drawn"));
-        node.child(COLOR).text().filter(color -> !COLORS.contains(color)).ifPresent(_ -> node.child(COLOR)
+        var color = node.child(COLOR).text();
+        color.filter(named -> !COLORS.contains(named)).ifPresent(_ -> node.child(COLOR)
                 .report(ViolationCode.ENUM, "must be grey, blue, orange, green, yellow or pink"));
+        return new DisplayDescriptor(name, description, icon.orElse(""), color.orElse(""));
     }
 
     /**
      * Checks the display descriptor of a file.
      *
      * @param node the value of {@code display}
+     * @return the descriptor; empty, with the violation reported, when the value is no mapping
      */
-    void display(YamlNode node) {
+    Optional<DisplayDescriptor> display(YamlNode node) {
         node.allowKeys(MEMBERS);
-        if (node.isMapping()) {
-            descriptor(node);
-        }
+        return node.isMapping() ? Optional.of(descriptor(node)) : Optional.empty();
     }
 
     /**

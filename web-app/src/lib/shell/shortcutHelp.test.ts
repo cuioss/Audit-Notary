@@ -1,12 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  activeBindings,
-  SCOPES,
-  setCharacterKeys,
-  shortcutScope,
-} from '../components/shortcuts';
+import { activeBindings, SCOPES, setCharacterKeys, shortcutScope } from '../components/shortcuts';
 import { currentLocale, messagesStore } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
 import DialogWithSaveAct from '../test/DialogWithSaveAct.svelte';
@@ -75,9 +70,7 @@ describe('the shortcut help', () => {
         (row) => row.dataset.testid,
       );
       expect(rows).toEqual(
-        active
-          .filter((entry) => entry.scope === scope)
-          .map((entry) => `shortcut-help-${entry.id}`),
+        active.filter((entry) => entry.scope === scope).map((entry) => `shortcut-help-${entry.id}`),
       );
     }
     expect(within(groups[0]).getByRole('heading', { name: 'Everywhere' })).toBeInTheDocument();

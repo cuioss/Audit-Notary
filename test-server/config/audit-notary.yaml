@@ -1,9 +1,12 @@
-# audit-notary.yaml of the test server (README.adoc). The scenarios script the documents: the repositories are those
-# the scripted answers name for what the file places, each content element is placed in the one its scripted answers name, and no remote exists,
-# so the application never fetches a document. The rights are granted per content element to the groups of the users
-# of the scenarios; the group visitors of the scenario no-rights has none. The identity provider is never contacted:
-# the login is the test login. The origin is replaced at the start by audit-notary.test-server.origin, the address of
-# the dev server (http on a loopback address), which the rules of this file would refuse.
+# audit-notary.yaml of the test server (README.adoc), the default of its configurations; configurations.yaml beside
+# this directory names the others. The scenarios script the documents: the repositories are those the scripted answers
+# name for what the file places, each content element is placed in the one its scripted answers name, and no remote
+# exists, so the application never fetches a document. The rights are granted per content element, once per group,
+# whatever the scenario: the user of each scenario is in the groups that grant what the scenario lets the user read.
+# The groups visitors (scenario no-rights) and config-admins (the scenarios that administer the configuration) have no
+# entry, so they read no content element. The identity provider is never contacted: the login is the test login. The
+# origin is replaced at the start by audit-notary.test-server.origin, the address of the dev server (http on a loopback
+# address), which the rules of this file would refuse.
 repositories:
   - alias: configuration
     remote: file:target/remotes/configuration.git
@@ -37,6 +40,18 @@ repositories:
     remote: file:target/remotes/isms-incidents-2026.git
     confidentiality: restricted
     retention: unlimited
+  - alias: test-notes
+    remote: file:target/remotes/test-notes.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: meeting-minutes
+    remote: file:target/remotes/meeting-minutes.git
+    confidentiality: restricted
+    retention: unlimited
+  - alias: supplier-assessments
+    remote: file:target/remotes/supplier-assessments.git
+    confidentiality: restricted
+    retention: unlimited
 placement:
   configuration:    { repository: configuration, path: configuration }
   catalogs:         { repository: directory, path: catalogs }
@@ -48,15 +63,23 @@ placement:
     - { repository: isms-incidents-2026, path: incident-reports, from: 2026-01-01 }
   isms:             { repository: isms-core, path: isms }
   isms/risk:        { repository: isms-register, path: isms/risk }
+  test-note:        { repository: test-notes }
+  meeting-minutes:  { repository: meeting-minutes }
+  supplier-assessment: { repository: supplier-assessments }
 rights:
   security-office:
     - { element: samm, actions: [read, edit, approve] }
     - { element: threat-models, actions: [read, edit, approve] }
-    - { element: incident-reports, actions: [read, edit, approve] }
     - { element: isms, actions: [read, edit, approve] }
+    - { element: catalogs, actions: [read, edit, approve, administer-catalogs] }
+  catalog-admins:
     - { element: catalogs, actions: [read, edit, approve, administer-catalogs] }
   category-admins:
     - { element: configuration, actions: [administer-categories] }
+    - { element: test-note, actions: [read, edit] }
+    - { element: meeting-minutes, actions: [read] }
+  samm-readers:
+    - { element: samm, actions: [read] }
   samm-assessors:
     - { element: samm, actions: [read, edit] }
   samm-approvers:
@@ -65,7 +88,11 @@ rights:
     - { element: threat-models, actions: [read, edit, approve] }
   isms-readers:
     - { element: isms, actions: [read] }
+  incident-readers:
     - { element: incident-reports, actions: [read] }
+  note-keepers:
+    - { element: test-note, actions: [read, edit, approve] }
+    - { element: meeting-minutes, actions: [read, edit] }
   payments-developers:
     - { element: samm, actions: [read, edit] }
   readers:
@@ -73,6 +100,7 @@ rights:
     - { element: threat-models, actions: [read] }
     - { element: incident-reports, actions: [read] }
     - { element: isms, actions: [read] }
+    - { element: test-note, actions: [read] }
 oidc:
   issuer: https://idp.invalid/realms/audit-notary
   client-id: audit-notary-web
@@ -90,6 +118,11 @@ categories:
   - id: threat-models
   - id: incident-reports
   - id: isms
+  - id: test-note
+  - id: meeting-minutes
+    off: true
+  - id: supplier-assessment
+    off: true
 rail:
   groups:
     - id: work
@@ -97,4 +130,4 @@ rail:
       entries: [samm, threat-models, incident-reports, isms]
     - id: documents
       name: {en: Documents, de: Dokumente}
-      entries: []
+      entries: [test-note]

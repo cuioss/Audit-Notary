@@ -177,7 +177,7 @@ describe('a category that is switched on while the lens is open', () => {
     const OFF = { ...TEST_NOTE, enabled: false };
     const answers: Record<string, unknown> = { [READ]: categories(OFF) };
     const { requests } = await useProfile('workshop', 'en', answers);
-    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    railRead.set({ state: 'ready', list: await railOf('no-category') });
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     await screen.findByTestId('document-list');
     expect(screen.queryByTestId('document-new')).toBeNull();
@@ -190,7 +190,7 @@ describe('a category that is switched on while the lens is open', () => {
   it('is asked for once only where the server still answers it as switched off', async () => {
     const OFF = { ...TEST_NOTE, enabled: false };
     const { requests } = await useProfile('workshop', 'en', { [READ]: categories(OFF) });
-    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    railRead.set({ state: 'ready', list: await railOf('no-category') });
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });
     await screen.findByTestId('document-list');
     railRead.set({ state: 'ready', list: await railOf() });
@@ -218,7 +218,7 @@ describe('a category that is switched on while the lens is open', () => {
   });
 
   it('is named as its entry in the rail is', async () => {
-    const list = await railOf('rail-long-name.json');
+    const list = await railOf('long-name');
     railRead.set({ state: 'ready', list });
     await useProfile();
     render(DocumentsView, { ...CATEGORY, onnavigate: vi.fn() });

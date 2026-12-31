@@ -144,7 +144,13 @@ names and multi-declarator `let`.
 * Nothing for tests may be part of the module `audit-notary`: no class of the test server on its class path, and no
   control route.
 
-* The web unit tests must run without any server, from the same scenarios.
+* The web unit tests must run without any server, from the same scenarios and, for a request the application answers,
+  from the answers recorded from the test server. A test must fail when a recorded answer differs from what the test
+  server answers.
+
+* A state of the application that a test needs and a scenario cannot script, as another configuration, must be data of
+  the test server that a test chooses by name at run time.
+
 * Test scenarios must be data: each profile a scenario file, selectable at start and switchable at run time.
 
 [cols="1,3"]
@@ -157,8 +163,27 @@ reasoning in xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[A
 
 |Answers
 |`test-server/src/main/resources/answers.txt`: one row per request with `application`, `application with additions`
-(the members named), `scripted` or `test login`. The application answers the event stream alone, and the message
-catalogue, the logout, the session and the status with additions; `AnswersTest` keeps the list
+(the members named), `scripted` or `test login`. The application answers the event stream and the rail alone, and the
+message catalogue, the logout, the session and the status with additions; `AnswersTest` keeps the list
+
+|Seed
+|`test-server/config/`, the configuration directory the application of the test server reads: the repositories, the
+placement, the content elements, the rail and one grant per group. A user of a scenario reads what the groups of the
+scenario's `user` are granted there, so the rail of a scenario's user follows from the seed and not from the `rights` the
+scenario scripts for the session; `RecordedAnswersTest` states the rail of every scenario's user
+
+|Configurations
+|`test-server/configurations.yaml`: named configurations, each the seed with some top-level keys of its files replaced
+(a module off, a document category among the modules, elements no group lists, another order, a second category, no
+category, a long name, an unknown icon). Each is validated at the start like the seed, and one that changes more than the
+content elements is refused. `POST /mock/configuration` chooses one by name for the running server, `default` is the
+seed, and a switch of the scenario chooses `default` again. The application reads the content elements through the
+interface `AppliedContent`, which the test server implements with the chosen configuration
+
+|Recorded answers
+|`web-app/src/test/recorded/<row>.json`, one file per row the application answers that a unit test of the web app reads:
+the answers by configuration and scenario, `rail.json` for `GET /api/v1/rail`. `RecordedAnswersTest` of `test-server`
+fails when a file differs from what the test server answers, and writes the files with `-Daudit-notary.record=true`
 
 |Test login
 |`GET /api/v1/auth/login` opens a session of the application for the user of the scenario and leads back to the checked
@@ -223,10 +248,8 @@ also answer the document lifecycle for the repository `test-notes` (list, read, 
 save, submit, release; the search is the built-in `search-documents` handler), `read-only` refusing every write, and
 `workshop` carries the `note-*` states (the flow of one document from submit to release and edit, every outcome of
 the writes and of the release, the release of a request and the confirmation by password of a save and a submit) and the
-`category-*` states (a second generic category and a switched-off one); every profile answers the rail with the built-in handler
-`rail`, from the configuration and the rights of the user, and `workshop` carries the `rail-*` states (a module off, a document
-category among the modules, elements no group lists, another order with the event `configuration-applied`, a long name, an
-unknown icon); the lens *SAMM*: `workshop`, `read-only`,
+`category-*` states (a second generic category and a switched-off one); no profile scripts the rail, which the application
+answers from the chosen configuration and the groups of the user; the lens *SAMM*: `workshop`, `read-only`,
 `release`, `degraded`, `local` and `empty` answer the pinned models (`GET /api/v1/samm/models`) and the trend of every
 scope; `workshop` creates a scope and an assessment of the scope Web shop or Organisation with fixed ids (the second create of an
 open scope answers `ASSESSMENT_OPEN`), saves the targets of a scope (with the states `targets-saved`, `targets-invalid`
@@ -281,15 +304,15 @@ rights
 
 |Control
 |`GET /mock/state`, `POST /mock/scenario`, `POST /mock/goto/{state}`, `POST /mock/reset`, `POST /mock/broadcast`,
-`GET /mock/acts`; the Vite dev server forwards `/mock` for loopback clients only
+`GET /mock/acts`, and `GET` and `POST /mock/configuration` of the test server; the Vite dev server forwards `/mock` for loopback clients only
 
 |Texts
 |The catalogue from the `web-app` JAR (xref:web-app.adoc#AUN-WEB-7[AUN-WEB-7]), plus the labels of the fixture
 categories (`scenarios/messages/` of `web-mock`)
 
 |Shared fixtures
-|The web unit tests read the scenario files directly, so unit tests, end-to-end tests and manual runs see the same
-data. An AsciiDoc fixture that the mock renders (the built-in handler `render-asciidoc`) must render without AsciiDoc
+|The web unit tests read the scenario files directly, and the recorded answers for the rows the application answers, so
+unit tests, end-to-end tests and manual runs see the same data. An AsciiDoc fixture that the mock renders (the built-in handler `render-asciidoc`) must render without AsciiDoc
 source in its output: no table delimiter `\|===`, no `[cols=` attribute line and no description-list marker `::`. A
 fixture that uses a construct the mock does not render is changed, or the construct is added to the mock's renderer
 (`AsciiDocPreview`, its rules in `web-mock/README.adoc`). `RenderedFixturesTest` of `web-mock` checks it for the incident
@@ -312,6 +335,39 @@ offered is therefore a defect of the scenario, not of the view. The draft reques
 yet: `RiskOriginsTest` and the end-to-end test of the add-risk path (`web-e2e/tests/isms-risks.spec.js`) stand in for it
 until the request is built on the server, and that test is added with the request
 |===
+
+[#_an_area_moves]
+=== How an Area Moves from the Scenarios to the Application
+
+An area of the REST API moves when the application answers its requests. The steps are the same for every area. A test
+fails for a route a scenario still scripts beside the application, for a row that names the application without a
+resource method, and for a recorded answer that differs from what the test server answers; the status of the row in
+the register and the removal of a handler with its data files and states are checked by review.
+
+. *The application answers.* The resource and its service are built in `audit-notary`, with their unit tests and a native
+  integration test. A rule that a test of `web-mock` stated for the scripted answer moves to the test of the service.
+
+. *The row names the application.* The row of `answers.txt` becomes `application`, or `application with additions` when
+  a scenario still adds members, and the row of xref:rest-api.adoc[the REST API register] `SPECIFIED`.
+
+. *The seed holds the data.* What the scenarios answered becomes data of the seed: configuration in
+  `test-server/config/`, and a variant a test needs a named configuration of `configurations.yaml`. The seed grants what
+  each scenario's user read, or the test that relied on the difference is changed.
+
+. *The scenarios lose the route.* The routes, the handler, its data files and the states that existed for the area alone
+  are removed from `web-mock`.
+
+. *The answers are recorded.* `RecordedAnswersTest` gets a test for the row and writes its file below
+  `web-app/src/test/recorded/`; `scenarioFetch.ts` lists the row with its file, and the fixtures of the unit tests read
+  the same file. The twin of the handler in `scenarioFetch.ts` is removed. A state that scripts answers of another
+  configuration names it in `web-app/src/test/state-configurations.json`, which both sides read.
+
+. *The end-to-end tests choose the configuration.* A test that used a state of the area names the configuration beside
+  the profile (`workshop@module-off`, `useConfiguration` of `web-e2e/tests/helpers/mock.js`).
+
+A state that scripts answers of an area still in the scenarios and belongs to a configuration, as `category-two` of
+`workshop` does, keeps its scripted answers; `RecordedAnswersTest` holds the scripted list against the answer of the
+application under the configuration that belongs to it.
 
 [#AUN-NFR-1]
 == AUN-NFR-1: Index Size and Start Time

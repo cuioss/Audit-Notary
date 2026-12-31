@@ -38,9 +38,9 @@ import type { Place } from './place';
 
 const DUE: Place = { answer: 'view', entry: 'due', title: 'Due', root: { name: 'Due', href: '/' } };
 
-/** Hands the four places another list of the mock. */
-async function useRail(file: string, rights?: { repository: string; actions: string[] }[]) {
-  railRead.set({ state: 'ready', list: await railOf(file, rights) });
+/** Hands the four places the list of another configuration of the test server. */
+async function useRail(configuration: string) {
+  railRead.set({ state: 'ready', list: await railOf(configuration) });
   await tick();
 }
 
@@ -156,7 +156,7 @@ describe('NavRail', () => {
   });
 
   it('draws an entry whose icon the set does not hold without an icon, by its name', async () => {
-    await useRail('rail-icon-unknown.json');
+    await useRail('icon-unknown');
     render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
     const without = screen
       .getAllByRole('link')
@@ -180,7 +180,7 @@ describe('NavRail', () => {
     const onnavigate = vi.fn();
     render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {}, onnavigate });
     expect(screen.getByTestId('rail-tip-nav-catalogs').textContent).toContain('G then 7');
-    await useRail('rail-module-off.json');
+    await useRail('module-off');
     expect(screen.queryByTestId('nav-threat-models')).toBeNull();
     expect(screen.getByTestId('rail-tip-nav-catalogs').textContent).toContain('G then 6');
     for (let digit = 1; digit <= 9; digit += 1) pressSequence(String(digit));
@@ -191,7 +191,7 @@ describe('NavRail', () => {
   });
 
   it('gives an entry past the ninth no keys', async () => {
-    await useRail('rail-category-two.json');
+    await useRail('category-two');
     render(NavRail, { activeEntry: null, collapsed: false, onToggle: () => {} });
     const items = get(railNav).items;
     expect(items).toHaveLength(10);
@@ -419,7 +419,7 @@ describe('the first answer of the rail', () => {
       await tick();
       const entry = screen.getByTestId(id);
       entry.focus();
-      await useRail('rail.json');
+      await useRail('default');
       await tick();
       expect(screen.getByTestId('nav-samm')).toBeInTheDocument();
       expect(document.activeElement).toBe(entry);
@@ -479,9 +479,9 @@ describe('BottomBar', () => {
 
   it('follows the list: without a module the next entry moves into the bar', async () => {
     render(BottomBar, { activeEntry: 'due' });
-    await useRail('rail-module-off.json');
+    await useRail('module-off');
     expect(barNames()).toEqual(['Due', 'SAMM', 'Incident reports', 'ISMS']);
-    await useRail('rail-reordered.json');
+    await useRail('reordered');
     expect(barNames()).toEqual(
       get(railNav)
         .items.slice(0, BOTTOM_COUNT)
@@ -499,12 +499,12 @@ describe('BottomBar', () => {
     clearRail();
     render(BottomBar, { activeEntry: 'due' });
     expect(screen.queryByTestId('bottom-more')).toBeNull();
-    await useRail('rail.json');
+    await useRail('default');
     await fireEvent.click(screen.getByTestId('bottom-more'));
     expect(screen.getByRole('link', { name: /Reports/ })).toBeInTheDocument();
     clearRail();
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    await useRail('rail.json');
+    await useRail('default');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
@@ -539,7 +539,7 @@ describe('CommandPalette', () => {
     await fireEvent.input(input, { target: { value: 'test no' } });
     await fireEvent.keyDown(input, { key: 'Enter' });
     expect(onnavigate).toHaveBeenCalledWith('/test-note');
-    await useRail('rail-module-off.json');
+    await useRail('module-off');
     await fireEvent.input(input, { target: { value: 'threat' } });
     expect(screen.queryByTestId('search-result-threat-models')).toBeNull();
     expect(screen.getByText('No view matches.')).toBeInTheDocument();
@@ -870,7 +870,7 @@ describe('AppShell', () => {
     shell(onnavigate);
     await vi.waitFor(() => expect(read).toHaveBeenCalledTimes(1));
     const before = hrefAt(2);
-    read.mockResolvedValue(await railOf('rail-reordered.json'));
+    read.mockResolvedValue(await railOf('reordered'));
     // What the event `configuration-applied` does: the session is read again (`stores/app.ts`).
     session.set(signedIn());
     await vi.waitFor(() => expect(hrefAt(2)).not.toBe(before));

@@ -1,0 +1,7 @@
+kinds:
+  - id: assessment
+    display:
+      name: {en: Assessment, de: Bewertung}
+      description: {en: The assessment of one supplier, de: Die Bewertung eines Lieferanten}
+      icon: kind-document
+      color: grey

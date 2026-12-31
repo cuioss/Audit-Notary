@@ -279,8 +279,10 @@ ports, the offset of a linked worktree included, and `portsFor(shard)` gives the
 Playwright does not collect them: `ports.test.js` covers the derivation of the ports
 
 |`tests/helpers/mock.js`
-|The control routes: `useScenario` (profile, optionally `name#state`; it checks that the answer of the mock names the
-profile and the state), `expectScenario` (the same check later, for the audit rows: a mock that has left the
+|The control routes: `useScenario` (profile, optionally `name#state`, and `@configuration` behind either for another
+configuration of the test server; it checks that the answer of the mock names the profile and the state),
+`useConfiguration` (chooses the configuration the application answers the rail from, `test-server/README.adoc`, _The
+Configurations_), `expectScenario` (the same check later, for the audit rows: a mock that has left the
 profile is named, not drawn), `gotoState`, `broadcast` (an event on the stream)
 
 |`tests/helpers/login.js`

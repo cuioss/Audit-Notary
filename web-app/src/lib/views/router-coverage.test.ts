@@ -163,7 +163,7 @@ describe('no route renders the placeholder', () => {
     expect(await screen.findByTestId('module-pending')).toBeInTheDocument();
     expect(screen.queryByTestId('threat-models-view')).toBeNull();
     expect(apiClient.getThreatEvaluation).not.toHaveBeenCalled();
-    railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
+    railRead.set({ state: 'ready', list: await railOf('module-off') });
     expect(await screen.findByTestId('not-found-view')).toBeInTheDocument();
     expect(screen.queryByTestId('module-pending')).toBeNull();
     expect(apiClient.getThreatEvaluation).not.toHaveBeenCalled();

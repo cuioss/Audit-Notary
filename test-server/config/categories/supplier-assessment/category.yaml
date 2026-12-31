@@ -1,0 +1,7 @@
+# The document category supplier-assessment of the scenarios of web-mock: its display descriptor is the one the rail answers.
+id: supplier-assessment
+display:
+  name: {en: Supplier assessment, de: Lieferantenbewertung}
+  description: {en: "Questionnaires and reviews of the suppliers", de: "Fragebögen und Prüfungen der Lieferanten"}
+  icon: kind-entity
+  color: grey

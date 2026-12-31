@@ -37,12 +37,12 @@ describe('the items of an element that is switched off', () => {
 
   it('are not listed, and are back once it is on again, without another read', async () => {
     const { requests } = await useProfile('workshop');
-    railRead.set({ state: 'ready', list: await railOf('rail-module-off.json') });
+    railRead.set({ state: 'ready', list: await railOf('module-off') });
     render(DueView);
     await screen.findByTestId('due-list');
     expect(lenses()).not.toContain('threat-models');
     expect(lenses()).toEqual(expect.arrayContaining(['samm', 'incidents', 'isms', 'categories']));
-    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    railRead.set({ state: 'ready', list: await railOf('no-category') });
     await tick();
     expect(lenses()).toContain('threat-models');
     expect(lenses()).not.toContain('categories');

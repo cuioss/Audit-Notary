@@ -230,7 +230,9 @@ describe('the focus', () => {
     await fireEvent.click(save);
     await screen.findByTestId('welcome-candidates');
     await waitFor(() => expect(screen.getByTestId('welcome-candidates-title')).toHaveFocus());
-    expect(screen.getByTestId('welcome-candidates-title')).toHaveTextContent('Is one of these you?');
+    expect(screen.getByTestId('welcome-candidates-title')).toHaveTextContent(
+      'Is one of these you?',
+    );
   });
 
   it('moves to the first field of the entry when the person goes back to it', async () => {

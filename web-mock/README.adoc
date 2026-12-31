@@ -237,8 +237,8 @@ states live, by area (each has a section below that names every state and what i
 
 |The rail (AUN-WEB-9)
 |`workshop`; the right of one element: `catalog-admin`
-|`rail-module-off`, `rail-category-placed`, `rail-unlisted`, `rail-reordered`, `rail-long-name`, `rail-icon-unknown`,
-`category-two`, `category-only-switched-off` (_The Rail_)
+|None of the mock: the application answers the rail in the test server, from the configuration a test chooses;
+`category-two` and `category-only-switched-off` script the list of the categories of two of them (_The Rail_)
 |Access (UC-ACC)
 |`workshop`, `first-login`, `local`, `login-trouble`, `release`, `no-rights`
 |`saved-by-other`, `conflict`, `forbidden`, `session-replaced`, `session-ended`, `confirmation-due`, `confirmation-done`,
@@ -385,8 +385,8 @@ draft stays `200`), and after `recovered` they answer as in `workshop` (_ISMS_)
 
 |`empty`
 |`ready`, `scope-created`, `assessment-created`, `no-model`, `risk-created`
-|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, and the user may read none of the
-repositories of the document categories, so the rail has none (as in `degraded`, `release`, `local` and `login-trouble`).
+|A fresh installation: nothing due; `GET /api/v1/categories` lists no category, and the seed of the test server grants the groups
+of the user no document category, so the rail has none (as in `degraded`, `release`, `local` and `login-trouble`).
 The user holds `administer-catalogs`: the lists of `service`,
 `system` and `external` and the person list are empty, every entry read answers `404`, and the catalog and directory
 writes answer as in `catalog-admin` `ready` (_Directory and Catalogs_). No scope exists and one model is pinned; creating
@@ -521,8 +521,8 @@ navigate to the callback, which answers `400 UNKNOWN_TRANSACTION`; a browser nav
   JSON. A `503` with the outcome `TOO_MANY_LOGINS` carries `Retry-After: 60`, whichever request it answers.
 
 * *No rights:* with `"rights": []` and no first login, every `/api/v1` request outside the shell answers
-  `403 FORBIDDEN` before the routes are looked at; the shell includes `GET /api/v1/rail`, which answers the fixed lenses,
-  and `POST /api/v1/directory/me/confirmation`.
+  `403 FORBIDDEN` before the routes are looked at; the shell includes `GET /api/v1/rail`, which the application answers in the test server with the
+  fixed lenses, and `POST /api/v1/directory/me/confirmation`.
 
 * *Requires:* a route or link with `requires` the user's rights do not hold answers `403 FORBIDDEN` (_Path Templates and
   requires_).
@@ -605,7 +605,7 @@ at a later instant and lists `today` of the year as 2026-11-27; the saves of the
 
 *Timing modes.* `--timing realistic` (the default of `start.sh`) waits for the `after_ms` of an event and of a timed transition
 (`auto`), as a user would see them. `--timing ordered` ignores the delays: events go out at once in the order of the file, and a
-timed transition is taken at once (to a depth of 64 transitions). The end-to-end suite starts the mock with `ordered`, so that nothing waits and nothing races; a manual session wants `realistic`.
+timed transition is taken at once (to a depth of 64 transitions). The end-to-end suite starts the test server with `ordered`, so that nothing waits and nothing races; a manual session wants `realistic`.
 
 *Recorded requests.* Every state-changing `/api/v1` request that passes the anti-CSRF check is recorded as
 `{method, path, state, body}` (the path with its query as sent, the state the mock was in, the body as parsed JSON) and listed by
@@ -629,7 +629,7 @@ the contribution of `web-app` when its resources are newer than the last build).
   "name": "workshop",
   "description": "…",
   "login": { "provider": "local", "users": [ { "username": "alex", "password": "local-password" } ] },
-  "user": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "groups": ["samm-assessors"] },
+  "user": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "groups": ["samm-assessors", "threat-modelers", "isms-readers", "incident-readers", "note-keepers"] },
   "rights": [ { "repository": "samm-assessments", "actions": ["read", "edit"] } ],
   "first_login_required": false,
   "directory_confirmation_due": false,
@@ -670,10 +670,10 @@ the contribution of `web-app` when its resources are newer than the last build).
 
 * A route (not a link) may instead name a built-in engine answer, `"handler": "render-asciidoc"`,
   `"handler": "search-documents"`, `"handler": "document-list"`, `"handler": "catalog-entry"`,
-  `"handler": "directory-persons"`, `"handler": "risk-draft"` or `"handler": "rail"`; it then carries no `body`, `body_file` or `status`, and
-  an unknown handler name fails the load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_, _ISMS_ and
-  _The Rail_). The handlers `search-documents`, `document-list`, `catalog-entry`, `directory-persons` and `rail` need a `data_file`,
-  the data file of their index, document list, catalog, person list or rail, read like a `body_file`; no other handler has
+  `"handler": "directory-persons"` or `"handler": "risk-draft"`; it then carries no `body`, `body_file` or `status`, and
+  an unknown handler name fails the load (see _Fixture Categories_, _Document Lifecycle_, _Directory and Catalogs_ and
+  _ISMS_). The handlers `search-documents`, `document-list`, `catalog-entry` and `directory-persons` need a `data_file`,
+  the data file of their index, document list, catalog or person list, read like a `body_file`; no other handler has
   one: `risk-draft` reads the other answers of the scenario.
 
 * The handlers `document-list`, `search-documents` and `directory-persons` share the tag filter of
@@ -2548,58 +2548,32 @@ link); the threat model of that state has no way back to the base but `POST /moc
 
 == The Rail
 
-Every profile answers `GET /api/v1/rail` (`doc/specification/rest-api.adoc`, _The Rail_) with the handler `rail`
-(`runtime/Rail.java`) over a data file `{"configuration": {"categories", "rail"}, "elements": [{"element", "source",
-"address", "repositories", "display"}]}`. The handler builds the answer from the rules of
-`doc/specification/configuration.adoc`, _The Rail_:
+No profile scripts `GET /api/v1/rail` (`doc/specification/rest-api.adoc`, _The Rail_): its row in
+`test-server/src/main/resources/answers.txt` names the application, which answers it in the test server from the
+content elements, the rail groups and the rights of the configuration; the mock run alone has no route for it. The groups of the user of a profile (`user.groups`) decide what that user reads: the seed of the
+test server grants each group once (`test-server/config/audit-notary.yaml`).
 
-* An element has no entry when `categories` marks it off or when the user of the profile may read none of its
-  `repositories`. A repository of a year is written `isms-incidents-<year>` and matches four digits.
+A test chooses the configuration by name with `POST /mock/configuration`, a control route of the test server
+(`test-server/README.adoc`, _The Configurations_); a switch of the profile chooses the default one again. Two states of
+`workshop` script the list of the categories of a configuration, so a test that needs the rail to match chooses that
+configuration beside the state:
 
-* The groups and their entries follow `rail`. An element that no group lists stands at the end: a module in the first
-  group, a document category in the group `documents`.
-
-* *Due* is the first entry of the first group; *Catalogs*, *Reports* and *Settings* are the last group. A group without an
-  entry is absent.
-
-The profiles read `rail.json`, whose `configuration` is the one of `admin-configuration.json`; the states of `config-admin`
-after a save read `rail-saved.json`, and those of `new-installation` after the first configuration `rail-first.json`.
-`RailTest` compares the `configuration` of these files with the one the same state serves, the descriptors of the modules
-with their module files, and the document categories with `GET /api/v1/categories` of the same state;
-`scenarioFetch.test.ts` asserts of the unit tests' own implementation the groups and the order of their entries, state by
-state, and the members of an entry. Before the first login is done the request answers `403 FIRST_LOGIN_REQUIRED`.
-
-[cols="1,2"]
+[cols="1,1,2"]
 |===
-|State of `workshop` |The rail
+|State of `workshop` |Configuration |The document categories
 
-|`ready`
-|*Due*, *SAMM*, *Threat models*, *Incident reports* and *ISMS* in the group *Work*; *Test notes* in the group *Documents*; the
-fixed lenses
+|`category-two`
+|`category-two`
+|*Test notes* and *Meeting minutes* (_Document Lifecycle_)
 
-|`rail-module-off`
-|*Threat models* is switched off and has no entry; every other answer, the Due list among them, is the one of `ready`
-
-|`rail-category-placed`
-|*Test notes* stands between *SAMM* and *Threat models*; the group *Documents* has no entry and is absent
-
-|`rail-unlisted`
-|No group lists *Incident reports* and *Test notes*: the first is the last entry of *Work*, the second the last of
-*Documents*, after *Meeting minutes*
-
-|`rail-reordered`
-|The group *Documents* is first and so begins with *Due*; the modules follow in another order. The event
-`configuration-applied` of the commit `e8b41c6` is pushed on entry
-
-|`rail-long-name`
-|*Test notes* has a long name in both languages
-
-|`rail-icon-unknown`
-|*Test notes* names an icon that the icon set of the web app does not have
-
-|`category-two`, `category-only-switched-off`
-|Two document categories, and none (_Document Lifecycle_)
+|`category-only-switched-off`
+|`no-category`
+|None
 |===
+
+`RecordedAnswersTest` of `test-server` compares, for both pairs and for the default configuration, the document
+categories of the rail with the switched-on ones of `GET /api/v1/categories`, and holds the answers the web unit tests
+read (`web-app/src/test/recorded/rail.json`) against what the test server answers.
 
 == Categories and Configuration
 
@@ -3183,7 +3157,8 @@ both disabled states; a test (`DocumentLifecycleTest`) fails when a write route 
 no refusal there, so a new write route adds its `403 FORBIDDEN` to both states in the same change
 
 |`category-only-switched-off`
-|The same, with `meeting-minutes` as the only category listed: the rail has no document category, the addresses of its documents read
+|The same, with `meeting-minutes` as the only category listed: under the configuration `no-category` of the test server the rail
+has no document category, the addresses of its documents read
 |===
 
 The Due list of `workshop` holds, beside the items of the other lenses, a review of N4 (`/test-note/note/<N4>/release`, due
@@ -3196,8 +3171,8 @@ Example; they have the `lens` `categories`, the generic documents lens of the we
   `xfwd`; `/mock` only for loopback clients.
 
 * *Web unit tests:* read the scenario files directly as fixtures.
-* *End-to-end suite:* starts the mock in its global setup on a fixed port with `--timing ordered`, switches profiles
-  with `POST /mock/scenario` and asserts the sent requests with `GET /mock/acts`.
+* *End-to-end suite:* starts the test server in its global setup (`test-server/start.sh`) on a fixed port with the
+  timing `ordered`, switches profiles with `POST /mock/scenario` and asserts the sent requests with `GET /mock/acts`.
 
 * *Scenario menu of `start.sh`:* switches the running mock with `POST /mock/scenario` after the first choice
   (_Scenario Menu_), so a person changes the profile of an open browser tab without a restart.

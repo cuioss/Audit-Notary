@@ -622,7 +622,7 @@ describe('the keyboard shortcuts in the palette', () => {
 
   it('moves the places after an entry that goes', async () => {
     await open();
-    railRead.set({ state: 'ready', list: await railOf('rail-no-category.json') });
+    railRead.set({ state: 'ready', list: await railOf('no-category') });
     await tick();
     expect(screen.queryByTestId('search-result-test-note')).toBeNull();
     expect(screen.getByTestId('search-result-keys-catalogs')).toHaveTextContent('G then 6');

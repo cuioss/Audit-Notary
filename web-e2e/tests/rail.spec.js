@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { useLanguage } from './helpers/documents.js';
 import { gotoShell, login } from './helpers/login.js';
-import { broadcast, gotoState, useScenario } from './helpers/mock.js';
+import { broadcast, useConfiguration, useScenario } from './helpers/mock.js';
 import * as threatAddresses from './helpers/threats.js';
 
 /**
@@ -107,7 +107,7 @@ test('a module that is switched off is in none of the places, and its addresses 
   page,
   request,
 }) => {
-  await useScenario(request, 'workshop#rail-module-off');
+  await useScenario(request, 'workshop@module-off');
   await login(page, '/settings');
   await expectPlaces(page, WITHOUT_THREAT_MODELS);
   // Eight entries are left: the ninth digit opens nothing, the eighth the last one.
@@ -143,7 +143,7 @@ test('a document category stands where the configuration places it, among the mo
   page,
   request,
 }) => {
-  await useScenario(request, 'workshop#rail-category-placed');
+  await useScenario(request, 'workshop@category-placed');
   await login(page, '/settings');
   await expectPlaces(page, PLACED);
   await expect(
@@ -161,7 +161,7 @@ test('a new order of the configuration is in the four places without a reload', 
   await page.evaluate(() => {
     globalThis.notReloaded = true;
   });
-  await gotoState(request, 'rail-reordered');
+  await useConfiguration(request, 'reordered');
   await broadcast(request, 'configuration-applied', { commit: 'e8b41c6' });
   await expect(railLinks(page)).toHaveText(names(REORDERED));
   await expectPlaces(page, REORDERED);
@@ -199,7 +199,7 @@ for (const [language, name, navigation] of [
   ['de', 'Verzeichnis der Verarbeitungstätigkeiten und Schutzmaßnahmen', 'Hauptnavigation'],
 ]) {
   test(`a long name is drawn whole in the rail (${language})`, async ({ page, request }) => {
-    await useScenario(request, 'workshop#rail-long-name');
+    await useScenario(request, 'workshop@long-name');
     await login(page, '/');
     await useLanguage(page, language);
     const rail = page.getByRole('navigation', { name: navigation });
@@ -218,16 +218,16 @@ for (const [language, name, navigation] of [
 test.describe('on the phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  for (const [state, entries] of [
-    ['ready', READY],
-    ['rail-module-off', WITHOUT_THREAT_MODELS],
-    ['rail-category-placed', PLACED],
+  for (const [configuration, entries] of [
+    ['default', READY],
+    ['module-off', WITHOUT_THREAT_MODELS],
+    ['category-placed', PLACED],
   ]) {
-    test(`the bar holds the first four entries and "More" the others (${state})`, async ({
+    test(`the bar holds the first four entries and "More" the others (${configuration})`, async ({
       page,
       request,
     }) => {
-      await useScenario(request, `workshop#${state}`);
+      await useScenario(request, `workshop@${configuration}`);
       await login(page, '/');
       const bar = page.locator('a[data-testid^="bottom-nav-"]');
       await expect(bar).toHaveText(names(entries.slice(0, 4)));
@@ -241,7 +241,7 @@ test.describe('on the phone', () => {
   }
 
   test('a long name keeps the bar and "More" within the screen', async ({ page, request }) => {
-    await useScenario(request, 'workshop#rail-long-name');
+    await useScenario(request, 'workshop@long-name');
     await login(page, '/');
     await page.getByTestId('bottom-more').click();
     await expect(

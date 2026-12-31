@@ -103,8 +103,8 @@ and those it cannot answer for a scenario
 |The test server signs in as the user of the scenario, or answers what the scenario scripts for the login
 |===
 
-The application answers the event stream alone, and the message catalogue, the logout, the session and the status
-with additions. The row decides what is added: for the status and the session the test server adds the members the row
+The application answers the event stream and the rail alone, and the message catalogue, the logout, the session and the
+status with additions. The row decides what is added: for the status and the session the test server adds the members the row
 names and no other, and a row changed to `application` leaves the answer as the application writes it.
 
 [cols="2,3"]
@@ -156,7 +156,8 @@ The application takes its time from one injected `java.time.Clock`. The test ser
 
 == Control Routes
 
-The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served with the same bodies. They act on the
+The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served with the same bodies, and
+`/mock/configuration` is the test server's own (<<_the_configurations>>). They act on the
 application: `POST /mock/sessions/clear` ends its sessions, a scripted event goes to its event stream, and a switch
 of the scenario keeps the sessions. The application alone does not have these routes.
 
@@ -164,6 +165,78 @@ Every answer of a control route carries the header `X-Audit-Notary-Test-Server`,
 these routes; its value is the origin the server was started for. By it the end-to-end suite tells the test server from
 the standalone mock of `web-mock`, whatever the scenario, and sees that the server lets in the requests of this run,
 before it reuses a server it finds on its port.
+
+[#_the_configurations]
+== The Configurations
+
+The application of the test server reads its content elements, their display descriptors and the rail through the
+interface `AppliedContent` of the application, which the test server implements with the configuration a test chose
+(`ChosenContent`). `default` is the configuration of `config/`. `configurations.yaml` names the others: each lists files
+of `config/` and, per file, the top-level keys whose value replaces the one of the file. Where the key holds a list of
+entries with an id, as `categories` does, a mapping from id to members replaces only the entries it names, and the list
+keeps its other entries and its order.
+
+[cols="1,3"]
+|===
+|Configuration |Differs from `default`
+
+|`module-off`
+|The module `threat-models` is switched off
+
+|`category-placed`
+|The rail lists the document category `test-note` in the group `work`, between `samm` and `threat-models`
+
+|`unlisted`
+|`meeting-minutes` is switched on and listed in `documents`, and no group of the rail lists `incident-reports` and
+`test-note`
+
+|`reordered`
+|The group `documents` is first, and the modules stand in another order
+
+|`category-two`
+|`meeting-minutes` is switched on and listed behind `test-note`
+
+|`no-category`
+|No document category is switched on
+
+|`long-name`
+|`test-note` has a long name in both languages
+
+|`icon-unknown`
+|`test-note` names an icon the icon set does not have
+|===
+
+`Configurations` reads the file at the start: it copies `config/` below the data directory, replaces the keys and validates the result as the
+application validates its configuration directory. The start fails for a configuration that is not valid, that names a
+file `config/` does not hold, or that changes more than the content elements: the repositories, the placement, the
+rights and the other settings are those of `config/` in every configuration. `ConfigurationsTest` keeps these rules.
+
+`GET /mock/configuration` answers `{"configuration": <chosen>, "configurations": [<names>]}`, and
+`POST /mock/configuration` with `{"configuration": <name>}` chooses one and answers the same body; a name no
+configuration has answers `404`. A switch of the scenario (`POST /mock/scenario`) chooses `default` again. The choice
+changes what the application answers from the next request on. The rail is answered for the groups of the user of the
+current scenario, as the session is, also to a session that a switch of the scenario kept. A page that is open reads the rail again when the test
+broadcasts `configuration-applied` (`POST /mock/broadcast`).
+
+[#_the_recorded_answers]
+== The Recorded Answers
+
+The unit tests of the web app run without a server. For a request the application answers they read what the test
+server answered, from `web-app/src/test/recorded/`: one file per row, with the answers by configuration and scenario.
+`rail.json` holds the rail of every scenario's user under `default`, and of the user of `workshop` under every other
+configuration.
+
+`RecordedAnswersTest` fails when a file differs from what the test server answers. After a change of the application,
+of `config/` or of `configurations.yaml` that changes an answer, write the files again and commit them:
+
+[source,bash]
+----
+./mvnw -pl test-server -am test -Dtest='de/cuioss/notary/audit/testserver/RecordedAnswersTest' \
+    -Dsurefire.failIfNoSpecifiedTests=false -Daudit-notary.record=true
+----
+
+The same class states the rail of every scenario's user and of every configuration, and holds the document categories
+of the rail against the list of the categories a scenario scripts.
 
 == Configuration
 
@@ -182,6 +255,10 @@ before it reuses a server it finds on its port.
 |`audit-notary.test-server.origin`
 |`http://127.0.0.1:5173`
 |The origin of the web app, which replaces the origin of `config/audit-notary.yaml`
+
+|`audit-notary.test-server.configurations`
+|`configurations.yaml`
+|The file of the named configurations (<<_the_configurations>>)
 |===
 
 `config/` holds the configuration of the application the test server starts, and the module files. Its repositories
@@ -189,9 +266,11 @@ are those the scripted answers name for the content elements, the configuration 
 entries, and none of their remotes exists. The placement map places every content element
 in the repository its scripted answers name: the incident reports in a repository per year, and the risks of the ISMS
 in another repository than its other document types. `rights` grants the groups of the users of the scenarios their
-rights per content element; the group `visitors` of the scenario `no-rights` has none. The grant is one per group, whatever the scenario: where
-two scenarios script other rights per repository for one group, the rights per content element are the same in both.
-The scripted answers hold the data.
+rights per content element; the groups `visitors` of the scenario `no-rights` and `config-admins` have none. The grant is
+one per group, whatever the scenario, and the groups of a scenario's user are chosen so that the user reads the content
+elements the scenario scripts answers for: the rail, which the application answers, then holds the entries whose
+requests the scenario answers. The document categories `test-note`, `meeting-minutes` and `supplier-assessment` have
+their definitions below `config/categories/`; the last two are switched off. The scripted answers hold the data.
 
 == Tests
 

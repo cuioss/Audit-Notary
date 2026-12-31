@@ -20,20 +20,39 @@ async function control(request, method, path, data) {
  * @param reference `name` or `name#state`; without a state only the profile is compared
  */
 function expectInScenario(current, reference) {
-  const state = reference.split('#')[1];
+  const [expected] = reference.split('@');
+  const state = expected.split('#')[1];
   expect(
     state === undefined ? current.scenario : `${current.scenario}#${current.state}`,
-    `the mock is in ${current.scenario}#${current.state}, not in ${reference}: another run uses it`,
-  ).toBe(reference);
+    `the mock is in ${current.scenario}#${current.state}, not in ${expected}: another run uses it`,
+  ).toBe(expected);
 }
 
 /**
- * Switches the profile: `name` or `name#state`. The mock switches under its lock and answers with the state it is in, so
- * the answer is the proof that the profile is applied before the first request of the page: it is checked here.
+ * Switches the profile: `name` or `name#state`, each with `@configuration` behind it for a configuration of the test
+ * server other than the default one (`test-server/configurations.yaml`). The mock switches under its lock and answers
+ * with the state it is in, so the answer is the proof that the profile is applied before the first request of the page:
+ * it is checked here. A switch chooses the default configuration again, so the configuration is chosen after it.
  */
 export async function useScenario(request, reference) {
-  const answer = await control(request, 'POST', '/mock/scenario', { scenario: reference });
-  expectInScenario(answer, reference);
+  const [scenario, configuration] = reference.split('@');
+  const answer = await control(request, 'POST', '/mock/scenario', { scenario });
+  expectInScenario(answer, scenario);
+  if (configuration !== undefined) await useConfiguration(request, configuration);
+  return answer;
+}
+
+/**
+ * Chooses the configuration the application answers from, until the next switch of the profile: the content elements
+ * and the rail of a named configuration of the test server (test-server/README.adoc, The Configurations). The answer
+ * names the chosen one, which is checked here. A page that is open reads it when `configuration-applied` is broadcast.
+ *
+ * @param request the request fixture
+ * @param configuration the name of the configuration, `default` for the one of the directory
+ */
+export async function useConfiguration(request, configuration) {
+  const answer = await control(request, 'POST', '/mock/configuration', { configuration });
+  expect(answer.configuration, 'the configuration the test server chose').toBe(configuration);
   return answer;
 }
 
@@ -53,17 +72,18 @@ export async function expectScenario(request, reference) {
  * @param reference `name` or `name#state`; without a state only the profile is compared
  */
 export async function expectScenarioReached(request, reference) {
+  const [expected] = reference.split('@');
   await expect
     .poll(
       async () => {
         const { scenario, state } = await control(request, 'GET', '/mock/state');
-        return reference.includes('#') ? `${scenario}#${state}` : scenario;
+        return expected.includes('#') ? `${scenario}#${state}` : scenario;
       },
       {
         message: `the mock comes to ${reference}; another run that uses it can keep it from there`,
       },
     )
-    .toBe(reference);
+    .toBe(expected);
 }
 
 /** Moves the current profile to a state. */
