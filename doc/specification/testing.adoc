@@ -251,7 +251,7 @@ the writes and of the release, the release of a request and the confirmation by 
 `category-*` states (a second generic category and a switched-off one); no profile scripts the rail, which the application
 answers from the chosen configuration and the groups of the user; the lens *SAMM*: `workshop`, `read-only`,
 `release`, `degraded`, `local` and `empty` answer the pinned models (`GET /api/v1/samm/models`) and the trend of every
-scope; `workshop` creates a scope and an assessment of `shop` or `organisation` with fixed ids (the second create of an
+scope; `workshop` creates a scope and an assessment of the scope Web shop or Organisation with fixed ids (the second create of an
 open scope answers `ASSESSMENT_OPEN`), saves the targets of a scope (with the states `targets-saved`, `targets-invalid`
 and `targets-conflict`), answers `DOCUMENT_RELEASED` to every write of a released assessment, and carries the states
 `scope-invalid`, `assessment-invalid`, `assessment-released-meanwhile`, `evidence-invalid`, `model-versions-differ`,

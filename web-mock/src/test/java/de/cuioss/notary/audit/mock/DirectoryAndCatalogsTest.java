@@ -45,6 +45,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.SHOP;
+import static de.cuioss.notary.audit.mock.SammIds.SHOP_2026_Q4;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -1247,12 +1249,12 @@ class DirectoryAndCatalogsTest {
         @DisplayName("large-directory: creates the assessment of Web shop as ready does, 201 CREATED and then shop-assessment-created")
         void shouldCreateTheShopAssessmentInTheLargeDirectory() {
             try (var large = start("workshop#large-directory"); var workshop = start("workshop")) {
-                var response = large.change("POST", "/api/v1/samm/shop/assessments", "{}");
-                var expected = workshop.change("POST", "/api/v1/samm/shop/assessments", "{}");
+                var response = large.change("POST", "/api/v1/samm/" + SHOP + "/assessments", "{}");
+                var expected = workshop.change("POST", "/api/v1/samm/" + SHOP + "/assessments", "{}");
                 assertAll(
                         () -> assertEquals(201, response.statusCode()),
                         () -> assertEquals("CREATED", json(response).path("outcome").asText()),
-                        () -> assertEquals("/samm/scope/shop/assessment/2026-q4", json(response).path("address").asText()),
+                        () -> assertEquals("/samm/scope/" + SHOP + "/assessment/" + SHOP_2026_Q4, json(response).path("address").asText()),
                         () -> assertEquals(json(expected), json(response)),
                         () -> assertEquals("shop-assessment-created", stateOf(large)));
             }

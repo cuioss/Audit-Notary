@@ -42,7 +42,7 @@
       ]
     },
     {
-      "scope": "identity",
+      "scope": "01JZC2E4G6J8M0P2R4T6W8Y0A3",
       "title": "Identity Platform",
       "subject": {
         "kind": "team",
@@ -54,7 +54,7 @@
       "points": []
     },
     {
-      "scope": "shop",
+      "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
       "title": "Web shop",
       "subject": {
         "kind": "service",
@@ -65,8 +65,8 @@
       "omitted": 0,
       "points": [
         {
-          "assessment": "2026-q3",
-          "document": "shop-2026-q3",
+          "assessment": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
+          "document": "01JZD5J7M9P1R3T5W7Y9B1D3F6",
           "title": "Web shop 2026 Q3",
           "date": "2026-09-22",
           "overall": 1.2333333333333334,
@@ -81,7 +81,7 @@
       ]
     },
     {
-      "scope": "organisation",
+      "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
       "title": "Organisation",
       "subject": {
         "kind": "organisation",
@@ -91,8 +91,8 @@
       "omitted": 0,
       "points": [
         {
-          "assessment": "2026-h1",
-          "document": "organisation-2026-h1",
+          "assessment": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+          "document": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
           "title": "Organisation 2026 H1",
           "date": "2026-05-04",
           "overall": 1.2083333333333335,
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "scope": "mobile",
+      "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
       "title": "Mobile Apps",
       "subject": {
         "kind": "team",

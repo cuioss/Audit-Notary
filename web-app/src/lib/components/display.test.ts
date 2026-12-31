@@ -41,6 +41,7 @@ import SheetHead from './SheetHead.svelte';
 import StatusLabel from './StatusLabel.svelte';
 import Stepper from './Stepper.svelte';
 import TrendLine from './TrendLine.svelte';
+import { SHOP } from '../test/sammIds';
 
 describe('CatalogLabel', () => {
   const swatchOf = (testId: string) =>
@@ -533,7 +534,7 @@ describe('RowLink', () => {
   });
 
   it('leaves other rows plain', () => {
-    render(RowLink, { href: '/samm/scope/shop', children: textSnippet('Shop') });
+    render(RowLink, { href: `/samm/scope/${SHOP}`, children: textSnippet('Shop') });
     expect(screen.getByRole('link', { name: 'Shop' })).not.toHaveAttribute('aria-current');
   });
 });

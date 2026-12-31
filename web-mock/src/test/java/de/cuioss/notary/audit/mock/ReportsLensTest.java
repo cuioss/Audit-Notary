@@ -38,10 +38,14 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static de.cuioss.notary.audit.mock.MockClient.json;
+import static de.cuioss.notary.audit.mock.SammIds.IDENTITY;
+import static de.cuioss.notary.audit.mock.SammIds.MOBILE;
+import static de.cuioss.notary.audit.mock.SammIds.ORGANISATION;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2025_Q4;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q2;
 import static de.cuioss.notary.audit.mock.SammIds.PAYMENTS_2026_Q4;
+import static de.cuioss.notary.audit.mock.SammIds.SHOP;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -62,7 +66,7 @@ class ReportsLensTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
     private static final double TOLERANCE = 1e-12;
     private static final Pattern HEX7 = Pattern.compile("[0-9a-f]{7}");
-    private static final List<String> SCOPES = List.of(PAYMENTS, "identity", "shop", "organisation");
+    private static final List<String> SCOPES = List.of(PAYMENTS, IDENTITY, SHOP, ORGANISATION);
     private static final List<String> FUNCTIONS = List.of("governance", "design", "implementation", "verification", "operations");
     private static final ClassLoader CLASS_LOADER = ReportsLensTest.class.getClassLoader();
     private static final ScenarioRegistry REGISTRY = new ScenarioRegistry(
@@ -272,7 +276,7 @@ class ReportsLensTest {
                         () -> assertEquals(4, summary.path("samm").path("scopes").asInt()),
                         () -> assertEquals(1, summary.path("samm").path("withoutRelease").asInt()),
                         () -> assertEquals(2, summary.path("samm").path("open").asInt()),
-                        () -> assertEquals(List.of(PAYMENTS, "shop", "organisation"),
+                        () -> assertEquals(List.of(PAYMENTS, SHOP, ORGANISATION),
                                 column(summary.path("samm").path("latest"), "scope")),
                         () -> assertEquals(0.3999999999999998, summary.path("samm").path("latest").get(0).path("change").asDouble()),
                         () -> assertTrue(summary.path("samm").path("latest").get(1).path("change").isNull()),
@@ -433,7 +437,7 @@ class ReportsLensTest {
                 assertAll(
                         () -> assertEquals(201, created.statusCode()),
                         () -> assertEquals(5, report.size()),
-                        () -> assertEquals("mobile", report.get(4).path("scope").asText()),
+                        () -> assertEquals(MOBILE, report.get(4).path("scope").asText()),
                         () -> assertEquals("Mobile Apps", report.get(4).path("title").asText()),
                         () -> assertEquals("team", report.get(4).path("subject").path("kind").asText()),
                         () -> assertEquals("mobile", report.get(4).path("subject").path("id").asText()),
@@ -449,7 +453,7 @@ class ReportsLensTest {
         @Test
         @DisplayName("shop-assessment-created and organisation-assessment-created count three open assessments")
         void shouldCountTheCreatedAssessments() {
-            for (var create : List.of("shop", "organisation")) {
+            for (var create : List.of(SHOP, ORGANISATION)) {
                 try (var client = start("workshop")) {
                     assertEquals(201, client.change("POST", SAMM + create + "/assessments", "{}").statusCode());
                     var summary = get(client, REPORTS + "summary");
@@ -1037,7 +1041,7 @@ class ReportsLensTest {
                 var scopeCreated = client.change("POST", SAMM + "scopes", "{}");
                 var afterScope = get(client, REPORTS + "summary");
                 var trendAfterScope = get(client, REPORTS + "samm-trend");
-                var assessment = client.change("POST", SAMM + "mobile/assessments", "{}");
+                var assessment = client.change("POST", SAMM + MOBILE + "/assessments", "{}");
                 var afterAssessment = get(client, REPORTS + "summary");
                 var trendAfterAssessment = get(client, REPORTS + "samm-trend");
                 assertAll(
@@ -1055,7 +1059,7 @@ class ReportsLensTest {
                         () -> assertEquals(1, afterScope.path("samm").path("scopes").asInt()),
                         () -> assertEquals(1, afterScope.path("samm").path("withoutRelease").asInt()),
                         () -> assertEquals(0, afterScope.path("samm").path("open").asInt()),
-                        () -> assertEquals(List.of("mobile"), column(trendAfterScope.path("scopes"), "scope")),
+                        () -> assertEquals(List.of(MOBILE), column(trendAfterScope.path("scopes"), "scope")),
                         () -> assertEquals(0, trendAfterScope.path("scopes").get(0).path("points").size()),
                         () -> assertTrue(trendAfterScope.path("scopes").get(0).path("modelVersion").isNull()),
                         () -> assertEquals(201, assessment.statusCode()),
@@ -1171,8 +1175,8 @@ class ReportsLensTest {
         @Test
         @DisplayName("the trend report copies every point of the per-scope trend files without practices; the functions average to the overall")
         void shouldMirrorTheTrends() {
-            Map<String, String> files = Map.of(PAYMENTS, "samm-trend-payments.json", "shop", "samm-trend-shop.json",
-                    "organisation", "samm-trend-organisation.json");
+            Map<String, String> files = Map.of(PAYMENTS, "samm-trend-payments.json", SHOP, "samm-trend-shop.json",
+                    ORGANISATION, "samm-trend-organisation.json");
             var base = data("reports-samm-trend.json").path("scopes");
             files.forEach((scope, file) -> {
                 var report = base.get(SCOPES.indexOf(scope));

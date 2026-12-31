@@ -185,20 +185,20 @@
       "status": 200,
       "body_file": "samm-trend-payments.json"
     },
-    "GET /api/v1/samm/identity/trend": {
+    "GET /api/v1/samm/01JZC2E4G6J8M0P2R4T6W8Y0A3/trend": {
       "status": 200,
       "body": {
-        "scope": "identity",
+        "scope": "01JZC2E4G6J8M0P2R4T6W8Y0A3",
         "modelVersion": null,
         "omitted": 0,
         "points": []
       }
     },
-    "GET /api/v1/samm/shop/trend": {
+    "GET /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/trend": {
       "status": 200,
       "body_file": "samm-trend-shop.json"
     },
-    "GET /api/v1/samm/organisation/trend": {
+    "GET /api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/trend": {
       "status": 200,
       "body_file": "samm-trend-organisation.json"
     },
@@ -208,13 +208,13 @@
     "GET /api/v1/samm/scopes/01JZC1D3F5H7K9N1Q3S5V7X9Z2": {
       "body_file": "samm-scope-payments.json"
     },
-    "GET /api/v1/samm/scopes/identity": {
+    "GET /api/v1/samm/scopes/01JZC2E4G6J8M0P2R4T6W8Y0A3": {
       "body_file": "samm-scope-identity.json"
     },
-    "GET /api/v1/samm/scopes/shop": {
+    "GET /api/v1/samm/scopes/01JZC3F5H7K9N1Q3S5V7X9Z1B4": {
       "body_file": "samm-scope-shop.json"
     },
-    "GET /api/v1/samm/scopes/organisation": {
+    "GET /api/v1/samm/scopes/01JZC4G6J8M0P2R4T6W8Y0A2C5": {
       "body_file": "samm-scope-organisation.json"
     },
     "GET /api/v1/samm/scopes/{scope}": {
@@ -232,13 +232,13 @@
     "GET /api/v1/documents/samm-assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2": {
       "body_file": "samm-assessment-payments-2025-q4.json"
     },
-    "GET /api/v1/documents/samm-assessments/identity-2026-q4": {
+    "GET /api/v1/documents/samm-assessments/01JZD4H6K8N0Q2S4V6X8Z0C2E5": {
       "body_file": "samm-assessment-identity-2026-q4.json"
     },
-    "GET /api/v1/documents/samm-assessments/shop-2026-q3": {
+    "GET /api/v1/documents/samm-assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6": {
       "body_file": "samm-assessment-shop-2026-q3.json"
     },
-    "GET /api/v1/documents/samm-assessments/organisation-2026-h1": {
+    "GET /api/v1/documents/samm-assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8": {
       "body_file": "samm-assessment-organisation-2026-h1.json"
     },
     "GET /api/v1/samm/01JZC1D3F5H7K9N1Q3S5V7X9Z2/compare": {
@@ -1379,11 +1379,11 @@
         "action": "edit"
       }
     },
-    "POST /api/v1/samm/identity/assessments": {
+    "POST /api/v1/samm/01JZC2E4G6J8M0P2R4T6W8Y0A3/assessments": {
       "status": 409,
       "body": {
         "outcome": "ASSESSMENT_OPEN",
-        "assessment": "2026-q4",
+        "assessment": "01JZD4H6K8N0Q2S4V6X8Z0C2E5",
         "state": "in-review"
       },
       "requires": {
@@ -1413,7 +1413,7 @@
         "action": "edit"
       }
     },
-    "POST /api/v1/documents/samm-assessments/identity/save": {
+    "POST /api/v1/documents/samm-assessments/01JZC2E4G6J8M0P2R4T6W8Y0A3/save": {
       "status": 200,
       "body": {
         "outcome": "SAVED",
@@ -1435,7 +1435,7 @@
         "action": "edit"
       }
     },
-    "POST /api/v1/documents/samm-assessments/shop/save": {
+    "POST /api/v1/documents/samm-assessments/01JZC3F5H7K9N1Q3S5V7X9Z1B4/save": {
       "status": 200,
       "body": {
         "outcome": "SAVED",
@@ -1457,7 +1457,7 @@
         "action": "edit"
       }
     },
-    "POST /api/v1/documents/samm-assessments/organisation/save": {
+    "POST /api/v1/documents/samm-assessments/01JZC4G6J8M0P2R4T6W8Y0A2C5/save": {
       "status": 200,
       "body": {
         "outcome": "SAVED",
@@ -1535,60 +1535,60 @@
         "tag": "assessments/01JZD1E3G5J7M9P1R3T5W7Y9B2/v1"
       }
     },
-    "PUT /api/v1/drafts/samm-assessments/shop-2026-q3": {
+    "PUT /api/v1/drafts/samm-assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/shop-2026-q3/v1"
+        "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1"
       }
     },
-    "POST /api/v1/documents/samm-assessments/shop-2026-q3/save": {
+    "POST /api/v1/documents/samm-assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/save": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/shop-2026-q3/v1"
+        "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1"
       }
     },
-    "POST /api/v1/documents/samm-assessments/shop-2026-q3/transitions/samm.submit": {
+    "POST /api/v1/documents/samm-assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/transitions/samm.submit": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/shop-2026-q3/v1"
+        "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1"
       }
     },
-    "POST /api/v1/releases/samm-assessments/shop-2026-q3": {
+    "POST /api/v1/releases/samm-assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/shop-2026-q3/v1"
+        "tag": "assessments/01JZD5J7M9P1R3T5W7Y9B1D3F6/v1"
       }
     },
-    "PUT /api/v1/drafts/samm-assessments/organisation-2026-h1": {
+    "PUT /api/v1/drafts/samm-assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/organisation-2026-h1/v1"
+        "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1"
       }
     },
-    "POST /api/v1/documents/samm-assessments/organisation-2026-h1/save": {
+    "POST /api/v1/documents/samm-assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/save": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/organisation-2026-h1/v1"
+        "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1"
       }
     },
-    "POST /api/v1/documents/samm-assessments/organisation-2026-h1/transitions/samm.submit": {
+    "POST /api/v1/documents/samm-assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/transitions/samm.submit": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/organisation-2026-h1/v1"
+        "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1"
       }
     },
-    "POST /api/v1/releases/samm-assessments/organisation-2026-h1": {
+    "POST /api/v1/releases/samm-assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8": {
       "status": 409,
       "body": {
         "outcome": "DOCUMENT_RELEASED",
-        "tag": "assessments/organisation-2026-h1/v1"
+        "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1"
       }
     },
     "GET /api/v1/categories/threat-models/schema": {
@@ -4479,7 +4479,7 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/shop/gaps": {
+    "GET /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/gaps": {
       "status": 200,
       "body_file": "isms-gaps-shop.json",
       "requires": {
@@ -4487,7 +4487,7 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/organisation/gaps": {
+    "GET /api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/gaps": {
       "status": 200,
       "body_file": "isms-gaps-organisation.json",
       "requires": {
@@ -4495,10 +4495,10 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/identity/gaps": {
+    "GET /api/v1/samm/01JZC2E4G6J8M0P2R4T6W8Y0A3/gaps": {
       "status": 200,
       "body": {
-        "scope": "identity",
+        "scope": "01JZC2E4G6J8M0P2R4T6W8Y0A3",
         "today": "2026-11-26",
         "assessment": null,
         "gaps": []
@@ -4508,7 +4508,7 @@
         "action": "read"
       }
     },
-    "GET /api/v1/samm/mobile/gaps": {
+    "GET /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/gaps": {
       "status": 404,
       "body": {
         "outcome": "NOT_FOUND"
@@ -4621,7 +4621,7 @@
         "action": "edit"
       }
     },
-    "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2Forganisation%2Fassessment%2F2026-h1%2Fpractice%2Fsb": {
+    "GET /api/v1/isms/risks/draft?origin=samm%2Fscope%2F01JZC4G6J8M0P2R4T6W8Y0A2C5%2Fassessment%2F01JZD7M9P1R3T5W7Y9B1D3F5H8%2Fpractice%2Fsb": {
       "status": 409,
       "body": {
         "outcome": "ORIGIN_NOT_A_GAP"
@@ -5176,9 +5176,9 @@
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "mobile",
-            "document": "mobile",
-            "address": "/samm/scope/mobile",
+            "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+            "document": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+            "address": "/samm/scope/01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "at": "2026-11-26T09:30:00Z",
             "parts": {
               "data": {
@@ -5208,15 +5208,15 @@
         },
         "create-shop-assessment": {
           "method": "POST",
-          "path": "/api/v1/samm/shop/assessments",
+          "path": "/api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments",
           "next": "shop-assessment-created",
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "2026-q4",
-            "document": "shop-2026-q4",
-            "scope": "shop",
-            "address": "/samm/scope/shop/assessment/2026-q4",
+            "id": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+            "document": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+            "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+            "address": "/samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD6K8N0Q2S4V6X8Z0C2E4G7",
             "state": "draft",
             "at": "2026-11-26T09:35:00Z",
             "parts": {}
@@ -5228,15 +5228,15 @@
         },
         "create-organisation-assessment": {
           "method": "POST",
-          "path": "/api/v1/samm/organisation/assessments",
+          "path": "/api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessments",
           "next": "organisation-assessment-created",
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "2026-h2",
-            "document": "organisation-2026-h2",
-            "scope": "organisation",
-            "address": "/samm/scope/organisation/assessment/2026-h2",
+            "id": "01JZD8N0Q2S4V6X8Z0C2E4G6J9",
+            "document": "01JZD8N0Q2S4V6X8Z0C2E4G6J9",
+            "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
+            "address": "/samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD8N0Q2S4V6X8Z0C2E4G6J9",
             "state": "draft",
             "at": "2026-11-26T09:36:00Z",
             "parts": {}
@@ -7481,18 +7481,18 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-scope-created.json"
         },
-        "GET /api/v1/samm/scopes/mobile": {
+        "GET /api/v1/samm/scopes/01JZC5H7K9N1Q3S5V7X9Z1B3D6": {
           "body_file": "samm-scope-mobile.json"
         },
-        "GET /api/v1/samm/mobile/trend": {
+        "GET /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/trend": {
           "body": {
-            "scope": "mobile",
+            "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "modelVersion": null,
             "omitted": 0,
             "points": []
           }
         },
-        "POST /api/v1/documents/samm-assessments/mobile/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC5H7K9N1Q3S5V7X9Z1B3D6/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -7526,10 +7526,10 @@
             "action": "read"
           }
         },
-        "GET /api/v1/samm/mobile/gaps": {
+        "GET /api/v1/samm/01JZC5H7K9N1Q3S5V7X9Z1B3D6/gaps": {
           "status": 200,
           "body": {
-            "scope": "mobile",
+            "scope": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "today": "2026-11-26",
             "assessment": null,
             "gaps": []
@@ -7546,7 +7546,7 @@
           "event": "document-created",
           "data": {
             "repository": "samm-assessments",
-            "id": "mobile",
+            "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
             "kind": "scope"
           }
         }
@@ -7725,18 +7725,18 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-shop-assessment-created.json"
         },
-        "GET /api/v1/samm/scopes/shop": {
+        "GET /api/v1/samm/scopes/01JZC3F5H7K9N1Q3S5V7X9Z1B4": {
           "body_file": "samm-scope-shop-assessment-created.json"
         },
-        "GET /api/v1/documents/samm-assessments/shop-2026-q4": {
+        "GET /api/v1/documents/samm-assessments/01JZD6K8N0Q2S4V6X8Z0C2E4G7": {
           "body_file": "samm-assessment-shop-2026-q4.json"
         },
-        "PUT /api/v1/drafts/samm-assessments/shop-2026-q4": {
+        "PUT /api/v1/drafts/samm-assessments/01JZD6K8N0Q2S4V6X8Z0C2E4G7": {
           "body": {
             "outcome": "DRAFT_SAVED"
           }
         },
-        "POST /api/v1/documents/samm-assessments/shop-2026-q4/save": {
+        "POST /api/v1/documents/samm-assessments/01JZD6K8N0Q2S4V6X8Z0C2E4G7/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -7748,11 +7748,11 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/shop/assessments": {
+        "POST /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments": {
           "status": 409,
           "body": {
             "outcome": "ASSESSMENT_OPEN",
-            "assessment": "2026-q4",
+            "assessment": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
             "state": "draft"
           },
           "requires": {
@@ -7771,7 +7771,7 @@
           "event": "document-created",
           "data": {
             "repository": "samm-assessments",
-            "id": "shop-2026-q4",
+            "id": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
             "kind": "assessment"
           }
         }
@@ -7783,18 +7783,18 @@
         "GET /api/v1/samm/scopes": {
           "body_file": "samm-scopes-organisation-assessment-created.json"
         },
-        "GET /api/v1/samm/scopes/organisation": {
+        "GET /api/v1/samm/scopes/01JZC4G6J8M0P2R4T6W8Y0A2C5": {
           "body_file": "samm-scope-organisation-assessment-created.json"
         },
-        "GET /api/v1/documents/samm-assessments/organisation-2026-h2": {
+        "GET /api/v1/documents/samm-assessments/01JZD8N0Q2S4V6X8Z0C2E4G6J9": {
           "body_file": "samm-assessment-organisation-2026-h2.json"
         },
-        "PUT /api/v1/drafts/samm-assessments/organisation-2026-h2": {
+        "PUT /api/v1/drafts/samm-assessments/01JZD8N0Q2S4V6X8Z0C2E4G6J9": {
           "body": {
             "outcome": "DRAFT_SAVED"
           }
         },
-        "POST /api/v1/documents/samm-assessments/organisation-2026-h2/save": {
+        "POST /api/v1/documents/samm-assessments/01JZD8N0Q2S4V6X8Z0C2E4G6J9/save": {
           "status": 200,
           "body": {
             "outcome": "SAVED",
@@ -7806,11 +7806,11 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/organisation/assessments": {
+        "POST /api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessments": {
           "status": 409,
           "body": {
             "outcome": "ASSESSMENT_OPEN",
-            "assessment": "2026-h2",
+            "assessment": "01JZD8N0Q2S4V6X8Z0C2E4G6J9",
             "state": "draft"
           },
           "requires": {
@@ -7829,7 +7829,7 @@
           "event": "document-created",
           "data": {
             "repository": "samm-assessments",
-            "id": "organisation-2026-h2",
+            "id": "01JZD8N0Q2S4V6X8Z0C2E4G6J9",
             "kind": "assessment"
           }
         }
@@ -7838,7 +7838,7 @@
     "assessment-invalid": {
       "description": "Creating an assessment of Web shop or Organisation is refused: the date is no date, the model version is not pinned and the second assessor is unknown.",
       "routes": {
-        "POST /api/v1/samm/shop/assessments": {
+        "POST /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments": {
           "status": 422,
           "body": {
             "outcome": "VALIDATION",
@@ -7862,7 +7862,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/organisation/assessments": {
+        "POST /api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessments": {
           "status": 422,
           "body": {
             "outcome": "VALIDATION",
@@ -8126,7 +8126,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/shop/assessments": {
+        "POST /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
@@ -8136,7 +8136,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/samm/organisation/assessments": {
+        "POST /api/v1/samm/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessments": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
@@ -8146,7 +8146,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/documents/samm-assessments/identity/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC2E4G6J8M0P2R4T6W8Y0A3/save": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
@@ -8156,7 +8156,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/documents/samm-assessments/shop/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC3F5H7K9N1Q3S5V7X9Z1B4/save": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
@@ -8166,7 +8166,7 @@
             "action": "edit"
           }
         },
-        "POST /api/v1/documents/samm-assessments/organisation/save": {
+        "POST /api/v1/documents/samm-assessments/01JZC4G6J8M0P2R4T6W8Y0A2C5/save": {
           "status": 503,
           "body": {
             "outcome": "GIT_UNAVAILABLE"
@@ -15890,15 +15890,15 @@
       "links": {
         "create-shop-assessment": {
           "method": "POST",
-          "path": "/api/v1/samm/shop/assessments",
+          "path": "/api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments",
           "next": "shop-assessment-created",
           "status": 201,
           "body": {
             "outcome": "CREATED",
-            "id": "2026-q4",
-            "document": "shop-2026-q4",
-            "scope": "shop",
-            "address": "/samm/scope/shop/assessment/2026-q4",
+            "id": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+            "document": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+            "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+            "address": "/samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD6K8N0Q2S4V6X8Z0C2E4G7",
             "state": "draft",
             "at": "2026-11-26T09:35:00Z",
             "parts": {}

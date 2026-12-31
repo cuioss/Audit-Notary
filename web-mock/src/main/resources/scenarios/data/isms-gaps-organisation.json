@@ -1,14 +1,14 @@
 {
-  "scope": "organisation",
+  "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5",
   "today": "2026-11-26",
   "assessment": {
-    "id": "2026-h1",
-    "document": "organisation-2026-h1",
+    "id": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
+    "document": "01JZD7M9P1R3T5W7Y9B1D3F5H8",
     "title": "Organisation 2026 H1",
     "date": "2026-05-04",
     "modelVersion": "v2.2.0",
     "release": {
-      "tag": "assessments/organisation-2026-h1/v1",
+      "tag": "assessments/01JZD7M9P1R3T5W7Y9B1D3F5H8/v1",
       "at": "2026-05-12T08:30:00Z"
     }
   },
@@ -20,7 +20,7 @@
       "target": 2.5,
       "gap": 1.375,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/sm",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/sm",
       "risk": null
     },
     {
@@ -30,7 +30,7 @@
       "target": 2.5,
       "gap": 1.625,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/pc",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/pc",
       "risk": null
     },
     {
@@ -40,7 +40,7 @@
       "target": 2,
       "gap": 0.875,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/eg",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/eg",
       "risk": null
     },
     {
@@ -50,7 +50,7 @@
       "target": 2,
       "gap": 0.625,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/ta",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/ta",
       "risk": null
     },
     {
@@ -60,7 +60,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/sr",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/sr",
       "risk": null
     },
     {
@@ -70,7 +70,7 @@
       "target": 2,
       "gap": 0.5,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/sa",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/sa",
       "risk": null
     },
     {
@@ -80,7 +80,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/sd",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/sd",
       "risk": null
     },
     {
@@ -90,7 +90,7 @@
       "target": 2,
       "gap": 0.875,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/dm",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/dm",
       "risk": null
     },
     {
@@ -100,7 +100,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/aa",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/aa",
       "risk": null
     },
     {
@@ -110,7 +110,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/rt",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/rt",
       "risk": null
     },
     {
@@ -120,7 +120,7 @@
       "target": 2,
       "gap": 0.625,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/st",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/st",
       "risk": null
     },
     {
@@ -130,7 +130,7 @@
       "target": 2,
       "gap": 1.0,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/im",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/im",
       "risk": null
     },
     {
@@ -140,7 +140,7 @@
       "target": 2,
       "gap": 0.75,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/em",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/em",
       "risk": null
     },
     {
@@ -150,7 +150,7 @@
       "target": 2,
       "gap": 1.125,
       "due": null,
-      "reference": "samm/scope/organisation/assessment/2026-h1/practice/om",
+      "reference": "samm/scope/01JZC4G6J8M0P2R4T6W8Y0A2C5/assessment/01JZD7M9P1R3T5W7Y9B1D3F5H8/practice/om",
       "risk": null
     }
   ]

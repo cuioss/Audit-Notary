@@ -2822,10 +2822,10 @@ server's answer to a save of the own entry names one refused tag.
 The requests of the use cases UC-SAMM-1 to UC-SAMM-5
 (xref:../use-cases/04-samm.adoc[Use Cases: OWASP SAMM Assessments]). The rows are in <<_requests>>, *SAMM*; this section
 fixes the bodies the rows refer here and the addresses of the views of a new scope and a new assessment. Every body is PROVISIONAL unless a row says otherwise; the
-decisions are in <<_decided_samm>>. The values are those of the mock: the scope Payments, whose id and the ids of whose
-assessments are ULIDs (`01JZC1D3F5H7K9N1Q3S5V7X9Z2`; the assessments 2025 Q4 `01JZD1E3G5J7M9P1R3T5W7Y9B2`,
-2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3` and 2026 Q4 `01JZD3G5J7M9P1R3T5W7Y9B1D4`), the scopes `identity`, `shop` and
-`organisation`, whose ids are readable, the practice ids of the model (`sm`, `pc`, `eg`, `ta`, `sr`, `sa`, `sb`, `sd`,
+decisions are in <<_decided_samm>>. The values are those of the mock: the scope Payments (`01JZC1D3F5H7K9N1Q3S5V7X9Z2`; the assessments 2025 Q4
+`01JZD1E3G5J7M9P1R3T5W7Y9B2`, 2026 Q2 `01JZD2F4H6K8N0Q2S4V6X8Z0C3` and 2026 Q4 `01JZD3G5J7M9P1R3T5W7Y9B1D4`), the scopes
+Identity Platform (`01JZC2E4G6J8M0P2R4T6W8Y0A3`), Web shop (`01JZC3F5H7K9N1Q3S5V7X9Z1B4`) and Organisation
+(`01JZC4G6J8M0P2R4T6W8Y0A2C5`), the practice ids of the model (`sm`, `pc`, `eg`, `ta`, `sr`, `sa`, `sb`, `sd`,
 `dm`, `aa`, `rt`, `st`, `im`, `em`, `om`) and today, 2026-11-26.
 
 [#_samm_addresses]
@@ -2855,8 +2855,7 @@ route comes before `samm.scope` in the file
 
 `{scope}` and `{assessment}` are the ids of the scope and of the assessment, ULIDs
 (xref:category-samm.adoc#AUN-SAMM-1[AUN-SAMM-1]); the title of a scope or of an assessment is no part of its address.
-The mock gives ULIDs to the scope Payments and its assessments and readable ids to its other scopes (`shop`, `2026-q4`),
-which the examples below show. The segment `new` is a word of the grammar in the place of `{scope}` and of
+The segment `new` is a word of the grammar in the place of `{scope}` and of
 `{assessment}`, and no scope and no assessment has it as its id. The targets editor, the trend and the way
 to start a new assessment have no address of their own: they are parts of the scope sheet and of the frozen assessment.
 The two addresses admit no query.
@@ -2940,7 +2939,8 @@ practice without an entry has no target. The request answers `201`
 [source,json]
 ----
 {
-  "outcome": "CREATED", "id": "mobile", "document": "mobile", "address": "/samm/scope/mobile",
+  "outcome": "CREATED", "id": "01JZC5H7K9N1Q3S5V7X9Z1B3D6", "document": "01JZC5H7K9N1Q3S5V7X9Z1B3D6",
+  "address": "/samm/scope/01JZC5H7K9N1Q3S5V7X9Z1B3D6",
   "at": "2026-11-26T09:30:00Z",
   "parts": {
     "data": { "blob": "c41e07d", "savedAt": "2026-11-26T09:30:00Z",
@@ -2952,7 +2952,7 @@ practice without an entry has no target. The request answers `201`
 ----
 
 `id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
-the scope. The example is the mock's answer, which gives a scope its states create a readable id. The refusals, `422`,
+the scope. The example is the mock's answer, whose id is fixed. The refusals, `422`,
 with
 pointers into the body, like the create of a catalog entry:
 
@@ -3036,7 +3036,7 @@ writes one signed commit to `main`. The event `document-saved` (`part` `targets`
 
 === A New Assessment
 
-`POST /api/v1/samm/shop/assessments`:
+`POST /api/v1/samm/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessments`, for the scope Web shop:
 
 [source,json]
 ----
@@ -3051,14 +3051,15 @@ one else. The assessment starts empty. It answers `201`
 [source,json]
 ----
 {
-  "outcome": "CREATED", "id": "2026-q4", "document": "shop-2026-q4", "scope": "shop",
-  "address": "/samm/scope/shop/assessment/2026-q4", "state": "draft", "at": "2026-11-26T09:35:00Z", "parts": {}
+  "outcome": "CREATED", "id": "01JZD6K8N0Q2S4V6X8Z0C2E4G7", "document": "01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+  "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4",
+  "address": "/samm/scope/01JZC3F5H7K9N1Q3S5V7X9Z1B4/assessment/01JZD6K8N0Q2S4V6X8Z0C2E4G7",
+  "state": "draft", "at": "2026-11-26T09:35:00Z", "parts": {}
 }
 ----
 
 `id` is the address segment and `document` the document id: in the application both are the ULID the server assigns to
-the assessment. The example is the mock's answer, which gives an assessment its states create a readable id and a
-document id of its own. `parts` is empty: no practice file exists before its first save. The refusals:
+the assessment. The example is the mock's answer, whose id is fixed. `parts` is empty: no practice file exists before its first save. The refusals:
 
 [source,json]
 ----
@@ -3073,7 +3074,7 @@ and `404 NOT_FOUND` for an unknown scope. A scope that has an assessment in `dra
 
 [source,json]
 ----
-{ "outcome": "ASSESSMENT_OPEN", "assessment": "2026-q4", "state": "draft" }
+{ "outcome": "ASSESSMENT_OPEN", "assessment": "01JZD6K8N0Q2S4V6X8Z0C2E4G7", "state": "draft" }
 ----
 
 The web app links the open assessment from this refusal. The event `document-created` (`kind` `assessment`) reaches the
@@ -3360,9 +3361,11 @@ table of a report state the same figures.
       { "scope": "01JZC1D3F5H7K9N1Q3S5V7X9Z2", "name": "Payments",
         "assessment": "01JZD2F4H6K8N0Q2S4V6X8Z0C3", "date": "2026-06-16",
         "overall": 1.3583333333333332, "change": 0.3999999999999998 },
-      { "scope": "shop", "name": "Web shop", "assessment": "2026-q3", "date": "2026-09-22",
+      { "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4", "name": "Web shop",
+        "assessment": "01JZD5J7M9P1R3T5W7Y9B1D3F6", "date": "2026-09-22",
         "overall": 1.2333333333333334, "change": null },
-      { "scope": "organisation", "name": "Organisation", "assessment": "2026-h1", "date": "2026-05-04",
+      { "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5", "name": "Organisation",
+        "assessment": "01JZD7M9P1R3T5W7Y9B1D3F5H8", "date": "2026-05-04",
         "overall": 1.2083333333333335, "change": null }
     ]
   },
@@ -3426,12 +3429,13 @@ table of a report state the same figures.
           "maximum": { "overall": 3.0, "functions": { "governance": 3.0, "…": 3.0 } },
           "tailoring": { "off": [], "recorded": true } }
       ] },
-    { "scope": "identity", "title": "Identity Platform",
+    { "scope": "01JZC2E4G6J8M0P2R4T6W8Y0A3", "title": "Identity Platform",
       "subject": { "kind": "team", "id": "identity", "name": "Identity Platform" },
       "modelVersion": null, "omitted": 0, "tailoringDiffers": [], "points": [] },
-    { "scope": "shop", "title": "Web shop", "subject": { "kind": "service", "id": "shop", "name": "Web shop" },
+    { "scope": "01JZC3F5H7K9N1Q3S5V7X9Z1B4", "title": "Web shop",
+      "subject": { "kind": "service", "id": "shop", "name": "Web shop" },
       "modelVersion": "v2.2.0", "omitted": 0, "tailoringDiffers": [], "points": [ "…" ] },
-    { "scope": "organisation", "title": "Organisation",
+    { "scope": "01JZC4G6J8M0P2R4T6W8Y0A2C5", "title": "Organisation",
       "subject": { "kind": "organisation", "name": "Organisation" },
       "modelVersion": "v2.2.0", "omitted": 0, "tailoringDiffers": [], "points": [ "…" ] }
   ]
@@ -8174,7 +8178,7 @@ change each one. The bodies and addresses are in <<_samm_requests>>:
   (a subject picker, a targets table, an assessor picker), and the register fixes their limits. The scope and the
   assessment are not offered by `GET /api/v1/categories/{category}/schema`.
 
-. *The mock answers the creates with fixed ids* (`mobile`, `2026-q4` of `shop`, `2026-h2` of `organisation`) and by the path of the scope: a scope that
+. *The mock answers the creates with fixed ids* (the ULIDs of the scope Mobile Apps and of the assessments Web shop 2026 Q4 and Organisation 2026 H2) and by the path of the scope: a scope that
   has an open assessment answers `ASSESSMENT_OPEN`, a scope that has none answers `CREATED`; the e2e flows type the same
   values.
 
