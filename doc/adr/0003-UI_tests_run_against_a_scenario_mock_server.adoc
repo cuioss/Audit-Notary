@@ -70,14 +70,16 @@ The login against Keycloak and the work on a Git server are tested in the integr
 
 * A request the application answers is tested as the application answers it. Where the row of a request names
   additions, the test server puts the members of the scenario into the answer: members the application lacks, and
-  members it has, as `degraded` and `repositories` of the status and the name, the rights and `firstLoginRequired` of the
-  session. A wrong value of the application in a replaced member passes the suite; the status, the message catalogue,
-  the session and the logout carry additions, and the event stream sends the status with them.
+  members it has, as `degraded` and `repositories` of the status and the name, the pseudonym, the rights and
+  `firstLoginRequired` of the session. Two additions are no member of a scenario: the message catalogue takes the
+  labels of the fixture categories from the catalogue of the mock, and the logout answers the address `/signed-out`,
+  which the test server sets. A wrong value of the application in a replaced member passes the suite; the status, the
+  message catalogue, the session and the logout carry additions, and the event stream sends the status with them.
 
 * A view can still be built and reviewed before its server side exists, against a scripted row.
 * The list shows how much of the API is scripted. A test holds it against the scenarios, the specification and the
-  resources of the application. No rule keeps a row from going back to the scenario; `AnswersTest` names the rows
-  that moved, one by one.
+  resources of the application. `AnswersTest` names the rows that moved and fails when one of them names the scenario
+  again; a row it does not name can go back unseen.
 
 * The suite reaches every state by a request, without a hook in production code.
 
