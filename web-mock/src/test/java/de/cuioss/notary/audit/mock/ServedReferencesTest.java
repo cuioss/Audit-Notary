@@ -92,11 +92,25 @@ class ServedReferencesTest {
             Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?from=" + SEGMENT),
             Pattern.compile(COMPARISON + "\\?(?:[^\"\\s#]*&)?to=" + SEGMENT));
 
-    /** The request whose answer names a SAMM scope or an assessment in a member of its own. */
-    private static final Pattern SAMM_REQUEST = Pattern.compile("/api/v1/samm/|/samm-assessments/|/api/v1/reports/samm-");
+    /**
+     * The request whose answer names a SAMM scope or an assessment in a member of its own; the pinned models have ids of
+     * their own.
+     */
+    private static final Pattern SAMM_REQUEST = Pattern
+            .compile("/api/v1/samm/(?!models)|/samm-assessments/|/api/v1/reports/samm-");
 
-    /** The members of such an answer that hold the id of a scope or of an assessment. */
+    /** The members of such an answer that hold the id of a scope or of an assessment wherever they stand. */
     private static final List<String> SAMM_MEMBERS = List.of("scope", "assessment");
+
+    /** The members that hold the id of a scope or of an assessment where the object is one of {@link #SAMM_OBJECTS}. */
+    private static final List<String> ID_MEMBERS = List.of("id", "document");
+
+    /**
+     * The members of such an answer whose value, or whose elements, are a scope or an assessment; the empty name is the
+     * answer itself. The subject of a scope, a practice and a person are none: their ids are those of a catalog, of
+     * the model and of the directory.
+     */
+    private static final List<String> SAMM_OBJECTS = List.of("", "scopes", "assessments", "assessment", "points", "from", "to");
 
     /** The id no scenario holds, by which the routes of an unknown scope or assessment are keyed: it names none. */
     private static final String UNKNOWN = "nope";
@@ -189,6 +203,16 @@ class ServedReferencesTest {
      * @param named    the ids of SAMM documents read so far, to show that the walk read any
      */
     private static void collect(String where, JsonNode node, SortedSet<String> findings, SortedSet<String> named) {
+        collect(where, "", node, findings, named);
+    }
+
+    private static boolean holdsASammId(String where, String parent, String member) {
+        return SAMM_REQUEST.matcher(where).find()
+                && (SAMM_MEMBERS.contains(member) || ID_MEMBERS.contains(member) && SAMM_OBJECTS.contains(parent));
+    }
+
+    private static void collect(String where, String parent, JsonNode node, SortedSet<String> findings,
+            SortedSet<String> named) {
         if (node.isTextual()) {
             named.addAll(sammIds(node.asText()));
             if (isAFinding(node.asText())) {
@@ -199,17 +223,16 @@ class ServedReferencesTest {
                 if (isAFinding(member.getKey())) {
                     findings.add(where + ": the member " + member.getKey());
                 }
-                if (SAMM_MEMBERS.contains(member.getKey()) && member.getValue().isTextual()
-                        && SAMM_REQUEST.matcher(where).find()) {
+                if (member.getValue().isTextual() && holdsASammId(where, parent, member.getKey())) {
                     named.add(member.getValue().asText());
                     if (isNoSammId(member.getValue().asText())) {
                         findings.add(where + ": the member " + member.getKey() + " " + member.getValue().asText());
                     }
                 }
-                collect(where, member.getValue(), findings, named);
+                collect(where, member.getKey(), member.getValue(), findings, named);
             });
         } else if (node.isArray()) {
-            node.forEach(element -> collect(where, element, findings, named));
+            node.forEach(element -> collect(where, parent, element, findings, named));
         }
     }
 
@@ -321,12 +344,15 @@ class ServedReferencesTest {
     }
 
     @Test
-    @DisplayName("the walk finds a readable id in the member scope or assessment of an answer to a SAMM request, and in no other answer")
+    @DisplayName("the walk finds a readable id in a member of an answer to a SAMM request that holds the id of a scope or of an assessment, and in no other answer")
     void shouldFindAReadableSammIdInAMember() throws Exception {
-        var answer = MockClient.MAPPER.readTree("{\"scope\":\"identity\",\"points\":[{\"assessment\":\"2026-q4\"}],"
-                + "\"subject\":{\"kind\":\"team\",\"id\":\"identity\"}}");
-        var withUlids = MockClient.MAPPER.readTree("{\"scope\":\"" + SammIds.IDENTITY + "\",\"points\":[{\"assessment\":\""
-                + SammIds.IDENTITY_2026_Q4 + "\"}],\"subject\":{\"kind\":\"team\",\"id\":\"identity\"}}");
+        String shape = """
+                {"id": "%1$s", "document": "%1$s", "scope": "%1$s", "points": [{"assessment": "%2$s", "document": "%2$s"}],
+                 "assessments": [{"id": "%2$s", "document": "%2$s"}], "assessment": {"id": "%2$s"},
+                 "subject": {"kind": "team", "id": "identity"}, "practices": [{"id": "sm"}]}
+                """;
+        var answer = MockClient.MAPPER.readTree(shape.formatted("identity", "2026-q4"));
+        var withUlids = MockClient.MAPPER.readTree(shape.formatted(SammIds.IDENTITY, SammIds.IDENTITY_2026_Q4));
         SortedSet<String> ofSamm = new TreeSet<>();
         SortedSet<String> ofUlids = new TreeSet<>();
         SortedSet<String> ofAnother = new TreeSet<>();
@@ -334,8 +360,12 @@ class ServedReferencesTest {
         collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", answer, ofSamm, new TreeSet<>());
         collect("workshop#ready GET /api/v1/samm/" + SammIds.IDENTITY + "/trend", withUlids, ofUlids, new TreeSet<>());
         collect("workshop#ready GET /api/v1/isms/policies", answer, ofAnother, new TreeSet<>());
+        SortedSet<String> ofALink = new TreeSet<>();
+        collect("workshop#ready link create-shop-assessment POST /api/v1/samm/" + SammIds.IDENTITY + "/assessments", answer, ofALink,
+                new TreeSet<>());
 
-        assertAll(() -> assertEquals(2, ofSamm.size(), ofSamm::toString),
+        assertAll(() -> assertEquals(8, ofSamm.size(), ofSamm::toString),
+                () -> assertEquals(ofSamm.size(), ofALink.size(), ofALink::toString),
                 () -> assertEquals(0, ofUlids.size(), ofUlids::toString),
                 () -> assertEquals(0, ofAnother.size(), ofAnother::toString));
     }

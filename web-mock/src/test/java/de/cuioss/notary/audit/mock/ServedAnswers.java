@@ -115,7 +115,7 @@ final class ServedAnswers {
                 state.links().values().forEach(link -> {
                     reader.text(where, "the link " + link.name(), link.path());
                     link.query().values().forEach(value -> reader.text(where, "the link " + link.name(), value));
-                    reader.answer(where + " link " + link.name(), link.body());
+                    reader.answer(where + " link " + link.name() + " " + link.method() + " " + link.path(), link.body());
                 });
                 state.events().forEach(event -> reader.answer(where + " event " + event.event(), event.data()));
                 answers += state.routes().size() + state.links().size() + state.events().size();
