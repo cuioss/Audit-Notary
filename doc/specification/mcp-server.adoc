@@ -144,7 +144,7 @@ WWW-Authenticate: Bearer error="insufficient_scope", scope="audit-notary:write",
                   resource_metadata="https://audit-notary.example.org/.well-known/oauth-protected-resource/mcp"
 ----
 
-After the scope check the user's rights on the target repository are checked; a missing right is a tool error
+After the scope check the user's rights on the content element of the target are checked; a missing right is a tool error
 `FORBIDDEN`, not an HTTP error, and names no document the user may not read.
 
 [#AUN-MCP-5]

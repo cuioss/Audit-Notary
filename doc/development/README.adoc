@@ -922,8 +922,8 @@ The failure limit of the runner, checked directly (`node scripts/run-shards.js`,
 made for the check, which are not part of the repository: with 2 shards and a failure limit of 1, shard 2 stops at the
 limit ("Testing stopped early after 1 maximum allowed failures."), the runner interrupts shard 1 in its 60 s test and
 exits 1 after 40 s; with the limit lifted (`0`) both shards run to the end and the runner exits 1 after 1 min 24 s. An
-interrupted Playwright process does not run its global teardown (observed in that check: the mock of the interrupted
-shard stayed up), so the runner stops the mock of an interrupted shard itself (`web-mock/stop.sh -p <port>`), and no
+interrupted Playwright process does not run its global teardown (observed in that check: the server of the interrupted
+shard stayed up), so the runner stops the test server of an interrupted shard itself (`test-server/stop.sh -p <port>`), and no
 port is left listening. With 1 shard the suite runs as one process without `--shard` and without the prefix.
 
 ==== Measured on CI

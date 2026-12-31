@@ -54,7 +54,7 @@ application does not answer yet is scripted, and a list says which is which.*
 * One file of `test-server` lists every request of the web app with who answers it: the application, the application
   with named additions, or the scenario. A test fails for a request in no row, for a row the application answers that
   a scenario still scripts, and for a row that names the application for a request it does not answer. A request moves
-  from the scenario to the application by a change of its row, and the list only shrinks on the scripted side.
+  from the scenario to the application by a change of its row.
 
 * Nothing for tests is part of `audit-notary`: no profile, no switch and no route. A seam the test server uses is one
   production uses as well, such as the injected clock.
@@ -68,11 +68,16 @@ The login against Keycloak and the work on a Git server are tested in the integr
 
 === Positive
 
-* A request the application answers is tested as the application answers it: the session, the message catalogue, the
-  event stream and the logout cannot differ between the suite and production.
+* A request the application answers is tested as the application answers it. Where the row of a request names
+  additions, the test server puts the members of the scenario into the answer: members the application lacks, and
+  members it has, as `degraded` and `repositories` of the status and the name, the rights and `firstLoginRequired` of the
+  session. A wrong value of the application in a replaced member passes the suite; the status, the message catalogue,
+  the session and the logout carry additions, and the event stream sends the status with them.
 
 * A view can still be built and reviewed before its server side exists, against a scripted row.
-* The list shows how much of the API is scripted, and a test keeps it true.
+* The list shows how much of the API is scripted. A test holds it against the scenarios, the specification and the
+  resources of the application; no test keeps a row from going back to the scenario.
+
 * The suite reaches every state by a request, without a hook in production code.
 
 === Negative

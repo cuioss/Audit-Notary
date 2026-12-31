@@ -60,7 +60,7 @@ documents, uses a local gateway that holds the user's login and calls this serve
 
 == Scopes and Rights
 
-A scope says what kind of operation an agent may attempt; the user's rights say on which repositories. The effective
+A scope says what kind of operation an agent may attempt; the user's rights say on which content elements. The effective
 permission of a call is the intersection: the agent never exceeds the user it acts for.
 
 [cols="1,3"]
@@ -77,7 +77,7 @@ permission of a call is the intersection: the agent never exceeds the user it ac
 |Open a release request that a human completes.
 |===
 
-The user's rights come from the identity-provider groups, mapped per repository, exactly as for the web app
+The user's rights come from the identity-provider groups, mapped per content element, exactly as for the web app
 (xref:authentication-and-identity.adoc#_rights[Authentication and Identity, Rights]). There is no agent-specific
 service account.
 

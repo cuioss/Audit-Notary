@@ -258,9 +258,10 @@ UC-OPS-6), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 102 to 125); the owner may
 change each one:
 
-. The rights *administer categories* and *administer configuration* belong to no document repository; the session lists them
-  under the reserved alias `configuration`, and a configuration administrator may do what a category administrator may.
-. The editor of the configuration works on the file in a shape of rows (a right per group and repository), validates the whole
+. The rights *administer categories* and *administer configuration* belong to no content element; the session lists them
+  under `configuration`, the key of the configuration area, and a configuration administrator may do what a category administrator may.
+
+. The editor of the configuration works on the file in a shape of rows (a right per group and element), validates the whole
   value, names the head it saved on, and refuses a save that another change overtook; the validation precedes the step-up. A
   rejected head and a head written by a newer version are saved on top of.
 . The category editor keeps one draft per administrator on the volume, checks it with every save of the draft, and activates it as
