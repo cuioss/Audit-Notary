@@ -391,17 +391,79 @@ class ContentRulesTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"samm", "threat-models", "incident-reports", "isms", "catalogs", "persons", "due", "reports", "settings", "categories", "directory",
-            "welcome", "api", "login", "signed-out", "login-problem"})
+            "welcome", "api", "q", "mcp", "login", "signed-out", "login-problem"})
     @DisplayName("a document category with a reserved id is refused")
     void reservedId(String id) throws Exception {
         assertTrue(violationsOfCategory(id).contains("categories/" + id + " RESERVED_ID"));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"Access Review", "supplier.assessment", "supplier_assessment", "-supplier"})
+    @DisplayName("a document category whose id no link can name is refused")
+    void idPattern(String id) throws Exception {
+        assertEquals(List.of("categories/" + id + " ID_PATTERN", "audit-notary.yaml#/placement/" + id + " ENTRY_MISSING"),
+                violationsOfCategory(id));
+    }
+
     @Test
-    @DisplayName("a document category whose id is no segment of an address is refused")
-    void idPattern() throws Exception {
-        assertEquals(List.of("categories/Access Review ID_PATTERN", "audit-notary.yaml#/placement/Access Review ENTRY_MISSING"),
-                violationsOfCategory("Access Review"));
+    @DisplayName("a document category whose id is as long as a segment of an address may be is accepted, one character more is refused")
+    void idLength() throws Exception {
+        var longest = "a".repeat(128);
+        ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "+",
+                "  " + longest + ": { repository: samm-assessments }\n");
+        assertEquals(List.of(), violationsOfCategory(longest));
+
+        assertTrue(violationsOfCategory(longest + "a").contains("categories/" + longest + "a ID_PATTERN"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Note_v2", "note.v2", "-note", "note v2", "\"note \"", "\" note\"",
+            "a-type-whose-id-is-one-character-longer-than-a-type-of-an-address"})
+    @DisplayName("a document type whose id no link can name is refused")
+    void documentTypeIdPattern(String id) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), "- id: assessment", "- id: " + id);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(KINDS + "#/kinds/0/id ID_PATTERN"), violations());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"n", "2fa-note", "a-type-whose-id-is-as-long-as-the-type-of-an-address-is-allowed0"})
+    @DisplayName("a document type whose id a link can name is accepted")
+    void documentTypeId(String id) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), "- id: assessment", "- id: " + id);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(), violations());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'id: assessment\n    ', '', REQUIRED", "id: assessment, id: 2, TYPE"})
+    @DisplayName("a document type without an id, or with one that is no text, is reported once")
+    void documentTypeWithoutId(String original, String replacement, String code) throws Exception {
+        ExampleConfiguration.replace(directory.resolve(KINDS), original, replacement);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "    exclude-kinds: [assessment]\n", "");
+
+        assertEquals(List.of(KINDS + "#/kinds/0/id " + code), violations());
+    }
+
+    @Test
+    @DisplayName("every name the rule of an address reserves and the first segment of every fixed address is reserved for a document category")
+    void reservedByTheAddresses() throws Exception {
+        try (var file = getClass().getClassLoader().getResourceAsStream("META-INF/audit-notary/canonical-addresses.json")) {
+            var addresses = new ObjectMapper().readTree(file);
+            var reserved = addresses.path("rule").path("reserved");
+            var fixed = addresses.path("addresses");
+
+            assertTrue(reserved.size() >= 5, "the rule reserves no name");
+            assertTrue(fixed.size() >= 5, "the file lists no address");
+            reserved.forEach(name -> assertTrue(ModuleRegistry.RESERVED_IDS.contains(name.asText()), name.asText()));
+            fixed.forEach(address -> {
+                var pattern = address.path("pattern").asText();
+                var first = pattern.split("/", 3).length > 1 ? pattern.split("/", 3)[1] : "";
+                assertTrue(first.isEmpty() || ModuleRegistry.RESERVED_IDS.contains(first), pattern);
+            });
+        }
     }
 
     private List<String> violationsOfCategory(String id) throws IOException {

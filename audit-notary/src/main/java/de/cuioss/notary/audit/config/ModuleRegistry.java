@@ -113,7 +113,7 @@ public class ModuleRegistry {
      * outside the shell are reserved as well, {@link SharedNames#outsideShell()}.
      */
     static final Set<String> RESERVED_IDS = Stream.concat(MODULES.stream().map(ModuleDeclaration::id),
-            Stream.of("catalogs", "persons", "due", "reports", "settings", "categories", "directory", "welcome", "api"))
+            Stream.of("catalogs", "persons", "due", "reports", "settings", "categories", "directory", "welcome", "api", "q", "mcp"))
             .collect(Collectors.toUnmodifiableSet());
 
     /**

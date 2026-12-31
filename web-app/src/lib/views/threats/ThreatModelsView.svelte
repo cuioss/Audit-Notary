@@ -39,7 +39,7 @@
    * The lens Threat models (UC-TM-1, UC-TM-2, UC-TM-4): the chain evaluation › service › model as columns
    * (`TriagePage`). The evaluation of every service is always the first level (the table of the report, and the services
    * without a model with the act *New threat model*); the service lists its models; the model is the sheet. The address
-   * `/threat-models/{service}/new` is the recipe wizard (the choice of the recipe, then its steps), and the release of a
+   * `/threat-models/service/{service}/model/new` is the recipe wizard (the choice of the recipe, then its steps), and the release of a
    * model has a page of its own.
    *
    * Data is read per address and again when the event stream names a document of `threat-models`: a save, a step or a
