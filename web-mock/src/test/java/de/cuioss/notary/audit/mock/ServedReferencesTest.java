@@ -103,7 +103,7 @@ class ServedReferencesTest {
     private static final List<String> SAMM_MEMBERS = List.of("scope", "assessment");
 
     /** The members that hold the id of a scope or of an assessment where the object is one of {@link #SAMM_OBJECTS}. */
-    private static final List<String> ID_MEMBERS = List.of("id", "document");
+    private static final List<String> ID_MEMBERS = List.of("id", "document", "slug");
 
     /**
      * The members of such an answer whose value, or whose elements, are a scope or an assessment; the empty name is the
@@ -347,7 +347,7 @@ class ServedReferencesTest {
     @DisplayName("the walk finds a readable id in a member of an answer to a SAMM request that holds the id of a scope or of an assessment, and in no other answer")
     void shouldFindAReadableSammIdInAMember() throws Exception {
         String shape = """
-                {"id": "%1$s", "document": "%1$s", "scope": "%1$s", "points": [{"assessment": "%2$s", "document": "%2$s"}],
+                {"id": "%1$s", "document": "%1$s", "slug": "%1$s", "scope": "%1$s", "points": [{"assessment": "%2$s", "document": "%2$s"}],
                  "assessments": [{"id": "%2$s", "document": "%2$s"}], "assessment": {"id": "%2$s"},
                  "subject": {"kind": "team", "id": "identity"}, "practices": [{"id": "sm"}]}
                 """;
@@ -364,8 +364,8 @@ class ServedReferencesTest {
         collect("workshop#ready link create-shop-assessment POST /api/v1/samm/" + SammIds.IDENTITY + "/assessments", answer, ofALink,
                 new TreeSet<>());
 
-        // the id, the document and the member scope of the scope; the id, the document and the member assessment of the assessment
-        assertAll(() -> assertEquals(6, ofSamm.size(), ofSamm::toString),
+        // the id, the document, the slug and the member scope of the scope; the id, the document and the member assessment of the assessment
+        assertAll(() -> assertEquals(7, ofSamm.size(), ofSamm::toString),
                 () -> assertEquals(ofSamm.size(), ofALink.size(), ofALink::toString),
                 () -> assertEquals(0, ofUlids.size(), ofUlids::toString),
                 () -> assertEquals(0, ofAnother.size(), ofAnother::toString));
