@@ -76,7 +76,8 @@ The login against Keycloak and the work on a Git server are tested in the integr
 
 * A view can still be built and reviewed before its server side exists, against a scripted row.
 * The list shows how much of the API is scripted. A test holds it against the scenarios, the specification and the
-  resources of the application; no test keeps a row from going back to the scenario.
+  resources of the application. No rule keeps a row from going back to the scenario; `AnswersTest` names the rows
+  that moved, one by one.
 
 * The suite reaches every state by a request, without a hook in production code.
 
