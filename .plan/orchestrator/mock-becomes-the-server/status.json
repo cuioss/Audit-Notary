@@ -6,6 +6,11 @@
     {
       "id": "WS-01",
       "slug": "foundation",
+      "status": "completed"
+    },
+    {
+      "id": "WS-02",
+      "slug": "persons-and-catalogs",
       "status": "active"
     }
   ],

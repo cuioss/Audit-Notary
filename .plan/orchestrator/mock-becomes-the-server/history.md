@@ -158,3 +158,14 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   PLAN-07 carries it.
   [keep: open_item — PLAN-07 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 19]
+
+## PLAN-03: the application does not answer the rail
+
+- **The application does not answer `GET /api/v1/rail`** (major before a release): PLAN-03. Taken over from `configurable-content-implementation`, landings/PLAN-05.md, L3-1.
+  [keep: open_item — PLAN-03 is staged; the PLAN-05 named here is a plan of the other epic and has no row in this one]
+  [decided 2026-12-29 — _Decisions_, handle-open item 1]
+
+## PLAN-03: the user's own name and memberships
+
+- **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
+  [decided 2026-12-29 — _Decisions_, handle-open item 10]
