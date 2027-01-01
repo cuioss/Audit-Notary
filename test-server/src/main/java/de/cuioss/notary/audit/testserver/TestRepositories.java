@@ -106,7 +106,7 @@ public class TestRepositories {
             var remote = remote(repository.alias());
             init(remote);
             try (var writer = SeedWriter.open(remote, data.resolve(SEED).resolve(repository.alias() + ".git"), keys,
-                    clock)) {
+                         clock)) {
                 writer.save(first, "The repository " + repository.alias() + " of the test server.\n");
             }
             keep(repository.alias());

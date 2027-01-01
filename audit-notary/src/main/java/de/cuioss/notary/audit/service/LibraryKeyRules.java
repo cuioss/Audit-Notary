@@ -75,7 +75,7 @@ public class LibraryKeyRules implements KeyRules {
             found.add(read.outcome() == StoreOutcome.UNAVAILABLE
                     ? ServiceLevel.violation(setting, ViolationCode.FILE_NOT_FOUND, UNREADABLE)
                     : ServiceLevel.violation(setting, ViolationCode.PATTERN,
-                            "names a file the Git library cannot use: " + read.detail()));
+                    "names a file the Git library cannot use: " + read.detail()));
         }
         return Optional.ofNullable(read.value());
     }

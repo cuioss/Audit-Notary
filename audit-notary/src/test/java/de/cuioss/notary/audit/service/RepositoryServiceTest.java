@@ -238,7 +238,7 @@ class RepositoryServiceTest {
         EasyMock.expect(persons.pseudonym("idp", "alex")).andReturn(StoreResult.ok("p-alex")).anyTimes();
         EasyMock.replay(persons);
         var created = RepositoryService.create(StoreFixtures.configuration(List.of(local("samm", "file:" + remoteDir)),
-                TWO_IN_ONE, StoreSettings.DEFAULTS, files.keys()), data, CLOCK,
+                        TWO_IN_ONE, StoreSettings.DEFAULTS, files.keys()), data, CLOCK,
                 _ -> StoreResult.ok(new StoreProviders(new FileSigningKeySource(), persons, null)));
         try (var service = created.value()) {
             assertNotNull(service, created.detail());
@@ -259,7 +259,7 @@ class RepositoryServiceTest {
         var key = new DocumentKey(new DocumentCollection("notes", DocumentCollection.Kind.PER_DOCUMENT, element),
                 Ulid.next());
         var draft = writer.draft(caller, key, List.<GitTreeEdit>of(new GitTreeEdit.Put(
-                key.collection().directory() + "/" + key.id() + ".txt", element.getBytes(StandardCharsets.UTF_8))),
+                        key.collection().directory() + "/" + key.id() + ".txt", element.getBytes(StandardCharsets.UTF_8))),
                 "Draft");
         assertTrue(draft.isOk(), draft::detail);
         assertInstanceOf(SaveResult.Saved.class, writer.save(caller, Attestation.empty(), key, Map.of(), "Save"));
@@ -295,7 +295,7 @@ class RepositoryServiceTest {
                 List.of(https("a", "https://git.example.org/a.git"), https("b", "https://other.example.org/b.git")))
                 .isEmpty());
         assertNotNull(RepositoryService.create(StoreFixtures.withoutKeys(List.of(
-                https("a", "https://git.example.org/a.git"), https("b", "https://other.example.org/b.git"))),
+                        https("a", "https://git.example.org/a.git"), https("b", "https://other.example.org/b.git"))),
                 Path.of("target"), CLOCK).detail());
     }
 

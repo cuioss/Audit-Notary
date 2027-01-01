@@ -104,8 +104,8 @@ class TestRepositoriesTest {
         var output = new PrintStream(PrintStream.nullOutputStream(), true, StandardCharsets.UTF_8);
         for (var repository : configuration.repositories()) {
             assertEquals(VerifySignatures.VERIFIED, VerifySignatures.run(
-                    new String[]{repositories.remote(repository.alias()).toString(),
-                            repositories.keys().allowedSigners().toString(), StoreReferences.MAIN}, output, output),
+                            new String[]{repositories.remote(repository.alias()).toString(),
+                                    repositories.keys().allowedSigners().toString(), StoreReferences.MAIN}, output, output),
                     repository.alias());
         }
     }

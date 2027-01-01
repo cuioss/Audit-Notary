@@ -149,7 +149,7 @@ class NativeRegistrationTest {
 
     private static List<String> resourcePatterns() throws IOException {
         try (InputStream in = NativeRegistrationTest.class.getClassLoader().getResourceAsStream(REGISTRATIONS
-                + "resource-config.json")) {
+                     + "resource-config.json")) {
             assertNotNull(in, "resource-config.json is on the class path");
             var patterns = new ArrayList<String>();
             new ObjectMapper().readTree(in).at("/resources/includes")
