@@ -69,11 +69,11 @@ released assessment keeps the tailoring it recorded.
 ## Claim Labels
 
 - OBSERVED: `web-app/src/lib/samm/scores.ts` averages every practice of the model and knows no tailoring, read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: samm/scores.ts averages every practice and function of the model, with no tailoring input
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: samm/scores.ts averages every practice and function of the model, with no tailoring input
 - OBSERVED: the handler of `configuration-applied` does not read an open sheet again (`rest-api.adoc`, _The Tailoring_), read at `cd9ad125`.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: stores/app.ts:96-102 clears the models and reads session and status again, not the sheet
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: stores/app.ts:96-102 clears the models and reads session and status again, not the sheet
 - HYPOTHESIS: a save of the sheet sends one practice and not the whole assessment, so hidden answers are not touched; confirm at `controller.svelte.ts` and `PracticeSheet.svelte`.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PracticeSheet.svelte:206-212 sets the part, controller.svelte.ts:527-529 and :609-617 send that one part with the changed fields only
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: PracticeSheet.svelte:206-212 sets the part, controller.svelte.ts:527-529 and :609-617 send that one part with the changed fields only
 
 ## Expected Surface
 
