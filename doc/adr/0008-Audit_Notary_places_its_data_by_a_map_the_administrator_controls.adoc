@@ -332,7 +332,8 @@ xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] does for an inva
 in that repository, documents included:
 
 * reads of every element in the repository serve, on its branches, the last commit before the held one. The hold covers
-  branches only: a version tag on the offending commit is not held and is still read;
+  branches only: a version tag on the offending commit is not held and is still read, as far as the tree of that commit
+  can be read;
 
 * every save, transition, release and request of a release of an element in the repository is refused with the outcome
   `REPOSITORY_FROZEN` (xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common Refusals],
