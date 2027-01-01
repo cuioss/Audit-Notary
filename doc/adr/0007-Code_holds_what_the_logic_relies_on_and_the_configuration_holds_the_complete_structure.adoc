@@ -342,7 +342,8 @@ answers comes from its scenario and data files.
 
 * A configuration administrator's commit that touches content outside the configuration's path freezes the repository
   and is logged; until a commit signed with a key without restriction has restored the files, every element placed in
-  the repository is read at the last commit before it and no save to it is accepted (ADR-0008).
+  the repository is read, on its branches, at the last commit before it, and no save, transition, release or request of
+  a release of such an element is accepted (ADR-0008).
 * The in-path changes of a skipped commit take effect under the signature of the next valid commit, whose signer
   answers for them without anyone having examined them (<<_two_writers>>).
 * A migration step that is wrong is written into every installation's history; it is repaired by a further step, not
