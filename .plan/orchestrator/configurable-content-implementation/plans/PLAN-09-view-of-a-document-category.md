@@ -72,15 +72,15 @@ document types have one source, the descriptor, and no longer the message files.
 ## Claim Labels
 
 - OBSERVED: `HEAD_NOT_APPLIED` is known to the mock (`category-admin.json`) and to no file of `web-app/src`, read at `fe938f4f`.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json:1006 has it, no file of web-app/src does
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: category-admin.json:1006 has it, no file of web-app/src does
 - OBSERVED: the concept says that the web app reads the two names as message keys today (_The Display Descriptor_).
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:745-748 says so, and documents/categories.ts:82-94 reads the message keys
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: configurable-content.adoc:745-748 says so, and documents/categories.ts:82-94 reads the message keys
 - OBSERVED: the root `pom.xml:74-81` has no Maven module `categories`: the delivered definitions are not built, and the names live in the mock and the web app only.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml:74-81 lists six modules, categories is not among them; the line reference was corrected
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: pom.xml:74-81 lists six modules, categories is not among them; the line reference was corrected
 - OBSERVED: `CategoryDefinitionReader` knows the key `requires` and reads nothing of it; `09-categories.adoc:520-522` places it per document type in the application's file, not in `kinds.yaml`, read at `f780bfa9`.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 09-categories.adoc:520-522 and CategoryDefinitionReader.java:28 are as stated
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: 09-categories.adoc:520-522 and CategoryDefinitionReader.java:28 are as stated
 - OBSERVED: the `category.yaml` the mock serves says `requires: {}` (`admin-category-samm.json:30`), while the same answer gives the document type `assessment` the requirement `scope` in a member of its own (`:17-19`), read at `b8dc4c32`: the requirement is not derived from the served file yet. Deliverable 5 puts it there; settle the place in the register before the edit.
-  - verdict: corroborated | checked_at: 620bb440620ce65d31fe3effecbb6a78b8df11e9 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: admin-category-samm.json:30 serves an empty map, the member requires stands apart at :17
+  - verdict: corroborated | checked_at: 44a8af38b1fd22a35a09d1111b1c8094ffeabb39 | by: configurable-content-implementation/cleanup | rescoped: n/a | evidence: admin-category-samm.json:30 serves an empty map, the member requires stands apart at :17
 
 ## Expected Surface
 

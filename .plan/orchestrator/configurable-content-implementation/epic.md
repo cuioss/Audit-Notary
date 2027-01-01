@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-22, documents only, runs; everything else is parked. PLAN-08 and PLAN-09 of `mock-becomes-the-server` may run beside it: they share one and two pages with it, in other sections.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. Nothing runs and nothing is staged; the six plans that are left are parked.
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
@@ -42,7 +42,7 @@ Work that is known and not staged, each with what it waits for:
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
 | ADR-0008, the rest of part 2: the reading paths with their filter by element, the configuration area at a path, and the migration that writes `content-language` | the steps of `mock-becomes-the-server` that move the areas; the map (#286) and the rights per content element (#297) are built |
-| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and PLAN-22, which corrects the text it is built from |
+| ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2, and the two open defects on the text it is built from (_Open Defects_) |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
 | The server's side of the administration views | step 12 of `mock-becomes-the-server` and the session of Token Sheriff (ADR-0004) |
 
@@ -146,10 +146,17 @@ Work that is known and not staged, each with what it waits for:
 - 2026-12-31 — The claims of the parked specs and of PLAN-22 were read and stamped again at `620bb440`: none is contradicted. PLAN-07 names the rule on `registers` as built on the server.
 - 2026-12-31 — **PLAN-22 also names the two further reasons for which the library stops a branch** (orchestrator, handle-open, 90%, threshold 70): a tree above the bound or unreadable, and a branch that cannot be checked (GDR-STORE-26). Part 4 of ADR-0008 is built from these paragraphs, and the plan rewrites them anyway. Which outcome the application gives for the second stays open for part 4.
 - 2026-12-31 — **The defect on the rail and the watch on the group id `registers` are closed**: the application answers `GET /api/v1/rail` and refuses the id with `RESERVED_ID` since #332 (`RailResource.java`, `ContentReader.java:206`).
+- 2027-01-01 — PLAN-22 (#338, `44a8af38`) is analyzed: three of three as worded, two majors in the text for part 4 of ADR-0008, which is not built. One comes from the spec: it took over a sentence of the library's concept that the library's requirement narrows.
+- 2027-01-01 — The claims of the six parked specs were stamped again at `44a8af38`: none is contradicted.
 
 ## Open Defects
 
-None.
+Both are wrong text for part 4 of ADR-0008, which is not built; they have to be corrected before it is planned (landings/PLAN-22.md).
+
+- **The pages say that a version tag on the offending commit is still read** (L3-1). For the library it is no version while `main` is held. ADR-0008 and `configuration.adoc`.
+  [keep: open_item — no plan carries it, it waits for the operator]
+- **AUN-AUTH-3 does not allow the operator's repair** (L3-2): it names the application and a configuration administrator as the only signers. ADR-0006 and the row of `allowed-signers` as well.
+  [keep: open_item — no plan carries it, it waits for the operator]
 
 ## Watches
 
