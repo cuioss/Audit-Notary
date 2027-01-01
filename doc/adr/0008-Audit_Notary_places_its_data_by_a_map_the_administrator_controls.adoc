@@ -307,8 +307,8 @@ restriction
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]):
 
 * *It judges the paths a commit changes, not the tree outside the path.* The changed paths are those that differ from any
-  of the commit's parents, so a merge changes what differs from either parent and a rename changes both names. A root commit
-  changes every file.
+  of the commit's parents, so a merge changes what differs from either parent and a rename changes both names. A root
+  commit changes every file.
 
 * *A commit outside the path holds the branch.* The library holds the branch before a commit that is signed with a
   restricted key and changes a path outside its paths. While an entry of the allowed signers is restricted, it does the
@@ -351,7 +351,8 @@ without restriction at its time. After an offending commit with one parent, a fi
 holds it, and absent when the parent lacks it; after one without a parent, only when it is absent. GDR-STORE-26 states
 the cases of a merge and of several offending commits. A configuration administrator's own key cannot end this stop,
 because it is the restricted one, and a save in the application cannot either, because it is refused. An installation
-therefore needs a key without restriction that is a different key from the configuration administrator's.
+therefore needs a further key, which the allowed signers list without a path restriction and which is a different key
+from the configuration administrator's.
 
 The operator of the server holds that key and keeps it offline and away from the server. The operator signs the commit
 that restores the files with it and pushes the commit with the technical user's credential, the way the library expects
@@ -364,15 +365,18 @@ and push a change anywhere in the repository.
 After a commit whose tree is above the bound or cannot be read, the library reads the branch on once the branch has a
 tree within the bound again. When a restricted key signed that commit or the one after it, a later commit signed with a
 key that is valid and without restriction at its time must bring back the whole tree the branch is held at
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]);
+the operator signs and pushes that commit in the same way.
 
-*A branch the library cannot check.* A branch can also be in a state of its own, in which it is not held: the library
-cannot check it, for example because one of its commits cannot be read or its fetch fails
+*A branch the library cannot check.* A branch can also be in a state of its own, which is not a hold: the library cannot
+check it, for example because one of its commits cannot be read, or because its fetch fails while the other branches can
+be fetched
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
-Such a branch takes no save, and while `main` is in that state the repository takes no release. When a fetch found the
-fault, the readers go on with the tip that was checked last; when the opening of the repository found it, nothing is
-read from the branch. The state ends with the fetch that can check the branch again, not with a repair commit. Which
-outcome the application answers with is not decided; part 4 of <<_implementation_order>> settles it.
+A branch that is held stays held beside it. Such a branch takes no save and no release that works from it, and while
+`main` is in that state the repository takes no release at all. When a fetch found the fault, the readers go on with the
+tip that was checked last; when the opening of the repository found it, nothing is read from the branch, and it is never
+read as a branch that does not exist. The state ends with the fetch that can check the branch again, not with a repair
+commit. Which outcome the application answers with is not decided; part 4 of <<_implementation_order>> settles it.
 
 The allowed signers hold for every repository, one without a configuration area included: a commit signed with a
 restricted key that changes a path outside its paths freezes that repository too. An unsigned or invalid commit inside

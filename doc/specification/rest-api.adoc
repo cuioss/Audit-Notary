@@ -8544,7 +8544,7 @@ start of a review should be offered in every state (24). For the recipe wizard: 
 confirmation (32).
 
 [#_decided_incidents]
-*Decided* for the incident reports (AUN-IR-1 to AUN-IR-3), point 1 of the points on them:
+*Decided* for the incident reports (AUN-IR-1 to AUN-IR-3); the numbering goes on in the list below:
 
 . *The stages are parts, and the field paths of the deadlines lie in them.* Of the fields of the schema `title` alone is
   in `document.yaml` (the part `data`), every other field lives in the part of its stage (`/triage/aware-at`,
