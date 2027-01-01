@@ -23,7 +23,6 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.time.Clock;
-import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -68,14 +67,16 @@ public class RepositoryLifecycle {
     // and the web resources.
     @Singleton
     public synchronized RepositoryService repositoryService() {
-        if (service == null) {
+        var opened = service;
+        if (opened == null) {
             var created = RepositoryService.create(configuration, dataDirectory, clock);
-            if (created.value() == null) {
+            opened = created.value();
+            if (opened == null) {
                 throw new IllegalStateException("repositories refused: " + created.detail());
             }
-            service = created.value();
+            service = opened;
         }
-        return Objects.requireNonNull(service);
+        return opened;
     }
 
     void onStart(@Observes StartupEvent event) {
