@@ -16,8 +16,7 @@ import java.util.regex.Pattern;
 /**
  * The short form in which the scenario and data files write the pseudonym of a person, and its expansion to the form of
  * the library, {@code p-} and 26 characters of Crockford base32
- * (https://github.com/cuioss/git-document-repository/blob/main/git-directory/src/main/java/de/cuioss/git/document/directory/Pseudonyms.java,
- * {@code FORM}).
+ * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2).
  * <p>
  * The short form is {@code p-} and six hexadecimal digits in lower case. The expansion puts a fixed text between the
  * two and writes the digits in upper case, so two persons never share a pseudonym and the order of the pseudonyms is

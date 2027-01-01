@@ -968,12 +968,12 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
       return (await response.json()).value;
     });
     await page.evaluate(
-      ([key, held]) =>
+      ([key, held, person]) =>
         window.sessionStorage.setItem(
           key,
-          JSON.stringify({ head: '0000000', person: NOOR_HADDAD, value: held }),
+          JSON.stringify({ head: '0000000', person, value: held }),
         ),
-      [PENDING_KEY, value],
+      [PENDING_KEY, value, NOOR_HADDAD],
     );
     await page.reload();
     const waited = page.getByTestId('waited-notice');

@@ -1475,8 +1475,8 @@ class DocumentLifecycleTest {
         }
 
         private JsonNode data(String file) {
-            try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/data/" + file)) {
-                return MockClient.MAPPER.readTree(Objects.requireNonNull(stream, file));
+            try {
+                return MockClient.MAPPER.readTree(ScenarioRegistry.readDataFile(CLASS_LOADER, file).orElseThrow());
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

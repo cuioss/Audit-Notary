@@ -73,6 +73,21 @@ public final class ScenarioRegistry {
     }
 
     /**
+     * Reads a scenario file of the class path. The pseudonyms of the text have the form of the library.
+     *
+     * @param classLoader the class loader that holds the scenario resources
+     * @param name        the name of the scenario, without a state
+     * @return its text, or empty when the class path holds no such scenario
+     */
+    public static Optional<String> readScenarioFile(ClassLoader classLoader, String name) {
+        return readResource(classLoader, scenarioResource(name));
+    }
+
+    private static String scenarioResource(String name) {
+        return FOLDER + name + ".json";
+    }
+
+    /**
      * Resolves a reference.
      *
      * @param reference a name, a file path, each optionally followed by {@code #state}
@@ -107,8 +122,7 @@ public final class ScenarioRegistry {
 
     private Optional<Scenario> load(String target) {
         if (NAME.matcher(target).matches()) {
-            String resource = FOLDER + target + ".json";
-            return readResource(resource).map(text -> loader.parse(resource, text));
+            return readScenarioFile(classLoader, target).map(text -> loader.parse(scenarioResource(target), text));
         }
         var file = Path.of(target);
         if (!Files.isRegularFile(file)) {

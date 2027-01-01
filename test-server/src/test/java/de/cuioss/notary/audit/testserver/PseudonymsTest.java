@@ -18,6 +18,7 @@ import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
 import de.cuioss.notary.audit.mock.scenario.ScenarioState;
 import de.cuioss.notary.audit.web.Cookies;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.Response;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.SortedSet;
 import java.util.TreeSet;
+import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertAll;
@@ -49,7 +52,9 @@ class PseudonymsTest {
 
     private static final String GET = "GET ";
     private static final String SESSION = "/api/v1/session";
+    private static final int UNAUTHENTICATED = 401;
     private static final Pattern SHORT_FORM = Pattern.compile("p-[0-9a-f]{6}(?![0-9A-Za-z])");
+    private static final Pattern CANDIDATE = Pattern.compile("(?<![0-9A-Za-z-])p-(?=[A-Za-z]*[0-9])[0-9A-Za-z]+");
     private static final Pattern MEMBER = Pattern.compile("\"pseudonym\"\\s*:\\s*\"([^\"]*)\"");
     private static final Pattern FORM = Pattern.compile("p-[0-9A-HJKMNP-TV-Z]{26}");
 
@@ -89,15 +94,21 @@ class PseudonymsTest {
         return paths;
     }
 
-    private String answer(Scenario scenario, String path) {
+    private Response answer(Scenario scenario, String path) {
         var cookie = sessions.open(scenario.user());
         var id = cookie.substring((Cookies.SESSION + "=").length(), cookie.indexOf(';'));
-        return given().urlEncodingEnabled(false).cookie(Cookies.SESSION, id).get(path).asString();
+        return given().urlEncodingEnabled(false).cookie(Cookies.SESSION, id).get(path);
+    }
+
+    /** Whether the scenario itself answers a request of the state with {@code 401}. */
+    private static boolean scriptsMissingSession(Scenario scenario, ScenarioState state, String path) {
+        return state.sessionEnded() || scenario.route(state, GET + path).filter(route -> route.status() == UNAUTHENTICATED).isPresent();
     }
 
     private static void read(String where, String answer, SortedSet<String> findings, SortedSet<String> named) {
         SHORT_FORM.matcher(answer).results().forEach(found -> findings.add(where + ": " + found.group()));
-        MEMBER.matcher(answer).results().map(found -> found.group(1)).forEach(pseudonym -> {
+        Stream.concat(MEMBER.matcher(answer).results().map(found -> found.group(1)),
+                CANDIDATE.matcher(answer).results().map(MatchResult::group)).forEach(pseudonym -> {
             named.add(pseudonym);
             if (!FORM.matcher(pseudonym).matches()) {
                 findings.add(where + ": " + pseudonym);
@@ -122,7 +133,12 @@ class PseudonymsTest {
         for (ScenarioState state : scenario.states().values()) {
             enter(profile + "#" + state.id());
             for (String path : paths(scenario, state)) {
-                read(profile + "#" + state.id() + " " + path, answer(scenario, path), findings, named);
+                var where = profile + "#" + state.id() + " " + path;
+                var answer = answer(scenario, path);
+                if (answer.statusCode() == UNAUTHENTICATED && !scriptsMissingSession(scenario, state, path)) {
+                    findings.add(where + " answers that the session is missing");
+                }
+                read(where, answer.asString(), findings, named);
             }
         }
 

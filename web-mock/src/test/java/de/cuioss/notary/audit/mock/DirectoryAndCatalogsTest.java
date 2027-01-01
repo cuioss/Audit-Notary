@@ -1014,10 +1014,10 @@ class DirectoryAndCatalogsTest {
         @Test
         @DisplayName("keep the tags of every person of the large directory that has a read equal to the tags of its row")
         void shouldKeepTheTagsOfTheLargeListAndTheReadsConsistent() throws Exception {
-            try (var client = start("workshop#large-directory");
-                 var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
+            var directory = ScenarioRegistry.readDataFile(CLASS_LOADER, "directory-persons-large.json").orElseThrow();
+            try (var client = start("workshop#large-directory")) {
                 List<String> compared = new ArrayList<>();
-                for (var row : MockClient.MAPPER.readTree(in).path("persons")) {
+                for (var row : MockClient.MAPPER.readTree(directory).path("persons")) {
                     String pseudonym = row.path("pseudonym").asText();
                     var response = client.get(DIRECTORY + "persons/" + pseudonym);
                     if (response.statusCode() == 200) {

@@ -59,7 +59,7 @@ public final class PersonIds {
     /** A pseudonym that is no candidate of the first login. */
     public static final String NO_CANDIDATE = "p-01JZP0000000000000000B0B0B";
 
-    /** Sam Firstuser, the user of {@code new-installation}. */
+    /** Sam Firstuser, the user of {@code empty}. */
     public static final String SAM_FIRSTUSER = "p-01JZP0000000000000000A11CE";
 
     /** Kim Reader, the user of {@code read-only}. */

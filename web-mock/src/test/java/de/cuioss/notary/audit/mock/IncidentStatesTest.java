@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -76,8 +75,8 @@ class IncidentStatesTest {
 
 
     private static JsonNode readScenario(String name) {
-        try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/" + name + ".json")) {
-            return MockClient.MAPPER.readTree(Objects.requireNonNull(stream));
+        try {
+            return MockClient.MAPPER.readTree(ScenarioRegistry.readScenarioFile(CLASS_LOADER, name).orElseThrow());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
