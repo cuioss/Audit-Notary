@@ -29,7 +29,7 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-22, documents only, is the one staged plan and may run now; everything else is parked.
+- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. PLAN-22, documents only, runs; everything else is parked. PLAN-08 and PLAN-09 of `mock-becomes-the-server` may run beside it: they share one and two pages with it, in other sections.
 - **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
 - **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
