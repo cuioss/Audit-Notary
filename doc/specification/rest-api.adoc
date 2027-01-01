@@ -8544,13 +8544,16 @@ start of a review should be offered in every state (24). For the recipe wizard: 
 confirmation (32).
 
 [#_decided_incidents]
+*Decided* for the incident reports (AUN-IR-1 to AUN-IR-3), point 1 of the points on them:
+
+. *The stages are parts, and the field paths of the deadlines lie in them.* Of the fields of the schema `title` alone is
+  in `document.yaml` (the part `data`), every other field lives in the part of its stage (`/triage/aware-at`,
+  `/notifications/supervisory-authority`), and the six deadline rules read those paths (<<_incident_deadlines>>).
+
 *Decided provisionally* for the incident reports (UC-IR-1, UC-IR-2, UC-IR-3), so that no screen is blocked; the owner may
 change each one. The bodies and addresses are in <<_incident_requests>>:
 
-. *The stages are parts, and the field paths of the deadlines lie in them.* This point is decided and not
-  provisional (AUN-IR-1 to AUN-IR-3): of the fields of the schema `title` alone is in `document.yaml` (the part `data`),
-  every other field lives in the part of its stage (`/triage/aware-at`, `/notifications/supervisory-authority`), and the
-  six deadline rules read those paths (<<_incident_deadlines>>).
+[start=2]
 
 . *The addresses.* The lens *Incidents* has `/incident-reports/year/{year}/new` (`incidents.new`), the further segment
   `new` after the pair of the year; `incidents.incident` admits `at` and `stage`; the id of an incident is case

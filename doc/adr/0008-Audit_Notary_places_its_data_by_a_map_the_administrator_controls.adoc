@@ -307,12 +307,18 @@ restriction
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]):
 
 * *It judges the paths a commit changes, not the tree outside the path.* The changed paths are those that differ from any
-  of the commit's parents, so a merge changes what differs from either parent and a rename changes both names.
+  of the commit's parents, so a merge changes what differs from either parent and a rename changes both names. A root commit
+  changes every file.
 
 * *A commit outside the path holds the branch.* The library holds the branch before a commit that is signed with a
   restricted key and changes a path outside its paths. While an entry of the allowed signers is restricted, it does the
   same for a commit above 16 MiB that changes a file, whoever signed it, because it does not verify the signature of
   such a commit; every path the commit changes counts as outside.
+
+* *A commit with a tree the library cannot use holds the branch.* The library holds the branch in the same way before a
+  commit whose tree is above its bound
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-9[GDR-CORE-9])
+  or cannot be read, also when no key is restricted. The stop ends in another way, stated below.
 
 * *Every other unverified commit holds nothing.* An unsigned commit, or one signed with a key the allowed signers do not
   list, is only listed by the verification. What it changed outside the path is read, a risk <<_risks>> names.
@@ -325,28 +331,52 @@ xref:../specification/configuration.adoc#AUN-CONF-4[AUN-CONF-4] does for an inva
 *The frozen repository.* A repository is frozen while the library holds its `main`. The stop covers every element placed
 in that repository, documents included:
 
-* reads of every element in the repository serve the last commit before the held one;
+* reads of every element in the repository serve, on its branches, the last commit before the held one. The hold covers
+  branches only: a version tag on the offending commit is not held and is still read;
 
-* every save to an element in the repository, and every release, is refused with the outcome `REPOSITORY_FROZEN`
-  (xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common Refusals], `PROVISIONAL`), and the
-  page says why: the repository is stopped until the files changed outside the path are restored. The library refuses a
-  save onto the held branch, and a release while `main` is held; the application refuses the saves onto the other
-  branches of the repository as well;
+* every save, transition, release and request of a release of an element in the repository is refused with the outcome
+  `REPOSITORY_FROZEN` (xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common Refusals],
+  `PROVISIONAL`), and the page says why: after a commit outside the path, that the repository is stopped until the files
+  changed outside the path are restored; after a commit whose tree is above the bound or cannot be read, that this tree
+  is the reason. The library refuses a save onto the held branch, and a release while `main` is held; the application
+  refuses the saves onto the other branches of the repository as well;
 
 * a draft may still be written;
 
 * the configuration administrators see the stop and the offending commit on the configuration page.
 
-*The end of the stop.* The library reads the branch on once a later commit has restored every file the offending commit
-changed outside its paths, and that commit is signed with a key that is valid and without restriction at its time. After
-an offending commit with one parent, a file is restored when it is as that parent holds it, and absent when the parent
-lacks it; after one without a parent, only when it is absent. GDR-STORE-26 states the cases of a merge and of several
-offending commits. A configuration administrator's own key cannot end the stop, because it is the restricted one, and a
-save in the application cannot either, because it is refused. An installation therefore needs a key without restriction
-that is a different key from the configuration administrator's; who holds it is an open point (<<_open_points>>).
+*The end of the stop.* After a commit outside the path, the library reads the branch on once a later commit has restored
+every file the offending commit changed outside its paths, and that commit is signed with a key that is valid and
+without restriction at its time. After an offending commit with one parent, a file is restored when it is as that parent
+holds it, and absent when the parent lacks it; after one without a parent, only when it is absent. GDR-STORE-26 states
+the cases of a merge and of several offending commits. A configuration administrator's own key cannot end this stop,
+because it is the restricted one, and a save in the application cannot either, because it is refused. An installation
+therefore needs a key without restriction that is a different key from the configuration administrator's.
 
-A repository that holds no configuration area knows no human signer, and an unsigned or invalid commit inside the path
-is treated as AUN-CONF-4 states.
+The operator of the server holds that key and keeps it offline and away from the server. The operator signs the commit
+that restores the files with it and pushes the commit with the technical user's credential, the way the library expects
+a repair to reach `main`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/identity-and-signing.adoc#_paths_of_a_signing_key[Identity
+and Signing, Paths of a Signing Key]). The rights to push to `main` stay as
+xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5] states them. The consequence is that one role can sign
+and push a change anywhere in the repository.
+
+After a commit whose tree is above the bound or cannot be read, the library reads the branch on once the branch has a
+tree within the bound again. When a restricted key signed that commit or the one after it, a later commit signed with a
+key that is valid and without restriction at its time must bring back the whole tree the branch is held at
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
+
+*A branch the library cannot check.* A branch can also be in a state of its own, in which it is not held: the library
+cannot check it, for example because one of its commits cannot be read or its fetch fails
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
+Such a branch takes no save, and while `main` is in that state the repository takes no release. When a fetch found the
+fault, the readers go on with the tip that was checked last; when the opening of the repository found it, nothing is
+read from the branch. The state ends with the fetch that can check the branch again, not with a repair commit. Which
+outcome the application answers with is not decided; part 4 of <<_implementation_order>> settles it.
+
+The allowed signers hold for every repository, one without a configuration area included: a commit signed with a
+restricted key that changes a path outside its paths freezes that repository too. An unsigned or invalid commit inside
+the path is treated as AUN-CONF-4 states.
 
 [#_one_form_for_links_and_addresses]
 === One Form for Links and Addresses
@@ -553,15 +583,6 @@ catalogs' entry.
 [#_open_points]
 === Open Points
 
-* *Who holds the key that ends a stop.* An installation needs a key listed in the allowed signers without a path
-  restriction, and it is a different key from the configuration administrator's
-  (<<_the_path_scoped_human_signer_and_the_frozen_repository>>). Who holds it is not decided, nor who pushes the
-  commit signed with it: only the technical user and the configuration administrators may push to `main`
-  (xref:../specification/authentication.adoc#AUN-AUTH-5[AUN-AUTH-5]), and the library expects a repair to be pushed with
-  the technical user's credential
-  (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/identity-and-signing.adoc#_paths_of_a_signing_key[Identity
-  and Signing, Paths of a Signing Key]).
-
 * *A move of the catalogs and the carry-over to the first placement map.* The placement of the catalogs is fixed once
   the placement map is applied, and the first map is checked only against the record of deleted repositories. The part
   that builds the server's repository handling (<<_implementation_order>>, part 2) settles, with its preconditions: how the record of deleted repositories
@@ -594,8 +615,10 @@ documented choice with its consequence stated.
 === The configuration in a repository of its own
 
 It would keep human writes apart from the documents. *Rejected as the default because* the owner's goal is two
-repositories for a usual installation, and the path-scoped signer limits human writes to the configuration's path
-(<<_the_path_scoped_human_signer_and_the_frozen_repository>>). An installation may still choose it (<<_risks>>).
+repositories for a usual installation, and the path-scoped signer limits what a restricted key signs to the
+configuration's path (<<_the_path_scoped_human_signer_and_the_frozen_repository>>). It does not limit every human write:
+what an unsigned commit changes outside the path is read, a risk <<_risks>> accepts. An installation may still choose
+the separate repository.
 
 === Links that name the repository
 
@@ -666,9 +689,11 @@ its documents
 
 |4. The path-scoped signer and the frozen repository
 |A configuration administrator's key counted only under the configuration area's path, on the hold the library has
-(GDR-STORE-26): the reads at the last commit before the held one, the refusal of every save and release while the stop
-lasts, the drafts that may still be written, the configuration page's report of the stop, and the end of the stop once a
-commit signed with a key without restriction has restored the files
+(GDR-STORE-26): the reads at the last commit before the held one, the refusal of every save, transition, release and
+request of a release while the stop lasts, the drafts that may still be written, the configuration page's report of the
+stop, and the end of the stop once a commit signed with a key without restriction has restored the files. Then the stop
+before a commit whose tree is above the library's bound or cannot be read, with its own end, and the branch the library
+cannot check, for which this part settles the outcome the application answers with
 (<<_the_path_scoped_human_signer_and_the_frozen_repository>>)
 |AUN-CONF-4 and AUN-CONF-5 (the frozen repository), AUN-GEN-3 (the applied configuration not behind a commit that froze
 the repository), `REPOSITORY_FROZEN` of xref:../specification/rest-api.adoc#_common_refusals[REST API Register, Common
@@ -707,6 +732,8 @@ and the list of expired repositories)
   Documents],
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/general.adoc[General Requirements]
   (GDR-GEN-7, GDR-GEN-8),
+  https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc[`git-core`
+  Requirements] (GDR-CORE-9),
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc[`git-directory`
   Requirements] (GDR-DIR-6, GDR-DIR-12),
   https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc[`git-forms`
