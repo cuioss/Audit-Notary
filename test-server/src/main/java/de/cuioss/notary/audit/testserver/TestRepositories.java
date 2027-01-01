@@ -18,6 +18,7 @@ import de.cuioss.git.document.store.StoreWriter;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.service.RepositoryService;
+import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.jgit.lib.Constants;
@@ -31,8 +32,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -52,7 +56,7 @@ import java.util.TreeSet;
 public class TestRepositories {
 
     private static final String REMOTES = "remotes";
-    private static final String KEYS = "keys";
+    private static final String KEY_DIRECTORY = "keys";
     private static final String SEED = "seed";
     /**
      * What the store keeps in a clone alone, beside what it mirrors from the remote: drafts, uploads and the marks of
@@ -62,6 +66,8 @@ public class TestRepositories {
             StoreReferences.UPLOADS, "refs/applying/", "refs/anchoring/");
 
     private final Path data;
+    /** Locked while this server uses the data directory. */
+    private final FileChannel lock;
     private final TestKeys keys;
     /** The references of each remote as they are restored, by its configured alias. */
     private final Map<String, Map<String, ObjectId>> seeds = new LinkedHashMap<>();
@@ -72,6 +78,7 @@ public class TestRepositories {
      * Removes what an earlier start left in the data directory and makes the keys.
      *
      * @param data the data directory of the application, {@code audit-notary.data.dir}
+     * @throws IllegalStateException if another test server uses the directory; nothing is removed then
      */
     @Inject
     public TestRepositories(@ConfigProperty(name = "audit-notary.data.dir") String data) {
@@ -80,10 +87,44 @@ public class TestRepositories {
 
     TestRepositories(Path data) {
         this.data = data.toAbsolutePath();
-        for (String directory : List.of(REMOTES, KEYS, SEED, RepositoryService.REPOSITORIES_DIR)) {
+        this.lock = lock(this.data);
+        for (String directory : List.of(REMOTES, KEY_DIRECTORY, SEED, RepositoryService.REPOSITORIES_DIR)) {
             delete(this.data.resolve(directory));
         }
-        this.keys = TestKeys.in(this.data.resolve(KEYS));
+        this.keys = TestKeys.in(this.data.resolve(KEY_DIRECTORY));
+    }
+
+    /** Takes the directory for this server alone; the system gives it back when the process ends. */
+    private static FileChannel lock(Path directory) {
+        try {
+            Files.createDirectories(directory);
+            var channel = FileChannel.open(directory.resolve("lock"), StandardOpenOption.CREATE,
+                    StandardOpenOption.WRITE);
+            if (isTaken(channel)) {
+                channel.close();
+                throw new IllegalStateException("Another test server uses the data directory " + directory);
+            }
+            return channel;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static boolean isTaken(FileChannel channel) throws IOException {
+        try {
+            return channel.tryLock() == null;
+        } catch (OverlappingFileLockException _) {
+            return true;
+        }
+    }
+
+    @PreDestroy
+    void release() {
+        try {
+            lock.close();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     /**
@@ -170,10 +211,14 @@ public class TestRepositories {
         var writer = configuration.placement().entries().keySet().stream().map(service::writer)
                 .flatMap(Optional::stream).filter(open -> open.entry().remote().equals(remote)).findFirst();
         // A repository that takes no new content now, as the one of an earlier year, has no current writer.
-        if (writer.map(StoreWriter::fetch).map(StoreResult::isOk).orElse(false)) {
-            return true;
+        // The refresh also records the recovery of a repository whose last fetch failed.
+        if (!writer.map(StoreWriter::fetch).map(StoreResult::isOk).orElse(false) || !isFetched(service, alias)) {
+            service.refresh();
         }
-        service.refresh();
+        return isFetched(service, alias);
+    }
+
+    private static boolean isFetched(RepositoryService service, String alias) {
         return service.states().stream().anyMatch(state -> state.alias().equals(alias) && state.fetchUp());
     }
 

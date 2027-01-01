@@ -260,8 +260,8 @@ prepare_launch() {
         -jar "$RUN_JAR")
 }
 
-# Ends the script when a server listens on the port. A start removes the repositories below its data directory, which is
-# keyed by the port, before it binds the port, so a second server must not get that far.
+# Ends the script when a server listens on the port, for a clear message. What keeps a second server from removing the
+# repositories of the first is the lock the test server takes on its data directory (TestRepositories).
 refuse_busy_port() {
     if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
         echo "Error: port $PORT is in use; choose another with -p." >&2

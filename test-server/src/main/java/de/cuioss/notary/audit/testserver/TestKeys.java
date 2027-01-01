@@ -40,6 +40,7 @@ import java.util.Map;
  */
 record TestKeys(Path signingKey, Path allowedSigners, Path anchorKey, Path anchorSigners) {
 
+    private static final SecureRandom RANDOM = new SecureRandom();
     private static final int KEY_BYTES = 32;
     private static final int BLOCK = 8;
     private static final int LINE = 70;
@@ -86,7 +87,7 @@ record TestKeys(Path signingKey, Path allowedSigners, Path anchorKey, Path ancho
         var publicKey = Arrays.copyOfRange(encoded, encoded.length - KEY_BYTES, encoded.length);
         var publicBlob = join(text(TYPE), text(publicKey));
         var seed = ((EdECPrivateKey) pair.getPrivate()).getBytes().orElseThrow();
-        var check = number(new SecureRandom().nextInt());
+        var check = number(RANDOM.nextInt());
         var section = join(check, check, text(TYPE), text(publicKey), text(join(seed, publicKey)),
                 text("test".getBytes(StandardCharsets.US_ASCII)));
         var padded = Arrays.copyOf(section, (section.length + BLOCK - 1) / BLOCK * BLOCK);

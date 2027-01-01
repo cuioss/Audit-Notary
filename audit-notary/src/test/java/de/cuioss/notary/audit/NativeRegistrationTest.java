@@ -11,8 +11,9 @@
 package de.cuioss.notary.audit;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import de.cuioss.git.document.store.AnchorProvider;
-import de.cuioss.git.document.store.PersonDirectory;
+import de.cuioss.git.document.core.GitOutcome;
+import de.cuioss.git.document.directory.GitPersonDirectory;
+import de.cuioss.git.document.forms.AccessCheck;
 import de.cuioss.git.document.store.SigningKeySource;
 import de.cuioss.sheriff.token.client.discovery.ProviderMetadata;
 import io.smallrye.config.PropertiesConfigSource;
@@ -48,6 +49,7 @@ class NativeRegistrationTest {
 
     private static final Pattern CONVERTER = Pattern.compile("(.*/)_([^/]+)_DslJsonConverter\\.class");
     private static final String REGISTRATIONS = "META-INF/native-image/de.cuioss.notary.audit/audit-notary/";
+    private static final String SERVICES = "META-INF/services/";
     private static final String GIT_LIBRARY = "de.cuioss.git.document.";
     private static final String JGIT_TEXT = "org.eclipse.jgit.internal.JGitText";
     private static final String TOKEN_CLIENT_REFLECT_CONFIG =
@@ -102,11 +104,17 @@ class NativeRegistrationTest {
     void gitLibraryProviders() throws Exception {
         var expected = new TreeSet<String>();
         var patterns = resourcePatterns();
-        for (Class<?> service : List.of(AnchorProvider.class, PersonDirectory.class, SigningKeySource.class)) {
-            var providers = ServiceLoader.load(service).stream().map(provider -> provider.type().getName()).toList();
-            expected.addAll(providers);
-            var file = "META-INF/services/" + service.getName();
-            assertTrue(providers.isEmpty() || patterns.stream().anyMatch(file::matches), file);
+        // One class of each library JAR on the class path.
+        for (Class<?> inLibrary : List.of(GitOutcome.class, SigningKeySource.class, AccessCheck.class,
+                GitPersonDirectory.class)) {
+            try (var jar = jarOf(inLibrary)) {
+                for (String file : jar.stream().map(JarEntry::getName)
+                        .filter(name -> name.startsWith(SERVICES + GIT_LIBRARY)).toList()) {
+                    ServiceLoader.load(Class.forName(file.substring(SERVICES.length()))).stream()
+                            .forEach(provider -> expected.add(provider.type().getName()));
+                    assertTrue(patterns.stream().anyMatch(file::matches), file);
+                }
+            }
         }
 
         var registered = reflectConfigNames();

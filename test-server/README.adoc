@@ -69,7 +69,8 @@ and takes a state as a name does (`<file>.json#<state>`)
 * *The origin of the web app:* the application checks the `Origin` header against its configured origin. `start.sh`
   sets it to `http://127.0.0.1:$AUDIT_NOTARY_WEB_PORT` (`5173` by default), the address of the dev server.
 
-* *Data:* `target/data-<port>`.
+* *Data:* `target/data-<port>`, and a directory for each start with `-p 0`. The test server locks the file `lock` in it
+  before it removes what an earlier start left there, so a second server on the same directory ends at once.
 
 * *Host and configuration:* `start.sh` passes the host `127.0.0.1` and the configuration directory `config` on the
   command line, as it passes the port. The variables `QUARKUS_HTTP_HOST` and `AUDIT_NOTARY_CONFIG_DIR` of the shell

@@ -150,7 +150,7 @@ class TestRepositoriesTest {
         for (String alias : new String[]{CURRENT, EARLIER}) {
             seeds.put(alias, references(service.gitDirectory(alias).orElseThrow()));
             try (var writer = SeedWriter.open(repositories.remote(alias), directory.resolve(alias), repositories.keys(),
-                    clock)) {
+                         clock)) {
                 writer.save(new DocumentKey(new DocumentCollection("seed", DocumentCollection.Kind.MAIN), "second"),
                         "a change of main");
             }
@@ -172,5 +172,29 @@ class TestRepositoriesTest {
         switchScenario();
 
         assertEquals(seeds.get(EARLIER), references(clone));
+        assertFalse(service.degraded(), "the recovery is recorded");
+    }
+
+    @Test
+    @DisplayName("a second server on the same data directory is refused before it removes anything")
+    void sameDirectory() throws Exception {
+        var remote = repositories.remote(CURRENT);
+        var before = references(remote);
+        var data = remote.getParent().getParent();
+
+        assertThrows(IllegalStateException.class, () -> new TestRepositories(data));
+
+        assertEquals(before, references(remote));
+    }
+
+    @Test
+    @DisplayName("the data directory is free again when its server has ended")
+    void releasedDirectory() {
+        var data = directory.resolve("data");
+        new TestRepositories(data).release();
+        var next = new TestRepositories(data);
+
+        assertTrue(Files.exists(next.keys().signingKey()));
+        next.release();
     }
 }

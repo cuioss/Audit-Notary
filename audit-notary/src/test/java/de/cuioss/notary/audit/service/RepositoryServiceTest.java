@@ -209,7 +209,7 @@ class RepositoryServiceTest {
 
     @Test
     @DisplayName("refuses the clone of another remote until the configuration names the remote of the clone again")
-    void changedRemote(@Remote LocalRemote remote, @TempDir Path data, @TempDir Path aside) throws Exception {
+    void changedRemote(@Remote LocalRemote remote, @TempDir Path data, @TempDir Path aside) {
         var remoteDir = Path.of(remote.uri().getPath());
         try (var first = create(remoteDir, data).value()) {
             assertNotNull(first);
@@ -244,7 +244,7 @@ class RepositoryServiceTest {
             assertNotNull(service, created.detail());
             service.refresh();
 
-            for (String element : List.of("samm", "isms")) {
+            for (String element : TWO_IN_ONE.keySet()) {
                 var reference = save(service.writer(element).orElseThrow(), element);
 
                 assertEquals(VerifySignatures.VERIFIED, verify(remoteDir, files.allowedSigners(), reference), element);
