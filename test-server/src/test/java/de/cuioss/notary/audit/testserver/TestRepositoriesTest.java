@@ -160,13 +160,15 @@ class TestRepositoriesTest {
         var clone = service.gitDirectory(EARLIER).orElseThrow();
         var lock = Files.createFile(clone.resolve(StoreReferences.MAIN + ".lock"));
 
-        var failure = assertThrows(IllegalStateException.class, () -> repositories.reset(service, configuration));
+        try {
+            var failure = assertThrows(IllegalStateException.class, () -> repositories.reset(service, configuration));
 
-        assertEquals("The application did not fetch the repositories [" + EARLIER + "]", failure.getMessage());
-        assertEquals(seeds.get(CURRENT), references(service.gitDirectory(CURRENT).orElseThrow()));
-        assertNotEquals(seeds.get(EARLIER), references(clone));
-
-        Files.delete(lock);
+            assertEquals(seeds.get(CURRENT), references(service.gitDirectory(CURRENT).orElseThrow()));
+            assertNotEquals(seeds.get(EARLIER), references(clone));
+            assertEquals("The application did not fetch the repositories [" + EARLIER + "]", failure.getMessage());
+        } finally {
+            Files.delete(lock);
+        }
         switchScenario();
 
         assertEquals(seeds.get(EARLIER), references(clone));
