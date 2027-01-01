@@ -97,6 +97,7 @@ class NativeRegistrationTest {
 
         assertTrue(arguments.contains("--enable-url-protocols=https,http"), arguments.toString());
         assertTrue(arguments.contains("--initialize-at-run-time=org.eclipse.jgit"), arguments.toString());
+        assertTrue(arguments.contains("--initialize-at-run-time=de.cuioss.git.document"), arguments.toString());
         assertTrue(arguments.stream().noneMatch("http"::equals), arguments.toString());
     }
 

@@ -19,7 +19,7 @@ Docker with compose is required.
 
 Without the profile the module only compiles. With it, Maven:
 
-. before the tests: stops a leftover stack, generates the certificates, seeds the remotes, builds the native runner
+. before the tests: stops a leftover stack, generates the certificates and the signing keys, seeds the remotes, builds the native runner
   and the image `audit-notary:it` when they are missing or built from other inputs, and starts the stack
   (`scripts/start-integration-stack.sh` waits until Keycloak is ready and the Audit Notary container is ready and
   reported healthy; a start that fails stops the stack again);
@@ -29,7 +29,7 @@ Without the profile the module only compiles. With it, Maven:
   is, for example, JGit failing to write its user config, which is why the image sets `XDG_CONFIG_HOME` to the data
   volume), and then checks that an invalid configuration fails `--validate-config` and stops the boot with exactly
   the `AUDIT-NOTARY-200` records `--validate-config` reports, one per violation, the places in
-  `audit-notary.yaml` and in a module file among them (`scripts/verify-invalid-config-fails.sh`, AUN-NFR-5).
+  `audit-notary.yaml` and in a module file and the missing settings of the signing keys among them (`scripts/verify-invalid-config-fails.sh`, AUN-NFR-5).
 
 The native build runs Mandrel in a container and takes minutes. A later run reuses the runner while its inputs are
 unchanged: `scripts/build-native-if-needed.sh` fingerprints the reactor's build files, the sources of `audit-notary` and
@@ -47,7 +47,8 @@ From the repository root:
 [source,bash]
 ----
 S=integration-tests/scripts
-$S/generate-certificates.sh && $S/seed-remotes.sh && $S/build-native-if-needed.sh && $S/start-integration-stack.sh
+$S/generate-certificates.sh && $S/generate-signing-keys.sh && $S/seed-remotes.sh
+$S/build-native-if-needed.sh && $S/start-integration-stack.sh
 ./mvnw test-compile failsafe:integration-test failsafe:verify -Pintegration-tests -pl integration-tests
 $S/stop-integration-stack.sh --clean    # logs to target/compose.log; without --clean the data volume stays
 ----
@@ -77,9 +78,10 @@ network. Keycloak mints every issuer and redirect address from the browser-facin
 application reaches it through `SHERIFF_CLIENT_BACK_CHANNEL_ORIGIN` and `AUDIT_NOTARY_OIDC_JWKS_URL`.
 
 The scripts generate into `target/` (never committed): `certificates/`, one self-signed PEM pair for `localhost`,
-`keycloak` and `audit-notary` plus the PKCS#12 trust store with which the application trusts Keycloak, and `remotes/`, the
-bare repositories `persons.git` and `content.git` of the default layout
-(xref:../doc/specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]).
+`keycloak` and `audit-notary` plus the PKCS#12 trust store with which the application trusts Keycloak; `signing/`, the
+commit-signing key and the anchor key with their files of allowed signers; and `remotes/`, the bare repositories
+`persons.git` and `content.git` of the default layout
+(xref:../doc/specification/data-protection.adoc#AUN-DP-1[AUN-DP-1]), each with one commit signed by the first key.
 
 === Realm
 
@@ -105,7 +107,7 @@ server and not used yet. All of it is test data of this stack only.
 |Class |What it checks
 
 |`HealthIT`
-|Liveness and readiness are `UP` once the repositories are cloned; the `git-remote` group and the metrics are on the
+|Liveness and readiness are `UP` once the repositories are cloned; every configured repository is open for writing; the `git-remote` group and the metrics are on the
 management port, not on 8443; the status answers without login and is not degraded
 
 |`WebAppServingIT`

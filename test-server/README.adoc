@@ -263,14 +263,41 @@ of the rail against the list of the categories a scenario scripts.
 
 `config/` holds the configuration of the application the test server starts, and the module files. Its repositories
 are those the scripted answers name for the content elements, the configuration area, the catalogs and the person
-entries, and none of their remotes exists. The placement map places every content element
+entries (<<_the_repositories>>). The placement map places every content element
 in the repository its scripted answers name: the incident reports in a repository per year, and the risks of the ISMS
 in another repository than its other document types. `rights` grants the groups of the users of the scenarios their
 rights per content element; the groups `visitors` of the scenario `no-rights` and `config-admins` have none. The grant is
 one per group, whatever the scenario, and the groups of a scenario's user are chosen so that the user reads the content
 elements the scenario scripts answers for: the rail, which the application answers, then holds the entries whose
 requests the scenario answers. The document categories `test-note`, `meeting-minutes` and `supplier-assessment` have
-their definitions below `config/categories/`; the last two are switched off. The scripted answers hold the data.
+their definitions below `config/categories/`; the last two are switched off. The scripted answers hold the documents.
+
+[#_the_repositories]
+== The Repositories
+
+Each start creates a bare repository for every repository of `config/audit-notary.yaml`, and the application opens it as
+it opens one of an installation (`TestRepositories`). They lie below the data directory, and the `remote` of the file is
+replaced by that address. What an earlier start left in these directories is removed first:
+
+[cols="1,3"]
+|===
+|Directory |Content
+
+|`keys/`
+|The commit-signing key and the anchor key of this start with their files of allowed signers (`TestKeys`)
+
+|`remotes/`
+|The bare repositories, each with one signed commit on `main`
+
+|`seed/`
+|The clones the first commits are written through (`SeedWriter`)
+
+|`repositories/`
+|The local copies of the application
+|===
+
+`POST /mock/scenario` puts every repository back to its state after the start before it answers, in the remote and in the
+local copy of the application. `TestRepositoriesTest` keeps this.
 
 == Tests
 
@@ -283,10 +310,9 @@ their definitions below `config/categories/`; the last two are switched off. The
 
 === The Reset Measurement
 
-`ResetMeasurementTest` measures what it costs to put real Git data back between two tests. It writes 200 documents
-with 3 revisions each into two local bare repositories through `git-store`, changes a document in each by a save,
-moves the branches of the remotes back to the commits of the seed, lets the clones fetch, and reads the documents
-again, 21 times. It writes the seed time and the median, the least and the greatest reset time to
+`ResetMeasurementTest` measures what the reset of <<_the_repositories>> costs. It writes 200 documents with 3 revisions
+each into two repositories of the test server through `git-store`, changes a document in each by a save, puts the
+repositories back as a switch of the scenario does, and reads the documents again, 21 times. It writes the seed time and the median, the least and the greatest reset time to
 `target/reset-measurement.txt` and sets no limit. The seed takes about two minutes, so the test runs only with
 `-Daudit-notary.reset-measurement=true`.
 
