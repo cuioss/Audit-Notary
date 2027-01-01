@@ -193,10 +193,11 @@ share the same seed. `git-core` also keeps objects of JGit in static fields, wit
 
 |`META-INF/native-image/de.cuioss.notary.audit/audit-notary/reflect-config.json`
 |JGit fills the fields of its message bundle `JGitText` by reflection, and `Config.getEnum` calls `values()` of every
-enum it reads; without them a clone fails
+enum it reads; without them a clone fails. `git-store` creates its key source and its person directory by
+`ServiceLoader`; without their constructors the start is refused
 
 |`META-INF/native-image/de.cuioss.notary.audit/audit-notary/resource-config.json`
-|The `JGitText` properties
+|The `JGitText` properties, and the files below `META-INF/services` that name the providers of `git-store`
 
 |None for Token Sheriff's client
 |The client JAR registers the generated DSL-JSON converters of its response types itself
@@ -204,7 +205,8 @@ enum it reads; without them a clone fails
 |===
 
 `NativeRegistrationTest` checks both against the resolved JARs: the client's own `reflect-config.json` must name every
-converter of the client and its response type, and the application's must name every enum of JGit and nothing else.
+converter of the client and its response type, and the application's must name every enum of JGit, every provider
+`git-store` looks up, and nothing else.
 The profile `native` runs it before every native build, so a dependency update that changes them fails before an image
 is packaged; this lists every enum of the JGit JAR for `reflect-config.json`:
 

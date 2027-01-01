@@ -11,6 +11,9 @@
 package de.cuioss.notary.audit;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cuioss.git.document.store.AnchorProvider;
+import de.cuioss.git.document.store.PersonDirectory;
+import de.cuioss.git.document.store.SigningKeySource;
 import de.cuioss.sheriff.token.client.discovery.ProviderMetadata;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
@@ -21,6 +24,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.ServiceLoader;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.jar.JarEntry;
@@ -29,6 +35,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +47,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class NativeRegistrationTest {
 
     private static final Pattern CONVERTER = Pattern.compile("(.*/)_([^/]+)_DslJsonConverter\\.class");
+    private static final String REGISTRATIONS = "META-INF/native-image/de.cuioss.notary.audit/audit-notary/";
+    private static final String GIT_LIBRARY = "de.cuioss.git.document.";
     private static final String JGIT_TEXT = "org.eclipse.jgit.internal.JGitText";
     private static final String TOKEN_CLIENT_REFLECT_CONFIG =
             "META-INF/native-image/de.cuioss.sheriff.token/token-sheriff-client/reflect-config.json";
@@ -83,7 +92,27 @@ class NativeRegistrationTest {
         expected.add(JGIT_TEXT);
 
         assertTrue(expected.size() > 1, "the JGit JAR holds enums");
-        assertEquals(expected, reflectConfigNames());
+        var registered = reflectConfigNames();
+        registered.removeIf(name -> name.startsWith(GIT_LIBRARY));
+        assertEquals(expected, registered);
+    }
+
+    @Test
+    @DisplayName("every provider the Git library looks up is registered with the file that names it")
+    void gitLibraryProviders() throws Exception {
+        var expected = new TreeSet<String>();
+        var patterns = resourcePatterns();
+        for (Class<?> service : List.of(AnchorProvider.class, PersonDirectory.class, SigningKeySource.class)) {
+            var providers = ServiceLoader.load(service).stream().map(provider -> provider.type().getName()).toList();
+            expected.addAll(providers);
+            var file = "META-INF/services/" + service.getName();
+            assertTrue(providers.isEmpty() || patterns.stream().anyMatch(file::matches), file);
+        }
+
+        var registered = reflectConfigNames();
+        registered.removeIf(name -> !name.startsWith(GIT_LIBRARY));
+        assertFalse(expected.isEmpty());
+        assertEquals(expected, registered);
     }
 
     @Test
@@ -112,9 +141,20 @@ class NativeRegistrationTest {
 
     private static Set<String> reflectConfigNames() throws IOException {
         try (InputStream in = NativeRegistrationTest.class.getClassLoader()
-                     .getResourceAsStream("META-INF/native-image/de.cuioss.notary.audit/audit-notary/reflect-config.json")) {
+                     .getResourceAsStream(REGISTRATIONS + "reflect-config.json")) {
             assertNotNull(in, "reflect-config.json is on the class path");
             return names(in);
+        }
+    }
+
+    private static List<String> resourcePatterns() throws IOException {
+        try (InputStream in = NativeRegistrationTest.class.getClassLoader().getResourceAsStream(REGISTRATIONS
+                + "resource-config.json")) {
+            assertNotNull(in, "resource-config.json is on the class path");
+            var patterns = new ArrayList<String>();
+            new ObjectMapper().readTree(in).at("/resources/includes")
+                    .forEach(include -> patterns.add(include.get("pattern").asText()));
+            return patterns;
         }
     }
 
