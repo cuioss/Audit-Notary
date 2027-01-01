@@ -56,4 +56,4 @@ The lane reported L3-3, L3-6 and L3-7 itself, and further: the `ERROR` record of
 ## Follow-Ups
 
 - L3-1 and L3-2 are open defects of `epic.md`, and the owner decided on 2027-01-01 that the plan of ADR-0008 part 4 corrects them first, with the minors and the lane's residue.
-- L3-4 is a question for the operator.
+- L3-4 is decided by the owner on 2027-01-01: the read is refused with `404 NOT_FOUND`; the plan of ADR-0008 part 4 carries it.

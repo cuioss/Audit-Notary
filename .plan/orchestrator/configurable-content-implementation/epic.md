@@ -149,6 +149,7 @@ Work that is known and not staged, each with what it waits for:
 - 2027-01-01 — PLAN-22 (#338, `44a8af38`) is analyzed: three of three as worded, two majors in the text for part 4 of ADR-0008, which is not built. One comes from the spec: it took over a sentence of the library's concept that the library's requirement narrows.
 - 2027-01-01 — The claims of the six parked specs were stamped again at `44a8af38`: none is contradicted.
 - 2027-01-01 — **The two errors in the text on the frozen repository are corrected when part 4 of ADR-0008 is planned** (owner, handle-open, proposal 2), with the minors and the residue of `landings/PLAN-22.md`. Rejected: a documentation plan of its own now.
+- 2027-01-01 — **While a repository is frozen, a read by the id of the offending commit, or of a later one the stop holds back, is refused with `404 NOT_FOUND`** (owner, handle-open, proposal 1), by the REST API (`?at=`) and the MCP server (`revision`) alike, as for a revision that does not exist. The configuration administrators still see the offending commit on the configuration page. Rejected: `REPOSITORY_FROZEN` for the read, and a read marked as unverified. The plan of ADR-0008 part 4 writes the rule into the pages and builds it.
 
 ## Open Defects
 
