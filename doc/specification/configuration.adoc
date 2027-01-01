@@ -802,11 +802,12 @@ of AUN-AUTH-6; it is no violation.
   of each step as one signed commit (<<_migration>>).
 * A commit signed with a configuration administrator's key that changes a path outside the configuration area's path
   (`audit-notary.yaml`, `modules/`, `categories/<category>/`, `catalogs/<catalog>/` and `texts/`, <<_second_writer>>)
-  must freeze the repository: the application reads every element placed in it, the configuration included, at the last
-  commit before it, logs one `ERROR` record naming the commit, and refuses every save to that repository
-  (<<_frozen_repository>>). The paths a commit changes are those that differ from any of its parents. The stop ends
-  once a later commit, signed with a key without restriction, has restored every file the commit changed outside the
-  path, and the application goes on from there.
+  must freeze the repository: the application reads every element placed in it, the configuration included, on its
+  branches at the last commit before it, logs one `ERROR` record naming the commit, and refuses every save, transition,
+  release and request of a release of such an element (<<_frozen_repository>>). The paths a commit changes are those
+  that differ from any of its parents; a root commit changes every file. The stop ends once a later commit, signed with
+  a key without restriction, has restored every file the commit changed outside the path, and the application goes on
+  from there.
 * At the start the application must apply the newest commit of `main` that is signed, valid, not written by a
   newer version and not behind a commit that froze the repository, and log a record when that is not the head. An empty repository, or one whose commits are all
   unsigned, invalid or written by a newer version, is the empty configuration; in the second case one `ERROR` record
@@ -907,26 +908,49 @@ _Not built yet (ADR-0008)._ A repository is frozen while the library holds its `
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]):
 a commit that is signed with a key restricted to paths and changes a path outside them, or, while an entry of the
 allowed signers is restricted, a commit above 16 MiB that changes a file, whoever signed it; every path such a commit
-changes counts as outside. Every other unverified commit is only listed by the verification and freezes nothing. While a
-repository is frozen:
+changes counts as outside. A root commit changes every file. The library holds `main` in the same way before a commit
+whose tree is above its bound
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-9[GDR-CORE-9])
+or cannot be read, also when no key is restricted. Every other unverified commit is only listed by the verification and
+freezes nothing. While a repository is frozen:
 
-* reads of every element placed in it serve the last commit before the held one;
-* every save to an element placed in it, a save in the configuration editor included, and every release is refused with
-  the outcome `REPOSITORY_FROZEN`, for the web app and the MCP server alike
+* reads of every element placed in it serve, on its branches, the last commit before the held one;
+* a version tag on the offending commit is not held and is still read, as far as the tree of that commit can be read;
+* every save, transition, release and request of a release of an element placed in it, a save in the configuration
+  editor included, is refused with the outcome `REPOSITORY_FROZEN`, for the web app and the MCP server alike
   (xref:architecture-and-modules.adoc#operation-outcomes[Architecture and Modules, Operation Outcomes];
-  xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]), and the page says that
-  the repository is stopped until the files changed outside the path are restored;
+  xref:rest-api.adoc#_common_refusals[REST API Register, Common Refusals]), and the page says why: after
+  a commit outside the path, that the repository is stopped until the files changed outside the path are restored; after
+  a commit whose tree is above the bound or cannot be read, that this tree is the reason;
 * a draft may still be written;
 * the configuration page shows the configuration administrators the stop and the offending commit.
 
-The stop ends once a later commit has restored every file the offending commit changed outside its paths, as its parent
-holds it, or absent when the parent lacks it or the commit has no parent; the library states the cases of a merge and of
-several offending commits. The restoring commit must be signed with a key that is valid and without restriction at its
-time. A configuration administrator's own key is restricted and cannot end the stop, nor can a save in the editor, which
-is refused. An installation therefore needs a key without restriction that is a different key from the configuration
-administrator's; who holds it is open
-(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_open_points[ADR-0008, Open
-Points]).
+After a commit outside the path, the stop ends once a later commit has restored every file the offending commit changed
+outside its paths, as its parent holds it, or absent when the parent lacks it or the commit has no parent; the library
+states the cases of a merge and of several offending commits. The restoring commit must be signed with a key that is
+valid and without restriction at its time. A configuration administrator's own key is restricted and cannot end this
+stop, nor can a save in the editor, which is refused. An installation therefore needs a further key, which the
+allowed signers list without a path restriction and which is a different key from the configuration administrator's. The
+operator of the server holds it, keeps it offline and away from the server, signs the commit that restores the files
+with it and pushes that commit with the technical user's credential
+(xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_the_path_scoped_human_signer_and_the_frozen_repository[ADR-0008,
+The Path-Scoped Human Signer and the Frozen Repository]).
+
+After a commit whose tree is above the bound or cannot be read, the stop ends once the branch has a tree within the
+bound again. When a restricted key signed that commit or the one after it, a later commit signed with a key that is
+valid and without restriction at its time must bring back the whole tree the branch is held at; the operator signs and
+pushes that commit in the same way.
+
+A branch the library cannot check, for example because one of its commits cannot be read, or because its fetch fails
+while the other branches can be fetched, is in a state of its own, which is not a hold
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-26[GDR-STORE-26]).
+A branch that is held stays held beside it. Such a branch takes no save and no release that works from it, and while
+`main` is in that state the repository takes no release at all. When a fetch found the fault, the readers go on with the
+tip that was checked last; when the opening of the repository found it, nothing is read from the branch, and it is never
+read as a branch that does not exist. The state ends with the fetch that can check the branch again, not with a repair
+commit. Which outcome the application answers with is not decided; part 4 of
+xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc#_implementation_order[ADR-0008,
+Implementation Order] settles it.
 
 [#AUN-CONF-5]
 == AUN-CONF-5: Changing the Configuration
