@@ -22,6 +22,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -30,8 +31,8 @@ import java.util.concurrent.TimeUnit;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.WARN;
 
 /**
- * Creates the {@link RepositoryService} at boot, clones or opens every repository in the background and fetches at
- * {@code fetch.interval} (AUN-CONF-2). The boot does not wait for the Git server: readiness reports the state
+ * Creates the {@link RepositoryService} at boot, clones or opens every repository in the background, fetches at
+ * {@code fetch.interval} (AUN-CONF-2) and closes the repositories at the shutdown. The boot does not wait for the Git server: readiness reports the state
  * (AUN-OPS-2).
  */
 @ApplicationScoped
@@ -41,17 +42,21 @@ public class RepositoryLifecycle {
 
     private final AuditNotaryConfiguration configuration;
     private final Path dataDirectory;
+    private final Clock clock;
     private @Nullable ScheduledExecutorService scheduler;
     private @Nullable RepositoryService service;
 
     /**
      * @param configuration the configuration
      * @param dataDirectory the data directory, {@code audit-notary.data.dir}
+     * @param clock         the clock of the application
      */
     public RepositoryLifecycle(AuditNotaryConfiguration configuration,
-            @ConfigProperty(name = "audit-notary.data.dir", defaultValue = "data") String dataDirectory) {
+            @ConfigProperty(name = "audit-notary.data.dir", defaultValue = "data") String dataDirectory,
+            Clock clock) {
         this.configuration = configuration;
         this.dataDirectory = Path.of(dataDirectory);
+        this.clock = clock;
     }
 
     /**
@@ -64,7 +69,7 @@ public class RepositoryLifecycle {
     @Singleton
     public synchronized RepositoryService repositoryService() {
         if (service == null) {
-            var created = RepositoryService.create(configuration.repositories(), dataDirectory);
+            var created = RepositoryService.create(configuration, dataDirectory, clock);
             if (created.value() == null) {
                 throw new IllegalStateException("repositories refused: " + created.detail());
             }
@@ -99,6 +104,13 @@ public class RepositoryLifecycle {
     void onStop(@Observes ShutdownEvent event) {
         if (scheduler != null) {
             scheduler.shutdownNow();
+        }
+        closeService();
+    }
+
+    private synchronized void closeService() {
+        if (service != null) {
+            service.close();
         }
     }
 }

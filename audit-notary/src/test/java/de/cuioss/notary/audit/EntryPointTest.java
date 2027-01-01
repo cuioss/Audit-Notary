@@ -23,12 +23,34 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 @EnableTestLogger
 @DisplayName("The command-line modes of the binary (AUN-OPS-1, AUN-CONF-1)")
 class EntryPointTest {
+
+    /** The service level; the files it names do not exist, and the offline validation does not read them. */
+    private static final Map<String, String> ENVIRONMENT = Map.of(
+            "AUDIT_NOTARY_SIGNING_KEY_REF", "file:/run/secrets/signing-key",
+            "AUDIT_NOTARY_SIGNING_ALLOWED_SIGNERS", "/run/secrets/allowed-signers",
+            "AUDIT_NOTARY_ANCHOR_SIGNED_KEY_REF", "file:/run/secrets/anchor-key",
+            "AUDIT_NOTARY_ANCHOR_SIGNED_ALLOWED_SIGNERS", "/run/secrets/anchor-allowed-signers");
+
+    @Test
+    @DisplayName("--validate-config answers 1 without a signing key and names the setting")
+    void validateSigningKey(@TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var environment = new HashMap<>(ENVIRONMENT);
+        environment.remove("AUDIT_NOTARY_SIGNING_KEY_REF");
+
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()},
+                environment::get));
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR,
+                "Invalid configuration at audit-notary.signing.key-ref: is required (REQUIRED)");
+    }
 
     @Test
     @DisplayName("--health-probe answers 0 for a listening port and 1 for a closed one")
@@ -45,9 +67,9 @@ class EntryPointTest {
     @DisplayName("--validate-config answers 0, 1, or 2 without a directory")
     void validateConfig(@TempDir Path directory) throws Exception {
         assertEquals(2, ConfigValidation.run(new String[]{ConfigValidation.FLAG}, _ -> null));
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
         ExampleConfiguration.copyTo(directory);
-        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
     }
 
     @ParameterizedTest(name = "{0}")
@@ -69,7 +91,7 @@ class EntryPointTest {
                     credential-ref: file:/run/secrets/git/token
                 """.formatted(first, alias, remote));
 
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null), name);
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get), name);
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "#/repositories/1/" + key + ": ");
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
@@ -89,7 +111,7 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         ExampleConfiguration.place(directory.resolve("audit-notary.yaml"), key, "``".equals(entry) ? "" : "  " + entry + "\n");
 
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null), name);
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get), name);
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "AUDIT-NOTARY-200");
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, place);
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
@@ -101,9 +123,9 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         var file = directory.resolve("modules/samm.yaml");
         ExampleConfiguration.replace(file, "icon: lens-samm", "icon: nothing");
-        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
         ExampleConfiguration.replace(file, "color: blue", "color: nothing");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
     }
 
     @Test
@@ -112,10 +134,10 @@ class EntryPointTest {
         ExampleConfiguration.copyTo(directory);
         var file = directory.resolve("modules/samm.yaml");
         ExampleConfiguration.replace(file, "  scope.subject:", "  scope.subjekt:");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
 
         var text = Files.readString(file);
         Files.writeString(file, text.substring(0, text.indexOf("labels:")) + "labels: {}\n");
-        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, _ -> null));
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
     }
 }

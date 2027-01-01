@@ -10,12 +10,17 @@
  */
 package de.cuioss.notary.audit.service;
 
-import de.cuioss.git.document.core.GitOutcome;
 import de.cuioss.git.document.core.JGitRepositoryOperations;
 import de.cuioss.git.document.core.RemotePolicy;
 import de.cuioss.git.document.core.RepositoryOperations;
 import de.cuioss.git.document.store.RepositoryRegistry;
+import de.cuioss.git.document.store.StoreConfiguration;
+import de.cuioss.git.document.store.StoreProviders;
 import de.cuioss.git.document.store.StoreRepository;
+import de.cuioss.git.document.store.StoreResult;
+import de.cuioss.git.document.store.StoreWriter;
+import de.cuioss.git.document.store.TechnicalUser;
+import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.tools.logging.CuiLogger;
 import org.jspecify.annotations.Nullable;
@@ -23,26 +28,36 @@ import org.jspecify.annotations.Nullable;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.Function;
 
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.INFO;
 import static de.cuioss.notary.audit.AuditNotaryLogMessages.WARN;
 
 /**
- * Keeps a local bare copy of every configured repository below the data directory and fetches it (AUN-CONF-2,
- * AUN-OPS-2, AUN-GEN-6), through the {@code git-document-repository} libraries only (AUN-GEN-4).
+ * Keeps a local bare copy of every configured repository below the data directory, open for writing, and fetches it
+ * (AUN-CONF-2, AUN-OPS-2, AUN-GEN-6), through the {@code git-document-repository} libraries only (AUN-GEN-4).
  * <p>
- * A repository is <em>present</em> once a clone exists, whether made now or kept on the volume; a failed fetch later
- * keeps it present and marks only its fetch {@code DOWN}, so readiness stays {@code UP} while reads are served from
- * the last fetched state. Signing, anchoring and saving join with the save operation.
+ * Each entry of the placement map has a {@link StoreWriter} of its own ({@link RegistryEntries}); the writers of one
+ * repository share its local copy. A writer signs with the commit-signing key. The content of a person entry or a
+ * catalog is not read here.
+ * <p>
+ * A repository is <em>present</em> once its writers are open, over a clone made now or kept on the volume; a failed
+ * fetch later keeps it present and marks only its fetch {@code DOWN}, so readiness stays {@code UP} while reads are
+ * served from the last fetched state. A repository that could not be opened is tried again by the next refresh.
+ * <p>
+ * Nothing is anchored and no draft expires yet: the writers hold what both need, and no schedule is registered.
  */
-public class RepositoryService {
+public class RepositoryService implements AutoCloseable {
 
     private static final CuiLogger LOGGER = new CuiLogger(RepositoryService.class);
 
@@ -51,46 +66,92 @@ public class RepositoryService {
 
     private static final String HTTPS = "https://";
     private static final int HTTPS_PORT = 443;
-    private static final List<String> FETCH_SPECS = List.of("+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*",
-            "+refs/notes/*:refs/notes/*");
-    private static final List<String> PUSH_SPECS = List.of("refs/heads/main:refs/heads/main");
+    /** The committer of every commit of the application. */
+    private static final String COMMITTER = "Audit Notary";
+    /** How long a shutdown waits for a refresh that is under way. */
+    private static final long CLOSE_WAIT_SECONDS = 10;
 
+    private final RegistryEntries entries;
     private final RepositoryRegistry registry;
-    private final RepositoryOperations operations;
+    private final Opening opening;
     private final Path repositoriesDir;
     /** The fetch state per alias; guarded by the monitor of this service, which is never held during Git transport. */
     private final Map<String, RepositoryState> states = new LinkedHashMap<>();
+    /** The open writers by their entry; guarded by the monitor of this service. */
+    private final Map<StoreRepository, StoreWriter> writers = new HashMap<>();
+    /** Whether the service is closed and opens nothing more; guarded by the monitor of this service. */
+    private boolean closed;
     /** Keeps refreshes one at a time without blocking the readers of the state. */
     private final ReentrantLock refreshLock = new ReentrantLock();
 
-    /**
-     * @param registry      the validated repositories
-     * @param operations    the Git operations of the library
-     * @param dataDirectory the data directory, {@code /app/data} in the container
-     */
-    public RepositoryService(RepositoryRegistry registry, RepositoryOperations operations, Path dataDirectory) {
+    private RepositoryService(RegistryEntries entries, RepositoryRegistry registry, Opening opening,
+            Path dataDirectory) {
+        this.entries = entries;
         this.registry = registry;
-        this.operations = operations;
+        this.opening = opening;
         this.repositoriesDir = dataDirectory.resolve(REPOSITORIES_DIR);
-        registry.repositories().forEach(repository -> states.put(repository.alias(),
-                new RepositoryState(repository.alias(), false, false)));
+        entries.byRepository().keySet().forEach(alias -> states.put(alias, new RepositoryState(alias, false, false)));
     }
 
     /**
-     * Builds the registry and the operations for configured repositories.
+     * What every writer is opened with.
      *
-     * @param settings      the repositories of {@code audit-notary.yaml}
-     * @param dataDirectory the data directory
-     * @return the service, or the library's refusal of the repositories as detail
+     * @param user          the technical user
+     * @param configuration the configuration of the library
+     * @param providers     the signing key source, the person directory and the anchor provider
+     * @param operations    the Git operations of the library
+     * @param clock         the clock of every commit
      */
-    public static ServiceResult<RepositoryService> create(List<RepositorySettings> settings, Path dataDirectory) {
-        var registered = register(settings);
-        var value = registered.value();
-        if (value == null) {
+    private record Opening(TechnicalUser user, StoreConfiguration configuration, StoreProviders providers,
+    RepositoryOperations operations, Clock clock) {
+
+        StoreResult<StoreWriter> open(StoreRepository entry, Path gitDir) {
+            // No collection is declared: each area declares its own when the application serves it.
+            return StoreWriter.open(entry, gitDir, user, configuration, List.of(), providers, operations, clock);
+        }
+    }
+
+    /**
+     * Builds the registry, the operations and the providers for a configuration. It contacts no remote.
+     *
+     * @param configuration the validated configuration
+     * @param dataDirectory the data directory, {@code /app/data} in the container
+     * @param clock         the clock of the application
+     * @return the service, or the library's refusal as detail, which names no value
+     */
+    public static ServiceResult<RepositoryService> create(AuditNotaryConfiguration configuration, Path dataDirectory,
+            Clock clock) {
+        return create(configuration, dataDirectory, clock, StoreProviders::load);
+    }
+
+    /**
+     * @param configuration the validated configuration
+     * @param dataDirectory the data directory
+     * @param clock         the clock of the application
+     * @param providers     selects the providers of the library
+     * @return the service, or the library's refusal as detail
+     */
+    static ServiceResult<RepositoryService> create(AuditNotaryConfiguration configuration, Path dataDirectory,
+            Clock clock, Function<StoreConfiguration, StoreResult<StoreProviders>> providers) {
+        var registered = register(configuration.repositories());
+        var registration = registered.value();
+        if (registration == null) {
             return ServiceResult.refused(String.valueOf(registered.detail()));
         }
-        return ServiceResult.ok(new RepositoryService(value.registry(), new JGitRepositoryOperations(value.policy()),
-                dataDirectory));
+        var entries = RegistryEntries.of(configuration.repositories(), configuration.placement());
+        var registry = RepositoryRegistry.of(entries.all(), registration.policy());
+        var store = StoreSetup.configuration(configuration.store(), configuration.keys(),
+                configuration.fetchInterval(), registration.policy());
+        if (registry.value() == null || store.value() == null) {
+            return ServiceResult.refused(String.valueOf(registry.value() == null ? registry.detail() : store.detail()));
+        }
+        var selected = providers.apply(store.value());
+        if (selected.value() == null) {
+            return ServiceResult.refused(String.valueOf(selected.detail()));
+        }
+        var opening = new Opening(new TechnicalUser(COMMITTER, null, new NoGitCredential()), store.value(),
+                selected.value(), new JGitRepositoryOperations(registration.policy()), clock);
+        return ServiceResult.ok(new RepositoryService(entries, registry.value(), opening, dataDirectory));
     }
 
     /**
@@ -198,24 +259,30 @@ public class RepositoryService {
     }
 
     /**
-     * Makes sure every repository has a local copy: an existing one is opened, a missing one is cloned. A repository
-     * whose clone fails stays absent; the next refresh tries again. Refreshes run one at a time; the state stays
-     * readable while a clone or fetch waits for the remote.
+     * Makes sure every repository is open for writing: an existing local copy is opened, a missing one is cloned. A
+     * repository that could not be opened stays absent; the next refresh tries again. Refreshes run one at a time; the
+     * state stays readable while a clone or fetch waits for the remote. A closed service does nothing.
      */
     public void refresh() {
         refreshLock.lock();
         try {
-            for (StoreRepository repository : registry.repositories()) {
-                var gitDir = repositoriesDir.resolve(repository.alias() + ".git");
-                if (isPresent(repository.alias())) {
-                    fetch(repository, gitDir);
-                } else {
-                    cloneOrOpen(repository, gitDir);
-                }
-            }
+            entries.byRepository().forEach(this::refresh);
         } finally {
             refreshLock.unlock();
         }
+    }
+
+    private void refresh(String alias, List<StoreRepository> placed) {
+        if (isClosed()) {
+            return;
+        }
+        if (isPresent(alias) || open(alias, placed)) {
+            fetch(alias, placed.getFirst());
+        }
+    }
+
+    private synchronized boolean isClosed() {
+        return closed;
     }
 
     private synchronized boolean isPresent(String alias) {
@@ -227,30 +294,107 @@ public class RepositoryService {
         states.put(state.alias(), state);
     }
 
-    private void cloneOrOpen(StoreRepository repository, Path gitDir) {
+    private synchronized Optional<StoreWriter> writer(StoreRepository entry) {
+        return Optional.ofNullable(writers.get(entry));
+    }
+
+    /** Keeps an opened writer; one that was opened while the service closed is closed at once. */
+    private synchronized boolean keep(StoreRepository entry, StoreWriter writer) {
+        if (closed) {
+            writer.close();
+            return false;
+        }
+        writers.put(entry, writer);
+        return true;
+    }
+
+    /**
+     * Opens the writers of a repository that are not open yet. The first one clones the repository when there is no
+     * local copy; the others share it.
+     */
+    private boolean open(String alias, List<StoreRepository> placed) {
+        var gitDir = gitDir(alias);
         var existed = Files.isDirectory(gitDir);
-        var result = operations.cloneIfMissing(
-                new RepositoryOperations.CloneInput(gitDir, repository.remote(), PUSH_SPECS, null, false));
-        if (result.outcome() == GitOutcome.OK) {
-            LOGGER.info(INFO.REPOSITORY_READY, repository.alias());
-            // A fresh clone has reached the remote; an existing one is opened without it, so its fetch state stays
-            // DOWN until the fetch below succeeds.
-            recordState(new RepositoryState(repository.alias(), true, !existed));
-            fetch(repository, gitDir);
-        } else {
-            LOGGER.warn(WARN.CLONE_FAILED, repository.alias(), result.outcome(), result.detail());
-            recordState(new RepositoryState(repository.alias(), false, false));
+        for (StoreRepository entry : placed) {
+            if (writer(entry).isEmpty()) {
+                var opened = opening.open(entry, gitDir);
+                var writer = opened.value();
+                if (writer == null) {
+                    LOGGER.warn(WARN.CLONE_FAILED, alias, outcome(opened), opened.detail());
+                    return false;
+                }
+                if (!keep(entry, writer)) {
+                    return false;
+                }
+            }
+        }
+        LOGGER.info(INFO.REPOSITORY_READY, alias);
+        // A fresh clone has reached the remote; an existing one is opened without it, so its fetch state stays DOWN
+        // until the fetch that follows succeeds.
+        recordState(new RepositoryState(alias, true, !existed));
+        return true;
+    }
+
+    /** One fetch serves every writer of the repository, because they share its local copy. */
+    private void fetch(String alias, StoreRepository entry) {
+        var writer = writer(entry);
+        if (writer.isEmpty()) {
+            return;
+        }
+        var result = writer.get().fetch();
+        if (!result.isOk()) {
+            LOGGER.warn(WARN.FETCH_FAILED, alias, outcome(result), result.detail());
+        }
+        recordState(new RepositoryState(alias, true, result.isOk()));
+    }
+
+    private static String outcome(StoreResult<?> result) {
+        return result.outcome() instanceof StoreResult.PassedOn(var git) ? git.name() : result.outcome().toString();
+    }
+
+    private Path gitDir(String alias) {
+        return repositoriesDir.resolve(alias + ".git");
+    }
+
+    /**
+     * The writer that takes the new content of a key of the placement map now.
+     *
+     * @param key the id of a content element, {@code <element>/<document type>}, {@code configuration},
+     *            {@code catalogs} or {@code persons}
+     * @return the writer; empty for a key the map does not have, and while its repository could not be opened
+     */
+    public Optional<StoreWriter> writer(String key) {
+        return Optional.ofNullable(entries.aliases().get(key))
+                .flatMap(alias -> registry.current(alias, opening.clock().instant())).flatMap(this::writer);
+    }
+
+    /**
+     * Closes every writer. A refresh that is under way is waited for a short time; the writers are closed also when it
+     * has not ended by then, as at a remote that does not answer. The service opens nothing afterwards.
+     */
+    @Override
+    public void close() {
+        var open = end();
+        var idle = false;
+        try {
+            idle = refreshLock.tryLock(CLOSE_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+        }
+        try {
+            open.forEach(StoreWriter::close);
+        } finally {
+            if (idle) {
+                refreshLock.unlock();
+            }
         }
     }
 
-    private void fetch(StoreRepository repository, Path gitDir) {
-        // prune false: a reference the remote no longer advertises stays in the local copy, as before.
-        var result = operations.fetch(new RepositoryOperations.FetchInput(gitDir, "origin", FETCH_SPECS, null, false));
-        boolean up = result.outcome() == GitOutcome.OK;
-        if (!up) {
-            LOGGER.warn(WARN.FETCH_FAILED, repository.alias(), result.outcome(), result.detail());
-        }
-        recordState(new RepositoryState(repository.alias(), true, up));
+    private synchronized List<StoreWriter> end() {
+        closed = true;
+        var open = List.copyOf(writers.values());
+        writers.clear();
+        return open;
     }
 
     /**
@@ -295,12 +439,11 @@ public class RepositoryService {
      * @return the local git directory of a configured repository
      */
     public Optional<Path> gitDirectory(String alias) {
-        return registry.repositories().stream().map(StoreRepository::alias).filter(alias::equals).findFirst()
-                .map(name -> repositoriesDir.resolve(name + ".git"));
+        return entries.byRepository().containsKey(alias) ? Optional.of(gitDir(alias)) : Optional.empty();
     }
 
     /**
-     * The result of {@link #create(List, Path)}.
+     * The result of {@link #create(AuditNotaryConfiguration, Path, Clock)}.
      *
      * @param value  the service, or {@code null} when refused
      * @param detail the reason of a refusal

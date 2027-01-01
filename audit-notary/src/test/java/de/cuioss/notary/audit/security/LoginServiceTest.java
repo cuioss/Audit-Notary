@@ -12,9 +12,11 @@ package de.cuioss.notary.audit.security;
 
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.ContentSettings;
+import de.cuioss.notary.audit.config.KeySettings;
 import de.cuioss.notary.audit.config.OidcSettings;
 import de.cuioss.notary.audit.config.PlacementMap;
 import de.cuioss.notary.audit.config.RepositoryRules;
+import de.cuioss.notary.audit.config.StoreSettings;
 import de.cuioss.notary.audit.config.WebSettings;
 import de.cuioss.sheriff.token.client.auth.ClientAuthentication;
 import de.cuioss.sheriff.token.client.discovery.CachingDiscoveryResolver;
@@ -102,7 +104,7 @@ class LoginServiceTest {
                 new OidcSettings(ISSUER, "audit-notary-web", "file:/x", "groups"),
                 new WebSettings(URI.create(ORIGIN), Duration.ofMinutes(30), Duration.ofHours(8)), Duration.ofMinutes(5),
                 new ContentSettings("en", List.of(), List.of(), Map.of(), Map.of()),
-                new PlacementMap(Map.of(), RepositoryRules.NONE));
+                new PlacementMap(Map.of(), RepositoryRules.NONE), StoreSettings.DEFAULTS, KeySettings.NONE);
         return new LoginService(discovery, flow, par, clientAuthentication, tokens, revocation, sessions, pending,
                 new ReturnAddresses(), configuration);
     }

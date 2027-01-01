@@ -31,9 +31,9 @@ class ArchitectureTest {
     }
 
     @Test
-    @DisplayName("no application package imports JGit")
+    @DisplayName("no class imports JGit but the credentials, which the Git library takes as a type of JGit")
     void noJgit() {
-        noClasses().should().dependOnClassesThat().resideInAPackage("org.eclipse.jgit..").check(classes);
+        noClasses().that().doNotHaveFullyQualifiedName("de.cuioss.notary.audit.service.NoGitCredential").should().dependOnClassesThat().resideInAPackage("org.eclipse.jgit..").check(classes);
     }
 
     @Test

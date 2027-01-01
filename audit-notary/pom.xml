@@ -36,6 +36,10 @@
             <artifactId>git-store</artifactId>
         </dependency>
         <dependency>
+            <groupId>de.cuioss</groupId>
+            <artifactId>git-directory</artifactId>
+        </dependency>
+        <dependency>
             <groupId>de.cuioss.sheriff.token</groupId>
             <artifactId>token-sheriff-client</artifactId>
         </dependency>

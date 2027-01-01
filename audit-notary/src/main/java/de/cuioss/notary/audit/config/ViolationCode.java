@@ -25,13 +25,17 @@ public enum ViolationCode {
     ENUM,
     /** A text that does not have the form of the key. */
     PATTERN,
+    /** A number below the least one the key takes. */
+    MINIMUM,
+    /** A number above the greatest one the key takes. */
+    MAXIMUM,
     /** A list with fewer entries than the key takes. */
     MIN_ITEMS,
     /** A key the file does not know. */
     UNKNOWN_PROPERTY,
     /** A file that is no valid YAML. */
     SYNTAX,
-    /** A file that is needed and missing. */
+    /** A file that is needed and missing or cannot be read. */
     FILE_NOT_FOUND,
     /** A placeholder that has no value, or one in a file that takes none. */
     PLACEHOLDER,
