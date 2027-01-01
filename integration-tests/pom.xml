@@ -64,7 +64,7 @@
                                     <executable>bash</executable>
                                     <arguments>
                                         <argument>-c</argument>
-                                        <argument>scripts/stop-integration-stack.sh --clean; scripts/generate-certificates.sh &amp;&amp; scripts/seed-remotes.sh &amp;&amp; scripts/build-native-if-needed.sh &amp;&amp; scripts/start-integration-stack.sh</argument>
+                                        <argument>scripts/stop-integration-stack.sh --clean; scripts/generate-certificates.sh &amp;&amp; scripts/generate-signing-keys.sh &amp;&amp; scripts/seed-remotes.sh &amp;&amp; scripts/build-native-if-needed.sh &amp;&amp; scripts/start-integration-stack.sh</argument>
                                     </arguments>
                                     <workingDirectory>${project.basedir}</workingDirectory>
                                 </configuration>
