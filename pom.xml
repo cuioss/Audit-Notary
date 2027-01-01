@@ -108,8 +108,8 @@
                 <artifactId>git-store</artifactId>
                 <version>${version.git-document-repository}</version>
             </dependency>
-            <!-- The person directory. It brings git-forms, and with it workflow-core, snakeyaml-engine and
-                 dev.harrel:json-schema, in the versions the libraries declare. -->
+            <!-- The person directory. It brings git-forms, and with it workflow-core, whose version is managed below,
+                 and snakeyaml-engine and dev.harrel:json-schema in the versions the libraries declare. -->
             <dependency>
                 <groupId>de.cuioss</groupId>
                 <artifactId>git-directory</artifactId>
@@ -118,7 +118,8 @@
             <!-- Brought by git-forms, used by no module directly. OpenRewrite does not find the parent POM of the Git
                  libraries, which sets this version, and -Ppre-commit then ends with "Could not resolve property". A
                  version managed here is used for a transitive dependency before the one its own POM names
-                 (rewrite-maven, ResolvedPom.resolveDependencies). It is the version that parent sets. -->
+                 (rewrite-maven, ResolvedPom.resolveDependencies). The property
+                 must follow the one of that parent, because it also decides the version Maven takes. -->
             <dependency>
                 <groupId>de.cuioss</groupId>
                 <artifactId>workflow-core</artifactId>

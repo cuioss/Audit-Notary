@@ -245,13 +245,18 @@ prepare_launch() {
     # QUARKUS_HTTP_HOST or AUDIT_NOTARY_CONFIG_DIR of the shell would otherwise open the test login, which asks for no
     # credentials, to other hosts, or start the server with another configuration.
     cd "$SCRIPT_DIR" || exit 1
+    # Port 0 stands for any free port, so it does not keep two servers apart.
+    DATA_DIR="target/data-$PORT"
+    if [ "$PORT" = "0" ]; then
+        DATA_DIR="target/data-0-$$"
+    fi
     ARGS=(-Dquarkus.http.port="$PORT"
         -Dquarkus.http.host=127.0.0.1
         -Daudit-notary.config.dir=config
         -Daudit-notary.test-server.scenario="$SCENARIO"
         -Daudit-notary.test-server.timing="$TIMING"
         -Daudit-notary.test-server.origin="http://127.0.0.1:$WEB_PORT"
-        -Daudit-notary.data.dir="target/data-$PORT"
+        -Daudit-notary.data.dir="$DATA_DIR"
         -jar "$RUN_JAR")
 }
 

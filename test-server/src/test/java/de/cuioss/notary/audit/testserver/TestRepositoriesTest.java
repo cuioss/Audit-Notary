@@ -30,6 +30,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.HashMap;
@@ -40,6 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
@@ -138,5 +140,35 @@ class TestRepositoriesTest {
             assertEquals(cloneBefore, references(clone), alias);
             assertNull(references(clone).get(StoreReferences.target(key)));
         }
+    }
+
+    @Test
+    @DisplayName("a repository that could not be fetched is named, the others are put back, the next switch fetches it")
+    void failedFetch() throws Exception {
+        switchScenario();
+        var seeds = new HashMap<String, Map<String, String>>();
+        for (String alias : new String[]{CURRENT, EARLIER}) {
+            seeds.put(alias, references(service.gitDirectory(alias).orElseThrow()));
+            try (var writer = SeedWriter.open(repositories.remote(alias), directory.resolve(alias), repositories.keys(),
+                    clock)) {
+                writer.save(new DocumentKey(new DocumentCollection("seed", DocumentCollection.Kind.MAIN), "second"),
+                        "a change of main");
+            }
+        }
+        service.refresh();
+        // Configured before the other one, so the reset meets the failure first.
+        var clone = service.gitDirectory(EARLIER).orElseThrow();
+        var lock = Files.createFile(clone.resolve(StoreReferences.MAIN + ".lock"));
+
+        var failure = assertThrows(IllegalStateException.class, () -> repositories.reset(service, configuration));
+
+        assertEquals("The application did not fetch the repositories [" + EARLIER + "]", failure.getMessage());
+        assertEquals(seeds.get(CURRENT), references(service.gitDirectory(CURRENT).orElseThrow()));
+        assertNotEquals(seeds.get(EARLIER), references(clone));
+
+        Files.delete(lock);
+        switchScenario();
+
+        assertEquals(seeds.get(EARLIER), references(clone));
     }
 }

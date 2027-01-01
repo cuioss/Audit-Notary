@@ -36,12 +36,12 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * The bare repositories behind the configuration of the test server ({@code test-server/README.adoc}, The
@@ -66,7 +66,7 @@ public class TestRepositories {
     /** The references of each remote as they are restored, by its configured alias. */
     private final Map<String, Map<String, ObjectId>> seeds = new LinkedHashMap<>();
     /** The repositories whose remote was put back and that the application has not fetched since. */
-    private final Set<String> unfetched = new HashSet<>();
+    private final Set<String> unfetched = new TreeSet<>();
 
     /**
      * Removes what an earlier start left in the data directory and makes the keys.
@@ -138,11 +138,12 @@ public class TestRepositories {
 
     /**
      * Puts every repository back: the references of the remote and of the clone of the application. The application
-     * fetches the repositories whose remote had changed before this returns.
+     * fetches the repositories whose remote had changed before this returns. A repository it cannot fetch does not
+     * keep the others from being put back.
      *
      * @param service       the repositories of the application
      * @param configuration the configuration of the application
-     * @throws IllegalStateException if the application could not fetch a repository; the next reset tries it again
+     * @throws IllegalStateException if the application could not fetch a repository; the next reset fetches it again
      */
     public synchronized void reset(RepositoryService service, AuditNotaryConfiguration configuration) {
         seeds.forEach((alias, seed) -> {
@@ -151,28 +152,29 @@ public class TestRepositories {
                 if (restore(remote(alias), seed)) {
                     unfetched.add(alias);
                 }
-                if (unfetched.contains(alias)) {
-                    fetch(service, configuration, alias);
+                if (unfetched.contains(alias) && fetch(service, configuration, alias)) {
                     unfetched.remove(alias);
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException("The repository " + alias + " was not put back", e);
             }
         });
+        if (!unfetched.isEmpty()) {
+            throw new IllegalStateException("The application did not fetch the repositories " + unfetched);
+        }
     }
 
     /** The writers of a repository share its clone, so the fetch of one is enough. */
-    private void fetch(RepositoryService service, AuditNotaryConfiguration configuration, String alias) {
+    private boolean fetch(RepositoryService service, AuditNotaryConfiguration configuration, String alias) {
         var remote = remote(alias).toString();
         var writer = configuration.placement().entries().keySet().stream().map(service::writer)
                 .flatMap(Optional::stream).filter(open -> open.entry().remote().equals(remote)).findFirst();
         // A repository that takes no new content now, as the one of an earlier year, has no current writer.
-        if (!writer.map(StoreWriter::fetch).map(StoreResult::isOk).orElse(false)) {
-            service.refresh();
-            if (service.states().stream().noneMatch(state -> state.alias().equals(alias) && state.fetchUp())) {
-                throw new IllegalStateException("The application did not fetch the repository " + alias);
-            }
+        if (writer.map(StoreWriter::fetch).map(StoreResult::isOk).orElse(false)) {
+            return true;
         }
+        service.refresh();
+        return service.states().stream().anyMatch(state -> state.alias().equals(alias) && state.fetchUp());
     }
 
     private static void dropLocal(Path clone) {

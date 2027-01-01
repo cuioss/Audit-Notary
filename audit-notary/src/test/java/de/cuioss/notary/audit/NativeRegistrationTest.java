@@ -113,6 +113,7 @@ class NativeRegistrationTest {
         registered.removeIf(name -> !name.startsWith(GIT_LIBRARY));
         assertFalse(expected.isEmpty());
         assertEquals(expected, registered);
+        assertEquals(expected, namesWithConstructor(), "ServiceLoader calls the constructor without parameters");
     }
 
     @Test
@@ -144,6 +145,22 @@ class NativeRegistrationTest {
                      .getResourceAsStream(REGISTRATIONS + "reflect-config.json")) {
             assertNotNull(in, "reflect-config.json is on the class path");
             return names(in);
+        }
+    }
+
+    private static Set<String> namesWithConstructor() throws IOException {
+        try (InputStream in = NativeRegistrationTest.class.getClassLoader()
+                     .getResourceAsStream(REGISTRATIONS + "reflect-config.json")) {
+            assertNotNull(in, "reflect-config.json is on the class path");
+            var names = new TreeSet<String>();
+            for (var entry : new ObjectMapper().readTree(in)) {
+                for (var method : entry.path("methods")) {
+                    if ("<init>".equals(method.path("name").asText()) && method.path("parameterTypes").isEmpty()) {
+                        names.add(entry.get("name").asText());
+                    }
+                }
+            }
+            return names;
         }
     }
 
