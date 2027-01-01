@@ -49,6 +49,7 @@ class TestRepositoriesTest {
     /** A repository that takes the new incident reports, and the one of the year before, which takes none. */
     private static final String CURRENT = "isms-incidents-2026";
     private static final String EARLIER = "isms-incidents-2025";
+    private static final String DRAFT = StoreReferences.DRAFTS + "p-test/notes/one";
 
     @Inject
     TestRepositories repositories;
@@ -77,6 +78,15 @@ class TestRepositoriesTest {
             repository.getRefDatabase().getRefs()
                     .forEach(reference -> references.put(reference.getName(), reference.getObjectId().name()));
             return references;
+        }
+    }
+
+    /** Leaves a draft in the clone, where the store keeps the drafts alone. */
+    private static void draft(Path clone) throws IOException {
+        try (Repository repository = new FileRepositoryBuilder().setGitDir(clone.toFile()).setBare().build()) {
+            var update = repository.updateRef(DRAFT);
+            update.setNewObjectId(repository.resolve(StoreReferences.MAIN));
+            update.update();
         }
     }
 
@@ -119,6 +129,8 @@ class TestRepositoriesTest {
             service.refresh();
             assertTrue(references(clone).containsKey(StoreReferences.target(key)), "the application has the change");
             assertNotEquals(cloneBefore.get(StoreReferences.MAIN), references(clone).get(StoreReferences.MAIN));
+            draft(clone);
+            assertTrue(references(clone).containsKey(DRAFT));
 
             switchScenario();
 

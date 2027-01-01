@@ -139,19 +139,22 @@ public class RepositoryService implements AutoCloseable {
             return ServiceResult.refused(String.valueOf(registered.detail()));
         }
         var entries = RegistryEntries.of(configuration.repositories(), configuration.placement());
-        var registry = RepositoryRegistry.of(entries.all(), registration.policy());
-        var store = StoreSetup.configuration(configuration.store(), configuration.keys(),
+        var placed = RepositoryRegistry.of(entries.all(), registration.policy());
+        var configured = StoreSetup.configuration(configuration.store(), configuration.keys(),
                 configuration.fetchInterval(), registration.policy());
-        if (registry.value() == null || store.value() == null) {
-            return ServiceResult.refused(String.valueOf(registry.value() == null ? registry.detail() : store.detail()));
+        var registry = placed.value();
+        var store = configured.value();
+        if (registry == null || store == null) {
+            return ServiceResult.refused(String.valueOf(registry == null ? placed.detail() : configured.detail()));
         }
-        var selected = providers.apply(store.value());
-        if (selected.value() == null) {
+        var selected = providers.apply(store);
+        var selection = selected.value();
+        if (selection == null) {
             return ServiceResult.refused(String.valueOf(selected.detail()));
         }
-        var opening = new Opening(new TechnicalUser(COMMITTER, null, new NoGitCredential()), store.value(),
-                selected.value(), new JGitRepositoryOperations(registration.policy()), clock);
-        return ServiceResult.ok(new RepositoryService(entries, registry.value(), opening, dataDirectory));
+        var opening = new Opening(new TechnicalUser(COMMITTER, null, new NoGitCredential()), store, selection,
+                new JGitRepositoryOperations(registration.policy()), clock);
+        return ServiceResult.ok(new RepositoryService(entries, registry, opening, dataDirectory));
     }
 
     /**
@@ -361,7 +364,7 @@ public class RepositoryService implements AutoCloseable {
      *
      * @param key the id of a content element, {@code <element>/<document type>}, {@code configuration},
      *            {@code catalogs} or {@code persons}
-     * @return the writer; empty for a key the map does not have, and while its repository could not be opened
+     * @return the writer; empty for a key the map does not have, and while no writer of its entry could be opened
      */
     public Optional<StoreWriter> writer(String key) {
         return Optional.ofNullable(entries.aliases().get(key))

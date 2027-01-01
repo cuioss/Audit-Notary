@@ -83,14 +83,6 @@ public class ConfigurationLoader {
     }
 
     /**
-     * @param repositoryRules the rules of the Git library on the repositories
-     * @return a loader of the directory alone, reading the placeholders from the process environment
-     */
-    public static ConfigurationLoader fromProcessEnvironment(RepositoryRules repositoryRules) {
-        return new ConfigurationLoader(System::getenv, repositoryRules);
-    }
-
-    /**
      * Reads the configuration directory and logs one ERROR record per violation and one WARN record per warning.
      *
      * @param directory the configuration directory

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -117,6 +118,18 @@ class ServiceLevelTest {
     void refusedSection(String section, String pointer, String code) throws Exception {
         assertEquals(List.of(ConfigurationLoader.FILE_NAME + "#" + pointer + " " + code),
                 places(read(section, SETTINGS)));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"5", "''", "[signed]"})
+    @DisplayName("asks for no anchor key with an anchor provider that is no text")
+    void unusableProvider(String provider) throws Exception {
+        var settings = new HashMap<>(SETTINGS);
+        settings.remove(KeySettings.ANCHOR_KEY_REF);
+        settings.remove(KeySettings.ANCHOR_ALLOWED_SIGNERS);
+
+        assertEquals(List.of(ConfigurationLoader.FILE_NAME + "#/anchor/provider TYPE"),
+                places(read("anchor: {provider: " + provider + "}", settings)));
     }
 
     @ParameterizedTest(name = "{0} = {1}")

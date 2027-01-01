@@ -15,9 +15,11 @@ import de.cuioss.git.document.store.Attestation;
 import de.cuioss.git.document.store.Caller;
 import de.cuioss.git.document.store.DocumentCollection;
 import de.cuioss.git.document.store.DocumentKey;
+import de.cuioss.git.document.store.DraftQuery;
 import de.cuioss.git.document.store.FileSigningKeySource;
 import de.cuioss.git.document.store.PersonDirectory;
 import de.cuioss.git.document.store.SaveResult;
+import de.cuioss.git.document.store.StoreOutcome;
 import de.cuioss.git.document.store.StoreProviders;
 import de.cuioss.git.document.store.StoreReferences;
 import de.cuioss.git.document.store.StoreResult;
@@ -35,6 +37,7 @@ import de.cuioss.notary.audit.service.RepositoryService.ServiceResult;
 import de.cuioss.test.juli.LogAsserts;
 import de.cuioss.test.juli.TestLogLevel;
 import de.cuioss.test.juli.junit5.EnableTestLogger;
+import io.quarkus.runtime.ShutdownEvent;
 import org.easymock.EasyMock;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -76,6 +79,11 @@ class RepositoryServiceTest {
     private ServiceResult<RepositoryService> create(Path remote, Path data) {
         return RepositoryService.create(StoreFixtures.configuration(List.of(local("samm", "file:" + remote)),
                 TWO_IN_ONE, StoreSettings.DEFAULTS, SigningKeyFiles.in(keyDirectory).keys()), data, CLOCK);
+    }
+
+    /** What a writer answers to a read, {@code UNAVAILABLE} once it is closed. */
+    private static Object answer(StoreWriter writer) {
+        return writer.draftFinder().find(DraftQuery.of("p-alex")).outcome();
     }
 
     private static RepositorySettings local(String alias, String remote) {
@@ -164,9 +172,61 @@ class RepositoryServiceTest {
         assertTrue(service.writer("threat-models").isEmpty(), "the placement map has no such entry");
         assertEquals(List.of(new RepositoryState("samm", true, true)), service.states());
 
+        var writer = service.writer("samm").orElseThrow();
+        assertEquals(StoreOutcome.OK, answer(writer));
+        service.close();
+        assertTrue(service.writer("samm").isEmpty());
+        assertEquals(StoreOutcome.UNAVAILABLE, answer(writer), "the writer is closed");
+    }
+
+    @Test
+    @DisplayName("a closed service opens nothing")
+    void closed(@Remote LocalRemote remote, @TempDir Path data) {
+        var service = create(Path.of(remote.uri().getPath()), data).value();
+        assertNotNull(service);
+
         service.close();
         service.refresh();
-        assertTrue(service.writer("samm").isEmpty(), "a closed service opens nothing");
+
+        assertEquals(List.of(new RepositoryState("samm", false, false)), service.states());
+        assertFalse(Files.exists(service.gitDirectory("samm").orElseThrow()));
+    }
+
+    @Test
+    @DisplayName("the shutdown of the application closes the writers")
+    void shutdown(@Remote LocalRemote remote, @TempDir Path data) {
+        var lifecycle = new RepositoryLifecycle(StoreFixtures.configuration(
+                List.of(local("samm", "file:" + Path.of(remote.uri().getPath()))), TWO_IN_ONE, StoreSettings.DEFAULTS,
+                SigningKeyFiles.in(keyDirectory).keys()), data.toString(), CLOCK);
+        var service = lifecycle.repositoryService();
+        service.refresh();
+        var writer = service.writer("samm").orElseThrow();
+
+        lifecycle.onStop(new ShutdownEvent());
+
+        assertEquals(StoreOutcome.UNAVAILABLE, answer(writer));
+    }
+
+    @Test
+    @DisplayName("refuses the clone of another remote until the configuration names the remote of the clone again")
+    void changedRemote(@Remote LocalRemote remote, @TempDir Path data, @TempDir Path aside) throws Exception {
+        var remoteDir = Path.of(remote.uri().getPath());
+        try (var first = create(remoteDir, data).value()) {
+            assertNotNull(first);
+            first.refresh();
+        }
+        try (var moved = create(aside.resolve("other.git"), data).value()) {
+            assertNotNull(moved);
+            moved.refresh();
+            assertFalse(moved.allPresent());
+            LogAsserts.assertLogMessagePresentContaining(TestLogLevel.WARN,
+                    "clone: remote does not match the registry");
+        }
+        try (var back = create(remoteDir, data).value()) {
+            assertNotNull(back);
+            back.refresh();
+            assertTrue(back.allPresent());
+        }
     }
 
     @Test

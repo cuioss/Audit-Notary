@@ -21,7 +21,8 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 
 [NOTE]
 ====
-Not built yet: the use of the placement map, which the application reads and validates (<<_bootstrap_state>>), the
+Not built yet: documents read and saved by the placement map, by which the application opens the repositories
+(<<_bootstrap_state>>), the
 configuration area at a path, the start settings for its remote and path, the filter by content element on the
 reading paths, for which the rights per content element are built
 (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]), the migration that writes `content-language`
@@ -1104,7 +1105,8 @@ is missing, a key reference in another form than `file:<path>`, and one referenc
 settings of the anchor only with the provider `signed`. The start also reads the files: it refuses a key or a file of
 allowed signers that cannot be read or that the Git library cannot use, and one key in both files. `--validate-config`
 does not read the files, because it runs where the secrets are not mounted. The place of such a violation is the name of
-the setting, and no message holds the content of a key. The anchor provider `rfc3161` is refused, because the timestamp
+the setting, and no message holds the content of a key. Neither checks whether the files belong together: that each key
+is listed in its file of allowed signers, and that the file of the anchor lists no commit-signing key. The anchor provider `rfc3161` is refused, because the timestamp
 client is not part of the application yet. The Git credential is not used yet: clone, fetch and push send none, so only
 a remote that asks for none can be used.
 

@@ -66,7 +66,10 @@ record StoreReader(YamlNode root) {
     }
 
     private static StoreSettings.Anchoring anchoring(YamlNode node) {
-        return switch (node.optionalText().orElse("signed")) {
+        if (!node.isPresent()) {
+            return DEFAULTS.anchoring();
+        }
+        return switch (node.optionalText().orElse("")) {
             case "signed" -> StoreSettings.Anchoring.SIGNED;
             case "none" -> StoreSettings.Anchoring.NONE;
             case "rfc3161" -> {
@@ -74,6 +77,8 @@ record StoreReader(YamlNode root) {
                         "rfc3161 is not supported yet (the timestamp client is not built); use signed or none");
                 yield StoreSettings.Anchoring.NONE;
             }
+            // The text reader has reported a value that is no text.
+            case "" -> StoreSettings.Anchoring.NONE;
             default -> {
                 node.report(ViolationCode.ENUM, "must be signed or none");
                 yield StoreSettings.Anchoring.NONE;

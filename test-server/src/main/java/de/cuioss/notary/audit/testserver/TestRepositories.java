@@ -36,10 +36,12 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The bare repositories behind the configuration of the test server ({@code test-server/README.adoc}, The
@@ -52,14 +54,19 @@ public class TestRepositories {
     private static final String REMOTES = "remotes";
     private static final String KEYS = "keys";
     private static final String SEED = "seed";
-    /** What the store keeps in a clone alone, beside what it mirrors from the remote: drafts and uploads. */
+    /**
+     * What the store keeps in a clone alone, beside what it mirrors from the remote: drafts, uploads and the marks of
+     * a save or an anchoring under way, whose names the library does not publish.
+     */
     private static final List<String> LOCAL = List.of(StoreReferences.DRAFTS, StoreReferences.APPLIED,
-            StoreReferences.UPLOADS);
+            StoreReferences.UPLOADS, "refs/applying/", "refs/anchoring/");
 
     private final Path data;
     private final TestKeys keys;
     /** The references of each remote as they are restored, by its configured alias. */
     private final Map<String, Map<String, ObjectId>> seeds = new LinkedHashMap<>();
+    /** The repositories whose remote was put back and that the application has not fetched since. */
+    private final Set<String> unfetched = new HashSet<>();
 
     /**
      * Removes what an earlier start left in the data directory and makes the keys.
@@ -135,13 +142,18 @@ public class TestRepositories {
      *
      * @param service       the repositories of the application
      * @param configuration the configuration of the application
+     * @throws IllegalStateException if the application could not fetch a repository; the next reset tries it again
      */
     public synchronized void reset(RepositoryService service, AuditNotaryConfiguration configuration) {
         seeds.forEach((alias, seed) -> {
             try {
                 service.gitDirectory(alias).filter(Files::isDirectory).ifPresent(TestRepositories::dropLocal);
                 if (restore(remote(alias), seed)) {
+                    unfetched.add(alias);
+                }
+                if (unfetched.contains(alias)) {
                     fetch(service, configuration, alias);
+                    unfetched.remove(alias);
                 }
             } catch (IOException e) {
                 throw new UncheckedIOException("The repository " + alias + " was not put back", e);
@@ -157,6 +169,9 @@ public class TestRepositories {
         // A repository that takes no new content now, as the one of an earlier year, has no current writer.
         if (!writer.map(StoreWriter::fetch).map(StoreResult::isOk).orElse(false)) {
             service.refresh();
+            if (service.states().stream().noneMatch(state -> state.alias().equals(alias) && state.fetchUp())) {
+                throw new IllegalStateException("The application did not fetch the repository " + alias);
+            }
         }
     }
 

@@ -255,6 +255,15 @@ prepare_launch() {
         -jar "$RUN_JAR")
 }
 
+# Ends the script when a server listens on the port. A start removes the repositories below its data directory, which is
+# keyed by the port, before it binds the port, so a second server must not get that far.
+refuse_busy_port() {
+    if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+        echo "Error: port $PORT is in use; choose another with -p." >&2
+        exit 1
+    fi
+}
+
 # Starts the test server in the background with the scenario in SCENARIO and returns when it listens; an error ends the
 # script.
 start_background() {
@@ -266,10 +275,7 @@ start_background() {
         return 0
     fi
 
-    if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-        echo "Error: port $PORT is in use; choose another with -p." >&2
-        exit 1
-    fi
+    refuse_busy_port
 
     trap end_unfinished_start EXIT
     trap 'exit 130' INT
@@ -342,6 +348,7 @@ fi
 
 if [ "$FOREGROUND" = true ]; then
     prepare_launch
+    refuse_busy_port
     exec java "${ARGS[@]}"
 fi
 
