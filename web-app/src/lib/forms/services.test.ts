@@ -4,6 +4,7 @@ import { forgetDeclaredCatalogs } from '../catalogs/catalogs';
 import { createFormServices, exceedsRenderLimit, personName } from './services';
 import { useMessages, useProfile } from './testkit';
 import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
+import { ALEX_EXAMPLE, FORMER_PERSON, MIRA_HAAS, UNKNOWN_PERSON } from '../test/personIds';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -65,13 +66,13 @@ describe('the reading services of a form', () => {
     expect(
       kit.requests.filter((request) => request === 'GET /api/v1/directory/persons?q=ha'),
     ).toHaveLength(2);
-    const former = await kit.services.person('p-0f8a42');
+    const former = await kit.services.person(FORMER_PERSON);
     expect(former).toMatchObject({
       state: 'found',
       value: { state: 'former', name: null, erasedOn: '2026-09-30' },
     });
-    expect(await kit.services.person('p-3b9d00')).toEqual({ state: 'missing' });
-    expect((await kit.services.person('p-7d52e8')).state).toBe('found');
+    expect(await kit.services.person(UNKNOWN_PERSON)).toEqual({ state: 'missing' });
+    expect((await kit.services.person(MIRA_HAAS)).state).toBe('found');
   });
 
   it('passes the team filter on, alone and with q, without remembering it, and keeps the whole list remembered', async () => {
@@ -99,7 +100,7 @@ describe('the reading services of a form', () => {
     expect(
       kit.requests.filter((request) => request === 'GET /api/v1/directory/persons'),
     ).toHaveLength(2);
-    expect((await kit.services.person('p-4c1a9e')).state).toBe('failed');
+    expect((await kit.services.person(ALEX_EXAMPLE)).state).toBe('failed');
   });
 
   it('resolves references in one request, found, retired, without an address, and not found', async () => {
@@ -222,16 +223,16 @@ describe('the reading services of a form', () => {
   it('names a person without a name a former member in the language of the user, never by the pseudonym', () => {
     useMessages('en');
     const former = personName({
-      pseudonym: 'p-0f8a42',
+      pseudonym: FORMER_PERSON,
       name: null,
       state: 'former',
       memberships: [],
     });
     expect(former).toBe('Former member');
-    expect(former).not.toContain('p-0f8a42');
+    expect(former).not.toContain(FORMER_PERSON);
     useMessages('de');
     expect(
-      personName({ pseudonym: 'p-0f8a42', name: null, state: 'former', memberships: [] }),
+      personName({ pseudonym: FORMER_PERSON, name: null, state: 'former', memberships: [] }),
     ).toBe('Ehemaliges Mitglied');
     useMessages('en');
     expect(personName({ pseudonym: 'p-1', name: 'Alex', state: 'bound', memberships: [] })).toBe(

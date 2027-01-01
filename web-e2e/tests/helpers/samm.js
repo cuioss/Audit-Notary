@@ -14,6 +14,7 @@ import {
   ORGANISATION_2026_H2,
   MOBILE_2026_Q4,
 } from './samm-ids.js';
+import { JORDAN_WEBER } from './person-ids.js';
 
 /**
  * What the SAMM completion of the end-to-end suite needs of the page and of the mock (web-mock/README.adoc, SAMM
@@ -105,7 +106,7 @@ export const MODELS = [
 export const TARGET_STEPS = ['0', '0.5', '1', '1.5', '2', '2.5', '3'];
 
 /** The persons of the directory the assessors are picked from. */
-export const JORDAN = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+export const JORDAN = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
 
 /** The released assessment of Payments the frozen flows read, and the tag its writes answer. */
 export const RELEASED = {

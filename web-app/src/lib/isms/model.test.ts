@@ -14,6 +14,7 @@ import {
   releasesOf,
   reviewOf,
 } from './model';
+import { NOOR_HADDAD } from '../test/personIds';
 
 /**
  * What the lens ISMS knows of its documents: the addresses, the releases and the pairs of them, the review date. The present
@@ -31,7 +32,7 @@ function revision(ref: string, kind: Revision['kind'], tag: string | null = null
     tag,
     version: 1,
     at: '2026-01-01T00:00:00Z',
-    by: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
+    by: { pseudonym: NOOR_HADDAD, name: 'Noor Haddad' },
   };
 }
 

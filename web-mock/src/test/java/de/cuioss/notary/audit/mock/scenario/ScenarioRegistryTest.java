@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.mock.scenario;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cuioss.notary.audit.mock.PersonIds;
 import de.cuioss.test.generator.Generators;
 import de.cuioss.test.generator.junit.EnableGeneratorController;
 import org.junit.jupiter.api.DisplayName;
@@ -86,6 +87,24 @@ class ScenarioRegistryTest {
         assertAll(
                 () -> assertEquals("own", reference.scenario().name()),
                 () -> assertEquals("second", reference.state()));
+    }
+
+    @Test
+    @DisplayName("a file outside the class path may write a pseudonym in the short form, in a value and in the key of a route")
+    void shouldExpandPseudonymsOfAFile(@TempDir Path folder) throws Exception {
+        var file = folder.resolve("own.json");
+        Files.writeString(file, """
+                {"format_version": 1, "name": "own", "user": {"name": "Own", "pseudonym": "p-4c1a9e"}, "start": "only",
+                 "routes": {"GET /api/v1/directory/persons/p-4c1a9e": {"body_file": "directory-person-p-4c1a9e.json"}},
+                 "states": {"only": {}}}
+                """);
+
+        var scenario = registry.resolve(file.toString()).orElseThrow().scenario();
+
+        var route = scenario.routes().get("GET /api/v1/directory/persons/" + PersonIds.ALEX_EXAMPLE);
+        assertAll(
+                () -> assertEquals(PersonIds.ALEX_EXAMPLE, scenario.user().pseudonym()),
+                () -> assertEquals(PersonIds.ALEX_EXAMPLE, route.body().path("pseudonym").asText()));
     }
 
     @Test

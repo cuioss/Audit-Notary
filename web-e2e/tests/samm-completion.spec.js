@@ -43,6 +43,7 @@ import {
   ORGANISATION,
   MOBILE,
 } from './helpers/samm-ids.js';
+import { KAITO_COSTA, ZOE_MUELLER } from './helpers/person-ids.js';
 
 /**
  * The SAMM completion (UC-SAMM-1 to UC-SAMM-5, rest-api.adoc, SAMM Requests): a new scope, the targets of a scope, a new
@@ -683,8 +684,8 @@ test.describe('the targets of a scope', () => {
  * Two persons of the large directory of the mock (`directory-persons-large.json`, the state `large-directory` of
  * `workshop`): one in the teams Checkout and Security Office, one in Checkout only.
  */
-const ZOE = { pseudonym: 'p-1b0001', name: 'Zoë Müller' };
-const KAITO = { pseudonym: 'p-1a1102', name: 'Kaito Costa' };
+const ZOE = { pseudonym: ZOE_MUELLER, name: 'Zoë Müller' };
+const KAITO = { pseudonym: KAITO_COSTA, name: 'Kaito Costa' };
 
 /** @returns today as the date field takes it, in the zone the suite pins for the browser */
 function today() {

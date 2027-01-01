@@ -6,6 +6,7 @@ import { emptyTagFilter } from '../catalogs/tags';
 import { ReadFailures } from '../reads/failures.svelte';
 import { IsmsLists, type ListLoad } from './lists.svelte';
 import { DOCUMENTS_REPOSITORY, documentAddress } from './model';
+import { NOOR_HADDAD } from '../test/personIds';
 
 /**
  * @param id the id of the document
@@ -20,7 +21,7 @@ function row(id: string, tags: string[] = []): DocumentSummary {
     state: 'draft',
     version: 1,
     updatedAt: '2026-11-24T10:05:00Z',
-    updatedBy: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
+    updatedBy: { pseudonym: NOOR_HADDAD, name: 'Noor Haddad' },
     release: null,
     requested: false,
     address: documentAddress('policy', id),

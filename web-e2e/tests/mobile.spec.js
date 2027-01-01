@@ -155,6 +155,7 @@ import {
 } from './helpers/configuration.js';
 import * as threatAddresses from './helpers/threats.js';
 import { PAYMENTS, PAYMENTS_2026_Q2, PAYMENTS_2026_Q4, SHOP } from './helpers/samm-ids.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * The phone layout (pm-web-app design, below 768 px): the rail gives way to the bottom bar with "More".
@@ -601,15 +602,15 @@ test.describe('at 390 px', () => {
   }) => {
     await useScenario(request, 'catalog-admin');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
-    await expect(page.getByTestId('person-p-2b7f10')).toContainText('Payments, Developer');
-    await page.getByTestId('erase-p-2b7f10').scrollIntoViewIfNeeded();
-    await expect(page.getByTestId('erase-p-2b7f10')).toBeInViewport();
-    expect((await page.getByTestId('erase-p-2b7f10').boundingBox()).height).toBeGreaterThanOrEqual(
-      43.5,
-    );
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}`)).toContainText('Payments, Developer');
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).scrollIntoViewIfNeeded();
+    await expect(page.getByTestId(`erase-${JORDAN_WEBER}`)).toBeInViewport();
+    expect(
+      (await page.getByTestId(`erase-${JORDAN_WEBER}`).boundingBox()).height,
+    ).toBeGreaterThanOrEqual(43.5);
     await expectNoSideways(page);
     await expectNoSeriousViolations(page, 'persons (phone)');
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     await expect(page.getByTestId('erase-cancel')).toBeInViewport();
     await expect(page.getByTestId('erase-confirm')).toBeInViewport();

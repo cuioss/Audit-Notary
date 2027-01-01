@@ -54,6 +54,7 @@ import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
 import { patchRead, patchStatus } from './helpers/samm.js';
 import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * The lens Incidents as far as it is built (UC-IR-1, UC-IR-2, UC-IR-3, rest-api.adoc, Incident Report Requests): the years,
@@ -2135,7 +2136,7 @@ test.describe('the sheet and the lists follow the stream (AUN-WEB-5)', () => {
       if (path === yearPath(2026)) reads.year += 1;
       if (path === YEARS_PATH) reads.years += 1;
     });
-    const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+    const by = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
     // The events arrive in the order they were sent: a document of another repository comes first, and no read follows it.
     await broadcast(request, 'document-saved', {
       repository: 'samm-assessments',

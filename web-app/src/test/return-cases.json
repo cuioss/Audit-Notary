@@ -167,7 +167,7 @@
       "because": "api is no content element"
     },
     {
-      "return": "/persons/person/p-4c1a9e",
+      "return": "/persons/person/p-01JZP0000000000000004C1A9E",
       "accepted": false,
       "because": "persons is the first segment of a link, never of an address"
     },

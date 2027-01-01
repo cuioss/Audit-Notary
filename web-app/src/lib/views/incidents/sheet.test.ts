@@ -1,6 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import fs from 'node:fs';
-import path from 'node:path';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
@@ -10,10 +8,11 @@ import { ANNOUNCE_DELAY_MS, announcements, clearAnnouncements } from '../../shel
 import { status } from '../../stores/app';
 import type { IncidentStage } from '../../api/types';
 import { currentLocale, messagesStore } from '../../i18n';
-import { mockMessages, SCENARIO_DIR } from '../../test/scenarioFetch';
+import { mockMessages, readData } from '../../test/scenarioFetch';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentsView from './IncidentsView.svelte';
 import StageActBar from './StageActBar.svelte';
+import { ALEX_EXAMPLE, JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * Working on an incident against the states of the profile `workshop` (AUN-TEST-1): the head, the clock, the tabs of the
@@ -897,7 +896,7 @@ describe('completing a stage', () => {
         'privacy-assessment': {
           blob: left,
           savedAt: '2026-11-26T10:12:00Z',
-          savedBy: { pseudonym: 'p-4c1a9e', name: 'Alex Example' },
+          savedBy: { pseudonym: ALEX_EXAMPLE, name: 'Alex Example' },
         },
       },
     });
@@ -1296,7 +1295,7 @@ describe('the margin and the live refresh', () => {
       id: CARD,
       part: 'notifications',
       fields: [],
-      by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+      by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
     });
     await vi.waitFor(() => expect(reads()).toBe(before + 1));
     expect(screen.getByLabelText(/Records affected, approximate/)).toHaveValue(1800);
@@ -1314,7 +1313,7 @@ describe('the margin and the live refresh', () => {
       id: CARD,
       state: 'in-review',
       version: 1,
-      by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+      by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
     });
     await vi.waitFor(() => expect(reads()).toBe(before + 1));
   });
@@ -1326,7 +1325,7 @@ describe('the margin and the live refresh', () => {
     read.parts['privacy-assessment'] = {
       ...read.parts['privacy-assessment'],
       blob: 'aaaaaaa',
-      savedBy: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+      savedBy: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
     };
     vi.spyOn(apiClient, 'getIncident').mockResolvedValue(read);
     kit.emit('document-saved', { repository: 'isms-incidents-2026', id: CARD, fields: [] });
@@ -1344,9 +1343,7 @@ describe('the draft of the person', () => {
         'privacy-assessment': { blob: '4f7623b', fields: { '/records-approximate': 1700 } },
       },
     };
-    const read = JSON.parse(
-      fs.readFileSync(path.join(SCENARIO_DIR, 'data', 'incident-card-data.json'), 'utf8'),
-    );
+    const read = readData<object>('incident-card-data.json');
     await useProfile('workshop', 'en', {
       [`GET /api/v1/incidents/2026/${CARD}`]: { ...read, draft },
     });
@@ -1370,9 +1367,7 @@ describe('the draft of the person', () => {
         'privacy-assessment': { blob: '0000000', fields: { '/records-approximate': 1700 } },
       },
     };
-    const read = JSON.parse(
-      fs.readFileSync(path.join(SCENARIO_DIR, 'data', 'incident-card-data.json'), 'utf8'),
-    );
+    const read = readData<object>('incident-card-data.json');
     await useProfile('workshop', 'en', {
       [`GET /api/v1/incidents/2026/${CARD}`]: { ...read, draft },
     });
@@ -1406,7 +1401,7 @@ describe('the focus, the announcements and the report region', () => {
     read.parts['privacy-assessment'] = {
       ...read.parts['privacy-assessment'],
       blob: 'aaaaaaa',
-      savedBy: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+      savedBy: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
     };
     vi.spyOn(apiClient, 'getIncident').mockResolvedValue(read);
     kit.emit('document-saved', { repository: 'isms-incidents-2026', id: CARD, fields: [] });

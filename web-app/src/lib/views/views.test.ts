@@ -16,6 +16,7 @@ import * as threatAddresses from '../threats/model';
 import * as ismsModel from '../isms/model';
 import * as riskAddresses from '../isms/risks';
 import { PAYMENTS_2026_Q2, paymentsPractice, IDENTITY, SHOP, ORGANISATION } from '../test/sammIds';
+import { NEW_ENTRY } from '../test/personIds';
 
 const DUE = {
   items: [
@@ -132,7 +133,7 @@ describe('WelcomeView', () => {
     prepare();
     const put = vi
       .spyOn(apiClient, 'putDirectoryMe')
-      .mockResolvedValue({ outcome: 'SAVED', pseudonym: 'p-9b7e21' });
+      .mockResolvedValue({ outcome: 'SAVED', pseudonym: NEW_ENTRY });
     const onnavigate = vi.fn();
     render(WelcomeView, { onnavigate });
     expect(await screen.findByTestId('welcome-name')).toHaveValue('Robin Newcomer');

@@ -3,13 +3,14 @@ import type { HistoryLine } from '../api/types';
 import { currentLocale, messagesStore, translate } from '../i18n';
 import { loadMessages } from '../../test/catalogue-fixture';
 import { incidentHistory } from './history';
+import { ALEX_EXAMPLE } from '../test/personIds';
 
 /**
  * The signed history of an incident worded for its margin: the completion and the reopening of a stage, the save of a part,
  * and the lines of the generic lifecycle.
  */
 const NOW = new Date('2026-11-26T10:00:00Z');
-const ALEX = { pseudonym: 'p-4c1a9e', name: 'Alex Example' };
+const ALEX = { pseudonym: ALEX_EXAMPLE, name: 'Alex Example' };
 const NAMES = { triage: 'Triage', review: 'Review' };
 
 beforeEach(() => {

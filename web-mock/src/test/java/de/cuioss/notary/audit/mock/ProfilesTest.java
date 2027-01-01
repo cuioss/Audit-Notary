@@ -176,9 +176,9 @@ class ProfilesTest {
     @DisplayName("name no tag of the erased person after the erasure in catalog-admin, neither in the read nor in the list")
     void shouldNameNoTagOfAnErasedPerson() {
         try (var client = MockClient.start("catalog-admin").login()) {
-            var before = json(client.get("/api/v1/directory/persons/p-2b7f10"));
-            var erasure = client.change("POST", "/api/v1/directory/erasures", "{\"pseudonym\":\"p-2b7f10\"}");
-            var former = json(client.get("/api/v1/directory/persons/p-2b7f10"));
+            var before = json(client.get("/api/v1/directory/persons/" + PersonIds.JORDAN_WEBER));
+            var erasure = client.change("POST", "/api/v1/directory/erasures", "{\"pseudonym\":\"" + PersonIds.JORDAN_WEBER + "\"}");
+            var former = json(client.get("/api/v1/directory/persons/" + PersonIds.JORDAN_WEBER));
             var list = json(client.get("/api/v1/directory/persons")).path("persons");
             List<String> listed = new ArrayList<>();
             list.forEach(person -> listed.add(person.path("pseudonym").asText()));
@@ -187,7 +187,7 @@ class ProfilesTest {
                     () -> assertEquals(200, erasure.statusCode()),
                     () -> assertEquals("former", former.path("state").asText()),
                     () -> assertFalse(former.has("tags"), former.toString()),
-                    () -> assertFalse(listed.contains("p-2b7f10"), listed.toString()));
+                    () -> assertFalse(listed.contains(PersonIds.JORDAN_WEBER), listed.toString()));
         }
     }
 
@@ -926,7 +926,7 @@ class ProfilesTest {
                 });
                 assertAll(
                         () -> assertEquals(5, persons.path("persons").size()),
-                        () -> assertEquals(List.of("p-7d52e8"), unbound),
+                        () -> assertEquals(List.of(PersonIds.MIRA_HAAS), unbound),
                         () -> assertFalse(persons.path("truncated").asBoolean()));
             }
         }
@@ -955,10 +955,10 @@ class ProfilesTest {
         @DisplayName("answer a person as bound, unbound and former, and an unknown pseudonym as NOT_FOUND")
         void shouldServeAPerson(String profile) {
             try (var client = MockClient.start(profile).login()) {
-                var bound = json(client.get("/api/v1/directory/persons/p-4c1a9e"));
-                var unbound = json(client.get("/api/v1/directory/persons/p-7d52e8"));
-                var former = json(client.get("/api/v1/directory/persons/p-0f8a42"));
-                var unknown = client.get("/api/v1/directory/persons/p-3b9d00");
+                var bound = json(client.get("/api/v1/directory/persons/" + PersonIds.ALEX_EXAMPLE));
+                var unbound = json(client.get("/api/v1/directory/persons/" + PersonIds.MIRA_HAAS));
+                var former = json(client.get("/api/v1/directory/persons/" + PersonIds.FORMER_PERSON));
+                var unknown = client.get("/api/v1/directory/persons/" + PersonIds.UNKNOWN_PERSON);
                 assertAll(
                         () -> assertEquals("bound", bound.path("state").asText()),
                         () -> assertTrue(bound.path("erasedOn").isNull()),
@@ -969,7 +969,7 @@ class ProfilesTest {
                         () -> assertEquals("2026-09-30", former.path("erasedOn").asText()),
                         () -> assertEquals(404, unknown.statusCode()),
                         () -> assertEquals("NOT_FOUND", json(unknown).path("outcome").asText()));
-                for (String pseudonym : List.of("p-2b7f10", "p-61c0d4", "p-9e33a1")) {
+                for (String pseudonym : List.of(PersonIds.JORDAN_WEBER, PersonIds.LEA_BRANDT, PersonIds.SAM_OKAFOR)) {
                     assertEquals(pseudonym, json(client.get("/api/v1/directory/persons/" + pseudonym))
                             .path("pseudonym").asText());
                 }
@@ -1043,7 +1043,7 @@ class ProfilesTest {
         void shouldRefuseWithoutRights() {
             try (var client = MockClient.start("no-rights").login()) {
                 for (String path : List.of("/api/v1/categories/test-note/schema", "/api/v1/catalogs/service",
-                        "/api/v1/directory/persons", "/api/v1/directory/persons/p-4c1a9e",
+                        "/api/v1/directory/persons", "/api/v1/directory/persons/" + PersonIds.ALEX_EXAMPLE,
                         "/api/v1/references/resolve")) {
                     assertEquals(403, client.get(path).statusCode(), path);
                 }
@@ -1912,7 +1912,7 @@ class ProfilesTest {
                 var aliases = aliases(client);
                 assertAll(
                         () -> assertEquals("ready", scenario.state()),
-                        () -> assertEquals("p-4c1a9e", session.path("user").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, session.path("user").path("pseudonym").asText()),
                         () -> assertEquals(Map.of("configuration", List.of("administer-categories"), "test-notes", List.of("read", "edit"),
                                 "meeting-minutes", List.of("read")), rights(client)),
                         () -> assertEquals(List.of("configuration", "test-notes", "meeting-minutes"), new ArrayList<>(rights(client).keySet())),

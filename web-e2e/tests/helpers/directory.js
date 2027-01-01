@@ -1,6 +1,18 @@
 import { expect } from '@playwright/test';
 import { chooseCatalogEntry, heldCatalogEntry } from './catalogs.js';
 import { FULL_LOAD_TIMEOUT } from './login.js';
+import {
+  ALEX_EXAMPLE,
+  JORDAN_WEBER,
+  LEA_BRANDT,
+  MIRA_HAAS,
+  NOOR_HADDAD,
+  PRIYA_RAMAN,
+  ROBIN_NEWCOMER,
+  ROWAN_NEWMAN,
+  SAM_OKAFOR,
+  TOMAS_FERREIRA,
+} from './person-ids.js';
 
 /**
  * What the directory pages of the end-to-end suite need of the page and of the mock (web-mock/README.adoc, Directory
@@ -35,49 +47,49 @@ export const LIMITS = { documents: 100, bytes: 2 * 1024 * 1024, persons: 100, me
  */
 export const PERSONS = [
   {
-    pseudonym: 'p-4c1a9e',
+    pseudonym: ALEX_EXAMPLE,
     name: 'Alex Example',
     state: 'Bound to a login',
     places: 'Payments, Security Champion',
   },
   {
-    pseudonym: 'p-2b7f10',
+    pseudonym: JORDAN_WEBER,
     name: 'Jordan Weber',
     state: 'Bound to a login',
     places: 'Payments, Developer',
   },
   {
-    pseudonym: 'p-61c0d4',
+    pseudonym: LEA_BRANDT,
     name: 'Lea Brandt',
     state: 'Bound to a login',
     places: 'Identity Platform, Product Owner',
   },
   {
-    pseudonym: 'p-7d52e8',
+    pseudonym: MIRA_HAAS,
     name: 'Mira Haas',
     state: 'Not yet bound',
     places: 'Mobile Apps, Developer',
   },
   {
-    pseudonym: 'p-9e33a1',
+    pseudonym: SAM_OKAFOR,
     name: 'Sam Okafor',
     state: 'Bound to a login',
     places: 'Payments, Developer',
   },
   {
-    pseudonym: 'p-7d2e58',
+    pseudonym: NOOR_HADDAD,
     name: 'Noor Haddad',
     state: 'Bound to a login',
     places: 'Security Office, Chief Information Security Officer',
   },
   {
-    pseudonym: 'p-b3f1c7',
+    pseudonym: PRIYA_RAMAN,
     name: 'Priya Raman',
     state: 'Not yet bound',
     places: 'Mobile Apps, Developer',
   },
   {
-    pseudonym: 'p-e08a52',
+    pseudonym: TOMAS_FERREIRA,
     name: 'Tomas Ferreira',
     state: 'Not yet bound',
     places: 'Identity Platform, Security Champion',
@@ -136,8 +148,8 @@ export const IMPORT_RESULT = {
 
 /** The two entries the mock offers a first login (`first-login#candidates`), with the text the page shows. */
 export const CANDIDATES = [
-  { pseudonym: 'p-3d7a15', label: 'Robin Newcomer (Payments, Developer)' },
-  { pseudonym: 'p-8e2b40', label: 'Rowan Newman (Payments, Developer)' },
+  { pseudonym: ROBIN_NEWCOMER, label: 'Robin Newcomer (Payments, Developer)' },
+  { pseudonym: ROWAN_NEWMAN, label: 'Rowan Newman (Payments, Developer)' },
 ];
 
 /** A descriptor as Backstage keeps it; the mock does not read it, the app sends it as text. */
@@ -152,8 +164,8 @@ export const DESCRIPTOR = [
   '  owner: group:default/payments',
 ].join('\n');
 
-/** What `window.localStorage` and the page show for a pseudonym: a `p-` and six hexadecimal digits. */
-export const PSEUDONYM = /\bp-[0-9a-f]{6}\b/;
+/** What `window.localStorage` and the page show for a pseudonym: a `p-` and 26 characters of Crockford base32. */
+export const PSEUDONYM = /\bp-[0-9A-HJKMNP-TV-Z]{26}\b/;
 
 /**
  * Signs in at the mock and waits for the view at the returned address. On a phone the top bar shows only the last step

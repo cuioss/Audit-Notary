@@ -14,6 +14,7 @@ import {
   textsOf,
   versionOfSummary,
 } from './model';
+import { ALEX_EXAMPLE } from '../test/personIds';
 
 /**
  * What the pages of the category administration know (UC-KND-2 to UC-KND-4): who may see them, their addresses, the words of
@@ -21,7 +22,7 @@ import {
  */
 function session(...rights: { repository: string; actions: string[] }[]): Session {
   return {
-    user: { pseudonym: 'p-4c1a9e', name: 'Alex Example' },
+    user: { pseudonym: ALEX_EXAMPLE, name: 'Alex Example' },
     rights: rights as Session['rights'],
     csrfToken: 't',
     firstLoginRequired: false,

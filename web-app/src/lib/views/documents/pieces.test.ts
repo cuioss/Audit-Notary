@@ -15,6 +15,7 @@ import type { ReleaseChange, ReleaseGroup } from './ReleaseFlow.svelte';
 import RevisionPicker from './RevisionPicker.svelte';
 import TransitionBar from './TransitionBar.svelte';
 import { resetKit, useProfile } from './testkit';
+import { JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * The parts of the documents lens on their own, with the category's own texts of the scenario mock behind the catalogue.
@@ -141,7 +142,7 @@ describe('TransitionBar', () => {
 });
 
 describe('ConflictPanel', () => {
-  const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+  const by = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
   const conflicts: Record<string, ConflictField> = {
     '/status': { pointer: '/status', own: 'agreed', other: 'dropped', by },
     '/pinned': { pointer: '/pinned', own: true, other: false, by },

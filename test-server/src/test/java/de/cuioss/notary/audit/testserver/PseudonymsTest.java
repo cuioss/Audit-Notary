@@ -1,0 +1,134 @@
+/*
+ * Copyright © 2026-present Oliver Wolff
+ *
+ * SPDX-License-Identifier: FSL-1.1-ALv2
+ *
+ * Licensed under the Functional Source License, Version 1.1, ALv2 Future License
+ * (the "License"); you may not use this file except in compliance with the License.
+ * The License is in the file LICENSE.md at the root of this repository and at
+ * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
+ */
+package de.cuioss.notary.audit.testserver;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import de.cuioss.notary.audit.mock.runtime.MockEngine;
+import de.cuioss.notary.audit.mock.scenario.Scenario;
+import de.cuioss.notary.audit.mock.scenario.ScenarioLoader;
+import de.cuioss.notary.audit.mock.scenario.ScenarioRegistry;
+import de.cuioss.notary.audit.mock.scenario.ScenarioState;
+import de.cuioss.notary.audit.web.Cookies;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.List;
+import java.util.Map;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.regex.Pattern;
+
+import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Requests what the test server answers in every state of every primary profile, and fails for a pseudonym that has not
+ * the form of the library (GDR-DIR-2). In the start state it requests every {@code GET} route of the profile without a
+ * placeholder, in every other state the routes the state answers by itself, and in each the session, which the
+ * application answers. The answers to a change are walked in {@code web-mock} ({@code ServedPseudonymsTest}).
+ */
+@QuarkusTest
+@DisplayName("The pseudonyms in the answers of the test server have the form of the library")
+class PseudonymsTest {
+
+    private static final String GET = "GET ";
+    private static final String SESSION = "/api/v1/session";
+    private static final Pattern SHORT_FORM = Pattern.compile("p-[0-9a-f]{6}(?![0-9A-Za-z])");
+    private static final Pattern MEMBER = Pattern.compile("\"pseudonym\"\\s*:\\s*\"([^\"]*)\"");
+    private static final Pattern FORM = Pattern.compile("p-[0-9A-HJKMNP-TV-Z]{26}");
+
+    @Inject
+    LiveSessions sessions;
+
+    private static ScenarioRegistry registry() {
+        ClassLoader classLoader = MockEngine.class.getClassLoader();
+        return new ScenarioRegistry(
+                new ScenarioLoader(new ObjectMapper(), name -> ScenarioRegistry.readDataFile(classLoader, name)), classLoader);
+    }
+
+    static List<String> primaryProfiles() {
+        return registry().primaryNames();
+    }
+
+    @AfterEach
+    void defaultAgain() {
+        enter("workshop");
+        given().post("/mock/sessions/clear").then().statusCode(200);
+    }
+
+    private static void enter(String reference) {
+        given().contentType("application/json").body(Map.of("scenario", reference)).post("/mock/scenario").then()
+                .statusCode(200);
+    }
+
+    private static SortedSet<String> paths(Scenario scenario, ScenarioState state) {
+        var keys = new TreeSet<>(state.routes().keySet());
+        if (state.id().equals(scenario.start())) {
+            keys.addAll(scenario.routes().keySet());
+        }
+        var paths = new TreeSet<String>();
+        keys.stream().filter(key -> key.startsWith(GET) && !key.contains("{")).map(key -> key.substring(GET.length()))
+                .forEach(paths::add);
+        paths.add(SESSION);
+        return paths;
+    }
+
+    private String answer(Scenario scenario, String path) {
+        var cookie = sessions.open(scenario.user());
+        var id = cookie.substring((Cookies.SESSION + "=").length(), cookie.indexOf(';'));
+        return given().urlEncodingEnabled(false).cookie(Cookies.SESSION, id).get(path).asString();
+    }
+
+    private static void read(String where, String answer, SortedSet<String> findings, SortedSet<String> named) {
+        SHORT_FORM.matcher(answer).results().forEach(found -> findings.add(where + ": " + found.group()));
+        MEMBER.matcher(answer).results().map(found -> found.group(1)).forEach(pseudonym -> {
+            named.add(pseudonym);
+            if (!FORM.matcher(pseudonym).matches()) {
+                findings.add(where + ": " + pseudonym);
+            }
+        });
+    }
+
+    @Test
+    @DisplayName("there are primary profiles to walk")
+    void shouldKnowTheProfiles() {
+        assertFalse(primaryProfiles().isEmpty());
+    }
+
+    @ParameterizedTest
+    @MethodSource("primaryProfiles")
+    @DisplayName("in every state of a primary profile")
+    void shouldServeTheForm(String profile) {
+        var scenario = registry().resolve(profile).orElseThrow().scenario();
+        var findings = new TreeSet<String>();
+        var named = new TreeSet<String>();
+
+        for (ScenarioState state : scenario.states().values()) {
+            enter(profile + "#" + state.id());
+            for (String path : paths(scenario, state)) {
+                read(profile + "#" + state.id() + " " + path, answer(scenario, path), findings, named);
+            }
+        }
+
+        var user = scenario.user().pseudonym();
+        assertAll(() -> assertEquals(0, findings.size(), findings::toString),
+                () -> assertFalse(named.isEmpty(), "no pseudonym was read"),
+                () -> assertTrue(user == null || named.contains(user), () -> "the pseudonyms read: " + named));
+    }
+}

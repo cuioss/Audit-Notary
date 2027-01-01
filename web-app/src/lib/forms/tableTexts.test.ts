@@ -6,7 +6,7 @@ import { CATALOG_CATEGORY } from '../catalogs/catalogs';
 import { CONFIGURATION_CATEGORY, CONFIGURATION_KIND } from '../configuration/model';
 import { INCIDENT_CATEGORY, partKind } from '../incidents/model';
 import { OWN_EDITOR_LISTS, THREAT_CATEGORY, THREAT_KIND } from '../threats/model';
-import { SCENARIO_DIR } from '../test/scenarioFetch';
+import { readData, SCENARIO_DIR } from '../test/scenarioFetch';
 import {
   childNodes,
   itemNode,
@@ -25,11 +25,6 @@ import {
  */
 
 const DATA = path.join(SCENARIO_DIR, 'data');
-
-/** @returns the parsed JSON of a file of the mock's data */
-function read(file: string): unknown {
-  return JSON.parse(fs.readFileSync(path.join(DATA, file), 'utf8'));
-}
 
 /**
  * @param schema the schema of a file
@@ -74,10 +69,10 @@ function tableKeys(): string[] {
   const keys: string[] = [];
   for (const file of fs.readdirSync(DATA).sort()) {
     if (/^catalog-schema-.+\.json$/.test(file)) {
-      const { catalog, schema } = read(file) as { catalog: string; schema: JsonSchema };
+      const { catalog, schema } = readData(file) as { catalog: string; schema: JsonSchema };
       keys.push(...tablePaths(schema).map((at) => labelKey(CATALOG_CATEGORY, catalog, at)));
     } else if (/^categories-.+-schema\.json$/.test(file)) {
-      const { category, kinds } = read(file) as {
+      const { category, kinds } = readData(file) as {
         category: string;
         kinds: { id: string; schema: JsonSchema }[];
       };
@@ -85,7 +80,7 @@ function tableKeys(): string[] {
         keys.push(...tablePaths(kind.schema).map((at) => labelKey(category, kind.id, at)));
       }
     } else if (file === 'admin-configuration-schema.json') {
-      const schema = read(file) as JsonSchema;
+      const schema = readData(file) as JsonSchema;
       keys.push(
         ...tablePaths(schema).map((at) => labelKey(CONFIGURATION_CATEGORY, CONFIGURATION_KIND, at)),
       );

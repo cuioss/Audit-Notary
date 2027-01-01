@@ -9,6 +9,13 @@ import {
 } from './client';
 import { ApiError, errorMessageKey, readOnlyTailoredIn } from './errors';
 import { SHOP } from '../test/sammIds';
+import {
+  ALEX_EXAMPLE,
+  JORDAN_WEBER,
+  MIRA_HAAS,
+  ROBIN_NEWCOMER,
+  UNKNOWN_PERSON,
+} from '../test/personIds';
 
 /** A JSON answer. */
 function json(status: number, body: unknown): Response {
@@ -336,14 +343,14 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
     await client.listPersons();
     await client.listPersons({ query: '' });
     await client.listPersons({ query: 'Mira Haas' });
-    await client.getPerson('p-7d52e8');
+    await client.getPerson(MIRA_HAAS);
     expect(fetchMock.mock.calls.map((call) => [call[0], call[1].method])).toEqual([
       ['/api/v1/categories/test-note/schema', 'GET'],
       ['/api/v1/catalogs/service', 'GET'],
       ['/api/v1/directory/persons', 'GET'],
       ['/api/v1/directory/persons', 'GET'],
       ['/api/v1/directory/persons?q=Mira%20Haas', 'GET'],
-      ['/api/v1/directory/persons/p-7d52e8', 'GET'],
+      [`/api/v1/directory/persons/${MIRA_HAAS}`, 'GET'],
     ]);
   });
 
@@ -433,7 +440,7 @@ describe('the form kit requests (rest-api.adoc, Form Kit Requests)', () => {
     await expect(client.renderAsciiDoc('x')).rejects.toMatchObject({
       outcome: 'RENDER_UNAVAILABLE',
     });
-    await expect(client.getPerson('p-3b9d00')).rejects.toMatchObject({
+    await expect(client.getPerson(UNKNOWN_PERSON)).rejects.toMatchObject({
       outcome: 'NOT_FOUND',
       status: 404,
     });
@@ -629,7 +636,7 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
     await client.previewBackstageImport(documents);
     await client.importBackstage(documents);
     await client.createPersons([{ name: 'Nadia', memberships }]);
-    await client.erasePerson('p-2b7f10');
+    await client.erasePerson(JORDAN_WEBER);
     const calls = fetchMock.mock.calls.slice(1);
     expect(calls.map((call) => [call[0], call[1].method])).toEqual([
       ['/api/v1/directory/me', 'PUT'],
@@ -652,13 +659,13 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
     expect(JSON.parse(calls[3][1].body)).toEqual({ documents });
     expect(JSON.parse(calls[4][1].body)).toEqual({ documents });
     expect(JSON.parse(calls[5][1].body)).toEqual({ persons: [{ name: 'Nadia', memberships }] });
-    expect(JSON.parse(calls[6][1].body)).toEqual({ pseudonym: 'p-2b7f10' });
+    expect(JSON.parse(calls[6][1].body)).toEqual({ pseudonym: JORDAN_WEBER });
   });
 
   it('sends the tags of the own entry and of each prefilled person in the body', async () => {
     fetchMock
       .mockResolvedValueOnce(json(200, SESSION))
-      .mockResolvedValueOnce(json(200, { outcome: 'SAVED', pseudonym: 'p-4c1a9e' }))
+      .mockResolvedValueOnce(json(200, { outcome: 'SAVED', pseudonym: ALEX_EXAMPLE }))
       .mockResolvedValueOnce(json(201, { outcome: 'CREATED', persons: [] }));
     const memberships = [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }];
     await client.putDirectoryMe({
@@ -687,7 +694,7 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
   it('keeps the members of the refusals that carry more than a word', async () => {
     fetchMock.mockResolvedValueOnce(json(200, SESSION));
     fetchMock.mockResolvedValueOnce(
-      json(409, { outcome: 'BINDING_CANDIDATES', candidates: [{ pseudonym: 'p-3d7a15' }] }),
+      json(409, { outcome: 'BINDING_CANDIDATES', candidates: [{ pseudonym: ROBIN_NEWCOMER }] }),
     );
     fetchMock.mockResolvedValueOnce(json(409, { outcome: 'NOT_BINDABLE' }));
     fetchMock.mockResolvedValueOnce(
@@ -697,7 +704,7 @@ describe('the directory requests (rest-api.adoc, The Own Entry; The Backstage Im
     await expect(client.putDirectoryMe({ name: 'R', team: 't', role: 'r' })).rejects.toMatchObject({
       outcome: 'BINDING_CANDIDATES',
       status: 409,
-      details: { candidates: [{ pseudonym: 'p-3d7a15' }] },
+      details: { candidates: [{ pseudonym: ROBIN_NEWCOMER }] },
     });
     await expect(client.putDirectoryMe({ name: 'R', team: 't', role: 'r' })).rejects.toMatchObject({
       outcome: 'NOT_BINDABLE',
@@ -976,7 +983,7 @@ describe('the SAMM and document requests', () => {
     await client.createSammAssessment(SHOP, {
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
-      assessors: ['p-2b7f10'],
+      assessors: [JORDAN_WEBER],
     });
     expect(fetchMock.mock.calls.map((call) => [call[1].method, call[0]])).toEqual([
       ['GET', '/api/v1/samm/models'],
@@ -991,7 +998,7 @@ describe('the SAMM and document requests', () => {
       title: 'Mobile Apps',
       subject: 'catalogs/team/mobile',
     });
-    expect(JSON.parse(fetchMock.mock.calls[5][1].body).assessors).toEqual(['p-2b7f10']);
+    expect(JSON.parse(fetchMock.mock.calls[5][1].body).assessors).toEqual([JORDAN_WEBER]);
   });
 
   it('keeps the refusals of the SAMM creates and the comparison with their details', async () => {

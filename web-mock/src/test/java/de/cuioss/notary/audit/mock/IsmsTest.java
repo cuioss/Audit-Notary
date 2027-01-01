@@ -445,7 +445,7 @@ class IsmsTest {
                             () -> assertEquals(tags.getFirst(), newest.path("tag").asText()),
                             () -> assertEquals(history.stream().filter(item -> "release".equals(item.path("kind").asText())).findFirst().orElseThrow().path("at"),
                                     newest.path("at")),
-                            () -> assertEquals("p-7d2e58", newest.path("by").path("pseudonym").asText()));
+                            () -> assertEquals(PersonIds.NOOR_HADDAD, newest.path("by").path("pseudonym").asText()));
                 }
                 var revisions = data(isRisk ? "risk-" + slugOf(id) + "-revisions.json" : "isms-doc-" + slugOfDocument(id) + "-revisions.json");
                 var newestRelease = list(revisions.path("revisions")).stream().filter(item -> "release".equals(item.path("kind").asText())).findFirst();

@@ -1,14 +1,10 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { HistoryLine, SammModel } from '../api/types';
 import { translate } from '../i18n';
-import { SCENARIO_DIR } from '../test/scenarioFetch';
+import { readData } from '../test/scenarioFetch';
 import { historyEntries } from './history';
 
-const model = JSON.parse(
-  fs.readFileSync(path.join(SCENARIO_DIR, 'data', 'samm-model-v2.2.0.json'), 'utf8'),
-) as SammModel;
+const model = readData<SammModel>('samm-model-v2.2.0.json');
 
 const NOW = new Date('2026-11-25T12:00:00Z');
 const by = { pseudonym: 'p-1', name: 'Alex Example' };

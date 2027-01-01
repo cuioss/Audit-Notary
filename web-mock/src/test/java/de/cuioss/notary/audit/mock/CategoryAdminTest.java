@@ -279,7 +279,7 @@ class CategoryAdminTest {
                 var row = rows.get(id);
                 if (active.containsKey(id)) {
                     assertEquals(active.get(id), row.path("active").path("commit").asText(), id);
-                    assertEquals("p-4c1a9e", row.path("active").path("by").path("pseudonym").asText(), id);
+                    assertEquals(PersonIds.ALEX_EXAMPLE, row.path("active").path("by").path("pseudonym").asText(), id);
                 } else {
                     assertTrue(row.path("active").isNull(), id);
                 }

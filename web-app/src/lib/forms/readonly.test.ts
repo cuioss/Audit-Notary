@@ -4,6 +4,7 @@ import { currentLocale } from '../i18n';
 import { open } from './formHarness';
 import { CLEAN_NOTE, MARKED_NOTE, schemaOf, useMessages, useProfile } from './testkit';
 import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
+import { ALEX_EXAMPLE, MIRA_HAAS } from '../test/personIds';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -38,7 +39,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
   });
 
   it('shows the marks: retired, not found, not yet bound, former and unknown', async () => {
-    await open('test-note', { ...MARKED_NOTE, owner: 'p-7d52e8' }, { readonly: true });
+    await open('test-note', { ...MARKED_NOTE, owner: MIRA_HAAS }, { readonly: true });
     expect(await within(read('Service').value).findByText('Retired')).toBeInTheDocument();
     expect(within(read('Service').value).getByText('Ledger')).toBeInTheDocument();
     expect(
@@ -171,7 +172,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
         origin: 'import',
         scope: { teams: ['catalogs/team/payments'], levels: ['high'], tags: ['a', 'b'] },
         metrics: { count: 1200, ratio: 0.5, window: { from: '2026-12-01', until: '2026-12-31' } },
-        primary: { person: 'p-4c1a9e', channel: 'chat' },
+        primary: { person: ALEX_EXAMPLE, channel: 'chat' },
         notes: '* one',
         variant: 'free',
         matrix: [[1]],
@@ -244,7 +245,7 @@ describe('the same form, read (AUN-WEB-4, Read-Only Rendering)', () => {
     currentLocale.set('de');
     await open(
       'test-note',
-      { ...MARKED_NOTE, owner: 'p-7d52e8', pinned: false },
+      { ...MARKED_NOTE, owner: MIRA_HAAS, pinned: false },
       { readonly: true },
     );
     useMessages('de');

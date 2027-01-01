@@ -13,6 +13,7 @@ import {
   type DocumentControllerOptions,
   type DocumentSnapshot,
 } from './controller.svelte';
+import { ALEX_EXAMPLE, JORDAN_WEBER } from '../test/personIds';
 
 /**
  * The document controller against the `note-*` states of the `workshop` profile (AUN-TEST-1): one test per outcome of
@@ -23,7 +24,7 @@ const N1 = '01JZ8Q4Y5N6V7X8B9C0D1E2F3G';
 const N2 = '01JZ8R7A9C1E3G5J7M9P1S3V5X';
 const N3 = '01JZ8S2B4D6F8H0K2N4Q6T8W0Y';
 const N6 = '01JZ8W1E3G5J7M9P1R3T5X7Z9B';
-const ALEX = 'p-4c1a9e';
+const ALEX = ALEX_EXAMPLE;
 
 interface Opened {
   client: ApiClient;
@@ -317,7 +318,7 @@ describe('the save for everyone', () => {
     // Then someone else saves.
     const stored = await client.getDocument(REPOSITORY, N3);
     controller.sync(
-      snapshotOf(stored, { blob: 'c9d0e12', savedBy: person('p-2b7f10', 'Jordan Weber') }),
+      snapshotOf(stored, { blob: 'c9d0e12', savedBy: person(JORDAN_WEBER, 'Jordan Weber') }),
     );
     expect(onremote).toHaveBeenCalledOnce();
     expect(controller.remote?.name).toBe('Jordan Weber');
@@ -529,13 +530,13 @@ describe('conflicts (AUN-WEB-5)', () => {
                 pointer: '/answers/data/q-1/comment',
                 own: 'Mine.',
                 other: 'Theirs.',
-                by: person('p-2b7f10', 'Jordan'),
+                by: person(JORDAN_WEBER, 'Jordan'),
               },
               {
                 pointer: '/answers/data/q-1/answer',
                 own: 1,
                 other: 'bad',
-                by: person('p-2b7f10', 'Jordan'),
+                by: person(JORDAN_WEBER, 'Jordan'),
               },
             ],
           },

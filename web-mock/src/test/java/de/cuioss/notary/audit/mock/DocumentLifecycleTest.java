@@ -477,8 +477,8 @@ class DocumentLifecycleTest {
                                 .asBoolean()),
                         () -> assertEquals("rr-01JZ8R9B1D3F5H7K9N1Q3S5V7X",
                                 n2.path("releaseRequest").path("id").asText()),
-                        () -> assertEquals("p-4c1a9e", n2.path("releaseRequest").path("by").path("pseudonym").asText()),
-                        () -> assertEquals("p-2b7f10", n5.path("releaseRequest").path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, n2.path("releaseRequest").path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, n5.path("releaseRequest").path("by").path("pseudonym").asText()),
                         () -> assertEquals("Reviewed with the team; ready to release.",
                                 n5.path("releaseRequest").path("comment").asText()));
             }
@@ -494,10 +494,10 @@ class DocumentLifecycleTest {
                         () -> assertEquals("2025-03-02T14:00:00+01:00", value.path("noted").asText()),
                         () -> assertEquals("dropped", value.path("status").asText()),
                         () -> assertEquals("catalogs/service/ledger", value.path("service").asText()),
-                        () -> assertEquals("p-7d52e8", value.path("owner").asText()),
+                        () -> assertEquals(PersonIds.MIRA_HAAS, value.path("owner").asText()),
                         () -> assertEquals("isms/risk/R-999", value.path("related").asText()),
-                        () -> assertEquals("p-0f8a42", value.path("actions").get(0).path("who").asText()),
-                        () -> assertEquals("p-3b9d00", value.path("actions").get(1).path("who").asText()));
+                        () -> assertEquals(PersonIds.FORMER_PERSON, value.path("actions").get(0).path("who").asText()),
+                        () -> assertEquals(PersonIds.UNKNOWN_PERSON, value.path("actions").get(1).path("who").asText()));
             }
         }
 
@@ -602,7 +602,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("notes/" + N6 + "/v2", first.path("tag").asText()),
                         () -> assertEquals("release", first.path("kind").asText()),
                         () -> assertEquals("c0ffee1", revisions.path("revisions").get(3).path("commit").asText()),
-                        () -> assertEquals("p-7d2e58", first.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, first.path("by").path("pseudonym").asText()),
                         () -> assertFalse(revisions.path("truncated").asBoolean()),
                         () -> assertEquals(N6, revisions.path("id").asText()));
             }
@@ -691,13 +691,13 @@ class DocumentLifecycleTest {
                         () -> assertFalse(review.has("requestId")),
                         () -> assertEquals("review", requested.path("kind").asText()),
                         () -> assertEquals("rr-01JZ8V9C2E4G6J8M0P2R4T6W8Y", requested.path("requestId").asText()),
-                        () -> assertEquals("p-2b7f10", requested.path("requestedBy").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, requested.path("requestedBy").path("pseudonym").asText()),
                         () -> assertEquals("2026-11-26T07:55:00Z", requested.path("requestedAt").asText()),
                         () -> assertEquals("Reviewed with the team; ready to release.",
                                 requested.path("comment").asText()),
                         () -> assertEquals("release", release.path("kind").asText()),
                         () -> assertEquals("rr-01JZ8R9B1D3F5H7K9N1Q3S5V7X", release.path("requestId").asText()),
-                        () -> assertEquals("p-4c1a9e", release.path("requestedBy").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, release.path("requestedBy").path("pseudonym").asText()),
                         () -> assertEquals("2026-12-03", release.path("due").asText()));
             }
         }
@@ -855,7 +855,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("draft", created.path("state").asText()),
                         () -> assertEquals(1, created.path("version").asInt()),
                         () -> assertEquals("e51a7d3", created.path("parts").path("data").path("blob").asText()),
-                        () -> assertEquals("p-4c1a9e",
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE,
                                 created.path("parts").path("data").path("savedBy").path("pseudonym").asText()),
                         () -> assertEquals("note-created", stateOf(client)),
                         () -> assertEquals(10, list.size()),
@@ -1091,13 +1091,13 @@ class DocumentLifecycleTest {
                         () -> assertEquals(N9, submitted.path("id").asText()),
                         () -> assertEquals("in-review", submitted.path("state").asText()),
                         () -> assertEquals(1, submitted.path("version").asInt()),
-                        () -> assertEquals("p-4c1a9e", submitted.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, submitted.path("by").path("pseudonym").asText()),
                         () -> assertEquals("released", releasedEvent.path("state").asText()),
-                        () -> assertEquals("p-7d2e58", releasedEvent.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, releasedEvent.path("by").path("pseudonym").asText()),
                         () -> assertEquals(N2, savedEvent.path("id").asText()),
                         () -> assertEquals("data", savedEvent.path("part").asText()),
                         () -> assertEquals(List.of("/status", "/body"), texts(savedEvent.path("fields"))),
-                        () -> assertEquals("p-2b7f10", savedEvent.path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, savedEvent.path("by").path("pseudonym").asText()));
             }
         }
     }
@@ -1133,7 +1133,7 @@ class DocumentLifecycleTest {
                 assertAll(
                         () -> assertNotEqualsText(before.path("parts").path("data").path("blob"),
                                 after.path("parts").path("data").path("blob")),
-                        () -> assertEquals("p-2b7f10",
+                        () -> assertEquals(PersonIds.JORDAN_WEBER,
                                 after.path("parts").path("data").path("savedBy").path("pseudonym").asText()),
                         () -> assertEquals("agreed", value.path("status").asText()),
                         () -> assertTrue(value.path("body").asText().contains("* Backups: 35 days")),
@@ -1173,7 +1173,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("agreed", conflict.path("fields").get(1).path("own").asText()),
                         () -> assertEquals("dropped", conflict.path("fields").get(1).path("other").asText()),
                         () -> assertEquals("Developer", conflict.path("fields").get(0).path("by").path("role").asText()),
-                        () -> assertEquals("p-2b7f10", conflict.path("fields").get(1).path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, conflict.path("fields").get(1).path("by").path("pseudonym").asText()),
                         () -> assertEquals("note-conflict-resolved", afterFirst),
                         () -> assertEquals(200, second.statusCode()),
                         () -> assertEquals("SAVED", json(second).path("outcome").asText()),
@@ -1298,7 +1298,7 @@ class DocumentLifecycleTest {
                         () -> assertEquals("note-release-done", afterSecond),
                         () -> assertEquals("released", read.path("state").asText()),
                         () -> assertEquals("notes/" + N4 + "/v1", read.path("release").path("tag").asText()),
-                        () -> assertEquals("p-7d2e58", read.path("release").path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, read.path("release").path("by").path("pseudonym").asText()));
             }
         }
 
@@ -1313,7 +1313,7 @@ class DocumentLifecycleTest {
                 assertAll(
                         () -> assertEquals(N4, event.path("id").asText()),
                         () -> assertEquals("released", event.path("state").asText()),
-                        () -> assertEquals("p-7d2e58", event.path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, event.path("by").path("pseudonym").asText()));
             }
         }
 
@@ -1362,7 +1362,7 @@ class DocumentLifecycleTest {
                 var released = body(client, doc(N4));
                 var revisions = body(client, doc(N4) + "/revisions").path("revisions");
                 assertAll(
-                        () -> assertEquals("p-2b7f10",
+                        () -> assertEquals(PersonIds.JORDAN_WEBER,
                                 read.path("parts").path("data").path("savedBy").path("pseudonym").asText()),
                         () -> assertTrue(read.path("parts").path("data").path("value").path("summary").asText()
                                 .endsWith("in January.")),

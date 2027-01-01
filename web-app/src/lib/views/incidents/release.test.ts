@@ -1,16 +1,15 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
-import fs from 'node:fs';
-import path from 'node:path';
 import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { findAlert } from '../../test/notices';
-import { SCENARIO_DIR } from '../../test/scenarioFetch';
+import { readData } from '../../test/scenarioFetch';
 import { session, status } from '../../stores/app';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import IncidentReleaseView from './IncidentReleaseView.svelte';
+import { ALEX_EXAMPLE } from '../../test/personIds';
 
 /**
  * The review and release of an incident (UC-IR-3, AUN-WEB-6) against the `incident-*` states of the profile `workshop`
@@ -50,8 +49,7 @@ async function open(
 
 /** @returns the incident in review, with the deadlines of the test in place of its own (it has none) */
 function inReviewWith(deadlines: unknown[]): Record<string, unknown> {
-  const file = path.join(SCENARIO_DIR, 'data', 'incident-credential-stuffing-in-review.json');
-  return { ...JSON.parse(fs.readFileSync(file, 'utf8')), deadlines };
+  return { ...readData<object>('incident-credential-stuffing-in-review.json'), deadlines };
 }
 
 /** An open deadline, and one that is missed and was never sent. */
@@ -126,7 +124,7 @@ describe('the review', () => {
     expect(triage).toHaveTextContent('Severity');
     expect(triage).toHaveTextContent('Medium');
     expect(triage).toHaveTextContent('Became aware at');
-    expect(triage).not.toHaveTextContent('p-4c1a9e');
+    expect(triage).not.toHaveTextContent(ALEX_EXAMPLE);
     expect(triage.querySelectorAll('del')).toHaveLength(0);
   });
 

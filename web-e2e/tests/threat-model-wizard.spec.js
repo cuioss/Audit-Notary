@@ -47,6 +47,7 @@ import {
   walkQuickStart,
 } from './helpers/wizard.js';
 import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * The recipe wizard of a new threat model (UC-TM-1, rest-api.adoc, The Recipes, The Recipe Draft, A New Model): the choice of
@@ -1308,7 +1309,7 @@ test.describe('the wizard follows the stream (AUN-WEB-5)', () => {
         reads.service += 1;
       }
     });
-    const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+    const by = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
     await broadcast(request, 'document-saved', {
       repository: 'samm-assessments',
       id: PAYMENTS_2026_Q4_DOCUMENT,

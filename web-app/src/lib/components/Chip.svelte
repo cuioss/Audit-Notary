@@ -32,7 +32,7 @@
 
   /*
    * The parts between the slashes, each with the slash that ends it. By default a part is set without wrapping, since a
-   * line may otherwise end after a hyphen in it (`p-4c1a9e`); a line may end after a slash (`<wbr>`, between the parts),
+   * line may otherwise end after a hyphen in it (`p-…`); a line may end after a slash (`<wbr>`, between the parts),
    * which adds no character to a copy.
    */
   let parts = $derived(

@@ -5,6 +5,15 @@ import { forgetDeclaredCatalogs } from '../../catalogs/catalogs';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { hold, resetKit, useProfile, type Kit } from '../documents/testkit';
 import PersonsView from './PersonsView.svelte';
+import {
+  ALEX_EXAMPLE,
+  JORDAN_WEBER,
+  LEA_BRANDT,
+  MIRA_HAAS,
+  NADIA_KOVAC,
+  OMAR_HADDAD,
+  SAM_OKAFOR,
+} from '../../test/personIds';
 
 /**
  * The person directory (UC-CAT-4, UC-CAT-5, `/directory/persons`) against the `catalog-admin`, `workshop`, `read-only`
@@ -57,16 +66,16 @@ describe('the table', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Persons');
     const rows = screen.getByTestId('persons-table').querySelectorAll('tbody tr');
     expect(rows).toHaveLength(8);
-    const alex = screen.getByTestId('person-p-4c1a9e');
+    const alex = screen.getByTestId(`person-${ALEX_EXAMPLE}`);
     expect(alex).toHaveTextContent('Alex Example');
     expect(alex).toHaveTextContent('Payments, Security Champion');
     expect(alex).toHaveTextContent('Bound to a login');
-    const mira = screen.getByTestId('person-p-7d52e8');
+    const mira = screen.getByTestId(`person-${MIRA_HAAS}`);
     expect(mira).toHaveTextContent('Mira Haas');
     expect(mira).toHaveTextContent('Mobile Apps, Developer');
     expect(mira).toHaveTextContent('Not yet bound');
     // Nobody is shown by the pseudonym.
-    expect(screen.getByTestId('persons-table')).not.toHaveTextContent('p-4c1a9e');
+    expect(screen.getByTestId('persons-table')).not.toHaveTextContent(ALEX_EXAMPLE);
     expect(kit.requests).toContain('GET /api/v1/directory/persons');
   });
 
@@ -74,7 +83,7 @@ describe('the table', () => {
     const kit = await open();
     await fireEvent.input(screen.getByLabelText('Search by name'), { target: { value: 'WEB' } });
     expect(screen.getByTestId('persons-table').querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(screen.getByTestId('person-p-2b7f10')).toHaveTextContent('Jordan Weber');
+    expect(screen.getByTestId(`person-${JORDAN_WEBER}`)).toHaveTextContent('Jordan Weber');
     await waitFor(() => expect(kit.requests).toContain('GET /api/v1/directory/persons?q=WEB'));
     await fireEvent.input(screen.getByLabelText('Search by name'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No person matches')).toBeInTheDocument();
@@ -195,7 +204,7 @@ describe('without the right', () => {
     await waitFor(() =>
       expect(screen.getByTestId('persons-table').querySelectorAll('thead th')).toHaveLength(4),
     );
-    expect(screen.getByTestId('person-p-7d52e8')).toHaveTextContent('Mira Haas');
+    expect(screen.getByTestId(`person-${MIRA_HAAS}`)).toHaveTextContent('Mira Haas');
   });
 
   it('shows the notice only to a person without the right', async () => {
@@ -238,9 +247,9 @@ describe('adding persons', () => {
     expect(screen.getByTestId('persons-done')).not.toHaveAttribute('role');
     await waitFor(() => expect(announcements.polite).toContain('2 persons were added.'));
     await waitFor(() =>
-      expect(screen.getByTestId('person-p-5c2d19')).toHaveTextContent('Nadia Kovac'),
+      expect(screen.getByTestId(`person-${NADIA_KOVAC}`)).toHaveTextContent('Nadia Kovac'),
     );
-    expect(screen.getByTestId('person-p-a7e341')).toHaveTextContent('Not yet bound');
+    expect(screen.getByTestId(`person-${OMAR_HADDAD}`)).toHaveTextContent('Not yet bound');
     // The entry starts again with one empty row.
     expect(screen.getByTestId('person-row-0-name')).toHaveValue('');
     expect(screen.queryByTestId('person-row-1')).toBeNull();
@@ -616,8 +625,8 @@ describe('the tags of a prefilled person', () => {
     expect(failed).not.toHaveTextContent('offered');
     // Without the tag catalogs there is neither a column of tags nor a filter by them.
     expect(screen.queryByTestId('persons-filter')).toBeNull();
-    expect(screen.queryByTestId('person-p-4c1a9e-tags')).toBeNull();
-    expect(screen.getByTestId('person-p-4c1a9e')).toHaveTextContent('Alex Example');
+    expect(screen.queryByTestId(`person-${ALEX_EXAMPLE}-tags`)).toBeNull();
+    expect(screen.getByTestId(`person-${ALEX_EXAMPLE}`)).toHaveTextContent('Alex Example');
   });
 });
 
@@ -630,21 +639,21 @@ describe('the tags of the persons in the table', () => {
 
   it('shows the tags of each person as labels with their description, in the order of the catalogs', async () => {
     await open();
-    await screen.findByTestId('person-p-4c1a9e-tags');
+    await screen.findByTestId(`person-${ALEX_EXAMPLE}-tags`);
     expect(screen.getByRole('columnheader', { name: 'Tags' })).toBeInTheDocument();
-    expect(chips('p-4c1a9e')).toEqual(['GIP', 'Threat modelling']);
-    expect(chips('p-61c0d4')).toEqual(['GIP', 'Incident response', 'Trainee']);
+    expect(chips(ALEX_EXAMPLE)).toEqual(['GIP', 'Threat modelling']);
+    expect(chips(LEA_BRANDT)).toEqual(['GIP', 'Incident response', 'Trainee']);
     // The description explains the label.
-    expect(screen.getByTestId('person-p-4c1a9e-tag-catalogs/company/gip-about')).toHaveTextContent(
-      'The own company',
-    );
+    expect(
+      screen.getByTestId(`person-${ALEX_EXAMPLE}-tag-catalogs/company/gip-about`),
+    ).toHaveTextContent('The own company');
     // A retired tag keeps its name and says so.
-    expect(screen.getByTestId('person-p-61c0d4-tag-catalogs/skill/trainee')).toHaveTextContent(
+    expect(screen.getByTestId(`person-${LEA_BRANDT}-tag-catalogs/skill/trainee`)).toHaveTextContent(
       'Retired',
     );
     // A person without tags says so in words.
-    expect(screen.getByTestId('person-p-9e33a1-tags')).toHaveTextContent('None');
-    expect(screen.getByTestId('person-p-9e33a1-tags').querySelectorAll('li')).toHaveLength(0);
+    expect(screen.getByTestId(`person-${SAM_OKAFOR}-tags`)).toHaveTextContent('None');
+    expect(screen.getByTestId(`person-${SAM_OKAFOR}-tags`).querySelectorAll('li')).toHaveLength(0);
   });
 
   it('orders the labels by the declared catalogs and their entries, whatever order the server sent, and names an unknown tag by its id', async () => {
@@ -701,7 +710,7 @@ describe('the tag filter', () => {
   it('lists every person of catalogs/company/gip with all of, and asks the server with tagAll', async () => {
     const kit = await open('workshop');
     await choose('all', 'gip', /GIP/);
-    await waitFor(() => expect(listed()).toEqual(['p-4c1a9e', 'p-2b7f10', 'p-61c0d4']));
+    await waitFor(() => expect(listed()).toEqual([ALEX_EXAMPLE, JORDAN_WEBER, LEA_BRANDT]));
     await waitFor(() =>
       expect(kit.requests).toContain(
         'GET /api/v1/directory/persons?tagAll=catalogs%2Fcompany%2Fgip',
@@ -715,7 +724,7 @@ describe('the tag filter', () => {
     const kit = await open('workshop');
     await choose('any', 'secure', /Secure coding/);
     await choose('any', 'incident', /Incident response/);
-    await waitFor(() => expect(listed()).toEqual(['p-2b7f10', 'p-61c0d4']));
+    await waitFor(() => expect(listed()).toEqual([JORDAN_WEBER, LEA_BRANDT]));
     await waitFor(() =>
       expect(kit.requests).toContain(
         'GET /api/v1/directory/persons?tagAny=catalogs%2Fskill%2Fsecure-coding&tagAny=catalogs%2Fskill%2Fincident-response',
@@ -726,7 +735,7 @@ describe('the tag filter', () => {
   it('leaves out the persons with a tag of none of', async () => {
     const kit = await open('workshop');
     await choose('none', 'gip', /GIP/);
-    await waitFor(() => expect(listed()).toEqual(['p-7d52e8', 'p-9e33a1']));
+    await waitFor(() => expect(listed()).toEqual([MIRA_HAAS, SAM_OKAFOR]));
     await waitFor(() =>
       expect(kit.requests).toContain(
         'GET /api/v1/directory/persons?tagNone=catalogs%2Fcompany%2Fgip',
@@ -815,17 +824,17 @@ describe('the tag filter', () => {
 describe('erasing a person', () => {
   /** Opens the confirmation for Jordan Weber. */
   async function ask() {
-    await fireEvent.click(screen.getByTestId('erase-p-2b7f10'));
+    await fireEvent.click(screen.getByTestId(`erase-${JORDAN_WEBER}`));
     return screen.findByRole('dialog');
   }
 
   it('asks first, says that it cannot be undone, and names the person by the name the table shows', async () => {
     const kit = await open();
-    expect(screen.getByTestId('erase-p-2b7f10')).toHaveAccessibleName('Erase Jordan Weber');
+    expect(screen.getByTestId(`erase-${JORDAN_WEBER}`)).toHaveAccessibleName('Erase Jordan Weber');
     const dialog = await ask();
     expect(dialog).toHaveAccessibleName('Erase Jordan Weber?');
     expect(dialog).toHaveTextContent('cannot be brought back');
-    expect(dialog).not.toHaveTextContent('p-2b7f10');
+    expect(dialog).not.toHaveTextContent(JORDAN_WEBER);
     expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([]);
   });
 
@@ -834,7 +843,7 @@ describe('erasing a person', () => {
     await ask();
     await fireEvent.click(screen.getByTestId('erase-cancel'));
     expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([]);
-    expect(screen.getByTestId('person-p-2b7f10')).toBeInTheDocument();
+    expect(screen.getByTestId(`person-${JORDAN_WEBER}`)).toBeInTheDocument();
   });
 
   it('erases at once, without a step-up, and the table no longer lists the person', async () => {
@@ -851,8 +860,8 @@ describe('erasing a person', () => {
         (region) => !region.closest('dialog'),
       ),
     ).toEqual([]);
-    expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([{ pseudonym: 'p-2b7f10' }]);
-    await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
+    expect(sentTo(kit, 'POST /api/v1/directory/erasures')).toEqual([{ pseudonym: JORDAN_WEBER }]);
+    await waitFor(() => expect(screen.queryByTestId(`person-${JORDAN_WEBER}`)).toBeNull());
     expect(kit.scenario.state()).toBe('person-erased');
     expect(kit.requests.filter((request) => request.includes('stepup'))).toEqual([]);
   });
@@ -863,7 +872,7 @@ describe('erasing a person', () => {
     await fireEvent.click(screen.getByTestId('erase-confirm'));
     const notice = await screen.findByTestId('managed-notice');
     expect(notice).toHaveTextContent('Add and erase persons there. Nothing was changed here.');
-    expect(screen.getByTestId('person-p-2b7f10')).toBeInTheDocument();
+    expect(screen.getByTestId(`person-${JORDAN_WEBER}`)).toBeInTheDocument();
     expect(screen.queryByText('Jordan Weber is erased.')).toBeNull();
   });
 
@@ -877,7 +886,7 @@ describe('erasing a person', () => {
     await ask();
     await fireEvent.click(screen.getByTestId('erase-confirm'));
     expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
-    expect(screen.getByTestId('person-p-2b7f10')).toBeInTheDocument();
+    expect(screen.getByTestId(`person-${JORDAN_WEBER}`)).toBeInTheDocument();
   });
 
   it('reads the table again when the person was erased by someone else meanwhile', async () => {
@@ -907,12 +916,12 @@ describe('erasing a person', () => {
     const acts = within(screen.getByTestId('persons-table'))
       .getAllByTestId(/^erase-p-/)
       .map((act) => act.dataset.testid!);
-    const position = acts.indexOf('erase-p-2b7f10');
+    const position = acts.indexOf(`erase-${JORDAN_WEBER}`);
     const next = acts[position + 1] ?? acts[position - 1];
     await ask();
     await fireEvent.click(screen.getByTestId('erase-confirm'));
     await screen.findByText('Jordan Weber is erased.');
-    await waitFor(() => expect(screen.queryByTestId('person-p-2b7f10')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId(`person-${JORDAN_WEBER}`)).toBeNull());
     await waitFor(() => expect(screen.getByTestId(next)).toHaveFocus());
   });
 
@@ -921,7 +930,7 @@ describe('erasing a person', () => {
     const real = (globalThis as { fetch: typeof fetch }).fetch;
     let erased = false;
     const jordan = {
-      pseudonym: 'p-2b7f10',
+      pseudonym: JORDAN_WEBER,
       name: 'Jordan Weber',
       state: 'bound',
       memberships: [{ team: 'catalogs/team/payments', role: 'catalogs/role/developer' }],
@@ -943,7 +952,7 @@ describe('erasing a person', () => {
     try {
       render(PersonsView);
       await screen.findByTestId('persons-table');
-      const act = screen.getByTestId('erase-p-2b7f10');
+      const act = screen.getByTestId(`erase-${JORDAN_WEBER}`);
       act.focus();
       await ask();
       await fireEvent.click(screen.getByTestId('erase-confirm'));
@@ -990,9 +999,9 @@ describe('erasing a person', () => {
       );
       expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
       // The old list stays: the erased person's row still stands, but it is no place for the focus.
-      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      expect(screen.getByTestId(`erase-${JORDAN_WEBER}`)).toBeInTheDocument();
       await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
-      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+      expect(screen.getByTestId(`erase-${JORDAN_WEBER}`)).not.toHaveFocus();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1010,9 +1019,9 @@ describe('erasing a person', () => {
         await screen.findByText('This entry is gone already. The list is up to date.'),
       ).toBeInTheDocument();
       expect(await screen.findByText(/The Git server cannot be reached/)).toBeInTheDocument();
-      expect(screen.getByTestId('erase-p-2b7f10')).toBeInTheDocument();
+      expect(screen.getByTestId(`erase-${JORDAN_WEBER}`)).toBeInTheDocument();
       await waitFor(() => expect(screen.getByTestId('persons-search')).toHaveFocus());
-      expect(screen.getByTestId('erase-p-2b7f10')).not.toHaveFocus();
+      expect(screen.getByTestId(`erase-${JORDAN_WEBER}`)).not.toHaveFocus();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1023,12 +1032,12 @@ describe('in German', () => {
   it('speaks German in the table, the entry and the confirmation', async () => {
     await open('catalog-admin', 'de');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Personen');
-    expect(screen.getByTestId('person-p-7d52e8')).toHaveTextContent('Noch nicht verknüpft');
-    expect(screen.getByTestId('person-p-4c1a9e')).toHaveTextContent(
+    expect(screen.getByTestId(`person-${MIRA_HAAS}`)).toHaveTextContent('Noch nicht verknüpft');
+    expect(screen.getByTestId(`person-${ALEX_EXAMPLE}`)).toHaveTextContent(
       'Mit einer Anmeldung verknüpft',
     );
     expect(screen.getByTestId('persons-submit')).toHaveTextContent('Personen anlegen');
-    await fireEvent.click(screen.getByTestId('erase-p-2b7f10'));
+    await fireEvent.click(screen.getByTestId(`erase-${JORDAN_WEBER}`));
     expect(await screen.findByRole('dialog')).toHaveAccessibleName('Jordan Weber löschen?');
   });
 });

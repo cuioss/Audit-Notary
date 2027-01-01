@@ -35,6 +35,7 @@ import {
   yearAddress,
 } from './model';
 import { reportSections } from './report';
+import { JORDAN_WEBER } from '../test/personIds';
 
 /**
  * What the lens Incidents knows of an incident, without a component (rest-api.adoc, Incident Report Requests).
@@ -412,7 +413,7 @@ describe('the notices sent', () => {
       },
     ],
     'nis2-final-report': 'not an object',
-    completion: { at: '2026-11-13T10:10:00Z', by: 'p-2b7f10' },
+    completion: { at: '2026-11-13T10:10:00Z', by: JORDAN_WEBER },
   };
 
   const record: JsonSchema = { type: 'object', properties: {} };

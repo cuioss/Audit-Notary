@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
 import { get } from 'svelte/store';
-import type { SammComparison, SammModel } from '../api/types';
+import type { SammAssessment, SammComparison, SammModel } from '../api/types';
 import { currentLocale, messagesStore, t } from '../i18n';
-import { SCENARIO_DIR } from '../test/scenarioFetch';
+import { readData } from '../test/scenarioFetch';
 import { loadMessages } from '../../test/catalogue-fixture';
 import { functionTip, overallTip, practiceFigures } from './figures';
 import { assessmentScore, findPractice, formatDelta, formatScore } from './scores';
@@ -13,11 +11,12 @@ import { assessmentScore, findPractice, formatDelta, formatScore } from './score
  * The figures of a practice, formatted once for the table of the assessment sheet and the tooltips of the maturity
  * seal, against the model of the mock (OWASP SAMM v2.2.0) and the fixtures it serves.
  */
-const read = (name: string) =>
-  JSON.parse(fs.readFileSync(path.join(SCENARIO_DIR, 'data', name), 'utf8'));
-const model = read('samm-model-v2.2.0.json') as SammModel;
-const comparison = read('samm-compare-payments.json') as SammComparison;
-const score = assessmentScore(model, read('samm-assessment-payments-2026-q4-in-review.json').answers);
+const model = readData<SammModel>('samm-model-v2.2.0.json');
+const comparison = readData<SammComparison>('samm-compare-payments.json');
+const score = assessmentScore(
+  model,
+  readData<SammAssessment>('samm-assessment-payments-2026-q4-in-review.json').answers,
+);
 const targets = { sm: { target: 2, due: '2027-03-31' }, pc: { target: 1.5 } };
 
 function translator(locale: 'en' | 'de') {

@@ -29,6 +29,9 @@ import java.util.regex.Pattern;
  * JSON file, optionally with a state ({@code ./my-profile.json#ready}). A name is looked up as the class path
  * resource {@code scenarios/<name>.json}, so a test module can add its own profiles under
  * {@code src/test/resources/scenarios/}. The primary profiles are listed in {@value #PRIMARY_LIST}.
+ * <p>
+ * The files write the pseudonym of a person in a short form, which the registry expands to the form of the library in
+ * everything it reads ({@code web-mock/README.adoc}, The Pseudonyms of the Persons).
  */
 public final class ScenarioRegistry {
 
@@ -58,7 +61,8 @@ public final class ScenarioRegistry {
     }
 
     /**
-     * Resolves the data file a {@code body_file} names, below {@value #DATA_FOLDER}; the loader validated the name.
+     * Resolves the data file a {@code body_file} names, below {@value #DATA_FOLDER}; the loader validated the name. The
+     * pseudonyms of the text have the form of the library.
      *
      * @param classLoader the class loader that holds the scenario resources
      * @param name        the file name
@@ -111,7 +115,7 @@ public final class ScenarioRegistry {
             return Optional.empty();
         }
         try {
-            return Optional.of(loader.parse(file.toString(), Files.readString(file)));
+            return Optional.of(loader.parse(file.toString(), Pseudonyms.expand(Files.readString(file))));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -126,7 +130,7 @@ public final class ScenarioRegistry {
             if (in == null) {
                 return Optional.empty();
             }
-            return Optional.of(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return Optional.of(Pseudonyms.expand(new String(in.readAllBytes(), StandardCharsets.UTF_8)));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

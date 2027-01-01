@@ -6,14 +6,18 @@ import { lensAddress, LENSES, type Lens } from '../routes';
 import {
   bodyOf,
   CONFIGURATION_OF_A_STATE,
+  expandPseudonyms,
   FIRST_LOGIN_REQUESTS,
   HANDLERS,
+  loadScenario,
   mockMessages,
+  readData,
   renderAsciiDocLikeTheMock,
   scenarioFetch,
   SCENARIO_DIR,
   SHELL_REQUESTS,
 } from './scenarioFetch';
+import { ALEX_EXAMPLE, JORDAN_WEBER } from './personIds';
 import * as threatAddresses from '../threats/model';
 import * as riskAddresses from '../isms/risks';
 import {
@@ -30,6 +34,34 @@ import {
 /**
  * The scenario fetch of the unit tests follows the rules of the mock's `ScenarioLoader` and `MockEngine`.
  */
+describe('the pseudonyms of the files', () => {
+  it.each([
+    ['p-4c1a9e', ALEX_EXAMPLE],
+    ['GET /api/v1/directory/persons/p-2b7f10', `GET /api/v1/directory/persons/${JORDAN_WEBER}`],
+    ['["p-4c1a9e","p-2b7f10"]', `["${ALEX_EXAMPLE}","${JORDAN_WEBER}"]`],
+  ])('expands the short form in %s, by the rule of the mock', (text, expanded) => {
+    expect(expandPseudonyms(text)).toBe(expanded);
+  });
+
+  it.each([
+    'directory-person-p-2b7f10-former.json',
+    'p-12345',
+    'p-1234567',
+    'p-4C1A9E',
+    ALEX_EXAMPLE,
+  ])('leaves %s as it is, as the mock does', (text) => {
+    expect(expandPseudonyms(text)).toBe(text);
+  });
+
+  it('has the form of the library in a scenario, in the key of a route and in a data file', () => {
+    const scenario = loadScenario('workshop');
+    const person = `GET /api/v1/directory/persons/${JORDAN_WEBER}`;
+    expect(scenario.user.pseudonym).toBe(ALEX_EXAMPLE);
+    expect(Object.keys(scenario.routes ?? {})).toContain(person);
+    expect(readData('directory-person-p-2b7f10.json')).toMatchObject({ pseudonym: JORDAN_WEBER });
+  });
+});
+
 describe('scenarioFetch', () => {
   it('takes the method of a Request', async () => {
     const scenario = scenarioFetch('workshop');
