@@ -25,6 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -43,8 +44,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Requests what the test server answers in every state of every primary profile, and fails for a pseudonym that has not
  * the form of the library (GDR-DIR-2). In the start state it requests every {@code GET} route of the profile without a
- * placeholder, in every other state the routes the state answers by itself, and in each the session, which the
- * application answers. The answers to a change are walked in {@code web-mock} ({@code ServedPseudonymsTest}).
+ * placeholder, in every other state the routes the state answers by itself and those a handler computes, and in each the
+ * session, which the application answers. The answers to a change are walked in {@code web-mock} ({@code ServedPseudonymsTest}).
  */
 @QuarkusTest
 @DisplayName("The pseudonyms in the answers of the test server have the form of the library")
@@ -56,6 +57,8 @@ class PseudonymsTest {
     private static final Pattern SHORT_FORM = Pattern.compile("p-[0-9a-f]{6}(?![0-9A-Za-z])");
     private static final Pattern CANDIDATE = Pattern.compile("(?<![0-9A-Za-z-])p-(?=[A-Za-z]*[0-9])[0-9A-Za-z]+");
     private static final Pattern MEMBER = Pattern.compile("\"pseudonym\"\\s*:\\s*\"([^\"]*)\"");
+    /** A member whose value is neither a text nor {@code null}, which says that the person has none. */
+    private static final Pattern NO_TEXT = Pattern.compile("\"pseudonym\"\\s*+:\\s*+(?!\"|null\\b)");
     private static final Pattern FORM = Pattern.compile("p-[0-9A-HJKMNP-TV-Z]{26}");
 
     @Inject
@@ -84,9 +87,12 @@ class PseudonymsTest {
 
     private static SortedSet<String> paths(Scenario scenario, ScenarioState state) {
         var keys = new TreeSet<>(state.routes().keySet());
-        if (state.id().equals(scenario.start())) {
-            keys.addAll(scenario.routes().keySet());
-        }
+        boolean start = state.id().equals(scenario.start());
+        scenario.routes().forEach((key, route) -> {
+            if (start || route.handler() != null) {
+                keys.add(key);
+            }
+        });
         var paths = new TreeSet<String>();
         keys.stream().filter(key -> key.startsWith(GET) && !key.contains("{")).map(key -> key.substring(GET.length()))
                 .forEach(paths::add);
@@ -107,6 +113,9 @@ class PseudonymsTest {
 
     private static void read(String where, String answer, SortedSet<String> findings, SortedSet<String> named) {
         SHORT_FORM.matcher(answer).results().forEach(found -> findings.add(where + ": " + found.group()));
+        if (NO_TEXT.matcher(answer).find()) {
+            findings.add(where + ": a pseudonym that is no text");
+        }
         Stream.concat(MEMBER.matcher(answer).results().map(found -> found.group(1)),
                 CANDIDATE.matcher(answer).results().map(MatchResult::group)).forEach(pseudonym -> {
             named.add(pseudonym);
@@ -120,6 +129,29 @@ class PseudonymsTest {
     @DisplayName("there are primary profiles to walk")
     void shouldKnowTheProfiles() {
         assertFalse(primaryProfiles().isEmpty());
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"{\"pseudonym\": \"p-4c1a9e\"}", "{\"pseudonym\":\"alex\"}", "{\"pseudonym\": 123}", "{\"pseudonym\":{}}",
+            "{\"who\": \"p-01JZP0000000000000004C1A9\"}"})
+    @DisplayName("a pseudonym of another form is found")
+    void shouldFindAnotherForm(String answer) {
+        var findings = new TreeSet<String>();
+
+        read("here", answer, findings, new TreeSet<>());
+
+        assertFalse(findings.isEmpty(), answer);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"{\"pseudonym\": \"p-01JZP0000000000000004C1A9E\"}", "{\"pseudonym\": null}", "{\"pseudonym\":null}"})
+    @DisplayName("the form of the library and a person without a pseudonym pass")
+    void shouldPassTheForm(String answer) {
+        var findings = new TreeSet<String>();
+
+        read("here", answer, findings, new TreeSet<>());
+
+        assertEquals(0, findings.size(), findings::toString);
     }
 
     @ParameterizedTest

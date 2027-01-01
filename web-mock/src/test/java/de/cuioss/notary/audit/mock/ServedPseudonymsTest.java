@@ -71,8 +71,8 @@ class ServedPseudonymsTest {
             }
             body.properties().forEach(member -> {
                 text(where, "a member name", member.getKey());
-                if (PSEUDONYM.equals(member.getKey()) && member.getValue().isTextual()) {
-                    pseudonym(where, member.getValue().asText());
+                if (PSEUDONYM.equals(member.getKey()) && !member.getValue().isNull()) {
+                    pseudonym(where, member.getValue().isTextual() ? member.getValue().asText() : member.getValue().toString());
                 }
                 answer(where, member.getValue());
             });
@@ -111,7 +111,7 @@ class ServedPseudonymsTest {
 
     @ParameterizedTest(name = "{0}")
     @DisplayName("the walk finds a pseudonym of another form in a member, in a text and in the name of a member")
-    @ValueSource(strings = {"{\"pseudonym\": \"p-4c1a9e\"}", "{\"pseudonym\": \"alex\"}",
+    @ValueSource(strings = {"{\"pseudonym\": \"p-4c1a9e\"}", "{\"pseudonym\": \"alex\"}", "{\"pseudonym\": 123}", "{\"pseudonym\": {}}",
             "{\"pseudonym\": \"p-01JZP0000000000000004C1A9\"}", "{\"who\": [\"p-4c1a9e\"]}", "{\"who\": \"p-01JZP0000000000000004C1A9\"}",
             "{\"owner\": \"p-01JZP0000000000000004C1AU\"}",
             "{\"link\": \"/persons/person/p-4c1a9e\"}", "{\"link\": \"%2Fp-4c1a9e%2F\"}", "{\"p-4c1a9e\": 1}"})
