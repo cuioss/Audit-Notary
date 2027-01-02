@@ -81,9 +81,9 @@ Two assessments may have been taken with different tailorings. They are compared
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-15
-- Waits for: step 7 of the epic `mock-becomes-the-server`, as PLAN-15 does
+- Waits for: step 7 of this epic, as PLAN-15 does
 - Overlaps with: PLAN-14 and PLAN-15 in the catalogue and the pages.
-- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of `mock-becomes-the-server` builds.
+- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of this epic builds.
 
 ## Hand-Off Command
 

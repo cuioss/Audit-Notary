@@ -1,6 +1,6 @@
-RESTART POINT 2027-01-01: PLAN-01 to 06, 11, 12, 17 to 22 are landed, analyzed and archived. PLAN-10 and PLAN-13 are transferred to the epic mock-becomes-the-server and archived.
-STATE: nothing runs and no row is staged. PLAN-07 to 09 are parked until step 12 of mock-becomes-the-server, PLAN-14 to 16 until its step 7. Their claims were checked at 44a8af38. Scope 3 (operator, 2026-12-25).
-NEXT ACTION: none of this epic's own until mock-becomes-the-server reaches its step 7 or 12. When ADR-0008 part 4 is planned, its first deliverable corrects the two open defects of epic.md with the minors and the residue of landings/PLAN-22.md (owner, 2027-01-01). The parked plans are read again against the application before they are emitted.
+RESTART POINT 2027-01-02: PLAN-01 to 06, 11, 12, 17 to 22 are landed, analyzed and archived. The steps 4 to 13 of mock-becomes-the-server, which is closed, belong to this epic (epic.md, The Steps of the Server; WS-08).
+STATE: PLAN-23 and PLAN-24 are staged, share no file and wait for nothing. PLAN-07 to 09 are parked until step 12, PLAN-14 to 16 until step 7. Scope 3.
+NEXT ACTION: the ledger lands on main, then PLAN-23 and PLAN-24 are emitted. With the owner's answer below the plan of the catalogs is written, the first of step 4, and compared with PLAN-24 before it is emitted.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort (operator, 2026-12-25), lane runbook. /land-spec reads the spec from main, so the ledger is landed before a plan starts. The ledger pull request carries skip-bot-review.
-OPEN FOR THE OPERATOR: nothing. Decided for ADR-0008 part 4 on 2027-01-01: a read by the id of a commit the stop holds back is refused with 404 NOT_FOUND (epic.md, Decisions).
-A SECOND orchestrator session may write in the shared ledger worktree: check git status there and commit only your own paths.
+OPEN FOR THE OPERATOR: where the catalogs live (epic.md, Open Defects, the first): a repository of their own, or a path, which the library has to learn.
+WHEN ADR-0008 PART 4 IS PLANNED: its first deliverable corrects the two open defects on the frozen repository with the minors of landings/PLAN-22.md; a read by the id of a commit the stop holds back is refused with 404 NOT_FOUND.
