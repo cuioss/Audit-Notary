@@ -1,0 +1,411 @@
+{
+  "description": "The cases of the SAMM scores (AUN-SAMM-5, AUN-SAMM-6), read by the tests of both sides that compute them: scores.ts of the web app (web-app/src/lib/samm/scores.test.ts) and ScoreCalculator of the server (audit-notary, ScoreCasesTest). `every` is the answer of each question `answers` does not name; without it such a question is unanswered. `tailoring` lists the business functions and security practices left out: a case that has the member is read by the server only, because scores.ts knows no tailoring; so is `maximum`, the maximum achievable. Every figure is unrounded. `gaps` holds per practice how far its score is below its target.",
+  "modelVersion": "v2.2.0",
+  "cases": [
+    {
+      "name": "no answer",
+      "because": "an unanswered question counts 0",
+      "answers": {},
+      "expected": {
+        "overall": 0,
+        "maximum": 3,
+        "functions": {
+          "governance": { "score": 0, "maximum": 3 },
+          "design": { "score": 0, "maximum": 3 },
+          "implementation": { "score": 0, "maximum": 3 },
+          "verification": { "score": 0, "maximum": 3 },
+          "operations": { "score": 0, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 0, "A": 0, "B": 0 },
+          "pc": { "score": 0, "A": 0, "B": 0 },
+          "eg": { "score": 0, "A": 0, "B": 0 },
+          "ta": { "score": 0, "A": 0, "B": 0 },
+          "sr": { "score": 0, "A": 0, "B": 0 },
+          "sa": { "score": 0, "A": 0, "B": 0 },
+          "sb": { "score": 0, "A": 0, "B": 0 },
+          "sd": { "score": 0, "A": 0, "B": 0 },
+          "dm": { "score": 0, "A": 0, "B": 0 },
+          "aa": { "score": 0, "A": 0, "B": 0 },
+          "rt": { "score": 0, "A": 0, "B": 0 },
+          "st": { "score": 0, "A": 0, "B": 0 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0, "A": 0, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "every question at its best answer",
+      "because": "each stream reaches 3, and so does every average",
+      "every": 1,
+      "answers": {},
+      "expected": {
+        "overall": 3,
+        "maximum": 3,
+        "functions": {
+          "governance": { "score": 3, "maximum": 3 },
+          "design": { "score": 3, "maximum": 3 },
+          "implementation": { "score": 3, "maximum": 3 },
+          "verification": { "score": 3, "maximum": 3 },
+          "operations": { "score": 3, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 3, "A": 3, "B": 3 },
+          "pc": { "score": 3, "A": 3, "B": 3 },
+          "eg": { "score": 3, "A": 3, "B": 3 },
+          "ta": { "score": 3, "A": 3, "B": 3 },
+          "sr": { "score": 3, "A": 3, "B": 3 },
+          "sa": { "score": 3, "A": 3, "B": 3 },
+          "sb": { "score": 3, "A": 3, "B": 3 },
+          "sd": { "score": 3, "A": 3, "B": 3 },
+          "dm": { "score": 3, "A": 3, "B": 3 },
+          "aa": { "score": 3, "A": 3, "B": 3 },
+          "rt": { "score": 3, "A": 3, "B": 3 },
+          "st": { "score": 3, "A": 3, "B": 3 },
+          "im": { "score": 3, "A": 3, "B": 3 },
+          "em": { "score": 3, "A": 3, "B": 3 },
+          "om": { "score": 3, "A": 3, "B": 3 }
+        }
+      }
+    },
+    {
+      "name": "some answers in every business function",
+      "because": "a stream is the sum of its answers, a practice the average of its streams, and no average is rounded",
+      "answers": {
+        "sm": { "sm-a-1": 1, "sm-a-2": 0.5, "sm-a-3": 0.25, "sm-b-1": 0.25 },
+        "ta": { "ta-a-1": 1, "ta-a-2": 1, "ta-b-1": 0.5 },
+        "sb": { "sb-a-1": 0.25, "sb-b-1": 1, "sb-b-2": 0.5, "sb-b-3": 0 },
+        "st": { "st-a-1": 1, "st-b-3": 1 },
+        "om": { "om-a-1": 0.5 }
+      },
+      "expected": {
+        "overall": 0.29166666666666663,
+        "maximum": 3,
+        "functions": {
+          "governance": { "score": 0.3333333333333333, "maximum": 3 },
+          "design": { "score": 0.4166666666666667, "maximum": 3 },
+          "implementation": { "score": 0.2916666666666667, "maximum": 3 },
+          "verification": { "score": 0.3333333333333333, "maximum": 3 },
+          "operations": { "score": 0.08333333333333333, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 1, "A": 1.75, "B": 0.25 },
+          "pc": { "score": 0, "A": 0, "B": 0 },
+          "eg": { "score": 0, "A": 0, "B": 0 },
+          "ta": { "score": 1.25, "A": 2, "B": 0.5 },
+          "sr": { "score": 0, "A": 0, "B": 0 },
+          "sa": { "score": 0, "A": 0, "B": 0 },
+          "sb": { "score": 0.875, "A": 0.25, "B": 1.5 },
+          "sd": { "score": 0, "A": 0, "B": 0 },
+          "dm": { "score": 0, "A": 0, "B": 0 },
+          "aa": { "score": 0, "A": 0, "B": 0 },
+          "rt": { "score": 0, "A": 0, "B": 0 },
+          "st": { "score": 1, "A": 1, "B": 1 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0.25, "A": 0.5, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "one practice below the others",
+      "because": "one practice of Governance scores 1 and every other 3, so Governance is 7/3",
+      "every": 1,
+      "answers": {
+        "sm": { "sm-a-1": 0, "sm-a-2": 0, "sm-b-1": 0, "sm-b-2": 0 }
+      },
+      "expected": {
+        "overall": 2.8666666666666667,
+        "maximum": 3,
+        "functions": {
+          "governance": { "score": 2.3333333333333335, "maximum": 3 },
+          "design": { "score": 3, "maximum": 3 },
+          "implementation": { "score": 3, "maximum": 3 },
+          "verification": { "score": 3, "maximum": 3 },
+          "operations": { "score": 3, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 1, "A": 1, "B": 1 },
+          "pc": { "score": 3, "A": 3, "B": 3 },
+          "eg": { "score": 3, "A": 3, "B": 3 },
+          "ta": { "score": 3, "A": 3, "B": 3 },
+          "sr": { "score": 3, "A": 3, "B": 3 },
+          "sa": { "score": 3, "A": 3, "B": 3 },
+          "sb": { "score": 3, "A": 3, "B": 3 },
+          "sd": { "score": 3, "A": 3, "B": 3 },
+          "dm": { "score": 3, "A": 3, "B": 3 },
+          "aa": { "score": 3, "A": 3, "B": 3 },
+          "rt": { "score": 3, "A": 3, "B": 3 },
+          "st": { "score": 3, "A": 3, "B": 3 },
+          "im": { "score": 3, "A": 3, "B": 3 },
+          "em": { "score": 3, "A": 3, "B": 3 },
+          "om": { "score": 3, "A": 3, "B": 3 }
+        }
+      }
+    },
+    {
+      "name": "targets",
+      "because": "a gap is a score below its target: a target reached, a target of 0 and a practice without a target give none",
+      "answers": {
+        "sm": { "sm-a-1": 1, "sm-a-2": 0.5, "sm-a-3": 0.25, "sm-b-1": 0.25 },
+        "ta": { "ta-a-1": 1, "ta-a-2": 1, "ta-b-1": 0.5 },
+        "sb": { "sb-a-1": 0.25, "sb-b-1": 1, "sb-b-2": 0.5, "sb-b-3": 0 },
+        "st": { "st-a-1": 1, "st-b-3": 1 },
+        "om": { "om-a-1": 0.5 }
+      },
+      "targets": { "sm": 1, "ta": 2.5, "sr": 0, "sb": 1, "em": 1.5 },
+      "expected": {
+        "overall": 0.29166666666666663,
+        "maximum": 3,
+        "functions": {
+          "governance": { "score": 0.3333333333333333, "maximum": 3 },
+          "design": { "score": 0.4166666666666667, "maximum": 3 },
+          "implementation": { "score": 0.2916666666666667, "maximum": 3 },
+          "verification": { "score": 0.3333333333333333, "maximum": 3 },
+          "operations": { "score": 0.08333333333333333, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 1, "A": 1.75, "B": 0.25 },
+          "pc": { "score": 0, "A": 0, "B": 0 },
+          "eg": { "score": 0, "A": 0, "B": 0 },
+          "ta": { "score": 1.25, "A": 2, "B": 0.5 },
+          "sr": { "score": 0, "A": 0, "B": 0 },
+          "sa": { "score": 0, "A": 0, "B": 0 },
+          "sb": { "score": 0.875, "A": 0.25, "B": 1.5 },
+          "sd": { "score": 0, "A": 0, "B": 0 },
+          "dm": { "score": 0, "A": 0, "B": 0 },
+          "aa": { "score": 0, "A": 0, "B": 0 },
+          "rt": { "score": 0, "A": 0, "B": 0 },
+          "st": { "score": 1, "A": 1, "B": 1 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0.25, "A": 0.5, "B": 0 }
+        },
+        "gaps": { "ta": 1.25, "sb": 0.125, "em": 1.5 }
+      }
+    },
+    {
+      "name": "Threat Assessment left out",
+      "because": "the maximum of Design is 2 and the overall maximum 2.8",
+      "tailoring": ["ta"],
+      "every": 1,
+      "answers": {},
+      "expected": {
+        "overall": 2.8,
+        "maximum": 2.8,
+        "functions": {
+          "governance": { "score": 3, "maximum": 3 },
+          "design": { "score": 2, "maximum": 2 },
+          "implementation": { "score": 3, "maximum": 3 },
+          "verification": { "score": 3, "maximum": 3 },
+          "operations": { "score": 3, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 3, "A": 3, "B": 3 },
+          "pc": { "score": 3, "A": 3, "B": 3 },
+          "eg": { "score": 3, "A": 3, "B": 3 },
+          "ta": { "score": 0, "A": 0, "B": 0 },
+          "sr": { "score": 3, "A": 3, "B": 3 },
+          "sa": { "score": 3, "A": 3, "B": 3 },
+          "sb": { "score": 3, "A": 3, "B": 3 },
+          "sd": { "score": 3, "A": 3, "B": 3 },
+          "dm": { "score": 3, "A": 3, "B": 3 },
+          "aa": { "score": 3, "A": 3, "B": 3 },
+          "rt": { "score": 3, "A": 3, "B": 3 },
+          "st": { "score": 3, "A": 3, "B": 3 },
+          "im": { "score": 3, "A": 3, "B": 3 },
+          "em": { "score": 3, "A": 3, "B": 3 },
+          "om": { "score": 3, "A": 3, "B": 3 }
+        }
+      }
+    },
+    {
+      "name": "a practice left out with its answers",
+      "because": "its answers count 0, and its stream scores are 0",
+      "tailoring": ["ta"],
+      "answers": {
+        "sm": { "sm-a-1": 1, "sm-a-2": 0.5, "sm-a-3": 0.25, "sm-b-1": 0.25 },
+        "ta": { "ta-a-1": 1, "ta-a-2": 1, "ta-b-1": 0.5 },
+        "sb": { "sb-a-1": 0.25, "sb-b-1": 1, "sb-b-2": 0.5, "sb-b-3": 0 },
+        "st": { "st-a-1": 1, "st-b-3": 1 },
+        "om": { "om-a-1": 0.5 }
+      },
+      "expected": {
+        "overall": 0.20833333333333331,
+        "maximum": 2.8,
+        "functions": {
+          "governance": { "score": 0.3333333333333333, "maximum": 3 },
+          "design": { "score": 0, "maximum": 2 },
+          "implementation": { "score": 0.2916666666666667, "maximum": 3 },
+          "verification": { "score": 0.3333333333333333, "maximum": 3 },
+          "operations": { "score": 0.08333333333333333, "maximum": 3 }
+        },
+        "practices": {
+          "sm": { "score": 1, "A": 1.75, "B": 0.25 },
+          "pc": { "score": 0, "A": 0, "B": 0 },
+          "eg": { "score": 0, "A": 0, "B": 0 },
+          "ta": { "score": 0, "A": 0, "B": 0 },
+          "sr": { "score": 0, "A": 0, "B": 0 },
+          "sa": { "score": 0, "A": 0, "B": 0 },
+          "sb": { "score": 0.875, "A": 0.25, "B": 1.5 },
+          "sd": { "score": 0, "A": 0, "B": 0 },
+          "dm": { "score": 0, "A": 0, "B": 0 },
+          "aa": { "score": 0, "A": 0, "B": 0 },
+          "rt": { "score": 0, "A": 0, "B": 0 },
+          "st": { "score": 1, "A": 1, "B": 1 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0.25, "A": 0.5, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "a business function left out",
+      "because": "each of its practices counts 0, and the function counts 0 in the overall average",
+      "tailoring": ["operations"],
+      "every": 0.5,
+      "answers": {},
+      "expected": {
+        "overall": 1.2,
+        "maximum": 2.4,
+        "functions": {
+          "governance": { "score": 1.5, "maximum": 3 },
+          "design": { "score": 1.5, "maximum": 3 },
+          "implementation": { "score": 1.5, "maximum": 3 },
+          "verification": { "score": 1.5, "maximum": 3 },
+          "operations": { "score": 0, "maximum": 0 }
+        },
+        "practices": {
+          "sm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "pc": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "eg": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "ta": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sr": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sb": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sd": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "dm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "aa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "rt": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "st": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0, "A": 0, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "a business function left out beside the switch of one of its practices",
+      "because": "the practice keeps its own switch, and both together count as the function alone",
+      "tailoring": ["operations", "im"],
+      "every": 0.5,
+      "answers": {},
+      "expected": {
+        "overall": 1.2,
+        "maximum": 2.4,
+        "functions": {
+          "governance": { "score": 1.5, "maximum": 3 },
+          "design": { "score": 1.5, "maximum": 3 },
+          "implementation": { "score": 1.5, "maximum": 3 },
+          "verification": { "score": 1.5, "maximum": 3 },
+          "operations": { "score": 0, "maximum": 0 }
+        },
+        "practices": {
+          "sm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "pc": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "eg": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "ta": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sr": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sb": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sd": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "dm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "aa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "rt": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "st": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0, "A": 0, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "every practice of a business function left out",
+      "because": "the same figures as the function left out",
+      "tailoring": ["im", "em", "om"],
+      "every": 0.5,
+      "answers": {},
+      "expected": {
+        "overall": 1.2,
+        "maximum": 2.4,
+        "functions": {
+          "governance": { "score": 1.5, "maximum": 3 },
+          "design": { "score": 1.5, "maximum": 3 },
+          "implementation": { "score": 1.5, "maximum": 3 },
+          "verification": { "score": 1.5, "maximum": 3 },
+          "operations": { "score": 0, "maximum": 0 }
+        },
+        "practices": {
+          "sm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "pc": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "eg": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "ta": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sr": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sb": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "sd": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "dm": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "aa": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "rt": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "st": { "score": 1.5, "A": 1.5, "B": 1.5 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0, "A": 0, "B": 0 }
+        }
+      }
+    },
+    {
+      "name": "the target of a practice left out",
+      "because": "it stays in the targets and gives no gap",
+      "tailoring": ["ta", "operations"],
+      "answers": {
+        "sm": { "sm-a-1": 1, "sm-a-2": 0.5, "sm-a-3": 0.25, "sm-b-1": 0.25 },
+        "ta": { "ta-a-1": 1, "ta-a-2": 1, "ta-b-1": 0.5 },
+        "sb": { "sb-a-1": 0.25, "sb-b-1": 1, "sb-b-2": 0.5, "sb-b-3": 0 },
+        "st": { "st-a-1": 1, "st-b-3": 1 },
+        "om": { "om-a-1": 0.5 }
+      },
+      "targets": { "sm": 2, "ta": 2.5, "em": 1.5, "st": 1 },
+      "expected": {
+        "overall": 0.19166666666666665,
+        "maximum": 2.2,
+        "functions": {
+          "governance": { "score": 0.3333333333333333, "maximum": 3 },
+          "design": { "score": 0, "maximum": 2 },
+          "implementation": { "score": 0.2916666666666667, "maximum": 3 },
+          "verification": { "score": 0.3333333333333333, "maximum": 3 },
+          "operations": { "score": 0, "maximum": 0 }
+        },
+        "practices": {
+          "sm": { "score": 1, "A": 1.75, "B": 0.25 },
+          "pc": { "score": 0, "A": 0, "B": 0 },
+          "eg": { "score": 0, "A": 0, "B": 0 },
+          "ta": { "score": 0, "A": 0, "B": 0 },
+          "sr": { "score": 0, "A": 0, "B": 0 },
+          "sa": { "score": 0, "A": 0, "B": 0 },
+          "sb": { "score": 0.875, "A": 0.25, "B": 1.5 },
+          "sd": { "score": 0, "A": 0, "B": 0 },
+          "dm": { "score": 0, "A": 0, "B": 0 },
+          "aa": { "score": 0, "A": 0, "B": 0 },
+          "rt": { "score": 0, "A": 0, "B": 0 },
+          "st": { "score": 1, "A": 1, "B": 1 },
+          "im": { "score": 0, "A": 0, "B": 0 },
+          "em": { "score": 0, "A": 0, "B": 0 },
+          "om": { "score": 0, "A": 0, "B": 0 }
+        },
+        "gaps": { "sm": 1 }
+      }
+    }
+  ]
+}

@@ -31,6 +31,8 @@ at an instant; `ContentReader` checks `content-language`, `categories` and `rail
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
 `ContentSettings` keeps the display descriptor of every content element (`DisplayDescriptor`).
 `ModuleRegistry` is the one list of the modules with their parts, settings, catalogs and label fields.
+`SammModels` reads the SAMM model versions the release ships into a `SammModel` (<<samm-model>>), and `SammModelFiles`
+checks the model files of a configuration against them by `SammModelRule`.
 `TokenSheriffConfigSourceFactory` derives the Token Sheriff settings from the same file (see <<configuration>>)
 
 |`security`
@@ -50,7 +52,9 @@ entry of the placement map (`RegistryEntries`, `StoreSetup`) over one local copy
 runs the fetch every `fetch.interval` and closes the writers at the shutdown; the health checks; `ContentAccess` answers whether a user may read a content element, the
 configuration area or the catalogs, by the element and never by its repository (AUN-AUTH-2); `RailService` computes the
 groups and the entries of the rail from the content `AppliedContent` answers, the content elements as they are applied
-(`ConfiguredContent`: those of the configuration directory)
+(`ConfiguredContent`: those of the configuration directory); `ScoreCalculator` computes the scores, the maximum
+achievable, the gaps and the comparison of SAMM assessments (`ToolboxScores`: as the OWASP SAMM toolbox does;
+`ScoreCasesTest` reads the cases of `web-app/src/test/score-cases.json`, as the web app does). No request uses it yet
 
 |`web`
 |`RequestGate` in front of every request; `FailureHandler` behind every request that ended with an exception nothing
@@ -168,6 +172,16 @@ tests create theirs at the start (`SigningKeysResource`).
 every clone, fetch and push. The application does not start without it when the remote of a repository is an `https`
 address; with `file:` remotes only it is not asked for. `GitCredentialTransportTest` shows a clone, a fetch and a push
 with a remote that asks for it.
+
+[#samm-model]
+== The SAMM Model
+
+`src/main/resources/META-INF/audit-notary/samm/models/v2.2.0/` holds the OWASP SAMM core model v2.2.0: `en.json`, the
+official original, and `de.json`, an unofficial German translation. Both are licensed under CC BY-SA 4.0, not under the
+licence of this repository: `samm-model-v2.2.0.NOTICE.txt` and `samm-model-v2.2.0.de.NOTICE.txt`, the name the
+translation gives in its attribution, hold the source, the licence and the changes. The two models are the
+files of `web-mock`, which serves its own copies; `SammModelsTest` fails when the two differ. The native image holds
+everything below `META-INF/audit-notary/` (`quarkus.native.resources.includes`).
 
 == Health
 

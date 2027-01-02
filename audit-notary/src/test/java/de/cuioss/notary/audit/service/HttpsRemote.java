@@ -20,11 +20,8 @@ import org.eclipse.jgit.transport.ReceivePack;
 import org.eclipse.jgit.transport.RefAdvertiser.PacketLineOutRefAdvertiser;
 import org.eclipse.jgit.transport.UploadPack;
 
-import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLSocketFactory;
-import javax.net.ssl.TrustManagerFactory;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -34,27 +31,33 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.zip.GZIPInputStream;
 
 /**
  * A Git server on the loopback address that serves one bare repository over HTTPS and asks for HTTP Basic
  * authentication (RFC 7617), made of the HTTPS server of the JDK and the server side of JGit, with the requests of Git's
- * smart HTTP protocol (https://git-scm.com/docs/http-protocol). The JVM trusts its certificate until it is closed: JGit
- * leaves the choice to the default socket factory of {@link HttpsURLConnection}, a static setting
- * ({@link HttpsURLConnection#setDefaultSSLSocketFactory}).
+ * smart HTTP protocol (https://git-scm.com/docs/http-protocol). The JVM trusts its certificate until it is closed: the
+ * system properties of the trust store ({@code javax.net.ssl.trustStore}, its password and its type) name a store that
+ * holds it, as an operator does for a certificate authority of their own. The Git library trusts that store and no
+ * default of the process.
  */
 final class HttpsRemote implements AutoCloseable {
 
     private static final String UPLOAD = "git-upload-pack";
     private static final String RECEIVE = "git-receive-pack";
+    private static final String ALIAS = "localhost";
+    private static final String STORE_TYPE = "PKCS12";
     private static final char[] STORE_PASSWORD = "changeit".toCharArray();
 
     private final Path repository;
     private final String accepted;
     private final HttpsServer server;
-    private final SSLSocketFactory previous;
+    private final Map<String, Optional<String>> previous = new HashMap<>();
     private final List<String> services = new CopyOnWriteArrayList<>();
     private final List<String> refused = new CopyOnWriteArrayList<>();
 
@@ -67,39 +70,63 @@ final class HttpsRemote implements AutoCloseable {
             throws IOException, GeneralSecurityException, InterruptedException {
         this.repository = repository;
         this.accepted = "Basic " + Base64.getEncoder().encodeToString(account.getBytes(StandardCharsets.UTF_8));
-        var context = context(directory.resolve("https-remote.p12"));
+        var keys = keys(directory.resolve("https-remote.p12"));
+        var trusted = trusted(keys, directory.resolve("https-remote-trusted.p12"));
         server = HttpsServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
-        server.setHttpsConfigurator(new HttpsConfigurator(context));
+        server.setHttpsConfigurator(new HttpsConfigurator(context(keys)));
         server.createContext("/", this::handle);
         server.start();
-        previous = HttpsURLConnection.getDefaultSSLSocketFactory();
-        HttpsURLConnection.setDefaultSSLSocketFactory(context.getSocketFactory());
+        trust(trusted);
     }
 
-    private static SSLContext context(Path store) throws IOException, GeneralSecurityException, InterruptedException {
+    private static Path trusted(KeyStore keys, Path store) throws IOException, GeneralSecurityException {
+        var trusted = KeyStore.getInstance(STORE_TYPE);
+        trusted.load(null, null);
+        trusted.setCertificateEntry(ALIAS, keys.getCertificate(ALIAS));
+        try (var output = Files.newOutputStream(store)) {
+            trusted.store(output, STORE_PASSWORD);
+        }
+        return store;
+    }
+
+    /**
+     * Names the trust store with the certificate of the server alone. The properties are those of the JSSE Reference Guide,
+     * section "Customizing the Default Keystores and Truststores, Store Types, and Store Passwords"
+     * (https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html).
+     */
+    private void trust(Path store) {
+        property("javax.net.ssl.trustStore", store.toString());
+        property("javax.net.ssl.trustStorePassword", new String(STORE_PASSWORD));
+        property("javax.net.ssl.trustStoreType", STORE_TYPE);
+    }
+
+    private void property(String name, String value) {
+        previous.put(name, Optional.ofNullable(System.setProperty(name, value)));
+    }
+
+    private static KeyStore keys(Path store) throws IOException, GeneralSecurityException, InterruptedException {
         // keytool -genkeypair makes a key pair with a self-signed certificate
         // (https://docs.oracle.com/en/java/javase/25/docs/specs/man/keytool.html).
         var keytool = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
-                "-genkeypair", "-alias", "localhost", "-keyalg", "EC", "-dname", "CN=localhost", "-ext",
-                "SAN=dns:localhost", "-storetype", "PKCS12", "-keystore", store.toString(), "-storepass",
+                "-genkeypair", "-alias", ALIAS, "-keyalg", "EC", "-dname", "CN=localhost", "-ext",
+                "SAN=dns:localhost", "-storetype", STORE_TYPE, "-keystore", store.toString(), "-storepass",
                 new String(STORE_PASSWORD)).redirectErrorStream(true).start();
         var output = new String(keytool.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
         if (keytool.waitFor() != 0) {
             throw new IllegalStateException(output);
         }
-        var keys = KeyStore.getInstance("PKCS12");
+        var keys = KeyStore.getInstance(STORE_TYPE);
         try (var input = Files.newInputStream(store)) {
             keys.load(input, STORE_PASSWORD);
         }
+        return keys;
+    }
+
+    private static SSLContext context(KeyStore keys) throws GeneralSecurityException {
         var own = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         own.init(keys, STORE_PASSWORD);
-        var trusted = KeyStore.getInstance("PKCS12");
-        trusted.load(null, null);
-        trusted.setCertificateEntry("localhost", keys.getCertificate("localhost"));
-        var trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        trust.init(trusted);
         var context = SSLContext.getInstance("TLS");
-        context.init(own.getKeyManagers(), trust.getTrustManagers(), null);
+        context.init(own.getKeyManagers(), null, null);
         return context;
     }
 
@@ -180,7 +207,8 @@ final class HttpsRemote implements AutoCloseable {
 
     @Override
     public void close() {
-        HttpsURLConnection.setDefaultSSLSocketFactory(previous);
+        previous.forEach((name, value) -> value.ifPresentOrElse(found -> System.setProperty(name, found),
+                () -> System.clearProperty(name)));
         server.stop(0);
     }
 }

@@ -22,6 +22,7 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -39,6 +40,9 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
     static final String CATEGORIES = "categories";
     static final String YAML = ".yaml";
 
+    private static final String JSON = ".json";
+    private static final String SAMM_DIRECTORY = MODULES + "/" + ModuleRegistry.SAMM;
+
     /**
      * Reads {@code off} as a text, so that a module file writes {@code state: off} without quotes. Without the feature
      * Jackson reads yes, no, on and off as booleans (Javadoc of
@@ -49,6 +53,10 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
      */
     private static final ObjectMapper MAPPER = new ObjectMapper(new YAMLFactory()
             .enable(YAMLParser.Feature.PARSE_BOOLEAN_LIKE_WORDS_AS_STRINGS))
+            .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+
+    /** The JSON of a SAMM model file, as strict as the YAML: no key written twice, nothing after the document. */
+    private static final ObjectMapper JSON_MAPPER = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY, DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
 
     void report(String file, ViolationCode code, String rule) {
@@ -70,6 +78,34 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
      */
     Optional<List<String>> categoryDirectories() {
         return names(CATEGORIES, Files::isDirectory);
+    }
+
+    /**
+     * @param version the name of a directory {@link #modelVersions()} answers
+     * @return the path of the directory
+     */
+    static String modelDirectory(String version) {
+        return SAMM_DIRECTORY + "/" + ModuleRegistry.MODELS + "/" + version;
+    }
+
+    /**
+     * @return the SAMM model versions the configuration holds files of, in alphabetical order; none, with a violation,
+     * when a directory on the way cannot be read
+     */
+    List<String> modelVersions() {
+        // Each level is listed, so that one that cannot be searched is reported and not taken for an empty one.
+        return names(SAMM_DIRECTORY, Files::isDirectory).filter(names -> names.contains(ModuleRegistry.MODELS))
+                .flatMap(_ -> names(SAMM_DIRECTORY + "/" + ModuleRegistry.MODELS, Files::isDirectory)).orElse(List.of());
+    }
+
+    /**
+     * @param version the name of a directory {@link #modelVersions()} answers
+     * @return the names of its JSON files in alphabetical order, whatever the case of their ending; none, with a
+     * violation, when the directory cannot be read
+     */
+    List<String> modelFiles(String version) {
+        return names(modelDirectory(version), path -> path.toString().toLowerCase(Locale.ROOT).endsWith(JSON))
+                .orElse(List.of());
     }
 
     /** A name with a leading dot belongs to the file system or a tool, not to the configuration. */
@@ -123,15 +159,17 @@ record ConfigurationFiles(Path directory, Consumer<Violation> sink) {
             report(file, ViolationCode.FILE_NOT_FOUND, "the file cannot be read");
             return Optional.empty();
         }
+        var json = file.endsWith(JSON);
         JsonNode tree;
         try {
-            if (hasAlias(path)) {
+            if (!json && hasAlias(path)) {
                 report(file, ViolationCode.SYNTAX, "the file uses a YAML alias, which is not supported");
                 return Optional.empty();
             }
-            tree = MAPPER.readTree(path.toFile());
+            tree = (json ? JSON_MAPPER : MAPPER).readTree(path.toFile());
         } catch (IOException _) {
-            report(file, ViolationCode.SYNTAX, "the file is no valid YAML, repeats a key or holds a second document");
+            report(file, ViolationCode.SYNTAX, "the file is no valid " + (json ? "JSON" : "YAML")
+                    + ", repeats a key or holds a second document");
             return Optional.empty();
         }
         if (tree.isObject()) {
