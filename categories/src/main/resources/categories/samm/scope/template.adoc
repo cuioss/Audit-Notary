@@ -1,6 +1,9 @@
 = {{title}}
 
 Subject:: {{subject}}
+{{#model-version}}
+Model version:: {{.}}
+{{/model-version}}
 {{#targets}}
 
 == Targets

@@ -1,13 +1,9 @@
 = {{title}}
 
+== Summary
+
 State:: {{gdr.state}}
 {{#triage}}
-
-== Triage
-
-{{#categories}}
-Classification:: {{.}}
-{{/categories}}
 {{#severity}}
 Severity:: {{.}}
 {{/severity}}
@@ -20,75 +16,13 @@ Detected at:: {{.}}
 {{#aware-at}}
 Aware at:: {{.}}
 {{/aware-at}}
-Personal data affected:: {{personal-data-affected}}
-NIS2 significant:: {{nis2-significant}}
+{{#categories}}
+Classification:: {{.}}
+{{/categories}}
 {{#affected-services}}
 Affected service:: {{.}}
 {{/affected-services}}
-{{#tickets}}
-Ticket:: {{.}}
-{{/tickets}}
-{{#tags}}
-Tag:: {{.}}
-{{/tags}}
 {{/triage}}
-{{#privacy-assessment}}
-
-== Privacy assessment
-
-{{#data-subjects}}
-Data subjects:: {{category}}: {{approximate-number}}
-{{/data-subjects}}
-{{#records-approximate}}
-Records (approximate):: {{.}}
-{{/records-approximate}}
-{{#risk}}
-Risk to the persons affected:: {{.}}
-{{/risk}}
-Notify the supervisory authority:: {{notify-authority}}
-Inform the data subjects:: {{inform-data-subjects}}
-{{#risk-assessment}}
-
-=== Risk assessment
-
-{{.}}
-{{/risk-assessment}}
-{{#reasons-for-delay}}
-
-=== Reasons for the delay
-
-{{.}}
-{{/reasons-for-delay}}
-{{/privacy-assessment}}
-{{#response}}
-
-== Response
-
-{{#resolved-at}}
-Resolved at:: {{.}}
-{{/resolved-at}}
-{{#actions}}
-
-=== Action
-
-{{what}}
-
-Kind:: {{kind}}
-{{#role}}
-Role:: {{.}}
-{{/role}}
-{{#issues}}
-Issue:: {{.}}
-{{/issues}}
-Done:: {{done}}
-{{/actions}}
-{{#timeline}}
-
-=== {{at}}
-
-{{what}}
-{{/timeline}}
-{{/response}}
 {{#notifications}}
 
 == Notifications
@@ -185,6 +119,76 @@ Comment:: {{.}}
 {{/comment}}
 {{/others}}
 {{/notifications}}
+{{#triage}}
+
+== Triage
+
+Personal data affected:: {{personal-data-affected}}
+NIS2 significant:: {{nis2-significant}}
+{{#tickets}}
+Ticket:: {{.}}
+{{/tickets}}
+{{#tags}}
+Tag:: {{.}}
+{{/tags}}
+{{/triage}}
+{{#privacy-assessment}}
+
+== Privacy assessment
+
+{{#data-subjects}}
+Data subjects:: {{category}}: {{approximate-number}}
+{{/data-subjects}}
+{{#records-approximate}}
+Records (approximate):: {{.}}
+{{/records-approximate}}
+{{#risk}}
+Risk to the persons affected:: {{.}}
+{{/risk}}
+Notify the supervisory authority:: {{notify-authority}}
+Inform the data subjects:: {{inform-data-subjects}}
+{{#risk-assessment}}
+
+=== Risk assessment
+
+{{.}}
+{{/risk-assessment}}
+{{#reasons-for-delay}}
+
+=== Reasons for the delay
+
+{{.}}
+{{/reasons-for-delay}}
+{{/privacy-assessment}}
+{{#response}}
+
+== Response
+
+{{#resolved-at}}
+Resolved at:: {{.}}
+{{/resolved-at}}
+{{#actions}}
+
+=== Action
+
+{{what}}
+
+Kind:: {{kind}}
+{{#role}}
+Role:: {{.}}
+{{/role}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+Done:: {{done}}
+{{/actions}}
+{{#timeline}}
+
+=== {{at}}
+
+{{what}}
+{{/timeline}}
+{{/response}}
 {{#review}}
 
 == Review

@@ -6,3 +6,5 @@ exclusions:
     reason: Operated by another organisation.
 interested-parties: The customers.
 review-due: 2027-11-30
+related:
+  - catalogs/service/identity-provider

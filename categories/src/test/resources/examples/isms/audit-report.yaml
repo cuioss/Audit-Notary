@@ -13,3 +13,5 @@ findings:
       - SEC-12
 conclusion: The process is followed.
 review-due: 2027-09-30
+related:
+  - catalogs/service/identity-provider

@@ -35,13 +35,13 @@ output; the year of an audit or a review is a field, not a part of the path.
 [#AUN-ISMS-2]
 == AUN-ISMS-2: Risk Register
 
-* Risks must be kept in a register with one file per entry.
+* Risks must be kept in a register with one directory per entry.
 * Every entry must receive a readable running number unique within the register, also when two users create entries
   concurrently; the number names the entry and is the target of references.
 
-Path in `isms-register`: `risks/R-<n>.yaml`. The register is a numbered collection: its entries live on one
+Path in `isms-register`: `risks/R-<n>/document.yaml`. The register is a numbered collection: its entries live on one
 collection branch (`refs/heads/risks`), with no branch per entry. The readable number is assigned on the first save
-by the library's running-number mechanism; it names the entry file, the Git tag of each release of the entry and the link target
+by the library's running-number mechanism; it names the directory of the entry, the Git tag of each release of the entry and the link target
 (`isms/risk/R-042`).
 
 The value sets of the module stay `enum`s of its schemas, fixed by the module: the rating of a risk (`low` to

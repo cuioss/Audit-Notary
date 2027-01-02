@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static de.cuioss.notary.audit.categories.MockData.maps;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -87,6 +88,33 @@ class SammDefinitionTest {
 
     private static ValidationResult validateSubject(String subject) {
         return VALIDATOR.validate(SAMM.document(SCOPE).schema(), Map.of("title", "Payments", "subject", subject));
+    }
+
+    @Test
+    @DisplayName("AUN-SAMM-1: the mandatory fields of a scope and of an assessment")
+    void mandatoryFields() {
+        assertAll(
+                () -> assertEquals(List.of("title", "subject"), required(SCOPE)),
+                () -> assertEquals(List.of("scope", "title", "date", "model-version"), required(ASSESSMENT)));
+    }
+
+    private static Object required(String kind) {
+        return ModuleDefinition.tree(SAMM.directory().resolve(SAMM.kind(kind).schema())).get("required");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"http://ci.example/", "https://", "https://ci.example/a b", "https://ci.example/\n= Title",
+            "https://ci.example/\n"})
+    @DisplayName("AUN-SAMM-7: evidence is an absolute https address in one line")
+    void evidenceAddressIsRefused(String url) {
+        assertAll(
+                () -> assertInstanceOf(ValidationResult.Valid.class, validateEvidence("https://ci.example/a")),
+                () -> assertInstanceOf(ValidationResult.Invalid.class, validateEvidence(url)));
+    }
+
+    private static ValidationResult validateEvidence(String url) {
+        return VALIDATOR.validate(SAMM.document(ASSESSMENT).schema(),
+                Map.of("sb", Map.of("evidence", List.of(Map.of("title", "Pipeline", "url", url)))));
     }
 
     @Test
@@ -157,10 +185,5 @@ class SammDefinitionTest {
         maps(model.get("functions")).forEach(function -> practices.addAll(maps(function.get("practices"))));
         assertTrue(practices.size() > 1, "the model holds its practices");
         return practices;
-    }
-
-    @SuppressWarnings("unchecked")
-    private static List<Map<String, Object>> maps(Object list) {
-        return (List<Map<String, Object>>) list;
     }
 }

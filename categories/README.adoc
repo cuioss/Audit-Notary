@@ -51,6 +51,8 @@ src/main/resources/categories/
 |`samm` / `scope`
 |`new` → `current`
 |Never released. The mandatory fields are asked for by the transition `create`; afterwards a save keeps the state.
+The library writes a save to the working branch of the document and merges into `main` on a release only, so a scope
+stays on its working branch.
 The targets are a part of their own
 
 |`samm` / `assessment`
@@ -69,7 +71,8 @@ xref:../doc/specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2]
 |===
 
 Every release asks for step-up and the right `approve`, every other transition for the right `edit`. Completing the
-stage `review` of an incident asks for step-up as well.
+stage `review` of an incident asks for step-up as well. The output of an incident lacks what a template cannot know;
+xref:../doc/specification/category-incident-reports.adoc#AUN-IR-1[AUN-IR-1] lists it.
 
 == Tests
 

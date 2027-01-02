@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
@@ -55,6 +56,7 @@ class MockComparisonTest {
                             + "pattern=^catalogs/(team|service)/[A-Za-z0-9_-]+$}, {const=organisation}], "
                             + "in the mock null", SUBJECT,
                     "/targets: only in the definition", SAMM_FIELD,
+                    "/model-version: only in the definition", "the modelVersion of a scope in the REST API register",
                     "/description: only in the mock", NO_FIELD);
             case "samm/assessment" -> assessment();
             case "incident-reports/incident" -> Map.of(
@@ -110,6 +112,23 @@ class MockComparisonTest {
             assertEquals(MockData.states(module, kind), ModuleDefinition.of(module).document(kind).units().states(),
                     kind);
         }
+    }
+
+    /**
+     * The mock shows the workflow of SAMM only as text in the settings, one of two states for both kinds. The definition
+     * follows the specification: a scope has no release, an assessment passes a review (AUN-SAMM-4).
+     */
+    @Test
+    @DisplayName("the states of SAMM differ from the text the mock shows, as AUN-SAMM-4 asks")
+    void statesOfSamm() {
+        var definition = ModuleDefinition.of("samm");
+
+        assertAll(
+                () -> assertEquals(List.of("draft", "released"), MockData.sammStates("scope")),
+                () -> assertEquals(List.of("new", "current"), definition.document("scope").units().states()),
+                () -> assertEquals(List.of("draft", "released"), MockData.sammStates("assessment")),
+                () -> assertEquals(List.of("draft", "in-review", "released"),
+                        definition.document("assessment").units().states()));
     }
 
     @Test

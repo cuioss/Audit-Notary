@@ -10,3 +10,5 @@ issues:
   - ID-912
 tags:
   - catalogs/topic/access
+related:
+  - catalogs/service/identity-provider

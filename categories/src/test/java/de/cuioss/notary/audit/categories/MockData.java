@@ -48,8 +48,17 @@ final class MockData {
 
     /** The mock serves the schemas of SAMM only as the files of its definition in the settings. */
     private static Map<String, Object> sammSchema(String kind) {
+        return sammFile(kind + "/schema.json");
+    }
+
+    /** The states of a kind of SAMM in the definition the mock shows in the settings. */
+    static Object sammStates(String kind) {
+        return sammFile(kind + "/workflow.yaml").get("states");
+    }
+
+    private static Map<String, Object> sammFile(String path) {
         var files = maps(tree(DIRECTORY.resolve("admin-category-samm.json")).get("files"));
-        var content = (String) byId(files, "path", kind + "/schema.json").get("content");
+        var content = (String) byId(files, "path", path).get("content");
         var anything = value(FormSchema.parse("anything.json", "{\"type\": \"object\"}".getBytes(StandardCharsets.UTF_8)));
         return value(new YamlDocumentCodec(anything).decode(content.getBytes(StandardCharsets.UTF_8)));
     }

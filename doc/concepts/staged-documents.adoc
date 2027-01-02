@@ -158,7 +158,7 @@ default `false`
 |===
 
 A stage's deadlines are ordinary deadline rules of the workflow: a rule's due time may start from a field of a part
-(`/triage/aware-at`), and a rule may be met by the completion of a stage (`/triage/completion/at`). No second deadline
+(`/triage/aware-at`), and a rule may be met by a field of a part (`/notifications/supervisory-authority/sent-at`). No second deadline
 mechanism exists.
 
 == Stage Status
@@ -179,7 +179,7 @@ A stage has one of three statuses. Two are derived, one is stored:
 
 |`completed`
 |stored
-|The part holds `completion` with the time (`at`) and the pseudonym of the person (`by`) who completed it
+|The part holds `completion`, which the library writes under its reserved key `gdr`, with the time (`at`) and the pseudonym of the person (`by`) who completed it
 |===
 
 The rules:

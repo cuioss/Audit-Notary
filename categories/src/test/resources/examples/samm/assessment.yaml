@@ -13,6 +13,8 @@ sm:
       answer: 0
     sm-a-2:
       answer: 0.5
+    sm-a-3:
+      comment: To be asked in the workshop.
 sb:
   answers:
     sb-b-1:
@@ -22,5 +24,6 @@ sb:
     - question: sb-b-1
       title: Pipeline of the payment service
       url: https://ci.example/payments/pipeline
-    - title: Dependency policy
+    - question: null
+      title: Dependency policy
       url: https://wiki.example/payments/dependency-policy

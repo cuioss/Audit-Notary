@@ -63,9 +63,22 @@ it (xref:rest-api.adoc#_incident_years[REST API Register, The Years]).
 The reasoning is in xref:../concepts/category-incident-reports.adoc#_the_language_of_the_report[Incident Reports, The
 Language of the Report].
 
-The category definition names one template, `incident/template.adoc`, and its fixed texts are English. How the template
-of a second content language is supplied is open: a kind of the library names one template
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]).
+The category definition has the template `incident/template.adoc`. It writes a summary, the notifications, one section
+per stage and the narrative. A template of the library receives the data of the document, its state and its fragments
+and nothing else (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-4[GDR-FORMS-4]), so the
+output lacks what AUN-IR-1, AUN-IR-2 and AUN-IR-4 ask for beyond them:
+
+* the content language: a kind names one template, and its fixed texts are English;
+
+* the id of a module catalog entry without its catalog, the title of an affected service and the name of a recipient:
+  the output shows every reference as stored;
+
+* the table of the deadlines with their status, a missed one included;
+
+* the derived protection needs.
+
+Open question, for the owner: whether the library passes such values to a template or the application generates the
+report itself.
 
 [cols="1,3"]
 |===
@@ -107,7 +120,8 @@ and `/review/lessons` of the part `review`
 |===
 
 A field is named by its JSON Pointer in the document. For a field of a stage the first segment is the part, and the part
-file holds the field without that segment; `/title` belongs to no stage. Each part also holds the `completion` of its stage. The schema is in
+file holds the field without that segment; `/title` belongs to no stage. Each part also holds the completion of its stage, which the
+library writes under its reserved key `gdr`. The schema is in
 xref:rest-api.adoc#_incident_data[REST API Register, The Data Shape of an Incident]. The
 protection needs are no field of the schema (<<AUN-IR-4>>).
 
@@ -237,7 +251,9 @@ entry per workflow state, because a deadline of the library belongs to a state, 
 |`gdpr-art33`, `nis2-early-warning`, `nis2-notification`
 |yes
 |The library counts every value of `met-by`, so a notice sent after the due time reads as met, not as `MISSED`. While
-`/triage/aware-at` is empty it gives no status, not `OPEN`
+`/triage/aware-at` is empty it gives no status, not `OPEN`. At the due time itself a deadline is `MISSED`, not only
+after it. The status is that of the time of the read for a released incident too, so a deadline open at the release
+turns `MISSED` later instead of staying as released, and the search for due documents finds released incidents as well
 
 |`nis2-intermediate-report`
 |no

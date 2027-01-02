@@ -1,6 +1,7 @@
 = Payments
 
 Subject:: catalogs/team/payments
+Model version:: v2.2.0
 
 == Targets
 

@@ -140,7 +140,9 @@ one that starts with `x-`, which it leaves to the application
 |`<kind>/workflow.cwf`
 |The workflow: states, transitions, rights and step-up, as a unit of the library's workflow engine
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]). Kinds with the
-same workflow name one unit: those of the ISMS share `isms/workflow.cwf`
+same workflow name one unit: those of the ISMS share `isms/workflow.cwf`. The unit names a transition without the prefix
+of its module, because an id of the engine holds no dot: `release` is the transition the specification calls
+`samm.release`, `isms.release` or `incident.release`
 
 |`<kind>/stages.yaml`
 |The stages and the deadlines of the workflow as data, in a file of their own; only for a kind that has any

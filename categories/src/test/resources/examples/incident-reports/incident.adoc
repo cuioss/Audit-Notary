@@ -1,18 +1,77 @@
 = Lost laptop
 
+== Summary
+
 State:: draft
-
-== Triage
-
-Classification:: security-incident
-Classification:: personal-data-breach
 Severity:: catalogs/incident-severity/high
 Occurred at:: 2026-11-09T18:00:00Z
 Detected at:: 2026-11-10T07:30:00Z
 Aware at:: 2026-11-10T08:00:00Z
+Classification:: security-incident
+Classification:: personal-data-breach
+Affected service:: catalogs/service/identity-provider
+
+== Notifications
+
+=== Supervisory authority (GDPR Art. 33)
+
+Sent at:: 2026-11-11T10:00:00Z
+Recipient:: catalogs/external/data-protection-authority
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: DPA-77
+
+=== Data subjects (GDPR Art. 34)
+
+Sent at:: 2026-11-11T12:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: DATA-SUBJECTS-1
+
+=== NIS2 early warning
+
+Sent at:: 2026-11-10T20:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+
+=== NIS2 notification
+
+Sent at:: 2026-11-12T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-NOTIFICATION-1
+
+=== NIS2 intermediate report
+
+Due:: 2026-11-20T12:00:00Z
+Sent at:: 2026-11-19T12:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/email
+
+=== NIS2 progress report
+
+Sent at:: 2026-12-10T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-PROGRESS-REPORT-1
+
+=== NIS2 final report
+
+Sent at:: 2026-12-11T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-FINAL-REPORT-1
+
+=== Other notice
+
+Sent at:: 2026-11-12T12:00:00Z
+Recipient:: catalogs/external/insurer
+Channel:: catalogs/notification-channel/phone
+Comment:: Claim opened.
+
+== Triage
+
 Personal data affected:: true
 NIS2 significant:: true
-Affected service:: catalogs/service/identity-provider
 Ticket:: SEC-2188
 Tag:: catalogs/topic/access
 
@@ -48,35 +107,6 @@ Done:: true
 === 2026-11-10T08:10:00Z
 
 The sessions are revoked.
-
-== Notifications
-
-=== Supervisory authority (GDPR Art. 33)
-
-Sent at:: 2026-11-11T10:00:00Z
-Recipient:: catalogs/external/data-protection-authority
-Channel:: catalogs/notification-channel/reporting-portal
-Reference:: DPA-77
-
-=== NIS2 early warning
-
-Sent at:: 2026-11-10T20:00:00Z
-Recipient:: catalogs/external/bsi-bbk-reporting-office
-Channel:: catalogs/notification-channel/reporting-portal
-
-=== NIS2 intermediate report
-
-Due:: 2026-11-20T12:00:00Z
-Sent at:: 2026-11-19T12:00:00Z
-Recipient:: catalogs/external/bsi-bbk-reporting-office
-Channel:: catalogs/notification-channel/email
-
-=== Other notice
-
-Sent at:: 2026-11-12T12:00:00Z
-Recipient:: catalogs/external/insurer
-Channel:: catalogs/notification-channel/phone
-Comment:: Claim opened.
 
 == Review
 

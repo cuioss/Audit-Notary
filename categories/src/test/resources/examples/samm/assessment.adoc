@@ -18,6 +18,10 @@ Answer: 0
 
 Answer: 0.5
 
+=== sm-a-3
+
+To be asked in the workshop.
+
 == Secure Build
 
 === sb-b-1

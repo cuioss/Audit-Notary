@@ -24,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static de.cuioss.notary.audit.categories.MockData.map;
+import static de.cuioss.notary.audit.categories.MockData.maps;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -177,6 +179,45 @@ class IncidentDefinitionTest {
                             .map(tracked -> tracked.deadline().metBy()).collect(Collectors.toSet())),
                     () -> assertEquals(List.of(Status.OPEN, Status.OPEN, Status.OPEN), statuses(before)),
                     () -> assertEquals(List.of(Status.MISSED, Status.OPEN, Status.OPEN), statuses(between)));
+        }
+    }
+
+    @Test
+    @DisplayName("AUN-IR-2: each state declares the same three rules")
+    void deadlinesOfEachState() {
+        var declared = maps(ModuleDefinition.tree(INCIDENTS.directory().resolve("incident/stages.yaml"))
+                .get("deadlines"));
+
+        assertEquals(Stream.of(
+                        rule("gdpr-art33", "PT72H", "supervisory-authority", "personal-data-affected"),
+                        rule("nis2-early-warning", "PT24H", "nis2-early-warning", "nis2-significant"),
+                        rule("nis2-notification", "PT72H", "nis2-notification", "nis2-significant"))
+                .flatMap(rule -> Stream.of("draft", "in-review", "released").map(state -> {
+                    Map<String, Object> entry = new HashMap<>(rule);
+                    entry.put("state", state);
+                    return entry;
+                })).toList(), declared);
+    }
+
+    private static Map<String, Object> rule(String id, String offset, String notice, String condition) {
+        return Map.of("x-id", id, "field", "/triage/aware-at", "offset", offset,
+                "met-by", "/notifications/" + notice + "/sent-at",
+                "when", Map.of("field", "/triage/" + condition, "equals", true));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"false, false, 0", "true, false, 1", "false, true, 2"})
+    @DisplayName("AUN-IR-2: the notice to the authority depends on personal data, the two of NIS2 on its significance")
+    void deadlinesFollowTheTriage(boolean personalData, boolean significant, int expected) {
+        try (var store = ModuleStore.open("incident-reports", temp)) {
+            var incident = new LinkedHashMap<>(INCIDENTS.example(INCIDENT));
+            var triage = new LinkedHashMap<>(map(incident.get("triage")));
+            triage.put("personal-data-affected", personalData);
+            triage.put("nis2-significant", significant);
+            incident.put("triage", triage);
+            save(store, store.key(INCIDENT, INCIDENT_ID), incident);
+
+            assertEquals(expected, store.deadlines(INCIDENT, IN_24_HOURS).size());
         }
     }
 

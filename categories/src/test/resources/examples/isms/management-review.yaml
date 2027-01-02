@@ -12,3 +12,5 @@ decisions:
       - SEC-13
 conclusion: The ISMS is effective.
 review-due: 2027-10-15
+related:
+  - catalogs/service/identity-provider

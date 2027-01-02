@@ -47,6 +47,26 @@ notifications:
     sent-at: 2026-11-10T20:00:00Z
     recipient: catalogs/external/bsi-bbk-reporting-office
     channel: catalogs/notification-channel/reporting-portal
+  data-subjects:
+    sent-at: 2026-11-11T12:00:00Z
+    recipient: catalogs/external/bsi-bbk-reporting-office
+    channel: catalogs/notification-channel/reporting-portal
+    reference: DATA-SUBJECTS-1
+  nis2-notification:
+    sent-at: 2026-11-12T10:00:00Z
+    recipient: catalogs/external/bsi-bbk-reporting-office
+    channel: catalogs/notification-channel/reporting-portal
+    reference: NIS2-NOTIFICATION-1
+  nis2-progress-report:
+    sent-at: 2026-12-10T10:00:00Z
+    recipient: catalogs/external/bsi-bbk-reporting-office
+    channel: catalogs/notification-channel/reporting-portal
+    reference: NIS2-PROGRESS-REPORT-1
+  nis2-final-report:
+    sent-at: 2026-12-11T10:00:00Z
+    recipient: catalogs/external/bsi-bbk-reporting-office
+    channel: catalogs/notification-channel/reporting-portal
+    reference: NIS2-FINAL-REPORT-1
   nis2-intermediate-reports:
     - due: 2026-11-20T12:00:00Z
       sent-at: 2026-11-19T12:00:00Z

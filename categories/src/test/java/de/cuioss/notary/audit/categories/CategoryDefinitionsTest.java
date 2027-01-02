@@ -147,6 +147,25 @@ class CategoryDefinitionsTest {
         assertEquals(definition.exampleOutput(kind), ModuleDefinition.value(template.render(data, NARRATIVE)));
     }
 
+    /** A link into another module is in no example, because the repository of a test holds the documents of one module. */
+    @Test
+    @DisplayName("the template of a risk shows its origin, the one of an incident the risks of its review")
+    void linksIntoAnotherModuleAreRendered() {
+        var risk = ModuleDefinition.of("isms").document("risk").template();
+        var incident = ModuleDefinition.of("incident-reports").document("incident").template();
+        var origin = "samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2";
+
+        var renderedRisk = ModuleDefinition.value(Objects.requireNonNull(risk).render(
+                Map.of("gdr", Map.of("state", "draft"), "origin", origin), Map.of()));
+        var renderedIncident = ModuleDefinition.value(Objects.requireNonNull(incident).render(
+                Map.of("gdr", Map.of("state", "draft"), "review", Map.of("risks", List.of("isms/risk/R-021"))),
+                NARRATIVE));
+
+        assertAll(
+                () -> assertTrue(renderedRisk.contains("Origin:: " + origin + "\n"), renderedRisk),
+                () -> assertTrue(renderedIncident.contains("Risk of the register: isms/risk/R-021\n"), renderedIncident));
+    }
+
     @Test
     @DisplayName("the risks of the ISMS are numbered R-001, every other kind has a document of its own")
     void onlyRisksAreNumbered() {
