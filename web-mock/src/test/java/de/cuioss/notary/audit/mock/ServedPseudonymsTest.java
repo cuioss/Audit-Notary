@@ -49,6 +49,8 @@ class ServedPseudonymsTest {
     private static final Pattern SHORT_FORM = Pattern.compile("p-[0-9a-f]{6}(?![0-9A-Za-z])");
     /** The member that holds a pseudonym in every answer. */
     private static final String PSEUDONYM = "pseudonym";
+    /** The member of the session whose value is random: it can read like a pseudonym and names no person. */
+    private static final String CSRF_TOKEN = "csrfToken";
 
     private static List<Scenario> scenarios = List.of();
 
@@ -74,7 +76,9 @@ class ServedPseudonymsTest {
                 if (PSEUDONYM.equals(member.getKey()) && !member.getValue().isNull()) {
                     pseudonym(where, member.getValue().isTextual() ? member.getValue().asText() : member.getValue().toString());
                 }
-                answer(where, member.getValue());
+                if (!CSRF_TOKEN.equals(member.getKey())) {
+                    answer(where, member.getValue());
+                }
             });
             if (body.isArray()) {
                 body.forEach(element -> answer(where, element));
@@ -114,7 +118,7 @@ class ServedPseudonymsTest {
     @ValueSource(strings = {"{\"pseudonym\": \"p-4c1a9e\"}", "{\"pseudonym\": \"alex\"}", "{\"pseudonym\": 123}", "{\"pseudonym\": {}}",
             "{\"pseudonym\": \"p-01JZP0000000000000004C1A9\"}", "{\"who\": [\"p-4c1a9e\"]}", "{\"who\": \"p-01JZP0000000000000004C1A9\"}",
             "{\"owner\": \"p-01JZP0000000000000004C1AU\"}",
-            "{\"link\": \"/persons/person/p-4c1a9e\"}", "{\"link\": \"%2Fp-4c1a9e%2F\"}", "{\"p-4c1a9e\": 1}"})
+            "{\"link\": \"/persons/person/p-4c1a9e\"}", "{\"link\": \"%2Fp-4c1a9e%2F\"}", "{\"p-4c1a9e\": 1}", "{\"csrfToken\": \"a\", \"who\": \"p-4c1a9e\"}"})
     void shouldFindAnotherForm(String answer) throws Exception {
         var walk = new Walk();
 
@@ -126,7 +130,8 @@ class ServedPseudonymsTest {
     @ParameterizedTest(name = "{0}")
     @DisplayName("the walk passes the form of the library, a person without a pseudonym and a text that only looks alike")
     @ValueSource(strings = {"{\"pseudonym\": \"" + PersonIds.ALEX_EXAMPLE + "\"}", "{\"pseudonym\": null}",
-            "{\"address\": \"/persons/person/" + PersonIds.ALEX_EXAMPLE + "\"}", "{\"text\": \"step-by-step\"}"})
+            "{\"address\": \"/persons/person/" + PersonIds.ALEX_EXAMPLE + "\"}", "{\"text\": \"step-by-step\"}",
+            "{\"csrfToken\": \"p-CwcnvM3SYjPNCKzObIIuC7teZHf7UmUdqab5eLD3w\"}"})
     void shouldPassTheForm(String answer) throws Exception {
         var walk = new Walk();
 

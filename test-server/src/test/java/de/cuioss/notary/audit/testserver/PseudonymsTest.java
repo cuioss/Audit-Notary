@@ -59,6 +59,8 @@ class PseudonymsTest {
     private static final Pattern MEMBER = Pattern.compile("\"pseudonym\"\\s*:\\s*\"([^\"]*)\"");
     /** A member whose value is neither a text nor {@code null}, which says that the person has none. */
     private static final Pattern NO_TEXT = Pattern.compile("\"pseudonym\"\\s*+:\\s*+(?!\"|null\\b)");
+    /** The member of the session whose value is random: it can read like a pseudonym and names no person. */
+    private static final Pattern CSRF_TOKEN = Pattern.compile("\"csrfToken\"\\s*+:\\s*+\"[^\"]*\"");
     private static final Pattern FORM = Pattern.compile("p-[0-9A-HJKMNP-TV-Z]{26}");
 
     @Inject
@@ -111,7 +113,8 @@ class PseudonymsTest {
         return state.sessionEnded() || scenario.route(state, GET + path).filter(route -> route.status() == UNAUTHENTICATED).isPresent();
     }
 
-    private static void read(String where, String answer, SortedSet<String> findings, SortedSet<String> named) {
+    private static void read(String where, String body, SortedSet<String> findings, SortedSet<String> named) {
+        String answer = CSRF_TOKEN.matcher(body).replaceAll("");
         SHORT_FORM.matcher(answer).results().forEach(found -> findings.add(where + ": " + found.group()));
         if (NO_TEXT.matcher(answer).find()) {
             findings.add(where + ": a pseudonym that is no text");
@@ -133,7 +136,7 @@ class PseudonymsTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"{\"pseudonym\": \"p-4c1a9e\"}", "{\"pseudonym\":\"alex\"}", "{\"pseudonym\": 123}", "{\"pseudonym\":{}}",
-            "{\"who\": \"p-01JZP0000000000000004C1A9\"}"})
+            "{\"who\": \"p-01JZP0000000000000004C1A9\"}", "{\"csrfToken\": \"a\", \"who\": \"p-4c1a9e\"}"})
     @DisplayName("a pseudonym of another form is found")
     void shouldFindAnotherForm(String answer) {
         var findings = new TreeSet<String>();
@@ -144,7 +147,8 @@ class PseudonymsTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"{\"pseudonym\": \"p-01JZP0000000000000004C1A9E\"}", "{\"pseudonym\": null}", "{\"pseudonym\":null}"})
+    @ValueSource(strings = {"{\"pseudonym\": \"p-01JZP0000000000000004C1A9E\"}", "{\"pseudonym\": null}", "{\"pseudonym\":null}",
+            "{\"csrfToken\": \"p-CwcnvM3SYjPNCKzObIIuC7teZHf7UmUdqab5eLD3w\"}"})
     @DisplayName("the form of the library and a person without a pseudonym pass")
     void shouldPassTheForm(String answer) {
         var findings = new TreeSet<String>();
