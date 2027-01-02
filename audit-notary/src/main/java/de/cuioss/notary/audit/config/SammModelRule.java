@@ -34,10 +34,13 @@ enum SammModelRule {
     private static final String LANGUAGE = "language";
     /** What names an entry of a list: a stream has a letter, every other entry with a name of its own an id. */
     private static final List<String> ENTRY_KEYS = List.of("id", "letter");
-    /** The members that hold a text of the model; every other one holds an id or a value a translation keeps. */
-    static final Set<String> TEXTS = Set.of("name", "description", "activity", "text", "quality", "attribution");
+    /**
+     * The members that hold a text of the model; every other one holds an id or a value a translation keeps. The check
+     * of the model files of the mock reads this list and the next one from this source.
+     */
+    private static final Set<String> TEXTS = Set.of("name", "description", "activity", "text", "quality", "attribution");
     /** The terms that stay untranslated: product names and abbreviations. */
-    static final Set<String> TERMS = Set.of("OWASP", "SAMM", "OWASP SAMM");
+    private static final Set<String> TERMS = Set.of("OWASP", "SAMM", "OWASP SAMM");
     /**
      * The characters a text shows nothing for: the format characters, such as a zero-width space, and the letters, the
      * marks and the reserved code points of the property {@code Default_Ignorable_Code_Point} of Unicode 18.0

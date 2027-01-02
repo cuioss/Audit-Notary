@@ -30,8 +30,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
-import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -356,19 +354,6 @@ class SammModelFilesTest {
             object(PRACTICE).put("name", text);
 
             assertRefused(PRACTICE + "/name");
-        }
-
-        @ParameterizedTest
-        @CsvSource({"TEXT_MEMBERS,TEXTS", "TERMS_THAT_STAY,TERMS"})
-        @DisplayName("is checked with the texts and the terms the check of the mock has")
-        void listsOfTheMock(String constant, String own) throws Exception {
-            var source = Files.readString(Path.of("../web-mock/src/test/java/de/cuioss/notary/audit/mock/SammModelVariantsTest.java"));
-            var list = Pattern.compile(constant + " = Set\\.of\\(([^)]*)\\)").matcher(source);
-
-            assertTrue(list.find(), constant);
-            var members = Pattern.compile("\"([^\"]*)\"").matcher(list.group(1)).results()
-                    .map(member -> member.group(1)).collect(Collectors.toSet());
-            assertEquals(members, "TEXTS".equals(own) ? SammModelRule.TEXTS : SammModelRule.TERMS);
         }
 
         @Test

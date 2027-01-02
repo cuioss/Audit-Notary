@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -54,10 +55,12 @@ class SammModelVariantsTest {
     private static final String ORIGINAL = "samm-model-v2.2.0.json";
     private static final String GERMAN = "samm-model-v2.2.0.de.json";
     private static final String LANGUAGE = "language";
+    /** The check of a configuration follows the same rule; this module does not depend on it and reads its two lists. */
+    private static final Path RULE = Path.of("../audit-notary/src/main/java/de/cuioss/notary/audit/config/SammModelRule.java");
     /** The members that hold a text of the model; every other member is an id or a value that the variant keeps. */
-    private static final Set<String> TEXT_MEMBERS = Set.of("name", "description", "activity", "text", "quality", "attribution");
+    private static final Set<String> TEXT_MEMBERS = listOfTheRule("TEXTS");
     /** The named list of terms that stay untranslated: product names and abbreviations. */
-    private static final Set<String> TERMS_THAT_STAY = Set.of("OWASP", "SAMM", "OWASP SAMM");
+    private static final Set<String> TERMS_THAT_STAY = listOfTheRule("TERMS");
     /** A read fixture of the configuration: {@code admin-configuration*.json}. */
     private static final Pattern CONFIGURATION_FIXTURE = Pattern.compile("admin-configuration.*\\.json");
     private static final String CONFIGURATION_SCHEMA = "admin-configuration-schema.json";
@@ -65,6 +68,19 @@ class SammModelVariantsTest {
     private static final String SCHEMA = "schema";
     /** The fixed list of the content languages (doc/specification/configuration.adoc, Validation). */
     static final List<String> CONTENT_LANGUAGES = List.of("en", "de");
+
+    private static Set<String> listOfTheRule(String constant) {
+        try {
+            Matcher list = Pattern.compile("> " + constant + " = Set\\.of\\(([^)]*)\\);").matcher(Files.readString(RULE));
+            assertTrue(list.find(), constant);
+            Set<String> members = Pattern.compile("\"([^\"]+)\"").matcher(list.group(1)).results()
+                    .map(member -> member.group(1)).collect(Collectors.toSet());
+            assertFalse(members.isEmpty(), constant);
+            return members;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     private static JsonNode data(String name) {
         try {
