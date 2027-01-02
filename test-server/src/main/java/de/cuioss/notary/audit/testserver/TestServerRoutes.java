@@ -31,6 +31,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -66,6 +68,10 @@ public class TestServerRoutes {
     /** The control route that chooses the configuration of the application; the test server alone has it. */
     public static final String CONFIGURATION = "/mock/configuration";
 
+    /** The control route that moves the clock of the application; the test server alone has it. */
+    public static final String CLOCK = "/mock/clock";
+
+    private static final String INSTANT = "instant";
     private static final String SCENARIO = "/mock/scenario";
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
@@ -85,6 +91,7 @@ public class TestServerRoutes {
     private final LiveStreams streams;
     private final String ownOrigin;
     private final ChosenContent content;
+    private final MovableClock clock;
     private final Runnable resetRepositories;
 
     /**
@@ -95,10 +102,12 @@ public class TestServerRoutes {
      * @param content       the configuration a test chose
      * @param repositories  the repositories a switch of the scenario puts back
      * @param service       the repositories as the application has them open
+     * @param clock         the clock of the application
      */
     public TestServerRoutes(ScriptedAnswers scripted, LiveSessions sessions, LiveStreams streams,
             AuditNotaryConfiguration configuration, ChosenContent content, TestRepositories repositories,
-            RepositoryService service) {
+            RepositoryService service, MovableClock clock) {
+        this.clock = clock;
         this.resetRepositories = () -> repositories.reset(service, configuration);
         this.content = content;
         this.scripted = scripted;
@@ -108,9 +117,11 @@ public class TestServerRoutes {
     }
 
     void register(@Observes Router router) {
+        router.route(EVENTS_REQUEST).order(BEFORE_GATE).handler(context -> stream(router, context));
         router.route("/api/v1/*").order(BEFORE_GATE).handler(this::replacedSession);
         router.route("/api/v1/*").order(BEHIND_GATE).handler(this::api);
         router.route(CONFIGURATION).order(BEHIND_GATE).handler(this::configuration);
+        router.route(CLOCK).order(BEHIND_GATE).handler(this::clock);
         router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
             context.response().putHeader(MARK, ownOrigin);
             if (SCENARIO.equals(context.normalizedPath()) && context.request().method() == HttpMethod.POST) {
@@ -123,14 +134,19 @@ public class TestServerRoutes {
     }
 
     /**
-     * Switches the scenario and, when the switch succeeded, chooses the default configuration again and puts the
-     * repositories back: before the answer is written, so that what a test does after the answer is not undone.
+     * Switches the scenario and, when the switch succeeded, puts the clock back, chooses the default configuration
+     * again, puts the repositories back and, for a scenario that scripts no status, lets the status of the application
+     * into the event streams: before the answer is written, so that what a test does after the answer is not undone.
      */
     private MockResponse switched(MockEngine engine, MockRequest request) {
         var response = engine.handle(request);
         if (response.status() == 200) {
+            clock.reset();
             content.reset();
             resetRepositories.run();
+            if (scripted.status().isEmpty()) {
+                streams.statusOfTheApplication();
+            }
         }
         return response;
     }
@@ -145,6 +161,15 @@ public class TestServerRoutes {
             context.put(RequestGate.SESSION_KEY, new UserSession(session.id(), session.issuer(), session.subject(),
                     session.name(), groups, session.authTime(), session.acr(), session.csrfToken(), session.created(),
                     session.lastAccess()));
+        }
+    }
+
+    /** Sends the request of an event stream through the routes once more, answered through a {@link StreamResponse}. */
+    private static void stream(Router router, RoutingContext context) {
+        if (context.response() instanceof StreamResponse) {
+            context.next();
+        } else {
+            router.handle(StreamResponse.answering(context.request()));
         }
     }
 
@@ -190,6 +215,40 @@ public class TestServerRoutes {
         }
     }
 
+    /**
+     * The control route of the clock: {@code GET} answers the instant it stands at, {@code POST} with
+     * {@code {"instant": "<ISO 8601 instant>"}} moves it there and answers the same; a body without an instant is
+     * answered {@code 400}, and nothing changes.
+     */
+    void clock(RoutingContext context) {
+        context.response().putHeader(MARK, ownOrigin);
+        var method = context.request().method();
+        if (method == HttpMethod.GET) {
+            writeClock(context, 200);
+        } else if (method == HttpMethod.POST) {
+            context.request().body().onSuccess(body -> writeClock(context, move(body) ? 200 : 400))
+                    .onFailure(context::fail);
+            context.request().resume();
+        } else {
+            context.response().setStatusCode(405).putHeader(CACHE_CONTROL, NO_STORE).end();
+        }
+    }
+
+    private boolean move(Buffer body) {
+        try {
+            clock.move(Instant.parse(MAPPER.readTree(body.getBytes()).path(INSTANT).asText()));
+            return true;
+        } catch (IOException | DateTimeParseException _) {
+            return false;
+        }
+    }
+
+    private void writeClock(RoutingContext context, int status) {
+        var body = MAPPER.createObjectNode().put(INSTANT, clock.instant().toString());
+        context.response().setStatusCode(status).putHeader(CONTENT_TYPE, JSON).putHeader(CACHE_CONTROL, NO_STORE)
+                .end(body.toString());
+    }
+
     private boolean choose(Buffer body) {
         try {
             var name = MAPPER.readTree(body.getBytes()).path("configuration");
@@ -227,8 +286,8 @@ public class TestServerRoutes {
         }
         switch (row.get().who()) {
             case APPLICATION, APPLICATION_WITH_ADDITIONS -> {
-                if (EVENTS_REQUEST.equals(path)) {
-                    streams.track(context.request());
+                if (context.response() instanceof StreamResponse response) {
+                    streams.track(response, context.request().connection());
                 } else if (Additions.LOGOUT_REQUEST.equals(path)) {
                     afterLogout(context);
                 } else if (RAIL_REQUEST.equals(path)) {

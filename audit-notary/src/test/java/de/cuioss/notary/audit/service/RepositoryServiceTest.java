@@ -10,21 +10,13 @@
  */
 package de.cuioss.notary.audit.service;
 
-import de.cuioss.git.document.core.GitTreeEdit;
-import de.cuioss.git.document.store.Attestation;
-import de.cuioss.git.document.store.Caller;
-import de.cuioss.git.document.store.DocumentCollection;
-import de.cuioss.git.document.store.DocumentKey;
 import de.cuioss.git.document.store.DraftQuery;
 import de.cuioss.git.document.store.FileSigningKeySource;
 import de.cuioss.git.document.store.PersonDirectory;
-import de.cuioss.git.document.store.SaveResult;
 import de.cuioss.git.document.store.StoreOutcome;
 import de.cuioss.git.document.store.StoreProviders;
-import de.cuioss.git.document.store.StoreReferences;
 import de.cuioss.git.document.store.StoreResult;
 import de.cuioss.git.document.store.StoreWriter;
-import de.cuioss.git.document.store.Ulid;
 import de.cuioss.git.document.store.VerifySignatures;
 import de.cuioss.git.document.testing.HermeticGitConfiguration;
 import de.cuioss.git.document.testing.LocalRemote;
@@ -59,7 +51,6 @@ import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -87,11 +78,11 @@ class RepositoryServiceTest {
     }
 
     private static RepositorySettings local(String alias, String remote) {
-        return new RepositorySettings(alias, remote, "restricted", null, null);
+        return new RepositorySettings(alias, remote, "restricted", null);
     }
 
     private static RepositorySettings https(String alias, String remote) {
-        return new RepositorySettings(alias, remote, "restricted", null, "file:/run/secrets/git");
+        return new RepositorySettings(alias, remote, "restricted", null);
     }
 
     @Test
@@ -245,25 +236,13 @@ class RepositoryServiceTest {
             service.refresh();
 
             for (String element : TWO_IN_ONE.keySet()) {
-                var reference = save(service.writer(element).orElseThrow(), element);
+                var reference = StoreFixtures.save(service.writer(element).orElseThrow(), element);
 
                 assertEquals(VerifySignatures.VERIFIED, verify(remoteDir, files.allowedSigners(), reference), element);
                 assertEquals(VerifySignatures.UNVERIFIED, verify(remoteDir, files.anchorSigners(), reference),
                         "another key does not verify it");
             }
         }
-    }
-
-    private static String save(StoreWriter writer, String element) {
-        var caller = Caller.of("idp", "alex");
-        var key = new DocumentKey(new DocumentCollection("notes", DocumentCollection.Kind.PER_DOCUMENT, element),
-                Ulid.next());
-        var draft = writer.draft(caller, key, List.<GitTreeEdit>of(new GitTreeEdit.Put(
-                        key.collection().directory() + "/" + key.id() + ".txt", element.getBytes(StandardCharsets.UTF_8))),
-                "Draft");
-        assertTrue(draft.isOk(), draft::detail);
-        assertInstanceOf(SaveResult.Saved.class, writer.save(caller, Attestation.empty(), key, Map.of(), "Save"));
-        return StoreReferences.target(key);
     }
 
     private static int verify(Path repository, Path allowedSigners, String reference) {

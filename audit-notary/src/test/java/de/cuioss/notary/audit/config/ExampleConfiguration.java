@@ -36,12 +36,10 @@ public final class ExampleConfiguration {
                 remote: https://git.example.org/security/samm.git
                 confidentiality: restricted
                 retention: P10Y
-                credential-ref: file:/run/secrets/git/token
               - alias: directory
                 remote: https://git.example.org/security/directory.git
                 confidentiality: strongly-restricted
                 retention: unlimited
-                credential-ref: file:/run/secrets/git/token
             placement:
               configuration: {repository: samm-assessments}
               catalogs: {repository: directory}

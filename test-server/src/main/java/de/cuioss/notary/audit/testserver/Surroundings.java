@@ -33,7 +33,7 @@ import java.util.Optional;
 
 /**
  * What the test server gives the application in place of its own: the configuration with the origin of the dev server,
- * the keys and the repositories of this start ({@link TestRepositories}), and the clock at the day of the scenarios.
+ * the keys and the repositories of this start ({@link TestRepositories}), and the clock, which stands at the day of the scenarios until a test moves it.
  */
 @ApplicationScoped
 public class Surroundings {
@@ -46,6 +46,7 @@ public class Surroundings {
     private final RepositoryRules repositoryRules;
     private final KeyRules keyRules;
     private final TestRepositories repositories;
+    private final MovableClock clock = new MovableClock(NOW, ZoneOffset.UTC);
 
     /**
      * @param directory       the configuration directory, {@code audit-notary.config.dir}
@@ -86,19 +87,21 @@ public class Surroundings {
             throw new InvalidConfigurationException(result.violations().size());
         }
         var web = new WebSettings(origin, read.web().idleTimeout(), read.web().maxLifetime());
-        return new AuditNotaryConfiguration(repositories.create(read.repositories(), clock()), read.rights(), read.oidc(), web, read.fetchInterval(),
+        return new AuditNotaryConfiguration(repositories.create(read.repositories(), clock), read.rights(), read.oidc(), web, read.fetchInterval(),
                 read.content(), read.placement(), read.store(), read.keys());
     }
 
     /**
-     * @return a clock that stands at {@link #NOW}
+     * The clock, as the type with which the test server moves it; the application takes it as its {@link Clock}.
+     *
+     * @return a clock that stands at {@link #NOW} until it is moved
      */
     @Produces
     @Alternative
     @Priority(1)
     // @Singleton, not @ApplicationScoped: the clock is a type of the JDK and is used directly, without a client proxy.
     @Singleton
-    public Clock clock() {
-        return Clock.fixed(NOW, ZoneOffset.UTC);
+    MovableClock clock() {
+        return clock;
     }
 }

@@ -134,7 +134,7 @@ public class LibraryRepositoryRules implements RepositoryRules {
 
     /** The remote as an entry of its own; what else an entry holds does not count here. */
     private static RepositorySettings settings(Remote remote) {
-        return new RepositorySettings("remote", remote.url(), ANY_CLASS, null, null);
+        return new RepositorySettings("remote", remote.url(), ANY_CLASS, null);
     }
 
     /**

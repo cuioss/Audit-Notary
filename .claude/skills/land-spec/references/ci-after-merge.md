@@ -25,6 +25,11 @@ at the merge commit, each in its own job, and no pull-request check runs either:
   `gh run download <id> --repo cuioss/Audit-Notary --name e2e-sweeps-sweeps --dir .plan/temp/sweep-<id>/sweeps`, the
   same for `e2e-sweeps-default`, then `status` and `counts` of the `sweep-result.json` in each
   (`.claude/skills/e2e-sweep-findings/SKILL.md` has the fields).
+- `infrastructure_error` says that no report of Playwright was there to read, not why. A failed unit test of a module
+  that is built before `web-e2e` is one cause: Maven stops there, and the browser tests never start. So read the log of
+  Maven, `maven-<target>.log` beside `sweep-result.json` in the artifact, before you call it a broken run: a failed test
+  is a failure like any other, whose cause is to find as below. `gh run view --log-failed` does not show it, because the
+  step that runs Maven continues on error.
 - Name both results in the Findings of the landing: the run id, its commit, and for each target the `status` and
   the counts, `counts.flaky` included.
 - A failure the change caused is fixed in a further pull request, through every gate, before the landing is sent;

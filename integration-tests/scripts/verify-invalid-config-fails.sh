@@ -10,7 +10,8 @@
 # https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
 #
 # AUN-NFR-5, second half: the native image must refuse to boot with an invalid configuration, and
-# --validate-config must report it with exit code 1. Neither call sets a signing key, so both report the missing settings
+# --validate-config must report it with exit code 1. Neither call sets a signing key or the Git
+# credential its `https` remotes need, so both report the missing settings
 # of the service level as well (AUN-CONF-3).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -50,7 +51,8 @@ fi
 # The fixture covers every rule group of the bootstrap; each of these places must be among the records.
 for place in 'audit-notary.yaml#/repositories/0/alias' 'audit-notary.yaml#/repositories/0/remote' \
         'audit-notary.yaml#/repositories/0/confidentiality' 'audit-notary.yaml#/repositories/0/retention' \
-        'audit-notary.yaml#/repositories/1/alias' 'audit-notary.yaml#/repositories/2/remote' \
+        'audit-notary.yaml#/repositories/1/alias' 'audit-notary.yaml#/repositories/1/credential-ref' \
+        'audit-notary.yaml#/repositories/2/remote' \
         'audit-notary.yaml#/repositories/3/remote' 'audit-notary.yaml#/repositories/4/remote' \
         'audit-notary.yaml#/rights/assessors/0/repository' 'audit-notary.yaml#/rights/assessors/0/element' \
         'audit-notary.yaml#/rights/assessors/0/actions/0' 'audit-notary.yaml#/rights/assessors/1/element' \
@@ -58,7 +60,7 @@ for place in 'audit-notary.yaml#/repositories/0/alias' 'audit-notary.yaml#/repos
         'audit-notary.yaml#/oidc/issuer' 'audit-notary.yaml#/oidc/client-credential-ref' 'audit-notary.yaml#/web/origin' \
         'audit-notary.yaml#/content-language' 'audit-notary.yaml#/categories' 'audit-notary.yaml#/categories/2/id' \
         'audit-notary.yaml#/rail/groups/0/name/de' 'audit-notary.yaml#/rail/groups/0/entries/1' \
-        'audit-notary.signing.key-ref' 'audit-notary.signing.allowed-signers' \
+        'audit-notary.git.credential-ref' 'audit-notary.signing.key-ref' 'audit-notary.signing.allowed-signers' \
         'audit-notary.anchor.signed-key-ref' 'audit-notary.anchor.signed-allowed-signers' \
         'modules/samm.yaml#/parts' 'modules/samm.yaml#/parts/0/state' 'modules/samm.yaml#/settings'; do
     grep -qF "Invalid configuration at $place: " <<< "$expected" \

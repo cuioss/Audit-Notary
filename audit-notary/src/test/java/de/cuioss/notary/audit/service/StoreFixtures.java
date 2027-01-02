@@ -10,6 +10,15 @@
  */
 package de.cuioss.notary.audit.service;
 
+import de.cuioss.git.document.core.GitTreeEdit;
+import de.cuioss.git.document.store.Attestation;
+import de.cuioss.git.document.store.Caller;
+import de.cuioss.git.document.store.DocumentCollection;
+import de.cuioss.git.document.store.DocumentKey;
+import de.cuioss.git.document.store.SaveResult;
+import de.cuioss.git.document.store.StoreReferences;
+import de.cuioss.git.document.store.StoreWriter;
+import de.cuioss.git.document.store.Ulid;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.ContentSettings;
 import de.cuioss.notary.audit.config.KeySettings;
@@ -21,10 +30,14 @@ import de.cuioss.notary.audit.config.StoreSettings;
 import de.cuioss.notary.audit.config.WebSettings;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Period;
 import java.util.List;
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Configurations for the tests of the repositories. */
 final class StoreFixtures {
@@ -48,5 +61,22 @@ final class StoreFixtures {
                         Duration.ofHours(8)),
                 Duration.ofMinutes(5), new ContentSettings("en", List.of(), List.of(), Map.of(), Map.of()),
                 new PlacementMap(placement, RepositoryRules.NONE), store, keys);
+    }
+
+    /**
+     * Saves a document through a writer, which pushes it.
+     *
+     * @return the reference of the saved document
+     */
+    static String save(StoreWriter writer, String element) {
+        var caller = Caller.of("idp", "alex");
+        var key = new DocumentKey(new DocumentCollection("notes", DocumentCollection.Kind.PER_DOCUMENT, element),
+                Ulid.next());
+        var draft = writer.draft(caller, key, List.<GitTreeEdit>of(new GitTreeEdit.Put(
+                        key.collection().directory() + "/" + key.id() + ".txt", element.getBytes(StandardCharsets.UTF_8))),
+                "Draft");
+        assertTrue(draft.isOk(), draft::detail);
+        assertInstanceOf(SaveResult.Saved.class, writer.save(caller, Attestation.empty(), key, Map.of(), "Save"));
+        return StoreReferences.target(key);
     }
 }

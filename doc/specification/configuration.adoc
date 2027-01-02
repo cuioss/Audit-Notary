@@ -731,7 +731,9 @@ bootstrap reads `audit-notary.config.dir` (<<_bootstrap_state>>)
 
 |`audit-notary.git.credential-ref` (`AUDIT_NOTARY_GIT_CREDENTIAL_REF`)
 |for HTTPS
-|The credential of the technical user, the only Git credential, for every repository
+|The credential of the technical user, the only Git credential, for every repository: a reference to a secret of one
+line, `<user name>:<token>`. Required as soon as the remote of one repository is an `https` address, and not asked for
+when every remote is a `file:` address. It is read at the start, so a new token takes effect with a restart
 
 3+|*Secrets and trust anchors*
 
@@ -1077,7 +1079,7 @@ that builds it.
 
 The bootstrap does not yet follow this page: it reads `audit-notary.yaml` from the mounted directory
 `audit-notary.config.dir` at the start, resolves `${NAME:-default}` placeholders from the environment, reads `oidc`,
-`web.origin` and `credential-ref` per repository from that file, and validates `repositories`, `placement`, `rights`,
+and `web.origin` from that file, and validates `repositories`, `placement`, `rights`,
 `oidc`, `web`, `fetch`, `save`, `drafts`, `anchor` and `directory` (of the last, not `backstage`). From the same directory it reads the content elements: `content-language`, `categories` and `rail` of
 `audit-notary.yaml`, the module files under `modules/`, and `category.yaml` and `kinds.yaml` of every directory under
 `categories/`. Of <<_validation>> it runs the rules on these keys and files, with the place and the code of every
@@ -1107,8 +1109,13 @@ allowed signers that cannot be read or that the Git library cannot use, and one 
 does not read the files, because it runs where the secrets are not mounted. The place of such a violation is the name of
 the setting, and no message holds the content of a key. Neither checks whether the files belong together: that each key
 is listed in its file of allowed signers, and that the file of the anchor lists no commit-signing key. The anchor provider `rfc3161` is refused, because the timestamp
-client is not part of the application yet. The Git credential is not used yet: clone, fetch and push send none, so only
-a remote that asks for none can be used.
+client is not part of the application yet.
+
+Of the service level it also reads `audit-notary.git.credential-ref` and uses the credential for every clone, fetch and
+push. The start and `--validate-config` refuse a missing setting when a remote is an `https` address, and a reference in
+another form than `file:<path>`. The start also reads the file: it refuses one that cannot be read and one that does not
+hold a single line `<user name>:<token>`. The user name ends at the first colon. No message holds the user name or the
+token. A `credential-ref` in an entry of `repositories` is refused with its place.
 
 With these settings the application opens every repository for writing. Each entry of `placement` is an entry of the
 library's registry with a logical name and the path of the entry

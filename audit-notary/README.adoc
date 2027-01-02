@@ -59,7 +59,7 @@ Content Security Policy taken from the built `index.html`); `MessageCatalogue` (
 `QueryFreeMetrics` (no metric holds a query string, AUN-DP-5)
 |===
 
-`ArchitectureTest` (ArchUnit) keeps the layering: nothing but `NoGitCredential` uses JGit directly, only `service` uses the libraries, and
+`ArchitectureTest` (ArchUnit) keeps the layering: nothing but `GitCredential` uses JGit directly, only `service` uses the libraries, and
 `web` and the later `mcp` are independent of each other.
 
 == Requests
@@ -160,6 +160,14 @@ The application does not start without them. The settings, as variables of the e
 
 `integration-tests/scripts/generate-signing-keys.sh` shows how both keys and their files are made with `ssh-keygen`. The
 tests create theirs at the start (`SigningKeysResource`).
+
+[#git-credential]
+=== Git Credential
+
+`AUDIT_NOTARY_GIT_CREDENTIAL_REF` holds `file:<path>` of a file with one line, `<user name>:<token>`: the credential for
+every clone, fetch and push. The application does not start without it when the remote of a repository is an `https`
+address; with `file:` remotes only it is not asked for. `GitCredentialTransportTest` shows a clone, a fetch and a push
+with a remote that asks for it.
 
 == Health
 

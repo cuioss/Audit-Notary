@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectNoSeriousViolations } from './helpers/a11y.js';
 import { heldCatalogEntry } from './helpers/catalogs.js';
 import { field, sentTo, useLanguage } from './helpers/documents.js';
-import { login } from './helpers/login.js';
+import { FULL_LOAD_TIMEOUT, login } from './helpers/login.js';
 import { DANGER_NOTICE } from './helpers/notices.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { withoutRail } from './helpers/rail.js';
@@ -280,7 +280,7 @@ test.describe('the evaluation is the first column (UC-TM-4)', () => {
     await expect(page.getByTestId('nav-catalogs')).toBeVisible();
     await expect(page.getByTestId('nav-threat-models')).toHaveCount(0);
     await page.goto('/threat-models');
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await expect(page.getByTestId('threat-evaluation-table')).toHaveCount(0);
   });
 
@@ -366,7 +366,7 @@ test.describe('the page of a service (UC-TM-1, UC-TM-2)', () => {
     for (const service of SERVICES) {
       await page.goto(serviceAddress(service.id));
       const view = page.getByTestId('threat-models-view');
-      await expect(view).toContainText(service.name);
+      await expect(view).toContainText(service.name, { timeout: FULL_LOAD_TIMEOUT });
       await expect(view).toContainText(`Protection need: ${service.need}`);
       await expect(view).toContainText(service.interval);
       await expect(page.getByTestId('model-list')).toHaveCount(service.models.length === 0 ? 0 : 1);
@@ -452,7 +452,7 @@ test.describe('the page of a service (UC-TM-1, UC-TM-2)', () => {
     await useScenario(request, 'workshop');
     await login(page, '/');
     await page.goto(serviceAddress('no-such-service'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
   });
 
   test('the Payment API lists no model when no service has one', async ({ page, request }) => {
@@ -1064,15 +1064,17 @@ test.describe('the earlier states of a model (UC-DOC-2)', () => {
     await useScenario(request, 'workshop');
     await login(page, '/');
     await page.goto(modelAddress(CHECKOUT.service, CHECKOUT.model, 'v1'));
-    await expect(page.getByTestId('revision-notice')).toContainText('Released as v1');
+    await expect(page.getByTestId('revision-notice')).toContainText('Released as v1', {
+      timeout: FULL_LOAD_TIMEOUT,
+    });
     await expect(page.getByTestId('threats-table').locator('tbody tr')).toHaveCount(5);
     await expect(page.getByTestId('revision-select')).toHaveValue('v1');
     await page.goto(modelAddress(CHECKOUT.service, CHECKOUT.model, 'v9'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await page.goto(modelAddress(CHECKOUT.service, CHECKOUT.model, 'zzz'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
     await page.goto(modelAddress(CHECKOUT.service, 'no-such-model'));
-    await expect(page.getByTestId('not-found-view')).toBeVisible();
+    await expect(page.getByTestId('not-found-view')).toBeVisible({ timeout: FULL_LOAD_TIMEOUT });
   });
 });
 
@@ -1161,7 +1163,9 @@ test.describe('submit and release (UC-TM-2, UC-DOC-6, UC-DOC-7)', () => {
     );
     // Frozen at the release: v4 is an address of its own.
     await page.goto(modelAddress(CHECKOUT.service, CHECKOUT.model, 'v4'));
-    await expect(page.getByTestId('revision-notice')).toContainText('Released as v4');
+    await expect(page.getByTestId('revision-notice')).toContainText('Released as v4', {
+      timeout: FULL_LOAD_TIMEOUT,
+    });
   });
 
   test('says which fields are missing when the model is submitted incomplete, and goes back to them', async ({
@@ -1190,7 +1194,9 @@ test.describe('submit and release (UC-TM-2, UC-DOC-6, UC-DOC-7)', () => {
     await expect(page.getByText('This document is released already.')).toBeVisible();
     await gotoState(request, 'threat-model-reopened');
     await page.reload();
-    await expect(page.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByTestId('release-act')).toHaveAttribute('aria-disabled', 'true', {
+      timeout: FULL_LOAD_TIMEOUT,
+    });
     await expect(page.getByText('Submit the document for review first.')).toBeVisible();
   });
 

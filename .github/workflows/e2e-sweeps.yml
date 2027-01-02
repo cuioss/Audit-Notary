@@ -5,15 +5,17 @@
 # sweep-result.json) merge by merge.
 #
 # It does NOT gate a merge: it must never be a required check, and it does not run on pull_request, merge_group or
-# schedule. A release reads the results of both targets, never the colour of the run, and is made only when both say
-# passed (.claude/skills/release, Step 0). A sweeps finding turns the run red: the last step fails the
+# schedule. Its results have two readers, and each reads those of both targets, never the colour of the run: a release,
+# which is made only when both say passed (.claude/skills/release, Step 0), and a landing, which names both at its merge
+# commit and may take a manual run on its branch as its end-to-end gate (.claude/skills/land-spec). A sweeps finding turns the run red: the last step fails the
 # job when the result says failed or infrastructure_error, so the latest commit status of main and the badge in
 # README.md stay red until the finding is fixed. The default job on a push ends its last step the same way, but it
 # carries continue-on-error (see the job), so it never changes the conclusion of the run, the latest commit status of
 # main or the badge: those stay those of the sweeps job. The sweep step itself continues on error, so the summary (with
 # one row per failing test), one warning annotation per failing test (at most 50), the result file and the artifact are
-# written in every case. infrastructure_error means a failure of the workflow's own machinery (checkout, Java, the
-# library install, no Playwright report at all), not a sweep finding.
+# written in every case. infrastructure_error means that there was no Playwright report at all: a failure of the
+# workflow's own machinery (checkout, Java, the library install), or a failed unit test of a module Maven builds before
+# web-e2e, so the log of Maven (maven-<target>.log in the artifact) says which. It is no sweep finding.
 #
 # CONTRACT, read by the project skills e2e-sweep-findings (.claude/skills/e2e-sweep-findings), release
 # (.claude/skills/release) and land-spec (.claude/skills/land-spec): every job uploads the artifact

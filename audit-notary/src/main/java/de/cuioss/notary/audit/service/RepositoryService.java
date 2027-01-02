@@ -21,7 +21,9 @@ import de.cuioss.git.document.store.StoreResult;
 import de.cuioss.git.document.store.StoreWriter;
 import de.cuioss.git.document.store.TechnicalUser;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
+import de.cuioss.notary.audit.config.KeySettings;
 import de.cuioss.notary.audit.config.RepositorySettings;
+import de.cuioss.notary.audit.config.Violation;
 import de.cuioss.tools.logging.CuiLogger;
 import org.jspecify.annotations.Nullable;
 
@@ -48,7 +50,8 @@ import static de.cuioss.notary.audit.AuditNotaryLogMessages.WARN;
  * (AUN-CONF-2, AUN-OPS-2, AUN-GEN-6), through the {@code git-document-repository} libraries only (AUN-GEN-4).
  * <p>
  * Each entry of the placement map has a {@link StoreWriter} of its own ({@link RegistryEntries}); the writers of one
- * repository share its local copy. A writer signs with the commit-signing key. The content of a person entry or a
+ * repository share its local copy. A writer signs with the commit-signing key, and every fetch and push carries the one
+ * Git credential ({@link GitCredential}). The content of a person entry or a
  * catalog is not read here.
  * <p>
  * A repository is <em>present</em> once its writers are open, over a clone made now or kept on the volume; a failed
@@ -152,7 +155,14 @@ public class RepositoryService implements AutoCloseable {
         if (selection == null) {
             return ServiceResult.refused(String.valueOf(selected.detail()));
         }
-        var opening = new Opening(new TechnicalUser(COMMITTER, null, new NoGitCredential()), store, selection,
+        // The file was read by the rules of the start already; it can have changed since.
+        var reading = GitCredential.read(configuration.keys().gitCredentialRef());
+        var credential = reading.credential();
+        if (credential == null) {
+            return ServiceResult.refused(KeySettings.GIT_CREDENTIAL_REF + " "
+                    + Optional.ofNullable(reading.violation()).map(Violation::rule).orElse(""));
+        }
+        var opening = new Opening(new TechnicalUser(COMMITTER, null, credential), store, selection,
                 new JGitRepositoryOperations(registration.policy()), clock);
         return ServiceResult.ok(new RepositoryService(entries, registry, opening, dataDirectory));
     }

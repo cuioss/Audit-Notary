@@ -39,8 +39,9 @@ For `/land-spec` (`../SKILL.md`, _Builds_). Gates named below are those of that 
   you submit it, and use the tests of one module (below) in between. End a build of your own, queued or running, with
   `plan-marshall:build-server-client:build_server cancel --job-id <id>`: it ends as `killed` with the reason
   `cancelled`, and nothing builds it instead. Never pass `--force`, and never cancel a build of another session. Do not
-  edit the worktree while one runs: its result would belong to no commit, and the gate's rewrites would mix with your
-  edits. Reading, and a reviewing agent that edits nothing, can go on beside it.
+  edit the worktree while a build of it is queued or runs: a queued build takes the sources as they are when it starts,
+  not as they were when it was submitted, so its result would belong to no commit, and the gate's rewrites would mix with
+  your edits. Reading, and a reviewing agent that edits nothing, can go on beside it.
 - The build server orders every build of the machine, of all repositories, routed or in process: agree no order of
   builds by message, and watch neither processes nor the free memory. Before a long build, and before you wait for one,
   read `plan-marshall:build-server-client:build_server queue`. It lists every build with its `state`, `waiting_reason`

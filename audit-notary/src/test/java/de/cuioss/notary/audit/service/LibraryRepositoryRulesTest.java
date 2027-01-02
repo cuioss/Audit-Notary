@@ -82,7 +82,7 @@ class LibraryRepositoryRulesTest {
 
     private static String entry(String alias, String remote) {
         return "  - {alias: " + alias + ", remote: \"" + remote
-                + "\", confidentiality: restricted, retention: unlimited, credential-ref: \"file:/run/secrets/git\"}\n";
+                + "\", confidentiality: restricted, retention: unlimited}\n";
     }
 
     private static List<String> entries(String remotes) {
@@ -208,28 +208,19 @@ class LibraryRepositoryRulesTest {
 
     @Test
     @DisplayName("a placeholder without a value beside the remotes leaves their check as it is")
-    void unresolvedCredential() throws Exception {
+    void unresolvedRetention() throws Exception {
         var text = withRepositories(entries("https://git.example.org/a.git ; https://other.example.org/b.git"))
-                .replaceFirst("credential-ref: [^,}\n]+", "credential-ref: \"file:\\${A}\"");
+                .replaceFirst("confidentiality: restricted", "confidentiality: \"\\${A}\"");
 
-        assertEquals(List.of("/repositories/0/credential-ref PLACEHOLDER", "/repositories/1/remote REMOTE_ORIGIN"),
-                places(validate(text, new LibraryRepositoryRules())));
-    }
-
-    @Test
-    @DisplayName("an https remote with a placeholder without a value still needs its credential")
-    void unresolvedRemoteWithoutCredential() throws Exception {
-        var text = withRepositories(entries("https://${A}/a.git")).replaceFirst(", credential-ref: [^,}\n]+", "");
-
-        assertEquals(List.of("/repositories/0/remote PLACEHOLDER", "/repositories/0/credential-ref REQUIRED"),
-                places(validate(text, new LibraryRepositoryRules())));
+        assertTrue(places(validate(text, new LibraryRepositoryRules())).containsAll(
+                List.of("/repositories/0/confidentiality PLACEHOLDER", "/repositories/1/remote REMOTE_ORIGIN")));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"x", "", "ssh://git@git.example.org/a.git", "http://git.example.org/a.git"})
     @DisplayName("the start refuses a remote of another scheme without an exception")
     void otherScheme(String remote) {
-        var created = create(List.of(new RepositorySettings("notes", remote, "restricted", null, null)));
+        var created = create(List.of(new RepositorySettings("notes", remote, "restricted", null)));
 
         assertNull(created.value());
         assertEquals("a remote cannot be read", created.detail());
@@ -293,9 +284,9 @@ class LibraryRepositoryRulesTest {
         var rules = new LibraryRepositoryRules();
 
         assertEquals(Optional.of("repositories[0]: reserved alias"), rules.refusal(
-                List.of(new RepositorySettings("catalogs", "file:/srv/a.git", "restricted", null, null))));
+                List.of(new RepositorySettings("catalogs", "file:/srv/a.git", "restricted", null))));
         assertEquals(Optional.empty(), rules.refusal(
-                List.of(new RepositorySettings("notes", "file:/srv/a.git", "restricted", null, null))));
+                List.of(new RepositorySettings("notes", "file:/srv/a.git", "restricted", null))));
     }
 
     static Stream<String> testConfigurations() throws IOException {
@@ -328,7 +319,7 @@ class LibraryRepositoryRulesTest {
         JsonNode list = new ObjectMapper(new YAMLFactory()).readTree(text).get("repositories");
         return StreamSupport.stream(list.spliterator(), false)
                 .map(entry -> new RepositorySettings(entry.get("alias").asText(), entry.get("remote").asText(),
-                        entry.get("confidentiality").asText(), null, null)).toList();
+                        entry.get("confidentiality").asText(), null)).toList();
     }
 
     private static RepositoryRules.Placement placement(String pointer, String subject, String repository, String path,

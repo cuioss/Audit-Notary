@@ -9,7 +9,7 @@
  * https://github.com/cuioss/Audit-Notary/blob/main/LICENSE.md.
  */
 /**
- * The test server: the application of {@code audit-notary} with a test login, a fixed clock and the scripted answers
+ * The test server: the application of {@code audit-notary} with a test login, a clock of its own and the scripted answers
  * of {@code web-mock} for every request the application does not answer yet (doc/specification/testing.adoc,
  * AUN-TEST-1). Development and tests only.
  */

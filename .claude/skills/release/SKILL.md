@@ -193,11 +193,24 @@ CHANGED=$(git -c core.quotepath=off diff --no-renames --name-only "$RUN_SHA" "$R
   || { echo "ERROR: the changes after the run could not be read" >&2; exit 1; }
 NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/'); case $? in
   0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
+COVERED="only documents changed after it"
+if test "$NOT_A_DOCUMENT" = .github/project.yml; then
+  OLD=$(git show "$RUN_SHA:$NOT_A_DOCUMENT") && NEW=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT") \
+    || { echo "ERROR: the two states of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
+  rest() {  # the file $1 without the values of the two version lines of its section "release"
+    printf '%s\n' "$1" | sed -E '/^release:/,/^[^ #]/s/^(  (current|next)-version:) [0-9]+(\.[0-9]+)+(-SNAPSHOT)?$/\1/'
+  }
+  version() { printf '%s\n' "$1" | sed -n -E '/^release:/,/^[^ #]/s/^  current-version: //p'; }
+  if test "$(rest "$OLD")" = "$(rest "$NEW")" && test "$(version "$OLD")" != "$(version "$NEW")"; then
+    NOT_A_DOCUMENT=""
+    COVERED="only the version bump $(version "$OLD") -> $(version "$NEW") and documents changed after it"
+  fi
+fi
 test -z "$NOT_A_DOCUMENT" || { echo "STOP: a file that is no document changed after the run:" >&2
   echo "$NOT_A_DOCUMENT" >&2; exit 1; }
 test "$RUN_ID" = "$NEWEST_ID" || { echo "STOP: run $NEWEST_ID is the newest run that ran the tests, not the run" \
   "given: an older result never covers a newer one" >&2; exit 1; }
-echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and only documents changed after it"
+echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and $COVERED"
 ```
 
 Run as written, the block reads `origin/main`. Another release commit or one named run is given on a line of its own
@@ -205,7 +218,12 @@ before the block, in the same call and with the block unchanged: `RELEASE_SHA=<c
 that is given must still be the newest one that ran the tests at or before the release commit.
 
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
-an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. The
+an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. One
+other change passes: a version bump, a change of `.github/project.yml` in the values of `release.current-version` and
+`release.next-version` only, the first of them changed. It is the state of `main` after a version-bump PR whose release
+run failed: the merge skips the native tests, and the dispatch that repairs the release (Path B) is cut from a commit
+that differs from the tested one in these two lines. The block names the two versions. Any other change of that file, in
+the same commit or another, stops the release. The
 block takes the newest push run on `main` at or before the release commit whose job `integration-tests / test` was not
 skipped, prints the run, its commit and the conclusion of the job, and ends with an error in every other case. An older
 `success` never covers a newer run that failed, was cancelled or has no result: the block stops at the first run that

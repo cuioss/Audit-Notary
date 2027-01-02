@@ -63,7 +63,8 @@ although every step succeeded, and the command after it is then not run: read th
   unchecked, has merged a pull request with a stale body.
 - The one read `ci` cannot do is a workflow run that is not a pull-request check (the Release run, and the runs of
   `e2e-sweeps.yml` and of `integration-tests.yml` after the merge): read it with `gh run list`, `gh run view`, `gh run watch` and
-  `gh run download`, which change nothing at the provider.
+  `gh run download`, which change nothing at the provider. The one run you may start is `e2e-sweeps.yml` on the branch of
+  the plan (_Gates_ 1).
 - Builds: only as under _Builds_, never `./mvnw`. Never `install`: a compile check uses `compile`, so `~/.m2` receives
   no SNAPSHOT of this branch.
 - Sonar: `plan-marshall:workflow-integration-sonar:sonar read_open_issues` for the open findings and
@@ -162,6 +163,10 @@ build, the tests of one module and reading a result.
   number: the highest number among issues and pull requests plus one
   (`gh api "repos/cuioss/Audit-Notary/issues?state=all&per_page=1" --jq '.[0].number'`). Compare it with the number
   `ci pr create` returns, and correct it in the next push when another pull request took it.
+- A plan that brings a library or another dependency into the application builds `"verify -Ppre-commit"` and the native
+  image (the integration tests of `CLAUDE.md`, _Build Commands_) as soon as the application starts with it, before its
+  tests and its pages are finished: the enforcer rules, the architecture tests and the native build can refuse the
+  library or the way it is used, and everything written on top of it is then written again.
 - A defect you fix, your own find or a reviewer's, is searched for in the rest of the spec's modules. Fix every place
   with the same pattern in the same pull request; leave one as residue only when it would break the file limit.
 - A result shape the spec fixes is closed: when a reviewer asks for a member it does not have, do not add it. Answer the
@@ -197,7 +202,10 @@ build, the tests of one module and reading a result.
    pull-request check runs the native integration tests: they run in the merge queue and on `main` only, too late as
    evidence for the pull request body. Two builds in one worktree run one after the other, they share `target`. For
    `web-e2e` this is the full default target, an exception to leaving the full run to CI (`web-e2e/README.adoc`): no
-   pull-request check runs it, and this session merges on its own. Before every run of this gate,
+   pull-request check runs it, and this session merges on its own. A manual run of `e2e-sweeps.yml` on the branch may
+   take its place: push the final head, start `gh workflow run e2e-sweeps.yml --repo cuioss/Audit-Notary --ref <branch>
+   -f target=both`, and read both results as `references/ci-after-merge.md` says, from the run whose `headSha` is that
+   head. The gate is met when both say `passed`. Before every run of this gate,
    `git fetch origin main` and merge it when it moved as gate 6 says, so that one run of the builds covers your change
    and the merge. Fetch and read `git log --oneline HEAD..origin/main` in a call of their own, and start the build in
    the next one: a build started in the call of the fetch ran on a head that was already behind.

@@ -132,7 +132,7 @@ names and multi-declarator `let`.
 == AUN-TEST-1: Test Server and Scripted Answers for the Web App
 
 * The end-to-end suite must run without an identity provider and a Git server, against a test server: the application
-  with a test login, a fixed clock and fixed data.
+  with a test login, a clock that stands still until a test moves it, and fixed data.
 
 * The session cookie, the anti-CSRF header and the `Origin` check of xref:web-app.adoc#AUN-WEB-8[AUN-WEB-8] must be
   those of the application, so the end-to-end suite exercises them.
@@ -197,7 +197,9 @@ fails when a file differs from what the test server answers, and writes the file
 address; the form login, the wrong password, the login that cannot start and the step-up answer as the scenario says
 
 |Clock
-|The application takes its time from one injected `Clock`; the test server fixes it at `2026-11-26T10:00:00Z`
+|The application takes its time from one injected `Clock`; in the test server it stands still at
+`2026-11-26T10:00:00Z`. `POST /mock/clock` moves it to another instant, which the application reads from then on, and a
+switch of the scenario puts it back. The data of the scripted answers does not follow it
 
 |Scripted answers
 |`web-mock`, plain Java (Jackson), not deployed; it also runs alone, with a session of its own (JDK HTTP server)

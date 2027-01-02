@@ -37,7 +37,8 @@ class EntryPointTest {
             "AUDIT_NOTARY_SIGNING_KEY_REF", "file:/run/secrets/signing-key",
             "AUDIT_NOTARY_SIGNING_ALLOWED_SIGNERS", "/run/secrets/allowed-signers",
             "AUDIT_NOTARY_ANCHOR_SIGNED_KEY_REF", "file:/run/secrets/anchor-key",
-            "AUDIT_NOTARY_ANCHOR_SIGNED_ALLOWED_SIGNERS", "/run/secrets/anchor-allowed-signers");
+            "AUDIT_NOTARY_ANCHOR_SIGNED_ALLOWED_SIGNERS", "/run/secrets/anchor-allowed-signers",
+            "AUDIT_NOTARY_GIT_CREDENTIAL_REF", "file:/run/secrets/git-credential");
 
     @Test
     @DisplayName("--validate-config answers 1 without a signing key and names the setting")
@@ -50,6 +51,24 @@ class EntryPointTest {
                 environment::get));
         LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR,
                 "Invalid configuration at audit-notary.signing.key-ref: is required (REQUIRED)");
+    }
+
+    @Test
+    @DisplayName("--validate-config asks for the Git credential with an https remote only, and does not read its file")
+    void validateGitCredential(@TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var environment = new HashMap<>(ENVIRONMENT);
+        environment.remove("AUDIT_NOTARY_GIT_CREDENTIAL_REF");
+        String[] arguments = {ConfigValidation.FLAG, directory.toString()};
+        assertEquals(0, ConfigValidation.run(arguments, environment::get), "every remote is a file: URL");
+
+        ExampleConfiguration.replace(directory.resolve("audit-notary.yaml"),
+                "remote: file:target/test-remotes/samm-assessments.git", "remote: https://git.example.org/a.git");
+
+        assertEquals(0, ConfigValidation.run(arguments, ENVIRONMENT::get), "the file does not exist");
+        assertEquals(1, ConfigValidation.run(arguments, environment::get));
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR,
+                "Invalid configuration at audit-notary.git.credential-ref: is required (REQUIRED)");
     }
 
     @Test
@@ -83,12 +102,10 @@ class EntryPointTest {
         ExampleConfiguration.replace(directory.resolve("audit-notary.yaml"),
                 "    remote: file:target/test-remotes/samm-assessments.git\n", """
                     remote: %s
-                    credential-ref: file:/run/secrets/git/token
                     confidentiality: restricted
                     retention: unlimited
                   - alias: %s
                     remote: %s
-                    credential-ref: file:/run/secrets/git/token
                 """.formatted(first, alias, remote));
 
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get), name);

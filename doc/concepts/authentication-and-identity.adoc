@@ -186,8 +186,8 @@ only the technical user, except for the commits a configuration administrator pu
 
 == The Git Credential
 
-The application reaches every Git server as one technical user, with a credential per repository (an access token
-of a bot account, used over HTTPS, the only network transport of the library).
+The application reaches every Git server as one technical user, with one credential for every repository (an access
+token of a bot account, used over HTTPS, the only network transport of the library).
 The commit names the user's pseudonym as author and the bot as committer; the signed trailers carry
 the identity. No user needs an account on the Git server for that, and the application pushes nothing in a user's
 name.

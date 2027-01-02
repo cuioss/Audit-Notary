@@ -31,7 +31,8 @@ import java.util.Optional;
 
 /**
  * Asks the {@code git-document-repository} library whether it can use the signing keys and the files of the allowed
- * signers, so that the start refuses what the first save would fail on (AUN-CONF-3). The library names in its answer
+ * signers, and reads the file of the Git credential, so that the start refuses what the first fetch or save would fail
+ * on (AUN-CONF-3). The library names in its answer
  * the kind of a problem and at most a line number, never the content of a file, its path or a key.
  */
 @ApplicationScoped
@@ -42,6 +43,10 @@ public class LibraryKeyRules implements KeyRules {
     @Override
     public List<Violation> unusable(KeySettings keys, StoreSettings store) {
         var found = new ArrayList<Violation>();
+        var credential = GitCredential.read(keys.gitCredentialRef()).violation();
+        if (credential != null) {
+            found.add(credential);
+        }
         var configured = StoreSetup.configuration(store, keys, AuditNotaryConfiguration.DEFAULT_FETCH_INTERVAL,
                 RemotePolicy.localOnly());
         var configuration = configured.value();

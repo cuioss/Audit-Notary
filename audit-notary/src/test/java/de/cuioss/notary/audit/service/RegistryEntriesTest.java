@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class RegistryEntriesTest {
 
     private static RepositorySettings repository(String alias) {
-        return new RepositorySettings(alias, "file:/srv/" + alias + ".git", "restricted", null, null);
+        return new RepositorySettings(alias, "file:/srv/" + alias + ".git", "restricted", null);
     }
 
     private static RegistryEntries entries(List<String> aliases, Map<String, List<Place>> placement) {
