@@ -59,8 +59,9 @@ The targets are a part of their own
 |`draft` → `in-review` → `released`
 |One part per practice (`sm` to `om`), so that two people who work on different practices do not conflict. The template
 names the questions of SAMM 2.2.0: a question of another model version has to be added to it to appear in the output.
-The schema accepts every answer value from 0 to 1, because the answer sets belong to the model version: the application
-has to check an answer against the model of the assessment. Not built yet
+The schema accepts every answer value from 0 to 1 and every question id of the form of its practice, because the
+questions and the answer sets belong to the model version: the application has to check both against the model of the
+assessment. Not built yet
 
 |`isms` / `policy`, `isms-scope`, `audit-report`, `management-review`, `risk`
 |`draft` → `in-review` → `released`

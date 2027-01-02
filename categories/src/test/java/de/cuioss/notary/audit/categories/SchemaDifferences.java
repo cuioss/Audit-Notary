@@ -24,8 +24,9 @@ import static de.cuioss.notary.audit.categories.MockData.map;
 /**
  * Compares the schema of a definition with the one the mock serves, field by field. Each difference is one line that
  * starts with the JSON Pointer of the field, {@code *} standing for the entries of a list: a field or a schema of the
- * entries only one of the two has, a field only one of the two asks for, and any other keyword with another value, which covers the types, the
- * value sets, the catalogs and the limits. A field only one side has is named once, without the fields below it.
+ * entries only one of the two has, a field only one of the two asks for, and any other keyword with another value, which
+ * covers the types, the value sets, the catalogs and the limits. A field only one side has is named once, without the
+ * fields below it.
  */
 final class SchemaDifferences {
 

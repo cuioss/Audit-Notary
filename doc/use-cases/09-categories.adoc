@@ -504,9 +504,9 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 
 . *The format of the workflow.* The library reads a workflow as a unit of its workflow engine, a file with the suffix
-  `.cwf`, and the stages and deadlines from a second file
+  `.cwf`, and the stages and deadlines, where a workflow has any, from a second file
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]); the category
-  definitions of the modules are written that way. Whether an administrator writes the same two files for a document
+  definitions of the modules are written that way. Whether an administrator writes the same form for a document
   category, or another format the application translates into them, is open.
 
 . *The display descriptor in `kinds.yaml`.* <<display-block>> puts the block `display` of a document type into
