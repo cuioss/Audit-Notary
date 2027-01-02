@@ -211,6 +211,11 @@ if test "$NOT_A_DOCUMENT" = .github/project.yml; then  # a version bump, and not
     && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2 \
     && test "$(printf '%s\n' "$NEW_FILE" | sed -n '/^release:/,/^[^ #]/p' | grep -c -E '^  (current|next)-version:')" = 2
   then
+    RELEASING=$(gh run list --repo cuioss/Audit-Notary --workflow release.yml --limit 20 --json databaseId,status \
+      --jq '[.[] | select(.status != "completed") | .databaseId] | first // empty') \
+      || { echo "ERROR: the Release runs could not be listed" >&2; exit 1; }
+    test -z "$RELEASING" || { echo "STOP: the Release run $RELEASING is still under way: wait for it with" \
+      "'gh run watch $RELEASING --repo cuioss/Audit-Notary' and repeat this block" >&2; exit 1; }
     NOT_A_DOCUMENT=""; COVERED="only the version bump $OLD -> $NEW and documents changed after it"
   fi
 fi
@@ -228,9 +233,11 @@ that is given must still be the newest one that ran the tests at or before the r
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
 an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. One
 other change passes: a version bump, a change of `.github/project.yml` in the values of `release.current-version` and
-`release.next-version` only, the first of them to a higher version and the second above it. It is the state of `main` after a version-bump PR whose release
-run failed: the merge skips the native tests, and the dispatch that repairs the release (Path B) is cut from a commit
-that differs from the tested one in these two lines. The block names the two versions. Any other change of that file, in
+`release.next-version` only, the first of them to a higher version and the second above it. It is the state of `main`
+after a version-bump PR whose release run failed: the merge skips the native tests, and the dispatch that repairs the
+release (Path B) is cut from a commit that differs from the tested one in these two lines. The block names the two
+versions, and it stops while a Release run is under way, because nothing guards a dispatch against the release that run
+may still publish. Any other change of that file, in
 the same commit or another, stops the release. The
 block takes the newest push run on `main` at or before the release commit whose job `integration-tests / test` was not
 skipped, prints the run, its commit and the conclusion of the job, and ends with an error in every other case. An older
@@ -254,8 +261,8 @@ ran the tests or should have run them. Otherwise:
   counts more files as documents than this step does (`doc/**`, `.claude/**`, `.github/project.yml`, `.gitignore` and
   others; `BASE_IGNORED_PATTERNS` in `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of
   `cuioss/cuioss-organization`, read at v0.54.1), so the run of a merge that changed only such files skips the tests.
-  This step keeps the three patterns, with the version bump above as its one exception: a stop too many costs a run, a pass too many a release. The release waits for
-  the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
+  This step keeps the three patterns, with the version bump above as its one exception: a stop too many costs a
+  run, a pass too many a release. The release waits for the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
   repeated. Put it to the owner: whether and when such a merge is made is the owner's decision.
 - **A run started by hand is no way out.** The block reads push runs only. A run started with `workflow_dispatch` on a
   commit that changed documents only skips the tests as well: the workflow gives the filter no `base`, so the filter
