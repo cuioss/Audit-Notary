@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "title",
+    "subject"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "subject": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "gdr-link",
+          "gdr-catalogs": [
+            "team",
+            "service"
+          ],
+          "pattern": "^catalogs/(team|service)/[A-Za-z0-9_-]+$"
+        },
+        {
+          "const": "organisation"
+        }
+      ]
+    },
+    "model-version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targets": {
+      "type": "object",
+      "gdr-split": true,
+      "additionalProperties": false,
+      "properties": {
+        "sm": {
+          "$ref": "#/$defs/target"
+        },
+        "pc": {
+          "$ref": "#/$defs/target"
+        },
+        "eg": {
+          "$ref": "#/$defs/target"
+        },
+        "ta": {
+          "$ref": "#/$defs/target"
+        },
+        "sr": {
+          "$ref": "#/$defs/target"
+        },
+        "sa": {
+          "$ref": "#/$defs/target"
+        },
+        "sb": {
+          "$ref": "#/$defs/target"
+        },
+        "sd": {
+          "$ref": "#/$defs/target"
+        },
+        "dm": {
+          "$ref": "#/$defs/target"
+        },
+        "aa": {
+          "$ref": "#/$defs/target"
+        },
+        "rt": {
+          "$ref": "#/$defs/target"
+        },
+        "st": {
+          "$ref": "#/$defs/target"
+        },
+        "im": {
+          "$ref": "#/$defs/target"
+        },
+        "em": {
+          "$ref": "#/$defs/target"
+        },
+        "om": {
+          "$ref": "#/$defs/target"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "target": {
+      "type": "object",
+      "required": [
+        "target"
+      ],
+      "properties": {
+        "target": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3,
+          "multipleOf": 0.5
+        },
+        "due": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    }
+  }
+}

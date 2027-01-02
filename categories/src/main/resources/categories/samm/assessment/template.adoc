@@ -1,0 +1,1242 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Scope:: {{scope}}
+Date:: {{date}}
+Model version:: {{model-version}}
+{{#assessors}}
+Assessor:: {{.}}
+{{/assessors}}
+{{#tailoring}}
+Left out:: {{.}}
+{{/tailoring}}
+{{#sm}}
+
+== Strategy and Metrics
+{{#answers}}
+{{#sm-a-1}}
+
+=== sm-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-a-1}}
+{{#sm-a-2}}
+
+=== sm-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-a-2}}
+{{#sm-a-3}}
+
+=== sm-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-a-3}}
+{{#sm-b-1}}
+
+=== sm-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-b-1}}
+{{#sm-b-2}}
+
+=== sm-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-b-2}}
+{{#sm-b-3}}
+
+=== sm-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sm-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/sm}}
+{{#pc}}
+
+== Policy and Compliance
+{{#answers}}
+{{#pc-a-1}}
+
+=== pc-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-a-1}}
+{{#pc-a-2}}
+
+=== pc-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-a-2}}
+{{#pc-a-3}}
+
+=== pc-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-a-3}}
+{{#pc-b-1}}
+
+=== pc-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-b-1}}
+{{#pc-b-2}}
+
+=== pc-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-b-2}}
+{{#pc-b-3}}
+
+=== pc-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/pc-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/pc}}
+{{#eg}}
+
+== Education and Guidance
+{{#answers}}
+{{#eg-a-1}}
+
+=== eg-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-a-1}}
+{{#eg-a-2}}
+
+=== eg-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-a-2}}
+{{#eg-a-3}}
+
+=== eg-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-a-3}}
+{{#eg-b-1}}
+
+=== eg-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-b-1}}
+{{#eg-b-2}}
+
+=== eg-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-b-2}}
+{{#eg-b-3}}
+
+=== eg-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/eg-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/eg}}
+{{#ta}}
+
+== Threat Assessment
+{{#answers}}
+{{#ta-a-1}}
+
+=== ta-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-a-1}}
+{{#ta-a-2}}
+
+=== ta-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-a-2}}
+{{#ta-a-3}}
+
+=== ta-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-a-3}}
+{{#ta-b-1}}
+
+=== ta-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-b-1}}
+{{#ta-b-2}}
+
+=== ta-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-b-2}}
+{{#ta-b-3}}
+
+=== ta-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/ta-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/ta}}
+{{#sr}}
+
+== Security Requirements
+{{#answers}}
+{{#sr-a-1}}
+
+=== sr-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-a-1}}
+{{#sr-a-2}}
+
+=== sr-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-a-2}}
+{{#sr-a-3}}
+
+=== sr-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-a-3}}
+{{#sr-b-1}}
+
+=== sr-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-b-1}}
+{{#sr-b-2}}
+
+=== sr-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-b-2}}
+{{#sr-b-3}}
+
+=== sr-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sr-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/sr}}
+{{#sa}}
+
+== Secure Architecture
+{{#answers}}
+{{#sa-a-1}}
+
+=== sa-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-a-1}}
+{{#sa-a-2}}
+
+=== sa-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-a-2}}
+{{#sa-a-3}}
+
+=== sa-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-a-3}}
+{{#sa-b-1}}
+
+=== sa-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-b-1}}
+{{#sa-b-2}}
+
+=== sa-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-b-2}}
+{{#sa-b-3}}
+
+=== sa-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sa-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/sa}}
+{{#sb}}
+
+== Secure Build
+{{#answers}}
+{{#sb-a-1}}
+
+=== sb-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-a-1}}
+{{#sb-a-2}}
+
+=== sb-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-a-2}}
+{{#sb-a-3}}
+
+=== sb-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-a-3}}
+{{#sb-b-1}}
+
+=== sb-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-b-1}}
+{{#sb-b-2}}
+
+=== sb-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-b-2}}
+{{#sb-b-3}}
+
+=== sb-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sb-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/sb}}
+{{#sd}}
+
+== Secure Deployment
+{{#answers}}
+{{#sd-a-1}}
+
+=== sd-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-a-1}}
+{{#sd-a-2}}
+
+=== sd-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-a-2}}
+{{#sd-a-3}}
+
+=== sd-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-a-3}}
+{{#sd-b-1}}
+
+=== sd-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-b-1}}
+{{#sd-b-2}}
+
+=== sd-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-b-2}}
+{{#sd-b-3}}
+
+=== sd-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/sd-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/sd}}
+{{#dm}}
+
+== Defect Management
+{{#answers}}
+{{#dm-a-1}}
+
+=== dm-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-a-1}}
+{{#dm-a-2}}
+
+=== dm-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-a-2}}
+{{#dm-a-3}}
+
+=== dm-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-a-3}}
+{{#dm-b-1}}
+
+=== dm-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-b-1}}
+{{#dm-b-2}}
+
+=== dm-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-b-2}}
+{{#dm-b-3}}
+
+=== dm-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/dm-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/dm}}
+{{#aa}}
+
+== Architecture Assessment
+{{#answers}}
+{{#aa-a-1}}
+
+=== aa-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-a-1}}
+{{#aa-a-2}}
+
+=== aa-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-a-2}}
+{{#aa-a-3}}
+
+=== aa-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-a-3}}
+{{#aa-b-1}}
+
+=== aa-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-b-1}}
+{{#aa-b-2}}
+
+=== aa-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-b-2}}
+{{#aa-b-3}}
+
+=== aa-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/aa-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/aa}}
+{{#rt}}
+
+== Requirements-driven Testing
+{{#answers}}
+{{#rt-a-1}}
+
+=== rt-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-a-1}}
+{{#rt-a-2}}
+
+=== rt-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-a-2}}
+{{#rt-a-3}}
+
+=== rt-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-a-3}}
+{{#rt-b-1}}
+
+=== rt-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-b-1}}
+{{#rt-b-2}}
+
+=== rt-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-b-2}}
+{{#rt-b-3}}
+
+=== rt-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/rt-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/rt}}
+{{#st}}
+
+== Security Testing
+{{#answers}}
+{{#st-a-1}}
+
+=== st-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-a-1}}
+{{#st-a-2}}
+
+=== st-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-a-2}}
+{{#st-a-3}}
+
+=== st-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-a-3}}
+{{#st-b-1}}
+
+=== st-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-b-1}}
+{{#st-b-2}}
+
+=== st-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-b-2}}
+{{#st-b-3}}
+
+=== st-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/st-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/st}}
+{{#im}}
+
+== Incident Management
+{{#answers}}
+{{#im-a-1}}
+
+=== im-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-a-1}}
+{{#im-a-2}}
+
+=== im-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-a-2}}
+{{#im-a-3}}
+
+=== im-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-a-3}}
+{{#im-b-1}}
+
+=== im-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-b-1}}
+{{#im-b-2}}
+
+=== im-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-b-2}}
+{{#im-b-3}}
+
+=== im-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/im-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/im}}
+{{#em}}
+
+== Environment Management
+{{#answers}}
+{{#em-a-1}}
+
+=== em-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-a-1}}
+{{#em-a-2}}
+
+=== em-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-a-2}}
+{{#em-a-3}}
+
+=== em-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-a-3}}
+{{#em-b-1}}
+
+=== em-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-b-1}}
+{{#em-b-2}}
+
+=== em-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-b-2}}
+{{#em-b-3}}
+
+=== em-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/em-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/em}}
+{{#om}}
+
+== Operational Management
+{{#answers}}
+{{#om-a-1}}
+
+=== om-a-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-a-1}}
+{{#om-a-2}}
+
+=== om-a-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-a-2}}
+{{#om-a-3}}
+
+=== om-a-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-a-3}}
+{{#om-b-1}}
+
+=== om-b-1
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-b-1}}
+{{#om-b-2}}
+
+=== om-b-2
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-b-2}}
+{{#om-b-3}}
+
+=== om-b-3
+{{#answer}}
+
+Answer: {{.}}
+{{/answer}}
+{{#comment}}
+
+{{.}}
+{{/comment}}
+{{/om-b-3}}
+{{/answers}}
+{{#evidence}}
+
+Evidence{{#question}} for {{.}}{{/question}}: link:++{{url}}++[{{title}}]
+{{/evidence}}
+{{/om}}

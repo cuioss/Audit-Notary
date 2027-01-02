@@ -1,0 +1,9 @@
+title: Payments
+subject: catalogs/team/payments
+model-version: v2.2.0
+targets:
+  sm:
+    target: 1.5
+    due: 2027-06-30
+  sb:
+    target: 2

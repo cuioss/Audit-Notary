@@ -1,0 +1,9 @@
+= Payments
+
+Subject:: catalogs/team/payments
+Model version:: v2.2.0
+
+== Targets
+
+Strategy and Metrics:: 1.5, due 2027-06-30
+Secure Build:: 2

@@ -1,0 +1,11 @@
+title: Access control policy
+owner: catalogs/role/security-officer
+purpose: Access follows the task.
+statements: Every access is granted by its owner.
+applies-to:
+  - catalogs/team/payments
+review-due: 2027-11-30
+tags:
+  - catalogs/topic/access
+related:
+  - catalogs/service/identity-provider

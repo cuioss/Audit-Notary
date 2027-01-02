@@ -214,8 +214,8 @@ xref:../specification/authentication.adoc#AUN-AUTH-6[AUN-AUTH-6]). The rest of t
 case.
 
 Every commit is signed by the application with the identity trailers. Where more is needed, the workflow of the
-category decides per transition. The shipped categories keep the library default: *every release requires step-up,
-and nothing else does*. Another rule is a change of the category's `workflow.yaml`, not of code. Before a transition
+category decides per transition. In the shipped categories *every release requires step-up, and so does completing the
+review of an incident; nothing else does*. Another rule is a change of the category's workflow, not of code. Before a transition
 that requires step-up the server checks `acr` or `amr` and `auth_time` of the session against one global setting. If
 they do not meet it, the server re-drives authorization with `acr_values` and `max_age`
 (https://www.rfc-editor.org/rfc/rfc9470[RFC 9470], provided by Token Sheriff's client) and verifies the result before

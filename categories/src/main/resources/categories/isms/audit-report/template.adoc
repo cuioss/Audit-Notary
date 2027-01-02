@@ -1,0 +1,39 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Year:: {{year}}
+{{#period}}
+Period:: {{from}} to {{to}}
+{{/period}}
+{{#auditors}}
+Auditor:: {{.}}
+{{/auditors}}
+{{#review-due}}
+Review due:: {{.}}
+{{/review-due}}
+{{#related}}
+Related:: {{.}}
+{{/related}}
+{{#audited}}
+
+== Audited
+
+{{.}}
+{{/audited}}
+{{#findings}}
+
+== Finding
+
+Severity:: {{severity}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+
+{{text}}
+{{/findings}}
+{{#conclusion}}
+
+== Conclusion
+
+{{.}}
+{{/conclusion}}

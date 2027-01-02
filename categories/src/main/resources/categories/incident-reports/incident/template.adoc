@@ -1,0 +1,231 @@
+= {{title}}
+
+== Summary
+
+State:: {{gdr.state}}
+{{#triage}}
+{{#severity}}
+Severity:: {{.}}
+{{/severity}}
+{{#occurred-at}}
+Occurred at:: {{.}}
+{{/occurred-at}}
+{{#detected-at}}
+Detected at:: {{.}}
+{{/detected-at}}
+{{#aware-at}}
+Aware at:: {{.}}
+{{/aware-at}}
+{{#categories}}
+Classification:: {{.}}
+{{/categories}}
+{{#affected-services}}
+Affected service:: {{.}}
+{{/affected-services}}
+{{/triage}}
+{{#notifications}}
+
+== Notifications
+{{#supervisory-authority}}
+
+=== Supervisory authority (GDPR Art. 33)
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/supervisory-authority}}
+{{#data-subjects}}
+
+=== Data subjects (GDPR Art. 34)
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/data-subjects}}
+{{#nis2-early-warning}}
+
+=== NIS2 early warning
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/nis2-early-warning}}
+{{#nis2-notification}}
+
+=== NIS2 notification
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/nis2-notification}}
+{{#nis2-intermediate-reports}}
+
+=== NIS2 intermediate report
+
+Due:: {{due}}
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/nis2-intermediate-reports}}
+{{#nis2-progress-report}}
+
+=== NIS2 progress report
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/nis2-progress-report}}
+{{#nis2-final-report}}
+
+=== NIS2 final report
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{/nis2-final-report}}
+{{#others}}
+
+=== Other notice
+
+Sent at:: {{sent-at}}
+Recipient:: {{recipient}}
+Channel:: {{channel}}
+{{#reference}}
+Reference:: {{.}}
+{{/reference}}
+{{#comment}}
+Comment:: {{.}}
+{{/comment}}
+{{/others}}
+{{/notifications}}
+{{#triage}}
+
+== Triage
+
+Personal data affected:: {{personal-data-affected}}
+NIS2 significant:: {{nis2-significant}}
+{{#tickets}}
+Ticket:: {{.}}
+{{/tickets}}
+{{#tags}}
+Tag:: {{.}}
+{{/tags}}
+{{/triage}}
+{{#privacy-assessment}}
+
+== Privacy assessment
+
+{{#data-subjects}}
+Data subjects:: {{category}}: {{approximate-number}}
+{{/data-subjects}}
+{{#records-approximate}}
+Records (approximate):: {{.}}
+{{/records-approximate}}
+{{#risk}}
+Risk to the persons affected:: {{.}}
+{{/risk}}
+Notify the supervisory authority:: {{notify-authority}}
+Inform the data subjects:: {{inform-data-subjects}}
+{{#risk-assessment}}
+
+=== Risk assessment
+
+{{.}}
+{{/risk-assessment}}
+{{#reasons-for-delay}}
+
+=== Reasons for the delay
+
+{{.}}
+{{/reasons-for-delay}}
+{{/privacy-assessment}}
+{{#response}}
+
+== Response
+
+{{#resolved-at}}
+Resolved at:: {{.}}
+{{/resolved-at}}
+{{#actions}}
+
+=== Action
+
+{{what}}
+
+Kind:: {{kind}}
+{{#role}}
+Role:: {{.}}
+{{/role}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+Done:: {{done}}
+{{/actions}}
+{{#timeline}}
+
+=== {{at}}
+
+{{what}}
+{{/timeline}}
+{{/response}}
+{{#review}}
+
+== Review
+
+{{#root-causes}}
+Root cause:: {{category}}: {{description}}
+{{/root-causes}}
+{{#measures}}
+
+=== Measure
+
+{{what}}
+
+{{#role}}
+Role:: {{.}}
+{{/role}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+{{#due}}
+Due:: {{.}}
+{{/due}}
+{{/measures}}
+{{#risks}}
+
+Risk of the register: {{.}}
+{{/risks}}
+{{/review}}
+
+== Course
+
+{{>course}}
+
+== Root-cause analysis
+
+{{>root-cause-analysis}}
+
+== Lessons
+
+{{>lessons}}

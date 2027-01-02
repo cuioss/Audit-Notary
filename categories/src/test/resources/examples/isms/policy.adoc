@@ -1,0 +1,16 @@
+= Access control policy
+
+State:: draft
+Owner:: catalogs/role/security-officer
+Applies to:: catalogs/team/payments
+Review due:: 2027-11-30
+Tag:: catalogs/topic/access
+Related:: catalogs/service/identity-provider
+
+== Purpose
+
+Access follows the task.
+
+== Statements
+
+Every access is granted by its owner.

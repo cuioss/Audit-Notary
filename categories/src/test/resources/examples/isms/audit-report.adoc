@@ -1,0 +1,23 @@
+= Internal audit 2026
+
+State:: draft
+Year:: 2026
+Period:: 2026-09-01 to 2026-09-30
+Auditor:: p-4c1a9e
+Review due:: 2027-09-30
+Related:: catalogs/service/identity-provider
+
+== Audited
+
+The release process.
+
+== Finding
+
+Severity:: minor
+Issue:: SEC-12
+
+Two releases lack a record.
+
+== Conclusion
+
+The process is followed.

@@ -1,0 +1,13 @@
+kinds:
+  - id: scope
+    repository: samm
+    collection: scopes
+    schema: scope/schema.json
+    template: scope/template.adoc
+    workflow: scope/workflow.cwf
+  - id: assessment
+    repository: samm
+    collection: assessments
+    schema: assessment/schema.json
+    template: assessment/template.adoc
+    workflow: assessment/workflow.cwf

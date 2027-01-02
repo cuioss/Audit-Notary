@@ -1,0 +1,56 @@
+= {{title}}
+
+Subject:: {{subject}}
+{{#model-version}}
+Model version:: {{.}}
+{{/model-version}}
+{{#targets}}
+
+== Targets
+
+{{#sm}}
+Strategy and Metrics:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/sm}}
+{{#pc}}
+Policy and Compliance:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/pc}}
+{{#eg}}
+Education and Guidance:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/eg}}
+{{#ta}}
+Threat Assessment:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/ta}}
+{{#sr}}
+Security Requirements:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/sr}}
+{{#sa}}
+Secure Architecture:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/sa}}
+{{#sb}}
+Secure Build:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/sb}}
+{{#sd}}
+Secure Deployment:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/sd}}
+{{#dm}}
+Defect Management:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/dm}}
+{{#aa}}
+Architecture Assessment:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/aa}}
+{{#rt}}
+Requirements-driven Testing:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/rt}}
+{{#st}}
+Security Testing:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/st}}
+{{#im}}
+Incident Management:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/im}}
+{{#em}}
+Environment Management:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/em}}
+{{#om}}
+Operational Management:: {{target}}{{#due}}, due {{.}}{{/due}}
+{{/om}}
+{{/targets}}

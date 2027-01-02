@@ -1,0 +1,42 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Year:: {{year}}
+Held at:: {{held-at}}
+{{#participants}}
+Participant:: {{.}}
+{{/participants}}
+{{#review-due}}
+Review due:: {{.}}
+{{/review-due}}
+{{#related}}
+Related:: {{.}}
+{{/related}}
+{{#inputs}}
+
+== Inputs
+
+{{.}}
+{{/inputs}}
+{{#decisions}}
+
+== Decision
+
+{{#role}}
+Role:: {{.}}
+{{/role}}
+{{#due}}
+Due:: {{.}}
+{{/due}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+
+{{what}}
+{{/decisions}}
+{{#conclusion}}
+
+== Conclusion
+
+{{.}}
+{{/conclusion}}

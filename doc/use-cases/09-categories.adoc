@@ -88,7 +88,11 @@ categories/                       in the configuration area, beside
                                   persons, format gdr-link with
                                   gdr-catalogs for references, and format
                                   gdr-tag with x-catalog for tags
-    <kind>/workflow.yaml          states, transitions, step-up, deadlines
+    <workflow>                    states, transitions, step-up, stages and
+                                  deadlines; a module has a unit (*.cwf),
+                                  which kinds.yaml names, and stages.yaml
+                                  where there are stages or deadlines; the
+                                  format of a document category is open
     <kind>/template.adoc          the template of the generated output;
                                   optional for a numbered document type
     recipes/<id>.yaml             optional recipes that guide the filling in
@@ -222,7 +226,7 @@ Preconditions:: the user has `administer-categories`.
 Flow::
 . *The categories*: modules and document categories, each marked as such and as on or off, with its document types,
   each marked on or off, the repository of each and the number of its documents.
-. *A document type*: its `schema.json`, `workflow.yaml` and `template.adoc`, read-only for a module, with the form the
+. *A document type*: its `schema.json`, its workflow and `template.adoc`, read-only for a module, with the form the
   schema generates.
 . *Copy*: a category is copied under a new id; every document type id gets the new id's prefix, and the copy opens in
   the editor as an unactivated document category (<<UC-KND-3>>).
@@ -255,7 +259,7 @@ Flow::
        ├── id taken ─► category.new
        ▼
   [U] editor.edit              category.yaml, kinds.yaml, per document
-       │                       type schema.json, workflow.yaml,
+       │                       type schema.json, the workflow,
        │                       template.adoc, the recipes and the
        │                       messages, as text
        ▼
@@ -494,9 +498,21 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   library has not chosen yet
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
+
 . *Switching in the application.* Settled: a configuration administrator switches categories and document types on and off in
   the application; a category administrator does not (<<UC-KND-5>>;
   xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+
+. *The format of the workflow.* The library reads a workflow as a unit of its workflow engine, a file with the suffix
+  `.cwf`, and the stages and deadlines, where a workflow has any, from a second file
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]); the category
+  definitions of the modules are written that way. Whether an administrator writes the same form for a document
+  category, or another format the application translates into them, is open.
+
+. *The display descriptor in `kinds.yaml`.* <<display-block>> puts the block `display` of a document type into
+  `kinds.yaml`. The library refuses every key it does not know there, except one that starts with `x-`
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]). Whether the
+  block takes such a name or stands in another file is open.
 
 [#changes-to-the-specification]
 == Changes to the Specification

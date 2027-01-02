@@ -1,0 +1,16 @@
+title: Management review 2026
+year: 2026
+held-at: 2026-10-15
+participants:
+  - p-2b7f10
+inputs: The internal audit 2026.
+decisions:
+  - what: Automate the release record.
+    role: catalogs/role/developer
+    due: 2027-03-31
+    issues:
+      - SEC-13
+conclusion: The ISMS is effective.
+review-due: 2027-10-15
+related:
+  - catalogs/service/identity-provider

@@ -285,7 +285,8 @@ documents would fail the new schema (112); whether the compatibility report may 
 history of the configuration and an old configuration read as a whole (118); the first save of the empty configuration asking the
 step-up of the default configuration, and the acknowledgement of what a save on a newer version's head leaves out (116, 120); the
 deletion of a repository asking the step-up and the Due item for a configuration administrator (122, 123); whether the formats of
-`category.yaml`, `kinds.yaml` and `workflow.yaml` and the template syntax are the library's (106).
+`category.yaml`, the block `display` of `kinds.yaml`, the workflow of a document category and the template syntax are the
+library's (106).
 
 Decided provisionally for the configuration and operations UI (UC-OPS-1, UC-OPS-2, UC-OPS-4, UC-OPS-6), recorded with the bodies in
 xref:../specification/rest-api.adoc#_decided_categories[REST API Register, Open Questions] (points 147 to 161); the owner may change

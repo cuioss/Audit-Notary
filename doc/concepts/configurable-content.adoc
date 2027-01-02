@@ -102,7 +102,7 @@ specification (`category-samm.adoc`, `category-threat-models.adoc`, `category-in
 module declares; it never defines a module.
 
 A *document category* is files only: the files of a category definition under `categories/<id>/` of the configuration
-area (`category.yaml`, `kinds.yaml`, per document type `schema.json`, `workflow.yaml` and `template.adoc`, the
+area (`category.yaml`, `kinds.yaml`, per document type `schema.json`, its workflow and `template.adoc`, the
 `messages_*.properties`), shown in the generic documents view and used through the generic document use cases
 (xref:../use-cases/09-categories.adoc[UC-KND]). It has no code and cannot bring an extension point.
 
@@ -113,7 +113,7 @@ comes with a release; a configuration that names a module the release does not k
 (xref:../use-cases/09-categories.adoc#UC-KND-2[UC-KND-2]). The copy is a document category. It keeps the schemas, the
 workflows, the templates and the texts of the copied definition, which have the layout of a document category on
 purpose (UC-KND, _One layout for both_). It loses everything that is code: the module's view, its evaluations and its
-reports. A copy of the incident reports therefore keeps the deadline rules of its `workflow.yaml` (they are data of the
+reports. A copy of the incident reports therefore keeps the deadline rules of its `stages.yaml` (they are data of the
 workflow, xref:../specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2]) and shows its documents in the
 generic documents view, without the stage tabs and the deadline clock of the incident lens.
 
@@ -320,7 +320,7 @@ Every Module_) and are not repeated in the table.
 *What is not a setting.*
 
 * The *notification deadlines* of the incident reports are data of the workflow of the module's category definition,
-  `deadlines` of `workflow.yaml` (AUN-IR-2), and change with the release. They are no module setting. An organisation
+  `deadlines` of `incident/stages.yaml` (AUN-IR-2), and change with the release. They are no module setting. An organisation
   that needs other deadlines copies the category definition into a document category (_Copying a module_).
 
 * The *rating and the treatments of a risk* and the severity of an audit finding are `enum`s of the ISMS's schemas, fixed

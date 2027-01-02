@@ -1,0 +1,8 @@
+kinds:
+  - id: incident
+    repository: incident-reports
+    collection: incidents
+    schema: incident/schema.json
+    template: incident/template.adoc
+    workflow: incident/workflow.cwf
+    stages: incident/stages.yaml

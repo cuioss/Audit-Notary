@@ -1,0 +1,133 @@
+= Lost laptop
+
+== Summary
+
+State:: draft
+Severity:: catalogs/incident-severity/high
+Occurred at:: 2026-11-09T18:00:00Z
+Detected at:: 2026-11-10T07:30:00Z
+Aware at:: 2026-11-10T08:00:00Z
+Classification:: security-incident
+Classification:: personal-data-breach
+Affected service:: catalogs/service/identity-provider
+
+== Notifications
+
+=== Supervisory authority (GDPR Art. 33)
+
+Sent at:: 2026-11-11T10:00:00Z
+Recipient:: catalogs/external/data-protection-authority
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: DPA-77
+
+=== Data subjects (GDPR Art. 34)
+
+Sent at:: 2026-11-11T12:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: DATA-SUBJECTS-1
+
+=== NIS2 early warning
+
+Sent at:: 2026-11-10T20:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+
+=== NIS2 notification
+
+Sent at:: 2026-11-12T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-NOTIFICATION-1
+
+=== NIS2 intermediate report
+
+Due:: 2026-11-20T12:00:00Z
+Sent at:: 2026-11-19T12:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/email
+
+=== NIS2 progress report
+
+Sent at:: 2026-12-10T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-PROGRESS-REPORT-1
+
+=== NIS2 final report
+
+Sent at:: 2026-12-11T10:00:00Z
+Recipient:: catalogs/external/bsi-bbk-reporting-office
+Channel:: catalogs/notification-channel/reporting-portal
+Reference:: NIS2-FINAL-REPORT-1
+
+=== Other notice
+
+Sent at:: 2026-11-12T12:00:00Z
+Recipient:: catalogs/external/insurer
+Channel:: catalogs/notification-channel/phone
+Comment:: Claim opened.
+
+== Triage
+
+Personal data affected:: true
+NIS2 significant:: true
+Ticket:: SEC-2188
+Tag:: catalogs/topic/access
+
+== Privacy assessment
+
+Data subjects:: customers: 120
+Records (approximate):: 300
+Risk to the persons affected:: risk
+Notify the supervisory authority:: true
+Inform the data subjects:: false
+
+=== Risk assessment
+
+The disk is encrypted.
+
+=== Reasons for the delay
+
+None.
+
+== Response
+
+Resolved at:: 2026-11-12T09:00:00Z
+
+=== Action
+
+Revoke the sessions
+
+Kind:: catalogs/response-action/containment
+Role:: catalogs/role/developer
+Issue:: ID-901
+Done:: true
+
+=== 2026-11-10T08:10:00Z
+
+The sessions are revoked.
+
+== Review
+
+Root cause:: catalogs/root-cause-category/process: The laptop was left in a train.
+
+=== Measure
+
+Shorten the session lifetime
+
+Role:: catalogs/role/developer
+Issue:: ID-911
+Due:: 2026-12-15
+
+== Course
+
+The course of the incident.
+
+== Root-cause analysis
+
+The analysis of the root cause.
+
+== Lessons
+
+The lessons.

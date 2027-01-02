@@ -1,0 +1,14 @@
+title: Leaked credentials
+description: Passwords known from leaks are accepted.
+rating: high
+treatment: mitigate
+treatment-notes: New passwords are checked.
+owner: catalogs/team/payments
+owner-role: catalogs/role/service-owner
+review-due: 2027-05-31
+issues:
+  - ID-912
+tags:
+  - catalogs/topic/access
+related:
+  - catalogs/service/identity-provider

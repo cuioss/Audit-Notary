@@ -1,0 +1,10 @@
+title: Scope of the ISMS
+owner: catalogs/role/security-officer
+boundaries: The development organisation.
+exclusions:
+  - what: Office network
+    reason: Operated by another organisation.
+interested-parties: The customers.
+review-due: 2027-11-30
+related:
+  - catalogs/service/identity-provider

@@ -1,0 +1,28 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Owner:: {{owner}}
+{{#review-due}}
+Review due:: {{.}}
+{{/review-due}}
+{{#related}}
+Related:: {{.}}
+{{/related}}
+{{#boundaries}}
+
+== Boundaries
+
+{{.}}
+{{/boundaries}}
+{{#exclusions}}
+
+== Exclusion: {{what}}
+
+{{reason}}
+{{/exclusions}}
+{{#interested-parties}}
+
+== Interested parties
+
+{{.}}
+{{/interested-parties}}

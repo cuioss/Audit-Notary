@@ -1,0 +1,35 @@
+= Payments 2026 Q4
+
+State:: draft
+Scope:: samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2
+Date:: 2026-11-24
+Model version:: v2.2.0
+Assessor:: p-4c1a9e
+Assessor:: p-2b7f10
+Left out:: dm
+
+== Strategy and Metrics
+
+=== sm-a-1
+
+Answer: 0
+
+=== sm-a-2
+
+Answer: 0.5
+
+=== sm-a-3
+
+To be asked in the workshop.
+
+== Secure Build
+
+=== sb-b-1
+
+Answer: 1
+
+Dependency scanning runs in *every* pipeline.
+
+Evidence for sb-b-1: link:++https://ci.example/payments/pipeline++[Pipeline of the payment service]
+
+Evidence: link:++https://wiki.example/payments/dependency-policy++[Dependency policy]

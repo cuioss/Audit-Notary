@@ -70,9 +70,10 @@
              npm ci. -Dmaven.test.skip=true still wins. -->
         <maven.test.skip>false</maven.test.skip>
     </properties>
-    <!-- The modules of doc/specification/architecture-and-modules.adoc, in reactor order; categories and
-         deployment are added when they are built. -->
+    <!-- The modules of doc/specification/architecture-and-modules.adoc, in reactor order; deployment is added
+         when it is built. -->
     <modules>
+        <module>categories</module>
         <module>web-app</module>
         <module>web-mock</module>
         <module>audit-notary</module>
@@ -108,8 +109,15 @@
                 <artifactId>git-store</artifactId>
                 <version>${version.git-document-repository}</version>
             </dependency>
-            <!-- The person directory. It brings git-forms, and with it workflow-core, whose version is managed below,
-                 and snakeyaml-engine and dev.harrel:json-schema in the versions the libraries declare. -->
+            <!-- Loads and checks the definitions of the document types. It brings workflow-core, whose version is
+                 managed below, and snakeyaml-engine and dev.harrel:json-schema in the versions the libraries
+                 declare. -->
+            <dependency>
+                <groupId>de.cuioss</groupId>
+                <artifactId>git-forms</artifactId>
+                <version>${version.git-document-repository}</version>
+            </dependency>
+            <!-- The person directory. It brings git-forms. -->
             <dependency>
                 <groupId>de.cuioss</groupId>
                 <artifactId>git-directory</artifactId>

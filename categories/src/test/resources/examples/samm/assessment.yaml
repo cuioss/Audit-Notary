@@ -1,0 +1,29 @@
+scope: samm/scope/01JZC1D3F5H7K9N1Q3S5V7X9Z2
+title: Payments 2026 Q4
+date: 2026-11-24
+model-version: v2.2.0
+assessors:
+  - p-4c1a9e
+  - p-2b7f10
+tailoring:
+  - dm
+sm:
+  answers:
+    sm-a-1:
+      answer: 0
+    sm-a-2:
+      answer: 0.5
+    sm-a-3:
+      comment: To be asked in the workshop.
+sb:
+  answers:
+    sb-b-1:
+      answer: 1
+      comment: Dependency scanning runs in *every* pipeline.
+  evidence:
+    - question: sb-b-1
+      title: Pipeline of the payment service
+      url: https://ci.example/payments/pipeline
+    - question: null
+      title: Dependency policy
+      url: https://wiki.example/payments/dependency-policy
