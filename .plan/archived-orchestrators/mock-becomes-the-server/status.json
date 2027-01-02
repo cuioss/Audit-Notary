@@ -1,7 +1,7 @@
 {
   "kind": "orchestrator",
   "title": "The mock becomes the server",
-  "phase": "orchestrating",
+  "phase": "closed",
   "workstreams": [
     {
       "id": "WS-01",
@@ -16,7 +16,7 @@
     {
       "id": "WS-03",
       "slug": "leftovers",
-      "status": "active"
+      "status": "completed"
     }
   ],
   "metadata": {
