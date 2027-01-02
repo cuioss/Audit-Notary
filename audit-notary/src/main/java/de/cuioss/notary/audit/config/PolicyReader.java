@@ -41,6 +41,8 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
 
     private static final String REPOSITORIES = "repositories";
     private static final String ALIAS_KEY = "alias";
+    private static final String REMOTE_KEY = "remote";
+    private static final String CREDENTIAL_KEY = "credential-ref";
     private static final Pattern ALIAS = Pattern.compile("[a-z0-9-]+");
     private static final Set<String> CONFIDENTIALITY = Set.of("public-internal", "restricted", "strongly-restricted");
     /** The reference forms that can be resolved; {@code vault:} joins with the Vault adapter. */
@@ -98,22 +100,20 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
             List<RepositoryRules.Remote> remotes) {
         var alias = entry.child(ALIAS_KEY).text();
         alias.ifPresent(name -> alias(entry.child(ALIAS_KEY), name, seen));
-        var remote = remote(entry.child("remote"), remotes);
+        var remote = remote(entry.child(REMOTE_KEY), remotes);
         var confidentiality = entry.child("confidentiality").text();
         confidentiality.filter(value -> !CONFIDENTIALITY.contains(value)).ifPresent(_ -> entry.child("confidentiality")
                 .report(ViolationCode.ENUM, "must be public-internal, restricted or strongly-restricted"));
         var retention = retention(entry.child("retention"));
-        var credential = entry.child("credential-ref");
-        var credentialRef = credential.optionalText();
-        if (!credential.isPresent() && remote.filter(url -> url.startsWith(HTTPS)).isPresent()) {
-            credential.report(ViolationCode.REQUIRED, "is required for an https remote");
+        if (entry.keys().contains(CREDENTIAL_KEY)) {
+            entry.child(CREDENTIAL_KEY).report(ViolationCode.UNKNOWN_PROPERTY,
+                    "is no key of a repository: the setting " + KeySettings.GIT_CREDENTIAL_REF + " serves every one");
         }
-        credentialRef.ifPresent(reference -> reference(credential, reference));
         if (alias.isEmpty() || remote.isEmpty() || confidentiality.isEmpty()) {
             return Optional.empty();
         }
         return Optional.of(new RepositorySettings(alias.get(), remote.get(), confidentiality.get(),
-                retention.orElse(null), credentialRef.orElse(null)));
+                retention.orElse(null)));
     }
 
     private void alias(YamlNode node, String name, Set<String> seen) {
@@ -162,6 +162,16 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
                     ? "vault: references are not supported yet (the Vault adapter is not built); use file:<path>"
                     : "must be a reference: file:<path>");
         }
+    }
+
+    /**
+     * @return whether a remote is an {@code https} URL, also one of a repository with a violation
+     */
+    boolean hasHttpsRemote() {
+        var repositories = root.child(REPOSITORIES);
+        return repositories.isList() && repositories.entries().stream()
+                .map(entry -> entry.child(REMOTE_KEY).value())
+                .anyMatch(remote -> remote instanceof String url && url.trim().startsWith(HTTPS));
     }
 
     /** The aliases of the list; empty when {@code repositories} is no list. */

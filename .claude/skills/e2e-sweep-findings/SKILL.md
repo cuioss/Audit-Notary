@@ -70,7 +70,9 @@ is missing although the run was for that target, or `failures[]` holds an entry 
 report, an error outside a test; the `status` then says `failed`). It is no finding, and no code is fixed for it. It is
 handled in one way:
 
-1. Report the failing step from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`.
+1. Report the failing step from `gh run view <id> --repo cuioss/Audit-Notary --log-failed`. Read
+   the log of Maven as well, `maven-<target>.log` in the artifact: a failed unit test of a module built before `web-e2e`
+   also leaves no Playwright report, and it is named as the cause.
 2. Handle the failures the run does hold from Step 3 on.
 3. Replace the run once: dispatch a new one for both targets (above), wait for it and read it from Step 2.
 4. When the replacement is broken as well, stop: the verdict of Step 7 is `BLOCKED`, with the failing step as its reason.

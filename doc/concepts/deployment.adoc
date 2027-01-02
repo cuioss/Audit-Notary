@@ -136,6 +136,10 @@ The integration tests use the same topology with additional variants.
 . Watch the readiness probe (xref:../specification/deployment.adoc#AUN-OPS-2[Deployment, AUN-OPS-2]).
 . Register the commit-signing key with the bot account if the Git server shall show commits as "Verified".
 . Route the application's security events into the SIEM.
+. Do not set the system property `javax.net.debug` to an empty value or to one that contains `all` or `plaintext`: the
+  JDK then writes the Git credential to its output
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/duties.adoc#_host_and_process[git-document-repository,
+  Duties, Host and Process]).
 
 [#_check_the_configuration_before_it_is_pushed]
 == Check the Configuration Before It Is Pushed

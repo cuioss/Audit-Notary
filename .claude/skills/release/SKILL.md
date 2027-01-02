@@ -193,11 +193,37 @@ CHANGED=$(git -c core.quotepath=off diff --no-renames --name-only "$RUN_SHA" "$R
   || { echo "ERROR: the changes after the run could not be read" >&2; exit 1; }
 NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/'); case $? in
   0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
+COVERED="only documents changed after it"
+if test "$NOT_A_DOCUMENT" = .github/project.yml; then  # a version bump, and nothing else in that file, passes
+  DIFF_TEXT=$(git diff --no-ext-diff --no-textconv --no-color -U0 "$RUN_SHA" "$RELEASE_SHA" -- "$NOT_A_DOCUMENT") \
+    && NEW_FILE=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT" | tr -d '\0') \
+    || { echo "ERROR: the change of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
+  N='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+  OTHER=$(printf '%s\n' "$DIFF_TEXT" | sed '1,/^+++ /d' \
+    | grep -v -E "^@@ |^[-+]  (current-version: $N|next-version: $N-SNAPSHOT)\$")
+  OLD=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^-  current-version: //p')
+  NEW=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^+  current-version: //p')
+  NEXT=$(printf '%s\n' "$NEW_FILE" | sed -n 's/^  next-version: \(.*\)-SNAPSHOT$/\1/p')
+  if test -z "$OTHER" && test -n "$OLD" && test -n "$NEW" && test "$OLD" != "$NEW" \
+    && test "$(printf '%s\n' "$OLD" "$NEW" | sort -V | tail -n 1)" = "$NEW" \
+    && test -n "$NEXT" && test "$NEXT" != "$NEW" && test "$(printf '%s\n' "$NEW" "$NEXT" | sort -V | tail -n 1)" = "$NEXT" \
+    && ! printf '%s\n' "$DIFF_TEXT" | grep -q -E '^(old|new) mode ' \
+    && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2 \
+    && test "$(printf '%s\n' "$NEW_FILE" | sed -n '/^release:/,/^[^ #]/p' | grep -c -E '^  (current|next)-version:')" = 2
+  then
+    RELEASING=$(gh run list --repo cuioss/Audit-Notary --workflow release.yml --limit 20 --json databaseId,status \
+      --jq '[.[] | select(.status != "completed") | .databaseId] | first // empty') \
+      || { echo "ERROR: the Release runs could not be listed" >&2; exit 1; }
+    test -z "$RELEASING" || { echo "STOP: the Release run $RELEASING is still under way: wait for it with" \
+      "'gh run watch $RELEASING --repo cuioss/Audit-Notary' and repeat this block" >&2; exit 1; }
+    NOT_A_DOCUMENT=""; COVERED="only the version bump $OLD -> $NEW and documents changed after it"
+  fi
+fi
 test -z "$NOT_A_DOCUMENT" || { echo "STOP: a file that is no document changed after the run:" >&2
   echo "$NOT_A_DOCUMENT" >&2; exit 1; }
 test "$RUN_ID" = "$NEWEST_ID" || { echo "STOP: run $NEWEST_ID is the newest run that ran the tests, not the run" \
   "given: an older result never covers a newer one" >&2; exit 1; }
-echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and only documents changed after it"
+echo "OK: the native integration tests passed in run $RUN_ID of $RUN_SHA, and $COVERED"
 ```
 
 Run as written, the block reads `origin/main`. Another release commit or one named run is given on a line of its own
@@ -205,7 +231,14 @@ before the block, in the same call and with the block unchanged: `RELEASE_SHA=<c
 that is given must still be the newest one that ran the tests at or before the release commit.
 
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
-an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. The
+an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. One
+other change passes: a version bump, a change of `.github/project.yml` in the values of `release.current-version` and
+`release.next-version` only, the first of them to a higher version and the second above it. It is the state of `main`
+after a version-bump PR whose release run failed: the merge skips the native tests, and the dispatch that repairs the
+release (Path B) is cut from a commit that differs from the tested one in these two lines. The block names the two
+versions, and it stops while a Release run is under way, because nothing guards a dispatch against the release that run
+may still publish. Any other change of that file, in
+the same commit or another, stops the release. The
 block takes the newest push run on `main` at or before the release commit whose job `integration-tests / test` was not
 skipped, prints the run, its commit and the conclusion of the job, and ends with an error in every other case. An older
 `success` never covers a newer run that failed, was cancelled or has no result: the block stops at the first run that
@@ -228,8 +261,8 @@ ran the tests or should have run them. Otherwise:
   counts more files as documents than this step does (`doc/**`, `.claude/**`, `.github/project.yml`, `.gitignore` and
   others; `BASE_IGNORED_PATTERNS` in `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of
   `cuioss/cuioss-organization`, read at v0.54.1), so the run of a merge that changed only such files skips the tests.
-  This step keeps the three patterns: a stop too many costs a run, a pass too many a release. The release waits for
-  the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
+  This step keeps the three patterns, with the version bump above as its one exception: a stop too many costs a
+  run, a pass too many a release. The release waits for the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
   repeated. Put it to the owner: whether and when such a merge is made is the owner's decision.
 - **A run started by hand is no way out.** The block reads push runs only. A run started with `workflow_dispatch` on a
   commit that changed documents only skips the tests as well: the workflow gives the filter no `base`, so the filter

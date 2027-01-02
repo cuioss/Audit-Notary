@@ -4,7 +4,7 @@
 :toc-title: Table of Contents
 :source-highlighter: highlight.js
 
-The application of `audit-notary` with a test login, a fixed clock and the scripted answers of `web-mock`. The
+The application of `audit-notary` with a test login, a clock that stands still and the scripted answers of `web-mock`. The
 end-to-end suite (`web-e2e`) and manual work on views run against it. Each request of the web app is answered by the
 application where the application answers it, and by the scenario of `web-mock` otherwise; the file `answers.txt` says
 which. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
@@ -63,6 +63,10 @@ and takes a state as a name does (`<file>.json#<state>`)
   `target/test-server-<port>.lock`, a link that names the PID of the script. A second start or stop of the same port
   stops with an error while it is held. A lock left over from a script that was killed is not taken over: the message
   names the file to remove.
+
+* *A closed output:* a start whose output is closed early, as by `start.sh | head -1`, ends without an error and without
+  a lock once the server is ready; the server runs on, and `stop.sh` stops it.
+
 * *A start that does not get ready:* a start that fails, runs into its 60 s or is interrupted stops the server it
   launched and waits for its end before it removes the PID file.
 
@@ -130,7 +134,11 @@ their area is served by the application
 |`redirect`: the address `/signed-out`
 
 |`GET /api/v1/events`
-|None. An event of a scenario is written to the open streams of the application
+|None. An event of a scenario is written to the open streams of the application. Once the scenario has sent an event
+`status`, the streams open at that moment get no status of the application any more, so they show the scripted one until
+the scenario changes. A switch to a scenario that sends no status sends these streams the status of the application,
+and lets every later one through again. A stream opened later starts with the status of the
+application, which holds the members the scenario scripts
 |===
 
 A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`, once the application has let it
@@ -150,15 +158,24 @@ login that cannot start and the step-up answer as the scenario scripts them. The
 `__Host-audit-notary-session`, the anti-CSRF header and the `Origin` check are those of the application
 (`doc/specification/web-app.adoc`, AUN-WEB-8), and a scripted answer is given only to a request that passed them.
 
+[#_the_clock]
 == The Clock
 
-The application takes its time from one injected `java.time.Clock`. The test server replaces it by a fixed clock at
-`2026-11-26T10:00:00Z`, the day of the data of `web-mock`.
+The application takes its time from one injected `java.time.Clock`. The test server replaces it by a clock that stands
+still at `2026-11-26T10:00:00Z`, the day of the data of `web-mock`, until a test moves it (`MovableClock`).
+
+`GET /mock/clock` answers `{"instant": <instant>}`, and `POST /mock/clock` with `{"instant": "2026-11-27T10:00:00Z"}`
+moves the clock there, forward or back, and answers the same body; a body without an ISO 8601 instant answers `400` and
+moves nothing. The clock stands still at the new instant. A switch of the scenario (`POST /mock/scenario`) puts it back
+to the first one; a reset or another state of the same scenario does not.
+
+What the application answers follows the moved clock: a session ends when the clock passes its idle timeout or its
+maximum lifetime. The scripted answers keep the data and the dates of their scenario.
 
 == Control Routes
 
 The routes `/mock/*` of `web-mock` (`web-mock/README.adoc`, _Control Routes_) are served with the same bodies, and
-`/mock/configuration` is the test server's own (<<_the_configurations>>). They act on the
+`/mock/configuration` (<<_the_configurations>>) and `/mock/clock` (<<_the_clock>>) are the test server's own. They act on the
 application: `POST /mock/sessions/clear` ends its sessions, a scripted event goes to its event stream, and a switch
 of the scenario keeps the sessions. The application alone does not have these routes.
 

@@ -12,7 +12,6 @@ package de.cuioss.notary.audit.testserver;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.vertx.core.http.HttpConnection;
-import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.http.HttpServerResponse;
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -24,23 +23,25 @@ import java.util.concurrent.atomic.AtomicLong;
 /**
  * The open event streams of the application, {@code GET /api/v1/events}. The application answers the request and sends
  * its own events; the events a scenario scripts are written into the same responses, each as one frame, and a
- * scenario that ends the streams ends their responses.
+ * scenario that ends the streams ends their responses. A status the scenario has sent stays the status of the stream:
+ * the one of the application is left out ({@link StreamResponse}) until a scenario is chosen that scripts none.
  */
 @ApplicationScoped
 public class LiveStreams {
 
-    private final Map<HttpServerResponse, HttpConnection> connections = new ConcurrentHashMap<>();
-    private final Set<HttpServerResponse> open = connections.keySet();
+    private final Map<StreamResponse, HttpConnection> connections = new ConcurrentHashMap<>();
+    private final Set<StreamResponse> open = connections.keySet();
     private final AtomicLong ids = new AtomicLong();
 
     /**
      * Remembers the response of an event stream the application is about to answer.
      *
-     * @param request the request of the stream
+     * @param response   the response of the stream
+     * @param connection its connection
      */
-    public void track(HttpServerRequest request) {
+    void track(StreamResponse response, HttpConnection connection) {
         open.removeIf(LiveStreams::over);
-        connections.put(request.response(), request.connection());
+        connections.put(response, connection);
     }
 
     /**
@@ -50,13 +51,37 @@ public class LiveStreams {
      * @param data  the event data
      */
     public void publish(String event, JsonNode data) {
-        String frame = "id: scripted-" + ids.incrementAndGet() + "\nevent: " + event + "\ndata: " + data + "\n\n";
+        String id = "scripted-" + ids.incrementAndGet();
         open.removeIf(LiveStreams::over);
-        open.stream().filter(HttpServerResponse::headWritten).forEach(response -> {
+        open.stream().filter(HttpServerResponse::headWritten).forEach(response -> send(response, id, event, data));
+    }
+
+    private void send(StreamResponse response, String id, String event, JsonNode data) {
+        try {
+            response.writeScripted(id, event, data.toString());
+        } catch (IllegalStateException _) {
+            // The application ended the stream between the check and the write: it gets no event.
+            open.remove(response);
+        }
+    }
+
+    /** Lets the status of the application into every open stream again, until the new scenario sends one. */
+    void scenarioChosen() {
+        open.forEach(StreamResponse::scenarioChosen);
+    }
+
+    /**
+     * Sends the status of the application to every open stream that still shows the one of the scenario before.
+     *
+     * @param status the status, on one line
+     */
+    void statusOfTheApplication(String status) {
+        open.removeIf(LiveStreams::over);
+        open.forEach(response -> {
             try {
-                response.write(frame);
+                response.statusOfTheApplication(status);
             } catch (IllegalStateException _) {
-                // The application ended the stream between the check and the write: it gets no event.
+                // The application ended the stream between the check and the write.
                 open.remove(response);
             }
         });

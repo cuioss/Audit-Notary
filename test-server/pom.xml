@@ -12,7 +12,7 @@
     <packaging>jar</packaging>
 
     <name>Audit Notary Test Server</name>
-    <description>The application of audit-notary with a test login, a fixed clock and the scripted answers of web-mock
+    <description>The application of audit-notary with a test login, a clock that stands still and the scripted answers of web-mock
         for every request the application does not answer yet, for the end-to-end suite and manual work on views
         (doc/specification/testing.adoc, AUN-TEST-1; doc/adr/0003). Quarkus in JVM mode; development and tests only,
         never deployed and never built as a native image.

@@ -21,8 +21,8 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * The service-level settings of the signing keys (AUN-CONF-3): where they are read from, and their rules. The place
- * of a violation is the name of the setting, and no text holds its value.
+ * The service-level settings of the signing keys and of the Git credential (AUN-CONF-3): where they are read
+ * from, and their rules. The place of a violation is the name of the setting, and no text holds its value.
  *
  * @param settings answers the value of a setting by its name, empty when it is not set
  * @param rules    the rules on the files the settings name
@@ -54,10 +54,11 @@ public record ServiceLevel(Function<String, Optional<String>> settings, KeyRules
      * Reads the settings and runs every rule; the files are read only when nothing is wrong with the settings.
      *
      * @param store the settings of the store, which say whether the anchor key is used
+     * @param https whether a remote is an {@code https} URL, which asks for the Git credential
      * @param sink  receives the violations
      * @return the settings
      */
-    KeySettings read(StoreSettings store, Consumer<Violation> sink) {
+    KeySettings read(StoreSettings store, boolean https, Consumer<Violation> sink) {
         var found = new ArrayList<Violation>();
         var signingKey = reference(KeySettings.SIGNING_KEY_REF, found);
         var allowedSigners = required(KeySettings.ALLOWED_SIGNERS, found);
@@ -70,7 +71,9 @@ public record ServiceLevel(Function<String, Optional<String>> settings, KeyRules
                 found.add(sameKey());
             }
         }
-        var keys = new KeySettings(signingKey.orElse(null), allowedSigners.orElse(null), anchorKey, anchorSigners);
+        var gitCredential = https ? reference(KeySettings.GIT_CREDENTIAL_REF, found).orElse(null) : null;
+        var keys = new KeySettings(signingKey.orElse(null), allowedSigners.orElse(null), anchorKey, anchorSigners,
+                gitCredential);
         if (found.isEmpty()) {
             found.addAll(rules.unusable(keys, store));
         }

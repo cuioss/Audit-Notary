@@ -1092,6 +1092,9 @@ public final class MockEngine implements AutoCloseable {
             }
             scenario = resolved.get().scenario();
             acts.clear();
+            if (outside != null) {
+                outside.scenarioChosen();
+            }
             var target = scenario.state(resolved.get().state()).orElseThrow();
             publishStatus(target);
             enter(target, 0);

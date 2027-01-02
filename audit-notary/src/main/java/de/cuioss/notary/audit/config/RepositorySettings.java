@@ -22,11 +22,8 @@ import java.time.Period;
  * @param confidentiality the confidentiality class: {@code public-internal}, {@code restricted} or
  *                        {@code strongly-restricted}
  * @param retention       the retention period; {@code null} for {@code unlimited}
- * @param credentialRef   the reference to the credential of the technical user; {@code null} for a {@code file:}
- *                        remote
  */
-public record RepositorySettings(String alias, String remote, String confidentiality, @Nullable Period retention,
-@Nullable String credentialRef) {
+public record RepositorySettings(String alias, String remote, String confidentiality, @Nullable Period retention) {
 
     /**
      * @return whether the remote is a local bare repository

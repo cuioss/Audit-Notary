@@ -79,7 +79,7 @@ public record SigningKeyFiles(Path signingKey, Path allowedSigners, Path anchorK
      */
     public KeySettings keys() {
         return new KeySettings("file:" + signingKey, allowedSigners.toString(), "file:" + anchorKey,
-                anchorSigners.toString());
+                anchorSigners.toString(), null);
     }
 
     private static void write(Path privateFile, Path signersFile) throws IOException {

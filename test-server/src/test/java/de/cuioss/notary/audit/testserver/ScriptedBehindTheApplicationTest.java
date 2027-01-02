@@ -52,6 +52,11 @@ class ScriptedBehindTheApplicationTest {
         }
 
         @Override
+        public void scenarioChosen() {
+            calls.add("scenarioChosen");
+        }
+
+        @Override
         public void publish(String event, JsonNode data) {
             calls.add("publish");
         }
@@ -98,6 +103,21 @@ class ScriptedBehindTheApplicationTest {
 
             assertEquals(401, answer.status());
             assertEquals("[]", engine.handle(request("GET", "/mock/acts")).bodyText());
+        }
+    }
+
+    @Test
+    @DisplayName("a switch of the scenario is announced ahead of its first event, and a change of the state is not")
+    void scenarioChosen() {
+        var effects = new Recorded();
+        try (var engine = engine(effects)) {
+            assertEquals(200, engine.handle(request("POST", "/mock/reset")).status());
+            assertEquals(List.of("publish"), effects.calls);
+
+            assertEquals(200, engine.handle(new MockRequest("POST", "/mock/scenario", "", Map.of(),
+                    "{\"scenario\": \"degraded\"}")).status());
+
+            assertEquals(List.of("publish", "scenarioChosen", "publish"), effects.calls.subList(0, 3));
         }
     }
 

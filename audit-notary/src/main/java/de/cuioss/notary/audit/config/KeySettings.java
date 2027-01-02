@@ -13,17 +13,20 @@ package de.cuioss.notary.audit.config;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The service-level settings that name the signing keys and their trust anchors (AUN-CONF-3). A key is held as the
- * reference to it, never as its content.
+ * The service-level settings that name the signing keys, their trust anchors and the Git credential (AUN-CONF-3). A
+ * secret is held as the reference to it, never as its content.
  *
  * @param signingKeyRef        the commit-signing key, {@value #SIGNING_KEY_REF}
  * @param allowedSigners       the file of the public commit-signing keys, {@value #ALLOWED_SIGNERS}
  * @param anchorKeyRef         the anchor key, {@value #ANCHOR_KEY_REF}; {@code null} when nothing is anchored
  * @param anchorAllowedSigners the file of the public anchor keys, {@value #ANCHOR_ALLOWED_SIGNERS}; {@code null} when
  *                             nothing is anchored
+ * @param gitCredentialRef     the credential of the technical user for every repository,
+ *                             {@value #GIT_CREDENTIAL_REF}; {@code null} when no remote is an {@code https} URL
  */
 public record KeySettings(@Nullable String signingKeyRef, @Nullable String allowedSigners,
-@Nullable String anchorKeyRef, @Nullable String anchorAllowedSigners) {
+@Nullable String anchorKeyRef, @Nullable String anchorAllowedSigners,
+@Nullable String gitCredentialRef) {
 
     /** The setting of the commit-signing key. */
     public static final String SIGNING_KEY_REF = "audit-notary.signing.key-ref";
@@ -33,9 +36,11 @@ public record KeySettings(@Nullable String signingKeyRef, @Nullable String allow
     public static final String ANCHOR_KEY_REF = "audit-notary.anchor.signed-key-ref";
     /** The setting of the file with the public anchor keys. */
     public static final String ANCHOR_ALLOWED_SIGNERS = "audit-notary.anchor.signed-allowed-signers";
+    /** The setting of the Git credential. */
+    public static final String GIT_CREDENTIAL_REF = "audit-notary.git.credential-ref";
 
     /** No setting: a reader that does not ask for the service level. No repository opens with it. */
-    public static final KeySettings NONE = new KeySettings(null, null, null, null);
+    public static final KeySettings NONE = new KeySettings(null, null, null, null, null);
 
     private static final String FILE = "file:";
 

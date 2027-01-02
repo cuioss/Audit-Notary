@@ -108,7 +108,8 @@ a separate secret: the key of the login cookie. Only with the login provider `lo
 and tests, not for production (xref:authentication.adoc#AUN-AUTH-6[AUN-AUTH-6])
 
 |Git credential of the technical user
-|`audit-notary.git.credential-ref`, one for every repository, the one holding the configuration area included
+|`audit-notary.git.credential-ref`, one for every repository, the one holding the configuration area included: one line
+`<user name>:<token>`. Not needed when every remote is a `file:` address
 
 |Commit-signing key
 |`audit-notary.signing.key-ref`: a `kms:` key id or a `file:` reference

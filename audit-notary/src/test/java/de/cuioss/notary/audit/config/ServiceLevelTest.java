@@ -29,6 +29,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("The signing keys of the service level and the settings of the store (AUN-CONF-1, AUN-CONF-3)")
@@ -76,7 +77,7 @@ class ServiceLevelTest {
         assertEquals(new StoreSettings(3, Period.ofDays(30), StoreSettings.Anchoring.SIGNED, Duration.ofDays(1),
                 Period.ofMonths(12)), configuration.store());
         assertEquals(new KeySettings("file:/run/secrets/sign", "/run/secrets/signers", "file:/run/secrets/anchor",
-                "/run/secrets/anchor-signers"), configuration.keys());
+                "/run/secrets/anchor-signers", null), configuration.keys());
     }
 
     @Test
@@ -93,7 +94,7 @@ class ServiceLevelTest {
         assertNotNull(configuration);
         assertEquals(new StoreSettings(20, Period.ofWeeks(2), StoreSettings.Anchoring.NONE, Duration.ofHours(12),
                 Period.ofMonths(6)), configuration.store());
-        assertEquals(new KeySettings("file:/k", "/s", null, null), configuration.keys());
+        assertEquals(new KeySettings("file:/k", "/s", null, null, null), configuration.keys());
     }
 
     @ParameterizedTest(name = "{0}")
@@ -149,6 +150,46 @@ class ServiceLevelTest {
 
         assertEquals(List.of(setting + " " + code), places(result));
         assertFalse(result.violations().getFirst().rule().contains("hunter2"), result.violations().toString());
+    }
+
+    /** The service level read with an {@code https} repository in the configuration. */
+    private ConfigurationResult readWithHttps(String remote, Map<String, String> settings) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME),
+                "remote: file:target/test-remotes/samm-assessments.git", "remote: " + remote);
+        return new ConfigurationLoader(_ -> null, RepositoryRules.NONE,
+                new ServiceLevel(name -> Optional.ofNullable(settings.get(name)), KeyRules.UNREAD)).read(directory);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(nullValues = "unset", value = {"unset,REQUIRED", "' ',REQUIRED", "hunter2,PATTERN", "file:,PATTERN",
+            "bot:hunter2,PATTERN", "vault:hunter2,PATTERN"})
+    @DisplayName("with an https remote it refuses the Git credential by its name and never repeats its value")
+    void refusedGitCredential(String value, String code) throws Exception {
+        var result = readWithHttps("https://git.example.org/a.git", with(KeySettings.GIT_CREDENTIAL_REF, value));
+
+        assertEquals(List.of(KeySettings.GIT_CREDENTIAL_REF + " " + code), places(result));
+        assertFalse(result.violations().getFirst().rule().contains("hunter2"), result.violations().toString());
+    }
+
+    @Test
+    @DisplayName("takes the Git credential with an https remote, and neither asks for it nor keeps it without one")
+    void gitCredential() throws Exception {
+        var settings = with(KeySettings.GIT_CREDENTIAL_REF, "file:/run/secrets/git");
+
+        var https = readWithHttps("https://git.example.org/a.git", settings).configuration();
+        assertNotNull(https);
+        assertEquals("file:/run/secrets/git", https.keys().gitCredentialRef());
+        var local = read("", settings).configuration();
+        assertNotNull(local);
+        assertNull(local.keys().gitCredentialRef());
+    }
+
+    @Test
+    @DisplayName("asks for the Git credential also with an https remote that has a violation of its own")
+    void gitCredentialOfARefusedRemote() throws Exception {
+        assertEquals(List.of(ConfigurationLoader.FILE_NAME + "#/repositories/0/remote PLACEHOLDER",
+                KeySettings.GIT_CREDENTIAL_REF + " REQUIRED"), places(readWithHttps("https://${HOST}/a.git", SETTINGS)));
     }
 
     @Test

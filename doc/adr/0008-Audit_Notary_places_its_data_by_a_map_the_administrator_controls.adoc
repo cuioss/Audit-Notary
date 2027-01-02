@@ -65,7 +65,9 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   link resolves a document in each of them
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]).
 * Read rights are per repository: the Git servers the library compared grant no read restriction per path, the
-  application enforces rights per repository, and the Git server sees only the technical user
+  application enforces the rights and filters by content element, because `git-forms` never decides a right
+  (https://github.com/cuioss/git-document-repository/blob/main/git-forms/README.adoc[`git-forms`]), and the Git server
+  sees only the technical user
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
 * The allowed signers come from configuration, never from a repository
@@ -264,9 +266,9 @@ there.
 * *The catalogs* are written with `administer-catalogs` on `catalogs`, which also permits the erasure of a person and
   the deletion of an expired repository (AUN-DP-3, AUN-DP-4).
 
-*Every reading path filters by content element.* Several elements share one repository, and
-the library enforces rights per repository only, so a filter per repository is not enough: every path that returns
-documents or their traces returns only those of the elements the user may read.
+*Every reading path filters by content element.* Several elements share one repository, so a filter per
+repository is not enough: every path that returns documents or their traces returns only those of the elements the user
+may read.
 
 [cols="2,3"]
 |===

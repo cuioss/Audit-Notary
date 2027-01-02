@@ -31,7 +31,7 @@ import static de.cuioss.notary.audit.AuditNotaryLogMessages.WARN;
 /**
  * Loads and validates the configuration directory: {@code audit-notary.yaml}, the module files and the definitions of
  * the document categories (AUN-CONF-1, AUN-CONF-2), and with them the service-level settings of the signing keys
- * (AUN-CONF-3).
+ * and of the Git credential (AUN-CONF-3).
  * <p>
  * The placeholders of {@code audit-notary.yaml} are resolved from the environment first; then every rule runs and every
  * violation is collected, so one run names them all. Which keys and rules are built is stated in
@@ -114,7 +114,7 @@ public class ConfigurationLoader {
         var files = new ConfigurationFiles(directory, findings::add);
         var tree = files.parse(FILE_NAME);
         if (tree.isEmpty()) {
-            keys(StoreSettings.DEFAULTS, findings::add);
+            keys(StoreSettings.DEFAULTS, false, findings::add);
             return new ConfigurationResult(null, findings, List.of());
         }
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
@@ -132,7 +132,7 @@ public class ConfigurationLoader {
         var rights = policy.rights(elements);
         var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
                 contentReader::documentTypes, unresolved).read();
-        var keys = keys(store, findings::add);
+        var keys = keys(store, policy.hasHttpsRemote(), findings::add);
 
         var warnings = findings.stream().filter(Violation::isWarning).toList();
         var violations = findings.stream().filter(finding -> !finding.isWarning()).toList();
@@ -143,8 +143,8 @@ public class ConfigurationLoader {
                 fetchInterval, content, placement, store, keys), List.of(), warnings);
     }
 
-    private KeySettings keys(StoreSettings store, Consumer<Violation> sink) {
-        return serviceLevel == null ? KeySettings.NONE : serviceLevel.read(store, sink);
+    private KeySettings keys(StoreSettings store, boolean https, Consumer<Violation> sink) {
+        return serviceLevel == null ? KeySettings.NONE : serviceLevel.read(store, https, sink);
     }
 
     /** The ids in the order of categories, so that the violations of the content elements come in that order. */

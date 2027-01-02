@@ -131,7 +131,7 @@ class LibraryKeyRulesTest {
     void sameKey() throws Exception {
         Files.copy(files.signingKey(), directory.resolve("copy"));
         var keys = new KeySettings(files.keys().signingKeyRef(), files.keys().allowedSigners(),
-                "file:" + directory.resolve("copy"), files.keys().anchorAllowedSigners());
+                "file:" + directory.resolve("copy"), files.keys().anchorAllowedSigners(), null);
 
         assertEquals(List.of(KeySettings.ANCHOR_KEY_REF + " PATTERN"), places(keys));
     }

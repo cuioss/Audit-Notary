@@ -77,7 +77,7 @@ Root: `de.cuioss.notary.audit:audit-notary-parent` (working coordinates). Parent
 
 |`test-server`
 |jar (Quarkus, not deployed)
-|The application with a test login, a fixed clock and the scripted answers of `web-mock`, for the end-to-end suite and
+|The application with a test login, a clock that stands still and the scripted answers of `web-mock`, for the end-to-end suite and
 manual work (xref:testing.adoc#AUN-TEST-1[AUN-TEST-1]); development and tests only, no native build
 
 |`web-e2e`
@@ -340,7 +340,7 @@ No `quarkus-datasource` or Hibernate extension is on the class path; an enforcer
 == AUN-GEN-4: Persistence Only Through the Libraries
 
 * Application packages must reach Git only through the `git-document-repository` modules; an ArchUnit rule must fail
-  the build when an application package imports `org.eclipse.jgit`. One class is exempt by name, `NoGitCredential` of the
+  the build when an application package imports `org.eclipse.jgit`. One class is exempt by name, `GitCredential` of the
   package `service`: the technical user of `git-store` takes the Git credential as a `CredentialsProvider` of JGit.
 
 `RepositoryService` opens one `StoreWriter` of `git-store` per entry of the placement map and closes them at the

@@ -5,7 +5,7 @@
 :source-highlighter: highlight.js
 
 The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of `web-app`, whose `/api`
-and `/mock` go to the test server `test-server`: the application with a test login and a fixed clock, which answers
+and `/mock` go to the test server `test-server`: the application with a test login and a clock that stands still, which answers
 what the application answers and hands every other request to the scripted answers of `web-mock`
 (`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003; `test-server/README.adoc`). The global
 setup starts it through `test-server/start.sh` (profile `workshop`, timing `ordered`) on the mock port of its shard
@@ -204,7 +204,8 @@ https://docs.github.com/en/actions/tutorials/store-and-share-data#configuring-a-
 Docs: custom artifact retention period]), with
 `sweep-result.json` at its root next to the Playwright output. The job's last step reads `sweep-result.json` and fails
 the job when its `status` is `failed` or `infrastructure_error`, or when the file is missing; `infrastructure_error` means
-the run itself broke and is no finding. The artifact name and the file name are a contract, which three project skills
+that there was no report to read and is no finding: the run itself broke, or a unit test of a module built before
+`web-e2e` failed, which the log of Maven in the artifact (`maven-<target>.log`) says. The artifact name and the file name are a contract, which three project skills
 read: `/e2e-sweep-findings` (`.claude/skills/e2e-sweep-findings/SKILL.md`), which checks and fixes the failures of the
 latest run on `main`, `/release`, which checks the latest result before a release, and `/land-spec`, which reads the run
 at the merge commit of a pull request that changed one of the paths the workflow starts for (`web-app`, `web-e2e`,

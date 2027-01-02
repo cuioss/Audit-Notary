@@ -152,7 +152,7 @@ public class TestRepositories {
             }
             keep(repository.alias());
             return new RepositorySettings(repository.alias(), "file:" + remote, repository.confidentiality(),
-                    repository.retention(), null);
+                    repository.retention());
         }).toList();
     }
 

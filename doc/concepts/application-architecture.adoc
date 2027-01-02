@@ -243,7 +243,7 @@ release and a push against a local Git server.
 
 Unit tests with the libraries listed above, ArchUnit for the layering, the adversarial generators of
 `cui-http-testing` against the REST API and the MCP endpoint, Vitest for the web components, Playwright with axe-core
-for the flows against the test server (the application with a test login, a fixed clock and scripted answers for what
+for the flows against the test server (the application with a test login, a clock that stands still and scripted answers for what
 it does not answer yet,
 xref:../adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc[ADR-0003]), and the native container in a compose stack with Keycloak (and Gitea once the Git round trip is built)
 for integration. The lanes are

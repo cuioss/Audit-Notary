@@ -13,17 +13,14 @@ repositories:
     remote: https://GIT.example.org/a
     confidentiality: restricted
     retention: unlimited
-    credential-ref: file:/run/secrets/git/token
   - alias: other-origin
     remote: https://other.example.org/b.git
     confidentiality: restricted
     retention: unlimited
-    credential-ref: file:/run/secrets/git/token
   - alias: unreadable
     remote: https://git.example.org/%zz.git
     confidentiality: restricted
     retention: unlimited
-    credential-ref: file:/run/secrets/git/token
 placement:
   configuration: { repository: other-origin, path: configuration }
   catalogs:

@@ -70,7 +70,8 @@ The native integration tests (`./mvnw verify -Pintegration-tests -pl integration
 on `main` (`.github/workflows/integration-tests.yml`), on no pull request, and their check is not required: a failure
 holds no merge back. So the job `integration-tests / test` is read, never the colour of the run, which is green when a
 change of documents skipped the tests: a `/land-spec` run reads it at its merge commit, and a release is made only when
-the newest run that ran the tests says `success` there and nothing but documents changed after its commit.
+the newest run that ran the tests says `success` there and nothing but documents, or the version bump of a release that
+failed, changed after its commit.
 
 Always build and test through Maven and JUnit; do not call `javac` directly and do not add ad-hoc debug or
 verification classes outside JUnit. The target is Java 25; CI builds on Java 25 and 27
@@ -107,7 +108,7 @@ verification classes outside JUnit. The target is Java 25; CI builds on Java 25 
   `SPECIFIED` or `PROVISIONAL`; add the row before the screen or the mock that uses the request, and its row in
   `test-server/src/main/resources/answers.txt`, which says who answers it in the test server.
 - **Nothing for tests goes into the module `audit-notary`:** no profile, no switch and no route. The end-to-end suite
-  runs against `test-server`, the application with a test login, a fixed clock and the scripted answers of `web-mock`
+  runs against `test-server`, the application with a test login, a clock that stands still and the scripted answers of `web-mock`
   ([ADR-0003](doc/adr/0003-UI_tests_run_against_a_scenario_mock_server.adoc)); a seam it needs in the application is
   one production uses as well. The application reads the time from the injected `Clock` only.
 - The visual design of the web app is [`doc/concepts/visual-design.adoc`](doc/concepts/visual-design.adoc): read it

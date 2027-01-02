@@ -10,6 +10,11 @@
  */
 package de.cuioss.notary.audit.testserver;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import de.cuioss.notary.audit.mock.runtime.MockEngine;
+import de.cuioss.notary.audit.security.SessionStore;
 import de.cuioss.notary.audit.web.Cookies;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
@@ -21,6 +26,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -31,8 +39,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -72,6 +83,9 @@ class TestServerTest {
 
     @Inject
     LiveSessions sessions;
+
+    @Inject
+    SessionStore store;
 
     @BeforeEach
     void startScenario() {
@@ -203,6 +217,76 @@ class TestServerTest {
                     .getList("groups.entries.element");
 
             assertEquals(List.of(List.of("due"), List.of("catalogs", "reports", "settings")), entries);
+        }
+    }
+
+    @Nested
+    @DisplayName("The clock a test moves")
+    class MovedClock {
+
+        private static final String CLOCK = "/mock/clock";
+        private static final String INSTANT = "instant";
+
+        private static void move(String instant) {
+            var answer = given().contentType("application/json").body(Map.of(INSTANT, instant)).post(CLOCK).then()
+                    .statusCode(200).extract();
+            assertEquals(instant, answer.jsonPath().getString(INSTANT));
+            assertEquals(ORIGIN, answer.header(TestServerRoutes.MARK));
+        }
+
+        @Test
+        @DisplayName("the application reads the new instant, and the first one again after a switch of the scenario")
+        void moved() {
+            move("2027-03-01T08:30:00Z");
+
+            assertEquals(Instant.parse("2027-03-01T08:30:00Z"), clock.instant());
+            assertEquals(clock.instant(), store.use(login()).orElseThrow().created(),
+                    "a session the application opens now begins at the new instant");
+            assertEquals("2027-03-01T08:30:00Z", given().get(CLOCK).then().statusCode(200).extract().jsonPath()
+                    .getString(INSTANT));
+
+            startScenario();
+
+            assertEquals(Surroundings.NOW, clock.instant());
+            assertEquals(Surroundings.NOW, store.use(login()).orElseThrow().created());
+        }
+
+        @Test
+        @DisplayName("a session ends when the clock is moved past its limit")
+        void sessionLimit() {
+            var cookie = login();
+            with(cookie).get(SESSION).then().statusCode(200);
+
+            move("2026-11-27T10:00:00Z");
+
+            with(cookie).get(SESSION).then().statusCode(401);
+        }
+
+        @Test
+        @DisplayName("a refused switch and a change of the state keep the moved clock")
+        void kept() {
+            move("2026-11-26T10:10:00Z");
+
+            given().contentType("application/json").body(Map.of("scenario", "no-such-scenario")).post("/mock/scenario")
+                    .then().statusCode(404);
+            given().post("/mock/reset").then().statusCode(200);
+
+            assertEquals(Instant.parse("2026-11-26T10:10:00Z"), clock.instant());
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"{\"instant\": \"tomorrow\"}", "{\"instant\": 7}", "{}", "no json", ""})
+        @DisplayName("a body without an instant is answered 400 and moves nothing")
+        void unreadable(String body) {
+            given().contentType("application/json").body(body).post(CLOCK).then().statusCode(400);
+
+            assertEquals(Surroundings.NOW, clock.instant());
+        }
+
+        @Test
+        @DisplayName("another method is refused")
+        void otherMethod() {
+            given().delete(CLOCK).then().statusCode(405);
         }
     }
 
@@ -555,6 +639,105 @@ class TestServerTest {
                     assertEquals(1, streams.count());
                 }
             }
+        }
+
+        @Test
+        @DisplayName("a changed status of the application does not reach a stream whose scenario scripts the status")
+        void scriptedStatusStays() throws Exception {
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")));
+                // The status of the application changes with the scenario, and the application has not sent it yet.
+                given().contentType("application/json").body(Map.of("scenario", "degraded")).post("/mock/scenario")
+                        .then().statusCode(200);
+                broadcast("status", "scripted");
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                // A new connection makes the application send a changed status to every open stream.
+                try (var second = open(client, login())) {
+                    assertNotNull(second.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")),
+                            "a new stream starts with the status");
+                    broadcast("document-changed", "marker");
+
+                    assertEquals("event: document-changed", lines.await(line -> line.startsWith("event:")),
+                            "the next event of the first stream is the one sent behind the status of the application");
+                }
+            }
+        }
+
+        @Test
+        @DisplayName("the status of the application is sent again once a scenario is chosen that scripts none")
+        void statusOfTheApplicationAgain(@TempDir Path directory) throws Exception {
+            var file = withoutStatusRoute(directory, List.of());
+
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")));
+                broadcast("status", "scripted");
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                given().contentType("application/json").body(Map.of("scenario", file.toString()))
+                        .post("/mock/scenario").then().statusCode(200);
+
+                var status = lines.await(line -> line.startsWith("data:") && line.contains("\"version\""));
+                assertNotNull(status);
+                assertFalse(status.contains("loginProvider"), status);
+            }
+        }
+
+        @Test
+        @DisplayName("the status of the application is sent again although it has not changed meanwhile")
+        void unchangedStatusOfTheApplicationAgain(@TempDir Path directory) throws Exception {
+            var scenario = Map.of("scenario", withoutStatusRoute(directory, List.of()).toString());
+            given().contentType("application/json").body(scenario).post("/mock/scenario").then().statusCode(200);
+
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                var first = lines.await(line -> line.startsWith("data:"));
+                broadcast("status", "scripted");
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                given().contentType("application/json").body(scenario).post("/mock/scenario").then().statusCode(200);
+
+                assertEquals(first, lines.await(line -> line.startsWith("data:")));
+            }
+        }
+
+        @Test
+        @DisplayName("a status a scenario sends as an event only stays as well")
+        void statusAsAnEventOnly(@TempDir Path directory) throws Exception {
+            var file = withoutStatusRoute(directory,
+                    List.of(Map.of("after_ms", 0, "event", "status", "data", Map.of("version", "scripted"))));
+
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")));
+                given().contentType("application/json").body(Map.of("scenario", file.toString()))
+                        .post("/mock/scenario").then().statusCode(200);
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                try (var second = open(client, login())) {
+                    assertNotNull(second.await(line -> line.startsWith("data:")), "a new stream starts with the status");
+                    broadcast("document-changed", "marker");
+
+                    assertEquals("event: document-changed", lines.await(line -> line.startsWith("event:")));
+                }
+            }
+        }
+
+        /** The scenario {@code workshop} without its route for the status, with the events of its first state. */
+        private static Path withoutStatusRoute(Path directory, List<Map<String, Object>> events) throws IOException {
+            var mapper = new ObjectMapper();
+            JsonNode scenario;
+            try (var in = MockEngine.class.getClassLoader().getResourceAsStream("scenarios/workshop.json")) {
+                scenario = mapper.readTree(in);
+            }
+            scenario.findParents("GET /api/v1/status")
+                    .forEach(routes -> ((ObjectNode) routes).remove("GET /api/v1/status"));
+            ((ObjectNode) scenario.path("states").path(scenario.path("start").asText()))
+                    .set("events", mapper.valueToTree(events));
+            return Files.writeString(directory.resolve("without-status.json"), scenario.toString());
+        }
+
+        private static void broadcast(String event, String version) {
+            given().contentType("application/json").body(Map.of("event", event, "data", Map.of("version", version)))
+                    .post("/mock/broadcast").then().statusCode(200);
         }
 
         @Test

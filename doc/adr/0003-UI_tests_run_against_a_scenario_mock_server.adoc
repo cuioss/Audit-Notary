@@ -6,7 +6,7 @@
 :source-highlighter: highlight.js
 
 // adr-metadata
-// summary: The end-to-end suite and manual UI work run against test-server, the application with a test login, a fixed clock and fixed data; a request the application does not answer yet is answered by the scenario files of web-mock, and one file lists for every request who answers it. The web unit tests read the same scenario files. The identity provider and the Git server are exercised only by the integration tests.
+// summary: The end-to-end suite and manual UI work run against test-server, the application with a test login, a clock that stands still until a test moves it and fixed data; a request the application does not answer yet is answered by the scenario files of web-mock, and one file lists for every request who answers it. The web unit tests read the same scenario files. The identity provider and the Git server are exercised only by the integration tests.
 // tags: testing, web-app, mock, e2e
 // affects: web-app, web-mock, test-server, web-e2e, audit-notary
 // supersedes:
@@ -39,7 +39,7 @@ application, and the suite stays green when the two differ.
 application does not answer yet is scripted, and a list says which is which.*
 
 * The module `test-server` is the application of `audit-notary` in JVM mode with three replacements: a test login that
-  opens a session for the user of a scenario without an identity provider, a fixed clock, and a configuration of its
+  opens a session for the user of a scenario without an identity provider, a clock that stands still until a test moves it, and a configuration of its
   own. It is not deployed.
 
 * The session, the session cookie, the anti-CSRF header and the `Origin` check are those of the application
