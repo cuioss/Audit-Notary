@@ -17,7 +17,6 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.http.HttpServerResponse;
 import io.vertx.core.internal.http.HttpServerRequestInternal;
 import io.vertx.core.internal.http.HttpServerRequestWrapper;
-import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 
@@ -38,8 +37,6 @@ final class StreamResponse extends AbstractResponseWrapper {
     private boolean statusScripted;
     /** Whether the stream shows a status of a scenario that is no longer played. */
     private boolean statusOutdated;
-    /** The last status of the application, sent or left out: the application sends one again only when it changes. */
-    private @Nullable Buffer applicationStatus;
 
     private StreamResponse(HttpServerResponse response) {
         super(response);
@@ -84,12 +81,17 @@ final class StreamResponse extends AbstractResponseWrapper {
         }
     }
 
-    /** Sends the last status of the application when the stream still shows the one of the scenario before. */
-    void statusOfTheApplication() {
+    /**
+     * Sends the status of the application when the stream still shows the one of the scenario before. The application
+     * itself sends its status again only when it changes.
+     *
+     * @param status the status, on one line
+     */
+    void statusOfTheApplication(String status) {
         synchronized (order) {
-            if (statusOutdated && applicationStatus != null) {
+            if (statusOutdated) {
                 statusOutdated = false;
-                super.write(applicationStatus.copy());
+                super.write(EVENT_FIELD + STATUS_EVENT + "\ndata:" + status + "\n\n");
             }
         }
     }
@@ -99,7 +101,6 @@ final class StreamResponse extends AbstractResponseWrapper {
     public Future<Void> write(Buffer frame) {
         synchronized (order) {
             if (isStatus(frame)) {
-                applicationStatus = frame.copy();
                 if (statusScripted) {
                     return Future.succeededFuture();
                 }

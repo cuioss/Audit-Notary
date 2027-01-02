@@ -136,8 +136,9 @@ their area is served by the application
 |`GET /api/v1/events`
 |None. An event of a scenario is written to the open streams of the application. Once the scenario has sent an event
 `status`, the streams open at that moment get no status of the application any more, so they show the scripted one until
-the scenario changes. A switch to a scenario that sends no status lets the status of the application through again. A
-stream opened later starts with the status of the application, which holds the members the scenario scripts
+the scenario changes. A switch to a scenario that sends no status sends these streams the status of the application,
+and lets every later one through again. A stream opened later starts with the status of the
+application, which holds the members the scenario scripts
 |===
 
 A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`, once the application has let it

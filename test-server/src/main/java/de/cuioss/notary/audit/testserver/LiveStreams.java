@@ -70,12 +70,16 @@ public class LiveStreams {
         open.forEach(StreamResponse::scenarioChosen);
     }
 
-    /** Sends the status of the application to every open stream that still shows the one of the scenario before. */
-    void statusOfTheApplication() {
+    /**
+     * Sends the status of the application to every open stream that still shows the one of the scenario before.
+     *
+     * @param status the status, on one line
+     */
+    void statusOfTheApplication(String status) {
         open.removeIf(LiveStreams::over);
         open.forEach(response -> {
             try {
-                response.statusOfTheApplication();
+                response.statusOfTheApplication(status);
             } catch (IllegalStateException _) {
                 // The application ended the stream between the check and the write.
                 open.remove(response);

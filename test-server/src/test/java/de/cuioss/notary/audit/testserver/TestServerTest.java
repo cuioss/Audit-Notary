@@ -677,8 +677,9 @@ class TestServerTest {
                 given().contentType("application/json").body(Map.of("scenario", file.toString()))
                         .post("/mock/scenario").then().statusCode(200);
 
-                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"version\"")
-                        && !line.contains("loginProvider")), "the application sends its changed status within its interval");
+                var status = lines.await(line -> line.startsWith("data:") && line.contains("\"version\""));
+                assertNotNull(status);
+                assertFalse(status.contains("loginProvider"), status);
             }
         }
 

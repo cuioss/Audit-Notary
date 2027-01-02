@@ -140,7 +140,7 @@ public class TestServerRoutes {
         var response = engine.handle(request);
         if (response.status() == 200) {
             startState.restore();
-            streams.statusOfTheApplication();
+            streams.statusOfTheApplication(startState.status());
         }
         return response;
     }
