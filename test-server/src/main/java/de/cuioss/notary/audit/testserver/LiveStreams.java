@@ -32,7 +32,9 @@ public class LiveStreams {
     private final Map<StreamResponse, HttpConnection> connections = new ConcurrentHashMap<>();
     private final Set<StreamResponse> open = connections.keySet();
     private final AtomicLong ids = new AtomicLong();
-    private final AtomicLong statusEvents = new AtomicLong();
+    /** Orders the events of the scenarios with the release of the status, so that no release undoes a newer status. */
+    private final Object sending = new Object();
+    private long statusEvents;
 
     /**
      * Remembers the response of an event stream the application is about to answer.
@@ -52,31 +54,45 @@ public class LiveStreams {
      * @param data  the event data
      */
     public void publish(String event, JsonNode data) {
-        if (StreamResponse.STATUS_EVENT.equals(event)) {
-            statusEvents.incrementAndGet();
-        }
-        String id = "scripted-" + ids.incrementAndGet();
-        open.removeIf(LiveStreams::over);
-        open.stream().filter(HttpServerResponse::headWritten).forEach(response -> {
-            try {
-                response.writeScripted(id, event, data.toString());
-            } catch (IllegalStateException _) {
-                // The application ended the stream between the check and the write: it gets no event.
-                open.remove(response);
+        synchronized (sending) {
+            if (StreamResponse.STATUS_EVENT.equals(event)) {
+                statusEvents++;
             }
-        });
+            String id = "scripted-" + ids.incrementAndGet();
+            open.removeIf(LiveStreams::over);
+            open.stream().filter(HttpServerResponse::headWritten).forEach(response -> send(response, id, event, data));
+        }
+    }
+
+    private void send(StreamResponse response, String id, String event, JsonNode data) {
+        try {
+            response.writeScripted(id, event, data.toString());
+        } catch (IllegalStateException _) {
+            // The application ended the stream between the check and the write: it gets no event.
+            open.remove(response);
+        }
     }
 
     /**
      * @return the number of events {@code status} the scenarios have sent
      */
     long statusEvents() {
-        return statusEvents.get();
+        synchronized (sending) {
+            return statusEvents;
+        }
     }
 
-    /** Lets the status of the application into every open stream again. */
-    void statusOfTheApplication() {
-        open.forEach(StreamResponse::statusOfTheApplication);
+    /**
+     * Lets the status of the application into every open stream again, unless a scenario has sent one meanwhile.
+     *
+     * @param known the number of events {@code status} up to which the scenarios no longer count
+     */
+    void statusOfTheApplication(long known) {
+        synchronized (sending) {
+            if (statusEvents == known) {
+                open.forEach(StreamResponse::statusOfTheApplication);
+            }
+        }
     }
 
     /**

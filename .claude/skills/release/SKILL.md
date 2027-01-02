@@ -195,18 +195,20 @@ NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/');
   0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
 COVERED="only documents changed after it"
 if test "$NOT_A_DOCUMENT" = .github/project.yml; then  # a version bump, and nothing else in that file, passes
-  LINES=$(git diff --no-ext-diff --no-textconv --no-color -U0 "$RUN_SHA" "$RELEASE_SHA" -- "$NOT_A_DOCUMENT") \
+  DIFF_TEXT=$(git diff --no-ext-diff --no-textconv --no-color -U0 "$RUN_SHA" "$RELEASE_SHA" -- "$NOT_A_DOCUMENT") \
     && NEW_FILE=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT" | tr -d '\0') \
     || { echo "ERROR: the change of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
   N='[0-9]+\.[0-9]+\.[0-9]+'
-  OTHER=$(printf '%s\n' "$LINES" | sed '1,/^+++ /d' \
+  OTHER=$(printf '%s\n' "$DIFF_TEXT" | sed '1,/^+++ /d' \
     | grep -v -E "^@@ |^[-+]  (current-version: $N|next-version: $N-SNAPSHOT)\$")
-  OLD=$(printf '%s\n' "$LINES" | sed -n 's/^-  current-version: //p')
-  NEW=$(printf '%s\n' "$LINES" | sed -n 's/^+  current-version: //p')
+  OLD=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^-  current-version: //p')
+  NEW=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^+  current-version: //p')
   if test -z "$OTHER" && test -n "$OLD" && test -n "$NEW" && test "$OLD" != "$NEW" \
     && test "$(printf '%s\n' "$OLD" "$NEW" | sort -V | tail -n 1)" = "$NEW" \
-    && ! printf '%s\n' "$LINES" | grep -q -E '^(old|new) mode ' \
-    && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2; then
+    && ! printf '%s\n' "$DIFF_TEXT" | grep -q -E '^(old|new) mode ' \
+    && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2 \
+    && test "$(printf '%s\n' "$NEW_FILE" | sed -n '/^release:/,/^[^ #]/p' | grep -c -E '^  (current|next)-version:')" = 2
+  then
     NOT_A_DOCUMENT=""; COVERED="only the version bump $OLD -> $NEW and documents changed after it"
   fi
 fi

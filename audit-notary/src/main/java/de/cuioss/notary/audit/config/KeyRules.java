@@ -14,8 +14,7 @@ import java.util.List;
 
 /**
  * The rules on the files the signing keys, the allowed signers and the Git credential lie in. The {@code service}
- * package implements them
- * with the Git library, because it is the only one that uses it (AUN-GEN-4).
+ * package implements them with the Git library, because it is the only one that uses it (AUN-GEN-4).
  */
 @FunctionalInterface
 public interface KeyRules {
