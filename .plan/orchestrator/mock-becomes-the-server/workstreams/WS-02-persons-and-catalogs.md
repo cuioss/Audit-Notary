@@ -19,8 +19,8 @@ The application answers the sixteen rows of the directory and the catalogs from 
 |------|--------|-------|
 | PLAN-08-pseudonyms-of-the-library | shipped (#340) | the scripted answers and the tests use the library's form of a pseudonym |
 | PLAN-09-repositories-open-for-writing | shipped (#342) | `git-directory` enters the build; writer, signature, anchor, seed in real repositories |
-| the catalogs | not staged | read, write, retire, import; waits for the owner's answer on the path |
-| the persons | not staged | own entry, first login, prefill, erasure, tags; after the catalogs, because a membership is checked against them |
+| the catalogs | transferred to `configurable-content-implementation` | read, write, retire, import; waits for the owner's answer on the path |
+| the persons | transferred to `configurable-content-implementation` | own entry, first login, prefill, erasure, tags; after the catalogs, because a membership is checked against them |
 
 ## Sequencing and Surface Notes
 

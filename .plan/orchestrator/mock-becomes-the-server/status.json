@@ -11,6 +11,11 @@
     {
       "id": "WS-02",
       "slug": "persons-and-catalogs",
+      "status": "transferred"
+    },
+    {
+      "id": "WS-03",
+      "slug": "leftovers",
       "status": "active"
     }
   ],

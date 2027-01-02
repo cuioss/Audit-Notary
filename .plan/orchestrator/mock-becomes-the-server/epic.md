@@ -80,6 +80,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 ## Queue annotations
 
+- PLAN-10 — the last plan of this epic: what waits for no later step. The steps that are not built go to `configurable-content-implementation` (its inbox message `mock-becomes-the-server-001.md`).
+
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
 - PLAN-03 — shipped as #332 and #335 (`landings/PLAN-03.md`). `testing.adoc` describes how an area moves; the later steps follow it.
@@ -149,6 +151,10 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   - 32, the clock of the person directory (75): the plan of the persons decides; the public factory of the library takes the system's clock, and the test server needs a fixed one.
   - 33, the findings on the lane (90): they stay in the two landing records, for its maintainers.
 
+- 2027-01-02 — **One final plan, then the epic closes** (owner). PLAN-10 settles every open item that waits for no later step. The rest of step 4 and the steps 5 to 13 go to `configurable-content-implementation`, whose parked plans wait for the steps 7 and 12. One plan for all of it was not possible: ten steps, most of them more than one plan, against the limits of about six deliverables and 100 files.
+  - Settled while it was written: the switch of the scenario without a login (`landings/PLAN-02.md`, L3-4) is corrected since PLAN-03, `TestServerRoutes.asUserOfTheScenario`.
+  - Accepted without a change: the list of the fixed lenses is held by tests, and the 10 s wait of the close has none.
+
 ## Open Defects
 
 > Snapshot of generation 1: `history.md:102-110`. What changed since stands here only; every entry here is live.
@@ -188,7 +194,8 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — each step takes out its own members]
   [decided 2026-12-29 — _Decisions_, handle-open item 12]
 - **The clock of the test server stands still.** _The Target_ says that it is movable; PLAN-01 built the fixed time, which its spec asked for. The first step that needs another day builds the move.
-  [keep: open_item — no staged step needs it]
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 13]
 
 > ↪ Archived to history.md § "PLAN-05: the native integration tests run and do not gate" — `/land-spec` reads them since PLAN-05 (#307)
@@ -196,14 +203,16 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 > ↪ Archived to history.md § "PLAN-07: a release does not ask for the native integration tests" — the release runbook asks for them since PLAN-07 (#318, `landings/PLAN-07.md`)
 
 - **A dispatch that repairs a failed version-bump release stops at Step 0** (`landings/PLAN-07.md`, L3-1): the merge of the version-bump PR changes `.github/project.yml` only, so its run skips the integration tests, and the check refuses that file. It waits for the next merge that runs the tests, or for a correction of the runbook. The first release is not affected.
-  [keep: open_item — due before the second release; no staged plan changes the runbook]
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
   [decided 2026-12-29 — _Decisions_, handle-open item 21]
 
 - **`workflow-core` before the first release.** `git-forms` brings it. A release of Audit Notary needs a release of it, and the version in the root POM has to follow the parent of the Git libraries.
   [keep: open_item — due before the first release]
   [decided 2027-01-02 — _Decisions_, handle-open item 28]
 - **The Git credential is not built** (AUN-AUTH-5): clone, fetch and push work only with a remote that asks for none.
-  [keep: open_item — due before the first installation]
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
   [decided 2027-01-02 — _Decisions_, handle-open item 29]
 
 <!-- condensed: history.md -->
