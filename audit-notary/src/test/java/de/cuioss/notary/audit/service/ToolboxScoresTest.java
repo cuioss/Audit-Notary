@@ -136,8 +136,8 @@ class ToolboxScoresTest {
         assertEquals(List.of("ta"), leftOutLater.tailoringDiffers());
         assertEquals(List.of("ta"), usedLater.tailoringDiffers());
         assertEquals(new PracticeDifference("ta", new Difference(0.5, null, null),
-                List.of(new StreamDifference("A", new Difference(1.0, null, null)),
-                        new StreamDifference("B", new Difference(0.0, null, null)))),
+                        List.of(new StreamDifference("A", new Difference(1.0, null, null)),
+                                new StreamDifference("B", new Difference(0.0, null, null)))),
                 leftOutLater.functions().get(1).practices().getFirst());
         assertEquals(new Difference(null, 0.5, null), usedLater.functions().get(1).practices().getFirst().score());
         assertEquals(Difference.of(with.overall(), without.overall()), leftOutLater.overall());
