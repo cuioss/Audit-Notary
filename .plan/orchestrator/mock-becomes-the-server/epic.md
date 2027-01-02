@@ -80,7 +80,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 ## Queue annotations
 
-- PLAN-10 — the last plan of this epic: what waits for no later step. The steps that are not built go to `configurable-content-implementation` (its inbox message `mock-becomes-the-server-001.md`).
+- PLAN-10 — shipped as #344 (`landings/PLAN-10.md`), the last plan of this epic. The steps that are not built go to `configurable-content-implementation` (its inbox message `mock-becomes-the-server-001.md`).
 
 > Snapshot of generation 1: `history.md:75-90`. What changed since stands here only; every entry here is live.
 
@@ -154,6 +154,9 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - 2027-01-02 — **One final plan, then the epic closes** (owner). PLAN-10 settles every open item that waits for no later step. The rest of step 4 and the steps 5 to 13 go to `configurable-content-implementation`, whose parked plans wait for the steps 7 and 12. One plan for all of it was not possible: ten steps, most of them more than one plan, against the limits of about six deliverables and 100 files.
   - Settled while it was written: the switch of the scenario without a login (`landings/PLAN-02.md`, L3-4) is corrected since PLAN-03, `TestServerRoutes.asUserOfTheScenario`.
   - Accepted without a change: the list of the fixed lenses is held by tests, and the 10 s wait of the close has none.
+- 2027-01-02 — **handle-open, sixth run**, threshold 70, after the landing of PLAN-10. Decided by the orchestrator:
+  - 34, the three minors of PLAN-10 (85): no plan; they go to `configurable-content-implementation` with the handover.
+  - 35, every defect and watch that is left (90): each waits for a step or a release this epic no longer holds, and goes there as well. The question on the path (item 25) stays the owner's and is asked there.
 
 ## Open Defects
 
@@ -165,7 +168,7 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
   [keep: open_item — the owner's answer is open]
   [decided 2027-01-02 — _Decisions_, handle-open items 25 and 26: put to the owner]
 
-- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06, PLAN-07, PLAN-03, PLAN-08 and PLAN-09 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
+- **The landing messages of PLAN-04, PLAN-01, PLAN-02, PLAN-05, PLAN-06, PLAN-07, PLAN-03, PLAN-08, PLAN-09 and PLAN-10 are incomplete in one key** (`total_tokens`): the harness measured none, so the lane wrote `unknown`. Nothing else is owed; a paste from those runs could only add the tokens.
   [keep: open_item — the lane cannot measure its tokens, so every runbook landing will read the same until it can]
   [decided 2026-12-29 — _Decisions_, handle-open item 2]
 > ↪ Archived to history.md § "PLAN-05: the path lists of the checks on `main`" — PLAN-05 corrected them (#307, `landings/PLAN-05.md`)
@@ -193,26 +196,17 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 - **What the test server hides.** The scenario replaces `degraded`, `repositories`, `user.name`, `rights` and `firstLoginRequired`, which the application answers too (`landings/PLAN-01.md`, L1-1). `rights` holds the application's rights per element for the scenario's user, and behind them the scripted rows per repository (`landings/PLAN-02.md`). Until such a member leaves `answers.txt`, the suite does not test the application's value; the step that moves its area takes it out.
   [keep: open_item — each step takes out its own members]
   [decided 2026-12-29 — _Decisions_, handle-open item 12]
-- **The clock of the test server stands still.** _The Target_ says that it is movable; PLAN-01 built the fixed time, which its spec asked for. The first step that needs another day builds the move.
-  PLAN-10 carries it.
-  [keep: open_item — PLAN-10 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open item 13]
+> ↪ Archived to history.md § "PLAN-10: the clock of the test server stands still" — `/mock/clock` moves it since PLAN-10 (#344)
 
 > ↪ Archived to history.md § "PLAN-05: the native integration tests run and do not gate" — `/land-spec` reads them since PLAN-05 (#307)
 
 > ↪ Archived to history.md § "PLAN-07: a release does not ask for the native integration tests" — the release runbook asks for them since PLAN-07 (#318, `landings/PLAN-07.md`)
 
-- **A dispatch that repairs a failed version-bump release stops at Step 0** (`landings/PLAN-07.md`, L3-1): the merge of the version-bump PR changes `.github/project.yml` only, so its run skips the integration tests, and the check refuses that file. It waits for the next merge that runs the tests, or for a correction of the runbook. The first release is not affected.
-  PLAN-10 carries it.
-  [keep: open_item — PLAN-10 carries it]
-  [decided 2026-12-29 — _Decisions_, handle-open item 21]
+> ↪ Archived to history.md § "PLAN-10: a dispatch that repairs a failed version-bump release" — Step 0 lets the version bump pass since PLAN-10 (#344)
 
 - **`workflow-core` before the first release.** `git-forms` brings it. A release of Audit Notary needs a release of it, and the version in the root POM has to follow the parent of the Git libraries.
   [keep: open_item — due before the first release]
   [decided 2027-01-02 — _Decisions_, handle-open item 28]
-- **The Git credential is not built** (AUN-AUTH-5): clone, fetch and push work only with a remote that asks for none.
-  PLAN-10 carries it.
-  [keep: open_item — PLAN-10 carries it]
-  [decided 2027-01-02 — _Decisions_, handle-open item 29]
+> ↪ Archived to history.md § "PLAN-10: the Git credential is not built" — PLAN-10 built it (#344, `landings/PLAN-10.md`)
 
 <!-- condensed: history.md -->

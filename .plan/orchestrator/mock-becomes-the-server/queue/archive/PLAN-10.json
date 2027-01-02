@@ -2,10 +2,10 @@
   "id": "PLAN-10",
   "slug": "leftovers-of-the-first-steps",
   "workstream": "WS-03",
-  "status": "running",
+  "status": "shipped",
   "lane": "runbook",
   "plan_marshall_plan_id": "rb-10-leftovers-of-the-first-steps",
-  "pr": "",
-  "landing": "",
+  "pr": "#344",
+  "landing": "landings/PLAN-10.md",
   "seq": 10
 }

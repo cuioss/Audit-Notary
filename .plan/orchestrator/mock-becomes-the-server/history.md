@@ -169,3 +169,24 @@ Steps 4 to 13 are cut into specs when the step before them has landed: their siz
 
 - **The user's own name and memberships** (`PUT /api/v1/directory/me`): the library has no write for them; step 4 needs it. Filed in the inbox of the library's epic.
   [decided 2026-12-29 — _Decisions_, handle-open item 10]
+
+## PLAN-10: the clock of the test server stands still
+
+- **The clock of the test server stands still.** _The Target_ says that it is movable; PLAN-01 built the fixed time, which its spec asked for. The first step that needs another day builds the move.
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 13]
+
+## PLAN-10: a dispatch that repairs a failed version-bump release
+
+- **A dispatch that repairs a failed version-bump release stops at Step 0** (`landings/PLAN-07.md`, L3-1): the merge of the version-bump PR changes `.github/project.yml` only, so its run skips the integration tests, and the check refuses that file. It waits for the next merge that runs the tests, or for a correction of the runbook. The first release is not affected.
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
+  [decided 2026-12-29 — _Decisions_, handle-open item 21]
+
+## PLAN-10: the Git credential is not built
+
+- **The Git credential is not built** (AUN-AUTH-5): clone, fetch and push work only with a remote that asks for none.
+  PLAN-10 carries it.
+  [keep: open_item — PLAN-10 carries it]
+  [decided 2027-01-02 — _Decisions_, handle-open item 29]

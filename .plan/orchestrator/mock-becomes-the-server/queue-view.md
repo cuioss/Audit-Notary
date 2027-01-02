@@ -9,9 +9,7 @@ NEXT ACTION: make sure its spec is on main (/land-spec reads it there); drain it
 TRANSFERRED to configurable-content-implementation (its inbox message mock-becomes-the-server-001.md): the rest of step 4 with the owner's open question on the path, the steps 5 to 13, the conditions of a release, the wishes to the library. Nothing of it is cut here any more.
 A SECOND orchestrator session may write in the shared ledger worktree: commit only your own paths.
 **Phase**: orchestrating
-**Archived**: 9 rows in queue/archive/, 9 files in plans/archive/ and 1 charters in workstreams/archive/
-**Running**:
-- PLAN-10 (WS-03) — plan=rb-10-leftovers-of-the-first-steps
+**Archived**: 10 rows in queue/archive/, 10 files in plans/archive/ and 2 charters in workstreams/archive/
 **Queue** (staged, in order):
 - (empty)
 
@@ -19,4 +17,4 @@ A SECOND orchestrator session may write in the shared ledger worktree: commit on
 
 | # | Plan | Workstream | Status | Surface (expected) | Lane |
 |---|------|------------|--------|--------------------|------|
-| 1 | PLAN-10 | WS-03 | running | .claude/skills/land-spec/; .claude/skills/release/SKILL.md; .github/workflows/e2e-sweeps.yml; audit-notary/README.adoc; audit-notary/src/; doc/adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc; doc/specification/authentication.adoc; doc/specification/configuration.adoc; doc/specification/deployment.adoc; doc/specification/testing.adoc; integration-tests/scripts/; integration-tests/src/; test-server/README.adoc; test-server/src/; test-server/start.sh; web-e2e/tests/threat-models.spec.js | runbook |
+| — | (empty) | — | — | — | — |

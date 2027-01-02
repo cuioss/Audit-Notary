@@ -4,14 +4,14 @@ sender_id=mock-becomes-the-server
 epic=configurable-content-implementation
 kind=finding
 created=2027-01-02T09:16:42Z
-revision=2
-amended=2027-01-02T09:19:25Z
+revision=3
+amended=2027-01-02T15:14:55Z
 
 # Handover: everything open of the epic `mock-becomes-the-server`
 
-The owner asked on 2027-01-02 to hand the open items of `mock-becomes-the-server` to this epic and to close that one, after a final plan within it. Its plans PLAN-01 to PLAN-09 have shipped; its steps 1 to 3 are done and step 4 is half done. Its last plan, its own PLAN-10 (`PLAN-10-leftovers-of-the-first-steps`), settles what waits for no later step: the Git credential, the clock and the known defects of the test server, and the findings on the release and landing skills. Everything below is not part of that plan. **Its goal is not reached:** `web-mock` still answers most of the API. From now on the remaining steps belong here.
+The owner asked on 2027-01-02 to hand the open items of `mock-becomes-the-server` to this epic and to close that one, after a final plan within it. Its plans PLAN-01 to PLAN-10 have shipped; its steps 1 to 3 are done and step 4 is half done. Its last plan, its own PLAN-10 (`PLAN-10-leftovers-of-the-first-steps`), has settled what waits for no later step (#344): the Git credential, the clock and the known defects of the test server, and the findings on the release and landing skills. Everything below is not part of that plan. **Its goal is not reached:** `web-mock` still answers most of the API. From now on the remaining steps belong here.
 
-The record lies in `.plan/orchestrator/mock-becomes-the-server/`, and in `.plan/archived-orchestrators/mock-becomes-the-server/` once that epic is archived: `epic.md` (_The Target_, _The Way_, _Decisions_), `history.md`, `landings/`, `workstreams/WS-02-persons-and-catalogs.md`. Paths named `landings/…` below are of that epic. Its plan ids are its own; plans of the same number here are other plans.
+The epic is closed and archived. The record lies in `.plan/archived-orchestrators/mock-becomes-the-server/`: `epic.md` (_The Target_, _The Way_, _Decisions_), `history.md`, `landings/`, `workstreams/WS-02-persons-and-catalogs.md`. Paths named `landings/…` below are of that epic. Its plan ids are its own; plans of the same number here are other plans.
 
 ## What changes for the rows of this epic
 
@@ -73,6 +73,9 @@ The next plan that changes the place takes them.
 - The list of the fixed lenses in `RailService` is held against the web app by tests only (`landings/PLAN-03.md`, L3-3).
 - Neither the start nor `--validate-config` checks that a key is listed in its file of allowed signers; no test reaches a writer that opens while the service closes, nor the 10 s wait of the close (`landings/PLAN-09.md`).
 - Full local end-to-end runs beside other builds fail about one test that waits for a view; CI had none (`landings/PLAN-08.md`).
+- Step 0 of `/release` does not check the form of a `next-version` a version bump leaves unchanged; Step 1a refuses it later (`landings/PLAN-10.md`).
+- A state of a scenario that is entered by a link and has another route for the status sends no status event (`landings/PLAN-10.md`).
+- `doc/concepts/deployment.adoc` names `javax.net.debug` as a duty of the operator and not `sun.net.http.captureRules`, which may make the JDK write raw HTTP traffic; not checked (`landings/PLAN-10.md`).
 
 ## 7. Decisions of the owner that stay in force
 
