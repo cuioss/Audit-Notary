@@ -77,35 +77,35 @@ public class SammModels {
     }
 
     private static SammModel model(JsonNode node) {
-        return new SammModel(text(node, "model"), text(node, "version"), text(node, "language"), text(node, "source"),
-                text(node, "licence"), text(node, "attribution"), list(node, "functions", SammModels::function));
+        return new SammModel(textOf(node, "model"), textOf(node, "version"), textOf(node, "language"), textOf(node, "source"),
+                textOf(node, "licence"), textOf(node, "attribution"), list(node, "functions", SammModels::function));
     }
 
     private static SammModel.BusinessFunction function(JsonNode node) {
-        return new SammModel.BusinessFunction(text(node, "id"), text(node, NAME),
+        return new SammModel.BusinessFunction(textOf(node, "id"), textOf(node, NAME),
                 list(node, "practices", SammModels::practice));
     }
 
     private static SammModel.SecurityPractice practice(JsonNode node) {
-        return new SammModel.SecurityPractice(text(node, "id"), text(node, "shortName"), text(node, NAME),
-                text(node, "description"), list(node, "streams", SammModels::stream));
+        return new SammModel.SecurityPractice(textOf(node, "id"), textOf(node, "shortName"), textOf(node, NAME),
+                textOf(node, "description"), list(node, "streams", SammModels::stream));
     }
 
     private static SammModel.PracticeStream stream(JsonNode node) {
-        return new SammModel.PracticeStream(text(node, "letter"), text(node, NAME),
+        return new SammModel.PracticeStream(textOf(node, "letter"), textOf(node, NAME),
                 list(node, "questions", SammModels::question));
     }
 
     private static SammModel.Question question(JsonNode node) {
-        return new SammModel.Question(text(node, "id"), node.required("level").intValue(), text(node, "activity"),
-                text(node, TEXT), list(node, "quality", JsonNode::textValue), list(node, "answers", SammModels::answer));
+        return new SammModel.Question(textOf(node, "id"), node.required("level").intValue(), textOf(node, "activity"),
+                textOf(node, TEXT), list(node, "quality", JsonNode::textValue), list(node, "answers", SammModels::answer));
     }
 
     private static SammModel.AnswerOption answer(JsonNode node) {
-        return new SammModel.AnswerOption(node.required("value").doubleValue(), text(node, TEXT));
+        return new SammModel.AnswerOption(node.required("value").doubleValue(), textOf(node, TEXT));
     }
 
-    private static String text(JsonNode node, String member) {
+    private static String textOf(JsonNode node, String member) {
         return node.required(member).textValue();
     }
 

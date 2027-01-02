@@ -42,12 +42,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @DisplayName("ScoreCalculator against the shared table of cases")
 class ScoreCasesTest {
 
-    private static final JsonNode TABLE = table();
+    private static final JsonNode TABLE = readTable();
     private static final SammModel MODEL = SammModels.find(TABLE.path("modelVersion").asText(), "en").orElseThrow();
 
     private final ScoreCalculator calculator = new ToolboxScores();
 
-    private static JsonNode table() {
+    private static JsonNode readTable() {
         try {
             return new ObjectMapper().readTree(Path.of("../web-app/src/test/score-cases.json").toFile());
         } catch (IOException e) {

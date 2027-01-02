@@ -92,7 +92,7 @@ class SammModelFilesTest {
 
     @Test
     @DisplayName("the files as the release ships them are valid, in another layout as well")
-    void shipped() throws Exception {
+    void shippedFiles() throws Exception {
         assertValid();
 
         write(ENGLISH, MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(model("en")));
