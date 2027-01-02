@@ -33,7 +33,7 @@ public enum ViolationCode {
     MIN_ITEMS,
     /** A key the file does not know. */
     UNKNOWN_PROPERTY,
-    /** A file that is no valid YAML. */
+    /** A file that is no valid YAML or, for a SAMM model file, no valid JSON. */
     SYNTAX,
     /** A file that is needed and missing or cannot be read. */
     FILE_NOT_FOUND,
@@ -90,6 +90,12 @@ public enum ViolationCode {
     NO_ROLLOVER,
     /** Entries of one element in {@code placement} whose days do not follow each other from an entry without one. */
     ROLLOVER_DAY,
+    /** An official original of a SAMM model version that differs from the one the release ships. */
+    MODEL_ORIGINAL_CHANGED,
+    /** A translation of a SAMM model version that breaks the structural rule. */
+    MODEL_STRUCTURE,
+    /** The files of a SAMM model version whose original the release does not ship, so that nothing compares them. */
+    MODEL_NOT_SHIPPED(Severity.WARNING),
     /** An icon name outside the closed icon set. */
     ICON_UNKNOWN(Severity.WARNING),
     /** A business function whose security practices are all switched off. */

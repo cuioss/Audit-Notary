@@ -164,6 +164,12 @@ score for both. When the two were taken with different tailorings, the response 
 tailoring differs, and the view shows the notice; each assessment is scored with its own tailoring (<<AUN-SAMM-8>>).
 Two assessments of different model versions are refused with `MODEL_VERSIONS_DIFFER`.
 
+The calculation is built: `ScoreCalculator` answers the scores, the maximum achievable, the gaps and the comparison, or
+its refusal, from a model, the answers and a tailoring. The web app computes the scores of a workshop itself
+(`web-app/src/lib/samm/scores.ts`) and knows no tailoring. One table of cases, `web-app/src/test/score-cases.json`, is
+read by the tests of both, so the two give the same figures; the cases with a tailoring are read on the server only.
+Not built yet: a request the application answers with these figures, and the cache in the index.
+
 [#AUN-SAMM-6]
 == AUN-SAMM-6: Targets and Gaps
 
@@ -217,7 +223,9 @@ This section states the language of the model only; where the model versions the
   is no text of the OWASP SAMM project and says so in its attribution.
 
 * *Where they live.* The variants of a pinned model version are structure: they are kept in the configuration area,
-  in `modules/samm/models/<version>/` beside the module file `modules/samm.yaml` (<<_configuration>>). The release carries them only as the default that switching the SAMM module on writes; from then
+  one file `modules/samm/models/<version>/<language>.json` each, such as `en.json`, beside the module file
+  `modules/samm.yaml` (<<_configuration>>). The release ships v2.2.0, the original and the German translation, each with
+  its notice; it does not ship v2.1.0. The release carries them only as the default that switching the SAMM module on writes; from then
   on the installation's copy in the configuration area is the one in use.
 
 * *Which one is shown.* Which values `content-language` may take is the one rule of
@@ -229,15 +237,15 @@ This section states the language of the model only; where the model versions the
 
 * *Editing.* The official original is read-only: it is checked against the copy the release ships, and a change to it
   is refused. A translation may be edited; an edit that changes its ids or its structure is refused by the rule below.
-  Not built yet: neither refusal exists; the validation of a configuration is the place that will run both.
+  The validation of a configuration runs both (xref:configuration.adoc#_model_files[Configuration, The SAMM Model Files]).
 
 [#_the_structural_rule]
 === The Structural Rule
 
 A variant matches its original when all of these hold. The check of the model variants in the web mock and the
-validation of a configuration both follow this one rule; only the first is built: `SammModelVariantsTest` checks
-the rule against the model files of the web mock, and the validation of a configuration, which will run the rule on
-the variants in the configuration area, does not read the model variants yet.
+validation of a configuration both follow this one rule: `SammModelVariantsTest` checks the model files of the web mock,
+and the validation of a configuration checks the translations in the configuration area
+(xref:configuration.adoc#_model_files[Configuration, The SAMM Model Files]).
 
 * it has exactly the ids of the original, none missing and none added;
 * it has the structure of the original: the same members, and every list with the same entries in the same order;
@@ -283,7 +291,7 @@ SAMM is a module: an installation switches it on, sets the states of its module 
 (xref:configuration.adoc#_module_files[Configuration, Module Files];
 xref:../concepts/configurable-content.adoc#_what_a_module_lets_an_installation_set[Configurable Content, What a Module
 Lets an Installation Set]). A part is `used`, `shown` or `off`; a part another part relies on cannot be `off` while that
-part is `used` or `shown`. The validation of the file is built; the states and settings have no effect on a view yet.
+part is `used` or `shown`. The validation of the file and of the model files is built; the states and settings have no effect on a view yet.
 
 [cols="2,2,3,2"]
 |===

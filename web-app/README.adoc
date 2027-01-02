@@ -91,7 +91,9 @@ of a release (`diff.ts`) and the question before a page with typed content is le
 |What each area knows apart from its views: models and rules (`model.ts`), words, scores, wizard and editor state. The
 two administration areas hold the state of their editors (`categories/editor.svelte.ts`, `configuration/editor.svelte.ts`),
 the record of changes in words (`diff.ts`), the periods in words (`configuration/period.ts`) and the edit kept for the
-return from the identity provider (`configuration/pending.ts`, to be replaced by Token Sheriff SESSION-8). The app holds
+return from the identity provider (`configuration/pending.ts`, to be replaced by Token Sheriff SESSION-8). The test of
+`samm/scores.ts` and the one of the server's `ScoreCalculator` read one table of cases, `src/test/score-cases.json`, so
+both compute the same scores. The app holds
 no list of catalogs: `catalogs/catalogs.ts` keeps the store of the declared catalogs (`declaredCatalogs`), read once per
 session from `GET /api/v1/catalogs` by `loadDeclaredCatalogs`, and `isCatalog` and `refAddress` answer from that store
 only, so a list that is not read, or could not be read, names no catalog and links no reference. The same file reads a

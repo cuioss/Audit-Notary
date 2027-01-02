@@ -1,0 +1,2039 @@
+{
+  "model": "OWASP SAMM",
+  "version": "v2.2.0",
+  "source": "https://github.com/owaspsamm/core/tree/v2.2.0/model",
+  "licence": "CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Inoffizielle deutsche Übersetzung des OWASP SAMM Core-Modells v2.2.0 (OWASP SAMM project, CC BY-SA 4.0) durch das Projekt Audit Notary; verändert durch die Übersetzung, keine Fassung des OWASP SAMM project. Siehe samm-model-v2.2.0.de.NOTICE.txt.",
+  "language": "de",
+  "functions": [
+    {
+      "id": "governance",
+      "name": "Steuerung",
+      "practices": [
+        {
+          "id": "sm",
+          "shortName": "SM",
+          "name": "Strategie und Kennzahlen",
+          "description": "Diese Praxis legt mit einem Gesamtplan die Grundlage für Ihre Aktivitäten rund um sichere Software.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Erstellen und Fördern",
+              "questions": [
+                {
+                  "id": "sm-a-1",
+                  "level": 1,
+                  "activity": "Die Risikobereitschaft der Organisation ermitteln",
+                  "text": "Kennen Sie die unternehmensweite Risikobereitschaft für Ihre Anwendungen?",
+                  "quality": [
+                    "Sie erfassen die Risikobereitschaft der Geschäftsleitung Ihrer Organisation",
+                    "Die Leitung der Organisation prüft und genehmigt die Zusammenstellung der Risiken",
+                    "Sie ermitteln die wichtigsten geschäftlichen und technischen Bedrohungen für Ihre Werte und Daten",
+                    "Sie dokumentieren Risiken und legen sie an einem zugänglichen Ort ab"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, sie umfasst allgemeine Risiken"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, sie umfasst organisationsspezifische Risiken"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, sie umfasst Risiken und Chancen"
+                    }
+                  ]
+                },
+                {
+                  "id": "sm-a-2",
+                  "level": 2,
+                  "activity": "Die Sicherheitsstrategie festlegen",
+                  "text": "Haben Sie einen strategischen Plan für die Anwendungssicherheit und treffen Sie Entscheidungen anhand dieses Plans?",
+                  "quality": [
+                    "Der Plan spiegelt die geschäftlichen Prioritäten und die Risikobereitschaft der Organisation wider",
+                    "Der Plan enthält messbare Meilensteine und ein Budget",
+                    "Der Plan steht im Einklang mit den geschäftlichen Treibern und Risiken der Organisation",
+                    "Der Plan beschreibt eine Roadmap für strategische und taktische Initiativen",
+                    "Die Beteiligten, einschließlich der Entwicklungsteams, tragen den Plan mit"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, wir haben einen Plan, der sich für Entscheidungen nutzen lässt"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, wir ziehen den Plan vor wichtigen Entscheidungen zu Rate"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, wir ziehen den Plan oft zu Rate, und er ist auf unsere Strategie für die Anwendungssicherheit abgestimmt"
+                    }
+                  ]
+                },
+                {
+                  "id": "sm-a-3",
+                  "level": 3,
+                  "activity": "Sicherheits- und Geschäftsstrategie aufeinander abstimmen",
+                  "text": "Überprüfen und aktualisieren Sie den strategischen Plan für die Anwendungssicherheit regelmäßig?",
+                  "quality": [
+                    "Sie überprüfen und aktualisieren den Plan, wenn sich das geschäftliche Umfeld, die Organisation oder ihre Risikobereitschaft wesentlich ändern",
+                    "Zur Aktualisierung des Plans gehört, ihn mit allen Beteiligten zu überprüfen und die geschäftlichen Treiber und Strategien zu aktualisieren",
+                    "Sie passen den Plan und die Roadmap anhand der Erkenntnisse aus abgeschlossenen Aktivitäten der Roadmap an",
+                    "Sie veröffentlichen den Fortschritt der Aktivitäten der Roadmap und stellen sicher, dass er allen Beteiligten zugänglich ist"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, aber die Überprüfung erfolgt anlassbezogen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, wir überprüfen ihn regelmäßig"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, wir überprüfen ihn fortlaufend"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Messen und Verbessern",
+              "questions": [
+                {
+                  "id": "sm-b-1",
+                  "level": 1,
+                  "activity": "Grundlegende Sicherheitskennzahlen festlegen",
+                  "text": "Messen Sie die Wirksamkeit und Effizienz des Programms für Anwendungssicherheit über alle Anwendungen hinweg mit einer Reihe von Kennzahlen?",
+                  "quality": [
+                    "Sie dokumentieren jede Kennzahl, einschließlich einer Beschreibung der Quellen, der Abdeckung der Messung und einer Anleitung, wie sich mit ihr Entwicklungen der Anwendungssicherheit erklären lassen",
+                    "Die Kennzahlen umfassen die Messkategorien Aufwand, Ergebnis und Umfeld",
+                    "Die meisten Kennzahlen werden häufig gemessen, sind leicht oder kostengünstig zu erheben und werden als Anzahl oder Prozentsatz angegeben",
+                    "Die Teams für Anwendungssicherheit und Entwicklung veröffentlichen Kennzahlen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für eine Kategorie von Kennzahlen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für zwei Kategorien von Kennzahlen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für alle drei Kategorien von Kennzahlen"
+                    }
+                  ]
+                },
+                {
+                  "id": "sm-b-2",
+                  "level": 2,
+                  "activity": "Strategische KPIs festlegen",
+                  "text": "Haben Sie aus den verfügbaren Kennzahlen der Anwendungssicherheit Leistungskennzahlen (KPIs) abgeleitet?",
+                  "quality": [
+                    "Sie legen KPIs erst fest, wenn Sie genug Informationen für realistische Ziele gesammelt haben",
+                    "Sie entwickeln KPIs mit Rückhalt der Leitung und der für die Anwendungssicherheit zuständigen Teams",
+                    "Die KPIs stehen den Anwendungsteams zur Verfügung und enthalten Schwellenwerte für das Hinnehmbare sowie eine Anleitung für den Fall, dass Teams handeln müssen",
+                    "Der Erfolg des Programms für Anwendungssicherheit ist anhand der festgelegten KPIs klar erkennbar"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einige der Kennzahlen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Kennzahlen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Kennzahlen"
+                    }
+                  ]
+                },
+                {
+                  "id": "sm-b-3",
+                  "level": 3,
+                  "activity": "Das Sicherheitsprogramm über Kennzahlen steuern",
+                  "text": "Aktualisieren Sie die Strategie und die Roadmap der Anwendungssicherheit anhand der Kennzahlen und KPIs der Anwendungssicherheit?",
+                  "quality": [
+                    "Sie überprüfen die KPIs mindestens jährlich auf ihre Effizienz und Wirksamkeit",
+                    "KPIs und Kennzahlen der Anwendungssicherheit lösen die meisten Änderungen der Strategie für die Anwendungssicherheit aus"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, aber die Überprüfung erfolgt anlassbezogen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, wir überprüfen sie regelmäßig"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, wir überprüfen sie fortlaufend"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pc",
+          "shortName": "PC",
+          "name": "Richtlinien und Compliance",
+          "description": "Diese Praxis sorgt dafür, dass interne und externe Standards und Vorschriften eingehalten werden.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Richtlinien und Standards",
+              "questions": [
+                {
+                  "id": "pc-a-1",
+                  "level": 1,
+                  "activity": "Richtlinien und Standards festlegen",
+                  "text": "Haben Sie gemeinsame Richtlinien und Standards, die Sie in der ganzen Organisation anwenden?",
+                  "quality": [
+                    "Sie haben bestehende, für die Branche der Organisation geeignete Standards an die Besonderheiten Ihres Fachgebiets angepasst",
+                    "Ihre Standards sind auf Ihre Richtlinien abgestimmt und enthalten technologiespezifische Anleitungen zur Umsetzung"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einige Anwendungen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Anwendungen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Anwendungen"
+                    }
+                  ]
+                },
+                {
+                  "id": "pc-a-2",
+                  "level": 2,
+                  "activity": "Prüfverfahren entwickeln",
+                  "text": "Veröffentlichen Sie die Richtlinien der Organisation als Testskripte oder Runbooks, damit die Entwicklungsteams sie leicht auslegen können?",
+                  "quality": [
+                    "Sie erstellen, wo sinnvoll, Prüflisten und Testskripte, die auf die Anforderungen der Richtlinie und die Anleitungen zur Umsetzung in den zugehörigen Standards abgestimmt sind",
+                    "Sie erstellen Fassungen, die an jede Entwicklungsmethode und Technologie der Organisation angepasst sind"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, einen Teil der Inhalte"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, mindestens die Hälfte der Inhalte"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, die meisten oder alle Inhalte"
+                    }
+                  ]
+                },
+                {
+                  "id": "pc-a-3",
+                  "level": 3,
+                  "activity": "Die Einhaltung von Richtlinien und Standards messen",
+                  "text": "Berichten Sie regelmäßig über die Einhaltung von Richtlinien und Standards und nutzen Sie diese Informationen, um die Verbesserung der Einhaltung zu steuern?",
+                  "quality": [
+                    "Sie haben (wenn möglich automatisierte) Verfahren, um regelmäßig Berichte zur Einhaltung zu erstellen",
+                    "Sie stellen die Berichte zur Einhaltung allen relevanten Beteiligten zu",
+                    "Die Beteiligten nutzen die berichteten Informationen zum Stand der Einhaltung, um Bereiche mit Verbesserungsbedarf zu erkennen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, aber die Berichte entstehen anlassbezogen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, wir berichten in regelmäßigen Abständen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, wir berichten fortlaufend"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Compliance-Management",
+              "questions": [
+                {
+                  "id": "pc-b-1",
+                  "level": 1,
+                  "activity": "Compliance-Anforderungen ermitteln",
+                  "text": "Haben Sie ein vollständiges Bild Ihrer externen Compliance-Pflichten?",
+                  "quality": [
+                    "Sie haben alle Quellen externer Compliance-Pflichten ermittelt",
+                    "Sie haben die Compliance-Pflichten aus allen Quellen erfasst und miteinander abgeglichen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einige Anwendungen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Anwendungen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Anwendungen"
+                    }
+                  ]
+                },
+                {
+                  "id": "pc-b-2",
+                  "level": 2,
+                  "activity": "Richtlinien- und Compliance-Anforderungen vereinheitlichen",
+                  "text": "Haben Sie einheitliche Sicherheitsanforderungen und Prüfverfahren, die die externen Compliance-Pflichten der Organisation abdecken?",
+                  "quality": [
+                    "Sie ordnen jeder externen Compliance-Pflicht klar festgelegte Anforderungen an die Anwendungen zu",
+                    "Sie legen Prüfverfahren fest, einschließlich automatisierter Tests, um die Erfüllung der Compliance-bezogenen Anforderungen zu prüfen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einige Pflichten"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Pflichten"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Pflichten"
+                    }
+                  ]
+                },
+                {
+                  "id": "pc-b-3",
+                  "level": 3,
+                  "activity": "Die Einhaltung externer Anforderungen messen",
+                  "text": "Berichten Sie regelmäßig über die Einhaltung externer Compliance-Pflichten und nutzen Sie diese Informationen, um Compliance-Lücken gezielt zu schließen?",
+                  "quality": [
+                    "Sie haben eingeführte, klar festgelegte Compliance-Kennzahlen",
+                    "Sie messen die Compliance-Kennzahlen der Anwendungen regelmäßig und berichten darüber",
+                    "Die Beteiligten nutzen die berichteten Informationen zum Stand der Einhaltung, um Compliance-Lücken zu erkennen und ihre Behebung zu priorisieren"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, aber die Berichte entstehen anlassbezogen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, wir berichten in regelmäßigen Abständen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, wir berichten fortlaufend"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "eg",
+          "shortName": "EG",
+          "name": "Schulung und Anleitung",
+          "description": "Diese Praxis zielt darauf, das Wissen der Organisation über sichere Software zu vergrößern.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Schulung und Bewusstsein",
+              "questions": [
+                {
+                  "id": "eg-a-1",
+                  "level": 1,
+                  "activity": "Alle Beteiligten für das Thema sensibilisieren",
+                  "text": "Verlangen Sie von den an der Anwendungsentwicklung beteiligten Mitarbeitenden, an einer Schulung zum Softwareentwicklungszyklus (SDLC) teilzunehmen?",
+                  "quality": [
+                    "Die Schulung ist wiederholbar, einheitlich und für alle verfügbar, die am Lebenszyklus der Softwareentwicklung beteiligt sind",
+                    "Die Schulung enthält relevante Inhalte aus den aktuellen OWASP Top 10 und behandelt Grundsätze wie minimale Rechte (Least Privilege), gestaffelte Verteidigung (Defense-in-Depth), sicheres Versagen (Fail Secure), vollständige Vermittlung (Complete Mediation), Sitzungsverwaltung (Session Management), offener Entwurf (Open Design) und psychologische Akzeptanz (Psychological Acceptability)",
+                    "Die Teilnehmenden bestätigen die Schulung mit einer Unterschrift oder einer Bestätigung",
+                    "Sie haben die Schulungsinhalte in den letzten 12 Monaten überprüft und alle nötigen Aktualisierungen vorgenommen",
+                    "Alle neuen betroffenen Mitarbeitenden müssen die Schulung während ihrer Einarbeitung abschließen",
+                    "Vorhandene betroffene Mitarbeitende müssen die Schulung abschließen, wenn Inhalte hinzugefügt oder überarbeitet werden, oder mindestens alle 24 Monate eine Auffrischung absolvieren, je nachdem, was zuerst eintritt"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, von einigen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, von mindestens der Hälfte"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, von den meisten oder allen"
+                    }
+                  ]
+                },
+                {
+                  "id": "eg-a-2",
+                  "level": 2,
+                  "activity": "Sicherheitsschulungen anpassen",
+                  "text": "Ist die Schulung auf einzelne Rollen wie Entwickler, Tester oder Security Champions zugeschnitten?",
+                  "quality": [
+                    "Die Schulung umfasst alle Themen von Reifegrad 1 und ergänzt spezifischere Werkzeuge, Techniken und Vorführungen",
+                    "Die Schulung ist für alle Mitarbeitenden und Auftragnehmer verpflichtend",
+                    "In die Schulung fließen Beiträge interner Fachleute und der Teilnehmenden ein",
+                    "Die Schulung enthält Vorführungen intern entwickelter Werkzeuge und Techniken",
+                    "Sie nutzen Rückmeldungen, um künftige Schulungen zu verbessern und praxisnäher zu machen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einen Teil der Schulungen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Schulungen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Schulungen"
+                    }
+                  ]
+                },
+                {
+                  "id": "eg-a-3",
+                  "level": 3,
+                  "activity": "Sicherheitsanleitungen vereinheitlichen",
+                  "text": "Haben Sie ein Lernmanagementsystem oder etwas Gleichwertiges eingeführt, um Schulungen und Zertifizierungen der Mitarbeitenden nachzuverfolgen?",
+                  "quality": [
+                    "Schulungen und Zertifizierungen werden mit einem Lernmanagementsystem (LMS) nachverfolgt",
+                    "Die Schulung beruht auf internen Standards, Richtlinien und Verfahren",
+                    "Sie entscheiden anhand von Zertifizierungsprogrammen oder Teilnahmenachweisen über den Zugang zu Entwicklungssystemen und -ressourcen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einen Teil der Schulungen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Schulungen"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Schulungen"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Organisation und Kultur",
+              "questions": [
+                {
+                  "id": "eg-b-1",
+                  "level": 1,
+                  "activity": "Security Champions benennen",
+                  "text": "Haben Sie für jedes Entwicklungsteam einen Security Champion benannt?",
+                  "quality": [
+                    "Security Champions erhalten eine angemessene Schulung",
+                    "Die Teams für Anwendungssicherheit und Entwicklung werden von den Security Champions regelmäßig über den Gesamtstand der Sicherheitsinitiativen und Korrekturen unterrichtet",
+                    "Der Security Champion prüft die Ergebnisse externer Tests, bevor sie in das Backlog der Anwendung aufgenommen werden"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, für einige Teams"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für mindestens die Hälfte der Teams"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die meisten oder alle Teams"
+                    }
+                  ]
+                },
+                {
+                  "id": "eg-b-2",
+                  "level": 2,
+                  "activity": "Kompetenzzentren einrichten",
+                  "text": "Hat die Organisation ein Kompetenzzentrum für sichere Software (Secure Software Center of Excellence, SSCE)?",
+                  "quality": [
+                    "Das SSCE hat eine Satzung, die seine Rolle in der Organisation festlegt",
+                    "Die Entwicklungsteams besprechen alle wesentlichen Änderungen der Architektur mit dem SSCE",
+                    "Das SSCE veröffentlicht Standards und Leitlinien für den Entwicklungszyklus (SDLC) zur Anwendungssicherheit",
+                    "Product Champions sind dafür verantwortlich, den Einsatz bestimmter Sicherheitswerkzeuge zu fördern"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, wir haben mit der Einführung begonnen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für einen Teil der Organisation"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die ganze Organisation"
+                    }
+                  ]
+                },
+                {
+                  "id": "eg-b-3",
+                  "level": 3,
+                  "activity": "Eine Sicherheits-Community aufbauen",
+                  "text": "Gibt es ein zentrales Portal, über das Entwickler und Fachleute für Anwendungssicherheit aus verschiedenen Teams und Geschäftsbereichen kommunizieren und Informationen teilen können?",
+                  "quality": [
+                    "Die Organisation fördert die Nutzung eines einzigen Portals über verschiedene Teams und Geschäftsbereiche hinweg",
+                    "Das Portal dient für zeitnahe Informationen wie Meldungen zu Sicherheitsvorfällen, Aktualisierungen von Werkzeugen, Änderungen an Architekturstandards und ähnliche Mitteilungen",
+                    "Entwickler und Architekten kennen das Portal weithin als zentrale Ablage der organisationsspezifischen Informationen zur Anwendungssicherheit",
+                    "Alle Inhalte gelten als dauerhaft und sind durchsuchbar",
+                    "Das Portal bietet Zugriff auf anwendungsspezifische Sicherheitskennzahlen"
+                  ],
+                  "answers": [
+                    {
+                      "value": 0,
+                      "text": "Nein"
+                    },
+                    {
+                      "value": 0.25,
+                      "text": "Ja, wir haben mit der Einführung begonnen"
+                    },
+                    {
+                      "value": 0.5,
+                      "text": "Ja, für einen Teil der Organisation"
+                    },
+                    {
+                      "value": 1,
+                      "text": "Ja, für die ganze Organisation"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "design",
+      "name": "Entwurf",
+      "practices": [
+        {
+          "id": "ta",
+          "shortName": "TA",
+          "name": "Bedrohungsbewertung",
+          "description": "Diese Praxis zielt darauf, mögliche Bedrohungen in Anwendungen zu erkennen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Risikoprofil der Anwendung",
+              "questions": [
+                {
+                  "id": "ta-a-1", "level": 1,
+                  "activity": "Risikobewertungen der Anwendungen durchführen",
+                  "text": "Stufen Sie Anwendungen anhand einfacher, vorab festgelegter Fragen nach ihrem geschäftlichen Risiko ein?",
+                  "quality": [
+                    "Es gibt eine vereinbarte Risikoeinstufung",
+                    "Das Anwendungsteam versteht die Risikoeinstufung",
+                    "Die Risikoeinstufung deckt die entscheidenden Aspekte der geschäftlichen Risiken ab, denen die Organisation gegenübersteht",
+                    "Die Organisation hat ein Verzeichnis der betroffenen Anwendungen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "ta-a-2", "level": 2,
+                  "activity": "Risikoprofile in einem Verzeichnis führen",
+                  "text": "Bewerten Sie das geschäftliche Risiko anhand zentral geführter, quantifizierter Risikoprofile der Anwendungen?",
+                  "quality": [
+                    "Das Risikoprofil der Anwendung entspricht dem Risikostandard der Organisation",
+                    "Das Risikoprofil der Anwendung umfasst die Auswirkungen auf Sicherheit und Datenschutz",
+                    "Sie prüfen die Qualität des Risikoprofils manuell und/oder automatisiert",
+                    "Die Risikoprofile der Anwendungen werden in einem zentralen Verzeichnis abgelegt"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "ta-a-3", "level": 3,
+                  "activity": "Risikoprofile regelmäßig überprüfen",
+                  "text": "Überprüfen und aktualisieren Sie die Risikoprofile Ihrer Anwendungen regelmäßig?",
+                  "quality": [
+                    "Der Risikostandard der Organisation berücksichtigt frühere Rückmeldungen, um die Bewertungsmethode zu verbessern",
+                    "Wesentliche Änderungen der Anwendung oder des geschäftlichen Umfelds lösen eine Überprüfung der betroffenen Risikoprofile aus"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, aber anlassbezogen" },
+                    { "value": 0.5, "text": "Ja, regelmäßig" },
+                    { "value": 1, "text": "Ja, fortlaufend" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Bedrohungsmodellierung",
+              "questions": [
+                {
+                  "id": "ta-b-1", "level": 1,
+                  "activity": "Grundlegende Bedrohungsmodellierung durchführen",
+                  "text": "Erkennen und behandeln Sie Schwächen im Architekturentwurf mit Bedrohungsmodellierung?",
+                  "quality": [
+                    "Sie führen eine Bedrohungsmodellierung für Anwendungen mit hohem Risiko durch",
+                    "Sie verwenden einfache Prüflisten für Bedrohungen, etwa STRIDE",
+                    "Sie bewahren das Ergebnis eines Bedrohungsmodells für die spätere Verwendung auf"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "ta-b-2", "level": 2,
+                  "activity": "Bedrohungsmodellierung vereinheitlichen und ausweiten",
+                  "text": "Verwenden Sie eine einheitliche Methode, die auf die Risikostufen Ihrer Anwendungen abgestimmt ist?",
+                  "quality": [
+                    "Sie schulen Ihre Architekten, Security Champions und andere Beteiligte darin, Bedrohungsmodellierung praktisch durchzuführen",
+                    "Ihre Methode der Bedrohungsmodellierung umfasst mindestens Diagramme, das Erkennen von Bedrohungen, Gegenmaßnahmen gegen Entwurfsschwächen und die Prüfung der Ergebnisse Ihres Bedrohungsmodells",
+                    "Änderungen der Anwendung oder des geschäftlichen Umfelds lösen eine Überprüfung der betroffenen Bedrohungsmodelle aus",
+                    "Sie erfassen die Ergebnisse der Bedrohungsmodellierung mit den Werkzeugen, die Ihre Anwendungsteams verwenden"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "ta-b-3", "level": 3,
+                  "activity": "Bedrohungsmodellierung optimieren",
+                  "text": "Überprüfen und aktualisieren Sie die Methode der Bedrohungsmodellierung für Ihre Anwendungen regelmäßig?",
+                  "quality": [
+                    "Die Methode der Bedrohungsmodellierung berücksichtigt frühere Rückmeldungen zur Verbesserung",
+                    "Sie überprüfen die vorhandenen Bedrohungsmodelle regelmäßig (zum Beispiel jährlich), um festzustellen, dass keine neuen Bedrohungen für Ihre Anwendungen relevant sind",
+                    "Sie automatisieren Teile Ihres Vorgehens bei der Bedrohungsmodellierung mit Werkzeugen für Bedrohungsmodellierung"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, aber die Überprüfung erfolgt anlassbezogen" },
+                    { "value": 0.5, "text": "Ja, wir überprüfen sie regelmäßig" },
+                    { "value": 1, "text": "Ja, wir überprüfen sie fortlaufend" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sr",
+          "shortName": "SR",
+          "name": "Sicherheitsanforderungen",
+          "description": "Diese Praxis zielt darauf, angemessene Sicherheitsanforderungen an Ihre Software und an Ihre Softwarelieferanten festzulegen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Anforderungen an die Software",
+              "questions": [
+                {
+                  "id": "sr-a-1", "level": 1,
+                  "activity": "Sicherheitsanforderungen ermitteln",
+                  "text": "Legen die Projektteams während der Entwicklung Sicherheitsanforderungen fest?",
+                  "quality": [
+                    "Die Teams leiten Sicherheitsanforderungen aus funktionalen Anforderungen und aus Anliegen der Kunden oder der Organisation ab",
+                    "Sicherheitsanforderungen sind konkret, messbar und angemessen",
+                    "Sicherheitsanforderungen entsprechen der Basis der Organisation"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sr-a-2", "level": 2,
+                  "activity": "Sicherheitsanforderungen vereinheitlichen und einbinden",
+                  "text": "Legen Sie in den Ergebnissen der Erhebung von Sicherheitsanforderungen deren Struktur und Priorisierung fest?",
+                  "quality": [
+                    "Sicherheitsanforderungen berücksichtigen fachspezifisches Wissen, wenn Richtlinien und Anleitungen auf die Produktentwicklung angewandt werden",
+                    "Fachleute des Fachgebiets wirken an der Festlegung der Anforderungen mit",
+                    "Sie haben eine vereinbarte, strukturierte Schreibweise für Sicherheitsanforderungen",
+                    "Die Entwicklungsteams haben einen Security Champion, der Sicherheitsanforderungen und ihre Ergebnisse prüft"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                },
+                {
+                  "id": "sr-a-3", "level": 3,
+                  "activity": "Ein Rahmenwerk für Sicherheitsanforderungen entwickeln",
+                  "text": "Nutzen Sie ein einheitliches Rahmenwerk für Anforderungen, um die Erhebung von Sicherheitsanforderungen zu vereinfachen?",
+                  "quality": [
+                    "Den Projektteams steht ein Rahmenwerk für Sicherheitsanforderungen zur Verfügung",
+                    "Das Rahmenwerk ist nach allgemeinen und nach standardbasierten Anforderungen gegliedert",
+                    "Das Rahmenwerk gibt klare Hinweise zur Qualität von Anforderungen und dazu, wie man sie beschreibt",
+                    "Das Rahmenwerk lässt sich an konkrete geschäftliche Anforderungen anpassen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Sicherheit der Lieferanten",
+              "questions": [
+                {
+                  "id": "sr-b-1", "level": 1,
+                  "activity": "Lieferanten bewerten",
+                  "text": "Prüfen die Beteiligten die Zusammenarbeit mit Lieferanten auf Sicherheitsanforderungen und Vorgehensweise?",
+                  "quality": [
+                    "Sie erwägen, beim Abschluss von Vereinbarungen mit Dritten konkrete Sicherheitsanforderungen, Aktivitäten und Prozesse aufzunehmen",
+                    "Ein Fragebogen für Lieferanten liegt vor und wird genutzt, um die Stärken und Schwächen Ihrer Lieferanten zu bewerten"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                },
+                {
+                  "id": "sr-b-2", "level": 2,
+                  "activity": "Sicherheitsverantwortung mit Lieferanten besprechen",
+                  "text": "Erfüllen die Lieferanten die Sicherheitsverantwortung und die Qualitätsvorgaben der Service-Level-Vereinbarungen, die die Organisation festgelegt hat?",
+                  "quality": [
+                    "Sie besprechen Sicherheitsanforderungen mit dem Lieferanten, wenn Sie Lieferantenvereinbarungen schließen",
+                    "Lieferantenvereinbarungen geben konkrete Vorgaben, Sicherheitsfehler innerhalb einer vereinbarten Frist zu beheben",
+                    "Die Organisation hat eine Mustervereinbarung über Verantwortlichkeiten und Service-Level für die wichtigsten Sicherheitsprozesse der Lieferanten",
+                    "Sie messen Leistungskennzahlen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                },
+                {
+                  "id": "sr-b-3", "level": 3,
+                  "activity": "Die Sicherheitsmethodik mit Lieferanten abstimmen",
+                  "text": "Sind die Lieferanten auf die einheitlichen Sicherheitskontrollen und die Werkzeuge und Prozesse der Softwareentwicklung abgestimmt, die die Organisation einsetzt?",
+                  "quality": [
+                    "Der Lieferant hat einen sicheren Entwicklungszyklus (SDLC) mit sicherem Build, sicherem Deployment, Fehlermanagement und Vorfallmanagement, der die Sicherheitserwartungen Ihrer Organisation erfüllt, und kann die Wirksamkeit dieser Praktiken im Betrieb nachweisen.",
+                    "Sie prüfen vor jeder größeren Veröffentlichung, ob die Lösung die Qualitäts- und Sicherheitsziele erfüllt",
+                    "Wenn keine üblichen Prüfverfahren zur Verfügung stehen, setzen Sie ausgleichende Kontrollen ein, etwa eine Analyse der Softwarezusammensetzung und unabhängige Penetrationstests"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sa",
+          "shortName": "SA",
+          "name": "Sichere Architektur",
+          "description": "Die Praxis Sichere Architektur zielt darauf, die Risiken der Architektur einer Softwarelösung zu beherrschen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Architekturentwurf",
+              "questions": [
+                {
+                  "id": "sa-a-1", "level": 1,
+                  "activity": "Grundlegende Sicherheitsprinzipien einhalten",
+                  "text": "Wenden die Teams beim Entwurf Sicherheitsprinzipien an?",
+                  "quality": [
+                    "Sie haben eine vereinbarte Prüfliste von Sicherheitsprinzipien",
+                    "Sie legen Ihre Prüfliste an einem zugänglichen Ort ab",
+                    "Die betroffenen Beteiligten verstehen die Sicherheitsprinzipien"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sa-a-2", "level": 2,
+                  "activity": "Bevorzugte Sicherheitslösungen bereitstellen",
+                  "text": "Nutzen Sie beim Entwurf gemeinsame Sicherheitsdienste?",
+                  "quality": [
+                    "Sie haben eine dokumentierte Liste wiederverwendbarer Sicherheitsdienste, die den betroffenen Beteiligten zur Verfügung steht",
+                    "Sie haben das grundlegende Sicherheitsniveau jedes ausgewählten Dienstes überprüft",
+                    "Ihre Entwerfenden sind darin geschult, jeden ausgewählten Dienst nach den verfügbaren Anleitungen einzubinden"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sa-a-3", "level": 3,
+                  "activity": "Referenzarchitekturen aufbauen",
+                  "text": "Stützen Sie Ihren Entwurf auf verfügbare Referenzarchitekturen?",
+                  "quality": [
+                    "Sie haben eine oder mehrere genehmigte Referenzarchitekturen dokumentiert, die den Beteiligten zur Verfügung stehen",
+                    "Sie verbessern die Referenzarchitekturen fortlaufend anhand von Erkenntnissen und bewährten Vorgehensweisen",
+                    "Sie stellen Komponenten, Bibliotheken und Werkzeuge bereit, um jede Referenzarchitektur umzusetzen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Technologiemanagement",
+              "questions": [
+                {
+                  "id": "sa-b-1", "level": 1,
+                  "activity": "Werkzeuge und Technologien ermitteln",
+                  "text": "Bewerten Sie die Sicherheitsqualität wichtiger Technologien, die in der Entwicklung eingesetzt werden?",
+                  "quality": [
+                    "Sie haben eine Liste der wichtigsten Technologien, die in jeder Anwendung oder zu ihrer Unterstützung eingesetzt werden",
+                    "Sie ermitteln technologische Risiken und verfolgen sie nach",
+                    "Sie stellen sicher, dass die Risiken dieser Technologien der Basis der Organisation entsprechen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sa-b-2", "level": 2,
+                  "activity": "Bevorzugte Werkzeuge und Technologien fördern",
+                  "text": "Haben Sie eine Liste empfohlener Technologien für die Organisation?",
+                  "quality": [
+                    "Die Liste beruht auf den Technologien, die im Softwarebestand eingesetzt werden",
+                    "Leitende Architekten und Entwickler prüfen und genehmigen die Liste",
+                    "Sie machen die Liste in der ganzen Organisation bekannt",
+                    "Sie überprüfen und aktualisieren die Liste mindestens jährlich"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige der Technologiebereiche" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Technologiebereiche" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Technologiebereiche" }
+                  ]
+                },
+                {
+                  "id": "sa-b-3", "level": 3,
+                  "activity": "Den Einsatz empfohlener Technologien durchsetzen",
+                  "text": "Setzen Sie den Einsatz der empfohlenen Technologien in der Organisation durch?",
+                  "quality": [
+                    "Sie überwachen die Anwendungen regelmäßig auf den richtigen Einsatz der empfohlenen Technologien",
+                    "Sie beheben Verstöße gegen die Liste nach den Richtlinien der Organisation",
+                    "Sie handeln, wenn die Zahl der Verstöße außerhalb der Jahresziele liegt"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "implementation",
+      "name": "Umsetzung",
+      "practices": [
+        {
+          "id": "sb",
+          "shortName": "SB",
+          "name": "Sicherer Build",
+          "description": "Diese Praxis zielt auf einen gleichbleibend wiederholbaren Build-Prozess und darauf, die Sicherheit der Abhängigkeiten einer Anwendung zu berücksichtigen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Build-Prozess",
+              "questions": [
+                {
+                  "id": "sb-a-1", "level": 1,
+                  "activity": "Einen einheitlichen Build-Prozess festlegen",
+                  "text": "Ist Ihr gesamter Build-Prozess formal beschrieben?",
+                  "quality": [
+                    "Sie haben genug Informationen, um die Build-Prozesse nachzubilden",
+                    "Ihre Build-Dokumentation ist aktuell",
+                    "Ihre Build-Dokumentation liegt an einem zugänglichen Ort",
+                    "Für die erzeugten Artefakte werden während des Builds Prüfsummen erstellt, um eine spätere Prüfung zu ermöglichen",
+                    "Sie härten die Werkzeuge, die im Build-Prozess eingesetzt werden"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sb-a-2", "level": 2,
+                  "activity": "Den Build-Prozess automatisieren",
+                  "text": "Ist der Build-Prozess vollständig automatisiert?",
+                  "quality": [
+                    "Der Build-Prozess selbst erfordert kein menschliches Eingreifen",
+                    "Ihre Build-Werkzeuge sind nach bewährten Vorgehensweisen und den Vorgaben der Hersteller gehärtet",
+                    "Sie verschlüsseln die Geheimnisse, die die Build-Werkzeuge benötigen, und steuern den Zugriff nach dem Prinzip der minimalen Rechte"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sb-a-3", "level": 3,
+                  "activity": "Beim Build eine Sicherheitsbasis durchsetzen",
+                  "text": "Setzen Sie in Ihren Build-Prozessen automatisierte Sicherheitsprüfungen durch?",
+                  "quality": [
+                    "Builds schlagen fehl, wenn die Anwendung eine vorab festgelegte Sicherheitsbasis nicht erfüllt",
+                    "Sie haben einen höchsten hingenommenen Schweregrad für Schwachstellen",
+                    "Sie protokollieren Warnungen und Fehlschläge in einem zentralen System",
+                    "Sie wählen und konfigurieren mindestens einmal im Jahr Werkzeuge, um jede Anwendung gegen ihre Sicherheitsanforderungen zu bewerten"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Softwareabhängigkeiten",
+              "questions": [
+                {
+                  "id": "sb-b-1", "level": 1,
+                  "activity": "Die Abhängigkeiten der Anwendungen ermitteln",
+                  "text": "Kennen Sie die Abhängigkeiten, auf die Sie sich stützen, genau?",
+                  "quality": [
+                    "Sie haben für jede Anwendung eine aktuelle Stückliste (Bill of Materials, BOM)",
+                    "Sie können schnell feststellen, welche Anwendungen von einer bestimmten CVE betroffen sind",
+                    "Sie haben Befunde aus Abhängigkeiten in den letzten drei Monaten mindestens einmal analysiert, behandelt und dokumentiert"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sb-b-2", "level": 2,
+                  "activity": "Die Abhängigkeiten der Anwendungen auf Sicherheit prüfen",
+                  "text": "Behandeln Sie das Risiko von Abhängigkeiten Dritter in einem formalen Prozess?",
+                  "quality": [
+                    "Sie führen eine Liste genehmigter Abhängigkeiten, die vorab festgelegte Kriterien erfüllen",
+                    "Sie prüfen Abhängigkeiten automatisch auf neue CVEs und benachrichtigen die zuständigen Mitarbeitenden",
+                    "Sie erkennen Lizenzänderungen, die die rechtmäßige Nutzung der Anwendung berühren können, automatisch und melden sie",
+                    "Sie verfolgen die Verwendung nicht mehr gepflegter Abhängigkeiten nach und melden sie",
+                    "Sie erkennen unnötige Abhängigkeiten zuverlässig und entfernen sie aus der Software"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sb-b-3", "level": 3,
+                  "activity": "Die Abhängigkeiten der Anwendungen testen",
+                  "text": "Verhindern Sie den Build von Software, die von Schwachstellen in Abhängigkeiten betroffen ist?",
+                  "quality": [
+                    "Ihr Build-System ist an ein System angebunden, das das Risiko von Abhängigkeiten Dritter nachverfolgt, sodass der Build fehlschlägt, solange die Schwachstelle nicht als Fehlalarm bewertet oder das Risiko ausdrücklich hingenommen wurde",
+                    "Sie untersuchen Ihre Abhängigkeiten mit einem Werkzeug zur statischen Analyse",
+                    "Sie melden Befunde über ein eingeführtes Verfahren der verantwortungsvollen Offenlegung an die Autoren der Abhängigkeiten",
+                    "Die Verwendung einer neuen, nicht auf Sicherheitsrisiken geprüften Abhängigkeit lässt den Build fehlschlagen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sd",
+          "shortName": "SD",
+          "name": "Sicheres Deployment",
+          "description": "Diese Praxis zielt darauf, die Sicherheit der Deployments in die Produktionsumgebung und der dafür nötigen Geheimnisse zu erhöhen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Deployment-Prozess",
+              "questions": [
+                {
+                  "id": "sd-a-1", "level": 1,
+                  "activity": "Einen wiederholbaren Deployment-Prozess verwenden",
+                  "text": "Verwenden Sie wiederholbare Deployment-Prozesse?",
+                  "quality": [
+                    "Sie haben genug Informationen, um die Deployment-Prozesse auszuführen",
+                    "Ihre Deployment-Dokumentation ist aktuell",
+                    "Ihre Deployment-Dokumentation ist den betroffenen Beteiligten zugänglich",
+                    "Sie stellen sicher, dass nur festgelegtes, qualifiziertes Personal ein Deployment auslösen kann",
+                    "Sie härten die Werkzeuge, die im Deployment-Prozess eingesetzt werden"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sd-a-2", "level": 2,
+                  "activity": "Das Deployment automatisieren und Sicherheitsprüfungen einbinden",
+                  "text": "Sind die Deployment-Prozesse automatisiert und mit Sicherheitsprüfungen versehen?",
+                  "quality": [
+                    "Die Deployment-Prozesse sind auf allen Stufen automatisiert",
+                    "Das Deployment umfasst automatisierte Sicherheitstests",
+                    "Sie benachrichtigen die zuständigen Mitarbeitenden über erkannte Schwachstellen",
+                    "Für Ihre vergangenen Deployments liegen für einen festgelegten Zeitraum Protokolle vor"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sd-a-3", "level": 3,
+                  "activity": "Die Integrität der Deployment-Artefakte prüfen",
+                  "text": "Prüfen Sie die Integrität der bereitgestellten Artefakte durchgängig?",
+                  "quality": [
+                    "Sie verhindern ein Deployment oder machen es rückgängig, wenn Sie eine Verletzung der Integrität erkennen",
+                    "Die Prüfung erfolgt gegen Signaturen, die beim Build erstellt wurden",
+                    "Wenn sich Signaturen nicht prüfen lassen (z. B. bei extern gebauter Software), führen Sie ausgleichende Maßnahmen ein"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Verwaltung von Geheimnissen",
+              "questions": [
+                {
+                  "id": "sd-b-1", "level": 1,
+                  "activity": "Geheimnisse der Anwendung in Konfiguration und Code schützen",
+                  "text": "Beschränken Sie den Zugriff auf Geheimnisse der Anwendung nach dem Prinzip der minimalen Rechte?",
+                  "quality": [
+                    "Sie legen Produktionsgeheimnisse geschützt an einem gesicherten Ort ab",
+                    "Entwickler haben keinen Zugriff auf Produktionsgeheimnisse",
+                    "Produktionsgeheimnisse stehen in Umgebungen außerhalb der Produktion nicht zur Verfügung"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sd-b-2", "level": 2,
+                  "activity": "Geheimnisse der Anwendung beim Deployment einbringen",
+                  "text": "Fügen Sie Produktionsgeheimnisse erst beim Deployment in die Konfigurationsdateien ein?",
+                  "quality": [
+                    "Quelltextdateien enthalten keine aktiven Geheimnisse der Anwendung mehr",
+                    "Im Normalfall greift während des Deployments kein Mensch auf Geheimnisse zu",
+                    "Sie protokollieren ungewöhnliche Zugriffsversuche auf Geheimnisse und melden sie"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "sd-b-3", "level": 3,
+                  "activity": "Ein Lebenszyklusmanagement für Geheimnisse der Anwendung durchsetzen",
+                  "text": "Verwalten Sie den Lebenszyklus der Geheimnisse Ihrer Anwendungen angemessen?",
+                  "quality": [
+                    "Sie erzeugen und synchronisieren Geheimnisse mit einer geprüften Lösung",
+                    "Verschiedene Instanzen einer Anwendung haben verschiedene Geheimnisse",
+                    "Geheimnisse werden regelmäßig erneuert"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dm",
+          "shortName": "DM",
+          "name": "Fehlermanagement",
+          "description": "Diese Praxis zielt auf den Umgang mit Sicherheitsfehlern in Software und den zugehörigen Kennzahlen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Fehlerverfolgung",
+              "questions": [
+                {
+                  "id": "dm-a-1", "level": 1,
+                  "activity": "Sicherheitsfehler zentral nachverfolgen",
+                  "text": "Verfolgen Sie alle bekannten Sicherheitsfehler an zugänglichen Orten nach?",
+                  "quality": [
+                    "Sie können sich leicht einen Überblick über alle Sicherheitsfehler verschaffen, die eine Anwendung betreffen",
+                    "Sie haben zumindest ein einfaches Klassifizierungsschema",
+                    "Das Verfahren umfasst eine Strategie für den Umgang mit Fehlalarmen und doppelten Einträgen",
+                    "Das System für das Fehlermanagement erfasst Fehler aus verschiedenen Quellen und Aktivitäten"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "dm-a-2", "level": 2,
+                  "activity": "Sicherheitsfehler einstufen und nachverfolgen",
+                  "text": "Behalten Sie den Stand der Sicherheitsfehler in der ganzen Organisation im Überblick?",
+                  "quality": [
+                    "Für alle Fehler in der ganzen Organisation gilt ein einziges Schema für den Schweregrad",
+                    "Das Schema enthält SLAs für die Behebung der einzelnen Schweregrade",
+                    "Sie berichten regelmäßig über die Einhaltung der SLAs"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "dm-a-3", "level": 3,
+                  "activity": "Ein SLA für das Fehlermanagement durchsetzen",
+                  "text": "Setzen Sie SLAs für die Behebung von Sicherheitsfehlern durch?",
+                  "quality": [
+                    "Sie erzeugen bei Verstößen gegen ein SLA automatisch Warnungen und übergeben die betroffenen Fehler an das Risikomanagement",
+                    "Sie binden die relevanten Werkzeuge (z. B. Überwachung, Build, Deployment) an das System für das Fehlermanagement an"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Kennzahlen und Rückmeldung",
+              "questions": [
+                {
+                  "id": "dm-b-1", "level": 1,
+                  "activity": "Grundlegende Fehlerkennzahlen festlegen",
+                  "text": "Nutzen Sie grundlegende Kennzahlen zu erfassten Sicherheitsfehlern für schnell wirksame Verbesserungen?",
+                  "quality": [
+                    "Sie haben Ihre erfassten Kennzahlen im letzten Jahr mindestens einmal analysiert",
+                    "Zumindest grundlegende Informationen zu diesem Vorhaben sind erfasst und verfügbar",
+                    "Sie haben anhand der Daten mindestens eine schnell wirksame Maßnahme ermittelt und umgesetzt"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "dm-b-2", "level": 2,
+                  "activity": "Weitergehende Fehlerkennzahlen festlegen",
+                  "text": "Verbessern Sie Ihr Programm zur Sicherheitsgewährleistung anhand einheitlicher Kennzahlen?",
+                  "quality": [
+                    "Sie dokumentieren Kennzahlen zur Klassifizierung und Kategorisierung von Fehlern und halten sie aktuell",
+                    "Die Geschäftsleitung erhält regelmäßig Informationen über Fehler und hat im letzten Jahr danach gehandelt",
+                    "Sie tauschen technische Einzelheiten zu Sicherheitsfehlern regelmäßig zwischen den Teams aus"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "dm-b-3", "level": 3,
+                  "activity": "Mit Kennzahlen die Sicherheitsstrategie verbessern",
+                  "text": "Bewerten Sie regelmäßig die Wirksamkeit Ihrer Sicherheitskennzahlen, damit sie Ihre Sicherheitsstrategie mit steuern?",
+                  "quality": [
+                    "Sie haben die Wirksamkeit der Sicherheitskennzahlen im letzten Jahr mindestens einmal analysiert",
+                    "Wo möglich, prüfen Sie die Richtigkeit der Daten automatisch",
+                    "Die Kennzahlen werden mit anderen Quellen wie Threat Intelligence oder dem Vorfallmanagement zusammengeführt",
+                    "Sie haben im letzten Jahr mindestens eine strategische Maßnahme aus den Kennzahlen abgeleitet"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verification",
+      "name": "Verifikation",
+      "practices": [
+        {
+          "id": "aa",
+          "shortName": "AA",
+          "name": "Architekturbewertung",
+          "description": "Diese Praxis zielt darauf, die Sicherheit und Regelkonformität der Software und der Architektur der unterstützenden Infrastruktur zu prüfen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Architekturprüfung",
+              "questions": [
+                {
+                  "id": "aa-a-1", "level": 1,
+                  "activity": "Die Architektur der Anwendung bewerten",
+                  "text": "Überprüfen Sie die Architektur der Anwendung anlassbezogen auf die wichtigsten Sicherheitsziele?",
+                  "quality": [
+                    "Sie haben ein vereinbartes Modell der gesamten Softwarearchitektur",
+                    "Sie nehmen Komponenten, Schnittstellen und Integrationen in das Architekturmodell auf",
+                    "Sie prüfen, ob allgemeine Sicherheitsmechanismen richtig bereitgestellt werden",
+                    "Sie erfassen fehlende Sicherheitskontrollen als Fehler"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "aa-a-2", "level": 2,
+                  "activity": "Die Architektur der Anwendung methodisch auf Sicherheit prüfen",
+                  "text": "Überprüfen Sie die Sicherheitsmechanismen Ihrer Architektur regelmäßig?",
+                  "quality": [
+                    "Sie überprüfen die Einhaltung interner und externer Anforderungen",
+                    "Sie überprüfen jede Schnittstelle des Systems systematisch",
+                    "Sie verwenden eine formalisierte Prüfmethode und eine strukturierte Bewertung",
+                    "Sie erfassen fehlende Sicherheitsmechanismen als Fehler"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "aa-a-3", "level": 3,
+                  "activity": "Die Wirksamkeit der Sicherheitskomponenten prüfen",
+                  "text": "Überprüfen Sie die Wirksamkeit der Sicherheitskontrollen regelmäßig?",
+                  "quality": [
+                    "Sie bewerten die vorbeugenden, erkennenden und reagierenden Fähigkeiten der Sicherheitskontrollen",
+                    "Sie bewerten die Ausrichtung der Sicherheitskontrollen an der Strategie, ihre angemessene Unterstützung und ihre Skalierbarkeit",
+                    "Sie bewerten die Wirksamkeit mindestens jährlich",
+                    "Sie erfassen erkannte Mängel als Fehler"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Gegenmaßnahmen in der Architektur",
+              "questions": [
+                {
+                  "id": "aa-b-1", "level": 1,
+                  "activity": "Die Architektur auf typische Bedrohungen bewerten",
+                  "text": "Überprüfen Sie die Architektur der Anwendung anlassbezogen auf Gegenmaßnahmen gegen typische Bedrohungen?",
+                  "quality": [
+                    "Sie haben ein vereinbartes Modell der gesamten Softwarearchitektur",
+                    "Sicherheitskundige Mitarbeitende führen die Überprüfung durch",
+                    "Sie berücksichtigen verschiedene Arten von Bedrohungen, auch solche durch Innentäter und solche, die Daten betreffen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "aa-b-2", "level": 2,
+                  "activity": "Die Architektur strukturiert auf die erkannten Bedrohungen prüfen",
+                  "text": "Bewerten Sie die Bedrohungen Ihrer Architektur regelmäßig?",
+                  "quality": [
+                    "Sie überprüfen jede in der Bedrohungsbewertung erkannte Bedrohung systematisch",
+                    "Geschulte oder erfahrene Personen leiten die Überprüfung",
+                    "Sie ermitteln für jede erkannte Bedrohung abmildernde Merkmale auf Entwurfsebene",
+                    "Sie erfassen nicht behandelte Bedrohungen als Fehler"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "aa-b-3", "level": 3,
+                  "activity": "Die Ergebnisse der Überprüfung zur Verbesserung der Referenzarchitekturen zurückführen",
+                  "text": "Aktualisieren Sie Ihre Referenzarchitekturen regelmäßig anhand der Befunde der Architekturbewertung?",
+                  "quality": [
+                    "Sie bewerten Ihre Architekturen auf einheitliche, dokumentierte Weise",
+                    "Wiederkehrende Befunde lösen eine Überprüfung der Referenzarchitekturen aus",
+                    "Sie lassen die Qualität der Architekturbewertungen anlassbezogen unabhängig überprüfen",
+                    "Aktualisierungen der Referenzarchitekturen lösen risikobasiert Überprüfungen der betroffenen gemeinsamen Lösungen aus"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rt",
+          "shortName": "RT",
+          "name": "Anforderungsbasiertes Testen",
+          "description": "Diese Praxis zielt darauf, sowohl positive (Prüfung von Kontrollen) als auch negative (Tests auf Missbrauch) Sicherheitstests auf Grundlage der Anforderungen (User Stories) einzusetzen.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Prüfung der Kontrollen",
+              "questions": [
+                {
+                  "id": "rt-a-1", "level": 1,
+                  "activity": "Die Wirksamkeit von Sicherheitskontrollen testen",
+                  "text": "Testen Sie Anwendungen darauf, dass die üblichen Sicherheitskontrollen richtig funktionieren?",
+                  "quality": [
+                    "Die Sicherheitstests prüfen mindestens die Umsetzung der Kontrollen für Authentifizierung, Zugriffskontrolle, Eingabeprüfung, Kodierung und Maskierung von Daten sowie Verschlüsselung",
+                    "Die Sicherheitstests laufen, sobald die Anwendung ihre Nutzung der Kontrollen ändert"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "rt-a-2", "level": 2,
+                  "activity": "Sicherheitstestfälle aus den Anforderungen festlegen und ausführen",
+                  "text": "Schreiben und führen Sie durchgängig Testskripte aus, die die Funktion der Sicherheitsanforderungen prüfen?",
+                  "quality": [
+                    "Sie passen die Tests an jede Anwendung an und prüfen die erwartete Sicherheitsfunktion",
+                    "Sie erfassen die Testergebnisse als bestanden oder nicht bestanden",
+                    "Die Tests verwenden ein einheitliches Framework oder eine DSL"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "rt-a-3", "level": 3,
+                  "activity": "Das Testen der Sicherheitsanforderungen automatisieren",
+                  "text": "Testen Sie Anwendungen automatisch auf Sicherheitsregressionen?",
+                  "quality": [
+                    "Sie schreiben durchgängig Tests für alle erkannten Fehler (gegebenenfalls ab einem vorab festgelegten Schweregrad)",
+                    "Sie fassen die Sicherheitstests in einer Testsuite zusammen, die Teil des bestehenden Frameworks für Unit-Tests ist"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Tests auf Fehlgebrauch und Missbrauch",
+              "questions": [
+                {
+                  "id": "rt-b-1", "level": 1,
+                  "activity": "Fuzz-Tests durchführen",
+                  "text": "Testen Sie Anwendungen mit Zufallsverfahren oder Fuzzing?",
+                  "quality": [
+                    "Die Tests decken die meisten oder alle wichtigen Eingabeparameter der Anwendung ab",
+                    "Sie erfassen alle Abstürze der Anwendung und untersuchen sie nach bestem Bemühen auf Auswirkungen auf die Sicherheit"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "rt-b-2", "level": 2,
+                  "activity": "Missbrauchsfälle aus den Anforderungen festlegen und ausführen",
+                  "text": "Leiten Sie Missbrauchsfälle aus den funktionalen Anforderungen ab und richten Sie Ihre Sicherheitstests danach aus?",
+                  "quality": [
+                    "Zu wichtigen geschäftlichen Funktionen gibt es passende Missbrauchsfälle",
+                    "Sie entwickeln Missbrauchsgeschichten rund um relevante Personas mit klar beschriebenen Beweggründen und Eigenschaften",
+                    "Sie erfassen erkannte Schwächen als Sicherheitsanforderungen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                },
+                {
+                  "id": "rt-b-3", "level": 3,
+                  "activity": "Sicherheits-Stresstests durchführen",
+                  "text": "Führen Sie Tests auf Dienstverweigerung (Denial of Service) und Sicherheits-Stresstests durch?",
+                  "quality": [
+                    "Die Stresstests zielen auf bestimmte Ressourcen der Anwendung (z. B. Erschöpfung des Speichers, indem große Datenmengen in einer Benutzersitzung abgelegt werden)",
+                    "Sie gestalten die Tests rund um relevante Personas mit klar beschriebenen Fähigkeiten (Wissen, Ressourcen)",
+                    "Sie führen die Ergebnisse in die Praktiken der Geschäftsfunktion Entwurf zurück"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "st",
+          "shortName": "ST",
+          "name": "Sicherheitstests",
+          "description": "Diese Praxis zielt darauf, grundlegende Sicherheitsprobleme automatisiert zu erkennen und zu beheben, damit sich manuelle Tests auf komplexere Angriffswege konzentrieren können.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Skalierbare Basis",
+              "questions": [
+                {
+                  "id": "st-a-1", "level": 1,
+                  "activity": "Automatisierte Sicherheitstests durchführen",
+                  "text": "Untersuchen Sie Anwendungen mit Werkzeugen für automatisierte Sicherheitstests?",
+                  "quality": [
+                    "Sie erzeugen die Eingaben für Sicherheitstests dynamisch mit automatisierten Werkzeugen",
+                    "Sie wählen die Werkzeuge für Sicherheitstests passend zur Architektur und zum Technologie-Stack der Organisation aus und wägen Tiefe und Genauigkeit der Prüfung gegen die Verwertbarkeit der Befunde für die Organisation ab"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "st-a-2", "level": 2,
+                  "activity": "Anwendungsspezifische Sicherheitstestfälle entwickeln",
+                  "text": "Passen Sie die automatisierten Sicherheitswerkzeuge an Ihre Anwendungen und Technologie-Stacks an?",
+                  "quality": [
+                    "Sie stimmen die Funktionen der Werkzeuge ab und wählen diejenigen aus, die zu Ihrer Anwendung oder Ihrem Technologie-Stack passen",
+                    "Sie verringern Fehlalarme, indem Sie irrelevante Warnungen oder unwahrscheinliche Befunde stummschalten oder automatisch herausfiltern",
+                    "Sie verringern übersehene Befunde, indem Sie die Werkzeuge mit Erweiterungen oder DSLs an Ihre Anwendung oder an die Standards Ihrer Organisation anpassen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, einige davon" },
+                    { "value": 0.5, "text": "Ja, mindestens die Hälfte davon" },
+                    { "value": 1, "text": "Ja, die meisten oder alle davon" }
+                  ]
+                },
+                {
+                  "id": "st-a-3", "level": 3,
+                  "activity": "Werkzeuge für Sicherheitstests in die Auslieferungspipeline einbinden",
+                  "text": "Binden Sie automatisierte Sicherheitstests in den Build- und Deployment-Prozess ein?",
+                  "quality": [
+                    "Management und geschäftliche Beteiligte verfolgen und überprüfen die Testergebnisse während des gesamten Entwicklungszyklus",
+                    "Sie führen die Testergebnisse in einem zentralen Dashboard zusammen und übergeben sie an das Fehlermanagement"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, zum Teil" },
+                    { "value": 0.5, "text": "Ja, mindestens zur Hälfte" },
+                    { "value": 1, "text": "Ja, größtenteils oder vollständig" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Tiefes Verständnis",
+              "questions": [
+                {
+                  "id": "st-b-1", "level": 1,
+                  "activity": "Anwendungskomponenten mit hohem Risiko manuell testen",
+                  "text": "Überprüfen Sie die Sicherheitsqualität ausgewählter Komponenten mit hohem Risiko manuell?",
+                  "quality": [
+                    "Es gibt Kriterien, die der prüfenden Person helfen, sich auf Komponenten mit hohem Risiko zu konzentrieren",
+                    "Qualifiziertes Personal führt die Überprüfungen nach dokumentierten Leitlinien durch",
+                    "Sie behandeln die Befunde nach der Richtlinie der Organisation zum Fehlermanagement"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                },
+                {
+                  "id": "st-b-2", "level": 2,
+                  "activity": "Ein Verfahren für Penetrationstests einführen",
+                  "text": "Führen Sie in regelmäßigen Abständen Penetrationstests für Ihre Anwendungen durch?",
+                  "quality": [
+                    "Die Penetrationstests bewerten die Sicherheit mit anwendungsspezifischen Sicherheitstestfällen",
+                    "Die Penetrationstests suchen sowohl nach technischen als auch nach logischen Problemen der Anwendung",
+                    "Die Beteiligten überprüfen die Testergebnisse und behandeln sie nach dem Risikomanagement der Organisation",
+                    "Qualifiziertes Personal führt die Penetrationstests durch"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "st-b-3", "level": 3,
+                  "activity": "Eine fortlaufende, skalierbare Sicherheitsprüfung einführen",
+                  "text": "Nutzen Sie die Ergebnisse der Sicherheitstests, um den Entwicklungszyklus zu verbessern?",
+                  "quality": [
+                    "Sie nutzen die Ergebnisse anderer Sicherheitsaktivitäten, um die in die Entwicklung eingebundenen Sicherheitstests zu verbessern",
+                    "Sie überprüfen die Testergebnisse und nehmen sie in Schulungen zum Sicherheitsbewusstsein und in Playbooks für Sicherheitstests auf",
+                    "Die Beteiligten überprüfen die Testergebnisse und behandeln sie nach dem Risikomanagement der Organisation"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, aber anlassbezogen" },
+                    { "value": 0.5, "text": "Ja, regelmäßig" },
+                    { "value": 1, "text": "Ja, fortlaufend" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "Betrieb",
+      "practices": [
+        {
+          "id": "im",
+          "shortName": "IM",
+          "name": "Vorfallmanagement",
+          "description": "Diese Praxis umfasst Aktivitäten, mit denen die Organisation Sicherheitsvorfälle besser erkennt und besser auf sie reagiert.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Erkennung von Vorfällen",
+              "questions": [
+                {
+                  "id": "im-a-1", "level": 1,
+                  "activity": "Vorfälle nach bestem Bemühen erkennen",
+                  "text": "Werten Sie Protokolldaten in regelmäßigen Abständen auf Sicherheitsvorfälle aus?",
+                  "quality": [
+                    "Sie haben eine Anlaufstelle für die Meldung von Sicherheitsvorfällen",
+                    "Sie werten die Daten im Einklang mit den Aufbewahrungsfristen der Protokolldaten aus",
+                    "Die Häufigkeit dieser Auswertung richtet sich nach der Kritikalität Ihrer Anwendungen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "im-a-2", "level": 2,
+                  "activity": "Einen Prozess zur Erkennung von Vorfällen festlegen",
+                  "text": "Folgen Sie einem dokumentierten Prozess zur Erkennung von Vorfällen?",
+                  "quality": [
+                    "Der Prozess hat eine eigens dafür verantwortliche Person",
+                    "Sie legen die Dokumentation des Prozesses an einem zugänglichen Ort ab",
+                    "Der Prozess sieht einen Eskalationsweg für weitergehende Analysen vor",
+                    "Sie schulen die für die Erkennung von Vorfällen verantwortlichen Mitarbeitenden in diesem Prozess",
+                    "Sie haben eine Prüfliste möglicher Angriffe, die die Erkennung von Vorfällen erleichtert"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "im-a-3", "level": 3,
+                  "activity": "Den Prozess zur Erkennung von Vorfällen verbessern",
+                  "text": "Überprüfen und aktualisieren Sie den Prozess zur Erkennung von Vorfällen regelmäßig?",
+                  "quality": [
+                    "Sie führen die Überprüfungen mindestens jährlich durch",
+                    "Sie aktualisieren die Prüfliste möglicher Angriffe mit externen und internen Daten"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Reaktion auf Vorfälle",
+              "questions": [
+                {
+                  "id": "im-b-1", "level": 1,
+                  "activity": "Einen Plan zur Reaktion auf Vorfälle erstellen",
+                  "text": "Reagieren Sie auf erkannte Vorfälle?",
+                  "quality": [
+                    "Sie haben eine festgelegte Person oder Rolle für die Behandlung von Vorfällen",
+                    "Sie dokumentieren Sicherheitsvorfälle"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Vorfälle" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Vorfälle" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Vorfälle" }
+                  ]
+                },
+                {
+                  "id": "im-b-2", "level": 2,
+                  "activity": "Einen Prozess zur Reaktion auf Vorfälle festlegen",
+                  "text": "Nutzen Sie einen wiederholbaren Prozess für die Behandlung von Vorfällen?",
+                  "quality": [
+                    "Sie haben eine vereinbarte Klassifizierung von Vorfällen",
+                    "Der Prozess sieht für Vorfälle mit hohem Schweregrad eine Ursachenanalyse (Root Cause Analysis) vor",
+                    "Die für die Reaktion auf Vorfälle verantwortlichen Mitarbeitenden sind in diesem Prozess geschult",
+                    "Werkzeuge für forensische Analysen stehen zur Verfügung"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Arten von Vorfällen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Arten von Vorfällen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Arten von Vorfällen" }
+                  ]
+                },
+                {
+                  "id": "im-b-3", "level": 3,
+                  "activity": "Ein Team für die Reaktion auf Vorfälle aufbauen",
+                  "text": "Steht Ihnen ein eigenes Team für die Reaktion auf Vorfälle zur Verfügung?",
+                  "quality": [
+                    "Das Team führt für alle Sicherheitsvorfälle eine Ursachenanalyse durch, sofern es keinen besonderen Grund gibt, darauf zu verzichten",
+                    "Sie überprüfen und aktualisieren den Reaktionsprozess mindestens jährlich"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "em",
+          "shortName": "EM",
+          "name": "Umgebungsmanagement",
+          "description": "Diese Praxis beschreibt vorausschauende Aktivitäten, mit denen die Sicherheit der Umgebungen verbessert und erhalten wird, in denen die Anwendungen der Organisation betrieben werden.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Härtung der Konfiguration",
+              "questions": [
+                {
+                  "id": "em-a-1", "level": 1,
+                  "activity": "Nach bestem Bemühen härten",
+                  "text": "Härten Sie die Konfigurationen der wichtigsten Komponenten Ihrer Technologie-Stacks?",
+                  "quality": [
+                    "Sie haben die wichtigsten Komponenten in jedem eingesetzten Technologie-Stack ermittelt",
+                    "Sie haben für jede wichtige Komponente einen eingeführten Konfigurationsstandard"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                },
+                {
+                  "id": "em-a-2", "level": 2,
+                  "activity": "Härtungsvorgaben festlegen",
+                  "text": "Haben Sie Härtungsvorgaben für Ihre Komponenten?",
+                  "quality": [
+                    "Sie haben für jede Vorgabe eine verantwortliche Person benannt",
+                    "Die verantwortliche Person hält die ihr zugewiesenen Vorgaben aktuell",
+                    "Sie legen die Vorgaben an einem zugänglichen Ort ab",
+                    "Sie schulen die für Konfigurationen verantwortlichen Mitarbeitenden in diesen Vorgaben"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                },
+                {
+                  "id": "em-a-3", "level": 3,
+                  "activity": "Konfigurationen fortlaufend überwachen",
+                  "text": "Überwachen Sie die Einhaltung der Härtungsvorgaben und setzen Sie sie durch?",
+                  "quality": [
+                    "Sie prüfen die Einhaltung regelmäßig, vorzugsweise automatisiert",
+                    "Sie legen die Ergebnisse dieser Prüfungen an einem zugänglichen Ort ab",
+                    "Sie folgen einem eingeführten Prozess, um gemeldete Abweichungen zu behandeln",
+                    "Sie überprüfen jede Vorgabe mindestens jährlich und aktualisieren sie bei Bedarf"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Patchen und Aktualisieren",
+              "questions": [
+                {
+                  "id": "em-b-1", "level": 1,
+                  "activity": "Nach bestem Bemühen patchen",
+                  "text": "Ermitteln und patchen Sie verwundbare Komponenten?",
+                  "quality": [
+                    "Sie haben eine aktuelle Liste der Komponenten mit Versionsangaben",
+                    "Sie durchsuchen regelmäßig öffentliche Quellen nach Schwachstellen, die Ihre Komponenten betreffen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                },
+                {
+                  "id": "em-b-2", "level": 2,
+                  "activity": "Das Patch-Management formalisieren",
+                  "text": "Folgen Sie einem eingeführten Prozess, um die Komponenten Ihrer Technologie-Stacks zu aktualisieren?",
+                  "quality": [
+                    "Der Prozess bezieht Informationen der Hersteller zu Patches von Drittanbietern ein",
+                    "Der Prozess berücksichtigt externe Quellen, um Informationen über Zero-Day-Angriffe zu sammeln, und umfasst angemessene Schritte zur Risikominderung",
+                    "Der Prozess enthält eine Anleitung, wie Aktualisierungen von Komponenten priorisiert werden"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                },
+                {
+                  "id": "em-b-3", "level": 3,
+                  "activity": "Zeitnahes Patch-Management durchsetzen",
+                  "text": "Bewerten Sie Komponenten regelmäßig und überprüfen Sie ihren Patch-Stand?",
+                  "quality": [
+                    "Sie aktualisieren die Liste der Komponenten und Versionen",
+                    "Sie ermitteln fehlende Aktualisierungen und spielen sie gemäß dem bestehenden SLA ein",
+                    "Sie überprüfen und aktualisieren den Prozess anhand der Rückmeldungen der Personen, die das Patchen durchführen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Komponenten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Komponenten" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Komponenten" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "om",
+          "shortName": "OM",
+          "name": "Betriebsmanagement",
+          "description": "Diese Praxis zielt auf die betrieblichen Unterstützungsaktivitäten, die nötig sind, um die Sicherheit über den gesamten Produktlebenszyklus aufrechtzuerhalten.",
+          "streams": [
+            {
+              "letter": "A",
+              "name": "Datenschutz",
+              "questions": [
+                {
+                  "id": "om-a-1", "level": 1,
+                  "activity": "Grundlegenden Datenschutz organisieren",
+                  "text": "Schützen und behandeln Sie Informationen nach den Schutzanforderungen für die Daten, die jede Anwendung speichert und verarbeitet?",
+                  "quality": [
+                    "Sie kennen die Datenelemente, die jede Anwendung verarbeitet und speichert",
+                    "Sie kennen die Art und die Sensibilitätsstufe jedes ermittelten Datenelements",
+                    "Sie haben Kontrollen, die verhindern, dass sensible Daten unbereinigt aus der Produktion in nachgelagerte Umgebungen gelangen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "om-a-2", "level": 2,
+                  "activity": "Einen Datenkatalog einrichten",
+                  "text": "Führen Sie einen Datenkatalog mit Arten, Sensibilitätsstufen sowie Verarbeitungs- und Speicherorten?",
+                  "quality": [
+                    "Der Datenkatalog liegt an einem zugänglichen Ort",
+                    "Sie wissen, welche Datenelemente besonderen Vorschriften unterliegen",
+                    "Sie haben Kontrollen, um Daten während ihrer gesamten Lebensdauer zu schützen und zu erhalten",
+                    "Sie haben Aufbewahrungsvorgaben für Daten und vernichten Sicherungen zeitnah nach Ablauf der jeweiligen Aufbewahrungsfrist"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einen Teil unserer Daten" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte unserer Daten" },
+                    { "value": 1, "text": "Ja, für den größten Teil oder alle unsere Daten" }
+                  ]
+                },
+                {
+                  "id": "om-a-3", "level": 3,
+                  "activity": "Auf Datenschutzverletzungen reagieren",
+                  "text": "Überprüfen und aktualisieren Sie den Datenkatalog und Ihre Richtlinien und Verfahren zum Datenschutz regelmäßig?",
+                  "quality": [
+                    "Sie haben eine automatisierte Überwachung, die versuchte oder tatsächliche Verstöße gegen die Datenschutzrichtlinie erkennt",
+                    "Sie haben Werkzeuge zur Verhinderung von Datenabflüssen, zur Zugriffskontrolle und -nachverfolgung oder zur Erkennung auffälligen Verhaltens",
+                    "Sie prüfen regelmäßig den Betrieb der automatisierten Mechanismen, einschließlich der Sicherungen und der Löschung von Datensätzen"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, aber anlassbezogen" },
+                    { "value": 0.5, "text": "Ja, regelmäßig" },
+                    { "value": 1, "text": "Ja, fortlaufend" }
+                  ]
+                }
+              ]
+            },
+            {
+              "letter": "B",
+              "name": "Außerbetriebnahme von Systemen / Umgang mit Altsystemen",
+              "questions": [
+                {
+                  "id": "om-b-1", "level": 1,
+                  "activity": "Nicht mehr genutzte Anwendungen ermitteln",
+                  "text": "Ermitteln und entfernen Sie Systeme, Anwendungen, Abhängigkeiten von Anwendungen oder Dienste, die nicht mehr genutzt werden, das Ende ihres Lebenszyklus erreicht haben oder nicht mehr aktiv entwickelt oder unterstützt werden?",
+                  "quality": [
+                    "Sie setzen keine nicht mehr unterstützten Anwendungen oder Abhängigkeiten ein",
+                    "Sie steuern die Migration von Kunden und Nutzenden weg von älteren Versionen für jedes Produkt und jede Kunden- oder Nutzergruppe"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige Anwendungen" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Anwendungen" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Anwendungen" }
+                  ]
+                },
+                {
+                  "id": "om-b-2", "level": 2,
+                  "activity": "Den Prozess der Außerbetriebnahme formalisieren",
+                  "text": "Folgen Sie bei der Außerbetriebnahme nicht mehr genutzter Systeme, Anwendungen, Abhängigkeiten von Anwendungen oder Dienste einem eingeführten Prozess, um alle zugehörigen Ressourcen zu entfernen?",
+                  "quality": [
+                    "Sie dokumentieren den Stand der Unterstützung aller veröffentlichten Versionen Ihrer Produkte an einem zugänglichen Ort",
+                    "Der Prozess umfasst den Ersatz oder die Aktualisierung von Anwendungen Dritter oder von Abhängigkeiten, die das Ende ihres Lebenszyklus erreicht haben",
+                    "Die Betriebsumgebungen enthalten keine verwaisten Konten, Firewall-Regeln oder anderen Überreste der Konfiguration"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, manchmal" },
+                    { "value": 0.5, "text": "Ja, in mindestens der Hälfte der Fälle" },
+                    { "value": 1, "text": "Ja, meistens oder immer" }
+                  ]
+                },
+                {
+                  "id": "om-b-3", "level": 3,
+                  "activity": "Den Lebenszyklusstand der Anwendungen regelmäßig überprüfen",
+                  "text": "Bewerten Sie regelmäßig den Lebenszyklusstand und den Stand der Unterstützung jedes Software-Assets und jeder zugrunde liegenden Infrastrukturkomponente und schätzen Sie ab, wann ihr Lebenszyklus endet?",
+                  "quality": [
+                    "Ihr Prozess für den Umgang mit dem Ende des Lebenszyklus ist vereinbart",
+                    "Sie informieren Kunden und Nutzergruppen über die Zeitpläne der Produkte, damit Dienst oder Unterstützung nicht unterbrochen werden",
+                    "Sie überprüfen den Prozess mindestens jährlich"
+                  ],
+                  "answers": [
+                    { "value": 0, "text": "Nein" },
+                    { "value": 0.25, "text": "Ja, für einige der Assets" },
+                    { "value": 0.5, "text": "Ja, für mindestens die Hälfte der Assets" },
+                    { "value": 1, "text": "Ja, für die meisten oder alle Assets" }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

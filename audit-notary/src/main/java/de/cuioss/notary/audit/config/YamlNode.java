@@ -21,12 +21,12 @@ import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 /**
- * A place in a YAML file of the configuration: its value and the JSON Pointer that names it. Reading a value of the
+ * A place in a YAML or JSON file of the configuration: its value and the JSON Pointer that names it. Reading a value of the
  * wrong shape reports a violation at the place and answers empty, so one run names them all.
  *
  * @param file    the path of the file in the configuration directory
  * @param pointer the JSON Pointer of the place (RFC 6901)
- * @param value   the value as Jackson reads YAML: a map, a list or a scalar; {@code null} when nothing is there
+ * @param value   the value as Jackson reads the file: a map, a list or a scalar; {@code null} when nothing is there
  * @param sink    receives the violations
  */
 record YamlNode(String file, String pointer, @Nullable Object value, Consumer<Violation> sink) {

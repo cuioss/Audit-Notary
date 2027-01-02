@@ -7030,7 +7030,8 @@ written completely lacks; `ENUM` also a SAMM model version, business function or
 `/repositories` a list the Git library refuses for a reason no other code names, and in `placement` a `path` that is
 no path of the Git library
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]),
-a `from` that is no day, and an entry the Git library refuses for a reason no other code names
+a `from` that is no day, and an entry the Git library refuses for a reason no other code names; also a SAMM model file
+whose name is not `<language>.json`
 |`error`
 
 |`UNKNOWN_PROPERTY`
@@ -7039,7 +7040,8 @@ module's entry and a `path` on the `persons` entry of `placement` included
 |`error`
 
 |`SYNTAX`
-|A file that is no valid YAML, repeats a key, uses an alias or holds a second document
+|A file that is no valid YAML, or no valid JSON for a SAMM model file, repeats a key, uses an alias or holds a second
+document
 |`error`
 
 |`DUPLICATE_ALIAS`
@@ -7179,6 +7181,21 @@ that its content element does not have
 |`REPOSITORY_NOT_CONFIGURED`
 |An enabled category with a document type whose repository alias is not in `repositories` (`detail.repository`)
 |`error`
+
+|`MODEL_ORIGINAL_CHANGED`
+|A place of the official original of a SAMM model version, `modules/samm/models/<version>/<language>.json`, that differs
+from the copy the release ships (xref:configuration.adoc#_model_files[Configuration, The SAMM Model Files])
+|`error`
+
+|`MODEL_STRUCTURE`
+|A place of a translation of a SAMM model version that breaks the structural rule
+(xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural Rule]); a missing entry is named at its list
+|`error`
+
+|`MODEL_NOT_SHIPPED`
+|The directory of a SAMM model version whose original the release does not ship: its files cannot be compared and are not
+checked
+|`warning`
 
 |`UNUSED_MESSAGE`
 |A message key of a category definition that nothing uses (`detail.key`)
