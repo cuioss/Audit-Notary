@@ -14,6 +14,8 @@ import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.service.RepositoryService;
 import de.cuioss.notary.audit.web.StatusResource;
 import jakarta.enterprise.context.ApplicationScoped;
+
+
 import tools.jackson.databind.json.JsonMapper;
 
 /**
