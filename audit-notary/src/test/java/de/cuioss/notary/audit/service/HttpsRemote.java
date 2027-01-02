@@ -71,25 +71,30 @@ final class HttpsRemote implements AutoCloseable {
         this.repository = repository;
         this.accepted = "Basic " + Base64.getEncoder().encodeToString(account.getBytes(StandardCharsets.UTF_8));
         var keys = keys(directory.resolve("https-remote.p12"));
+        var trusted = trusted(keys, directory.resolve("https-remote-trusted.p12"));
         server = HttpsServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         server.setHttpsConfigurator(new HttpsConfigurator(context(keys)));
         server.createContext("/", this::handle);
         server.start();
-        trust(keys, directory.resolve("https-remote-trusted.p12"));
+        trust(trusted);
     }
 
-    /**
-     * Names a trust store with the certificate of the server alone. The properties are those of the JSSE Reference Guide,
-     * section "Customizing the Default Keystores and Truststores, Store Types, and Store Passwords"
-     * (https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html).
-     */
-    private void trust(KeyStore keys, Path store) throws IOException, GeneralSecurityException {
+    private static Path trusted(KeyStore keys, Path store) throws IOException, GeneralSecurityException {
         var trusted = KeyStore.getInstance(STORE_TYPE);
         trusted.load(null, null);
         trusted.setCertificateEntry(ALIAS, keys.getCertificate(ALIAS));
         try (var output = Files.newOutputStream(store)) {
             trusted.store(output, STORE_PASSWORD);
         }
+        return store;
+    }
+
+    /**
+     * Names the trust store with the certificate of the server alone. The properties are those of the JSSE Reference Guide,
+     * section "Customizing the Default Keystores and Truststores, Store Types, and Store Passwords"
+     * (https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html).
+     */
+    private void trust(Path store) {
         property("javax.net.ssl.trustStore", store.toString());
         property("javax.net.ssl.trustStorePassword", new String(STORE_PASSWORD));
         property("javax.net.ssl.trustStoreType", STORE_TYPE);

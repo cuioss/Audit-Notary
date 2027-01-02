@@ -130,6 +130,19 @@ class SammModelFilesTest {
     }
 
     @Test
+    @DisplayName("the files are checked when no module has a file of its own")
+    void withoutModuleFiles() throws Exception {
+        try (var files = Files.list(directory.resolve("modules"))) {
+            for (Path file : files.filter(Files::isRegularFile).toList()) {
+                Files.delete(file);
+            }
+        }
+        write(ENGLISH, model("en").put("source", "another"));
+
+        assertTrue(violations().contains(ENGLISH + "#/source MODEL_ORIGINAL_CHANGED"), violations()::toString);
+    }
+
+    @Test
     @DisplayName("the files are checked while the module is switched off")
     void switchedOff() throws Exception {
         ExampleConfiguration.replace(directory.resolve(ConfigurationLoader.FILE_NAME), "  - id: samm\n",
@@ -333,7 +346,8 @@ class SammModelFilesTest {
 
         @ParameterizedTest(name = "[{0}]")
         @ValueSource(strings = {"", "  ", "\u00a0", "\u200b", "-", "Strategy and Metrics", " Strategy and Metrics\n",
-                "Strategy and Metrics\u00a0", "\u200bStrategy and Metrics", "Strategy\u00a0and Metrics"})
+                "Strategy and Metrics\u00a0", "\u200bStrategy and Metrics", "Strategy\u00a0and Metrics",
+                "Strategy\u034f and Metrics", "Strategy and Metrics\ufe0f", "Strategy and Metrics\udb40\udd00", "\u3164"})
         @DisplayName("is refused with an empty text and with the text of the original, white space and invisible characters aside")
         void texts(String text) throws Exception {
             object(PRACTICE).put("name", text);

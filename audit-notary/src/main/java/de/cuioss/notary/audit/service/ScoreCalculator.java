@@ -27,7 +27,8 @@ public interface ScoreCalculator {
      *
      * @param model     the model version the assessment was taken with, in any language
      * @param answers   the value of the chosen answer per question id, per id of the security practice; a question
-     *                  without an entry is unanswered
+     *                  without an entry is unanswered, and an entry for an id the model does not have is not read,
+     *                  as in the web app
      * @param tailoring the tailoring in force: for a released assessment the one its release recorded
      * @return the scores and the maximum achievable
      * @throws IllegalArgumentException if a value is none of the answer set of its question; the answers of a security
@@ -39,7 +40,8 @@ public interface ScoreCalculator {
      * Lists the security practices whose score is below their target.
      *
      * @param score   the scores of an assessment
-     * @param targets the target per id of a security practice; a practice without an entry has none
+     * @param targets the target per id of a security practice; a practice without an entry has none, and an entry for
+     *                an id the scores do not have is not read
      * @return the gaps in the order of the model; a security practice left out has none, whatever its target
      */
     List<Gap> gaps(AssessmentScore score, Map<String, Double> targets);
@@ -47,8 +49,8 @@ public interface ScoreCalculator {
     /**
      * Compares two assessments of one scope.
      *
-     * @param from the scores of the first assessment
-     * @param to   the scores of the second assessment
+     * @param from the scores of the first assessment, as {@link #score} answers them
+     * @param to   the scores of the second assessment, as {@link #score} answers them
      * @return the differences, {@code to} minus {@code from}, or the refusal of two model versions
      */
     ScoreComparison compare(AssessmentScore from, AssessmentScore to);
