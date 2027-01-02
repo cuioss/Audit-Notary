@@ -55,7 +55,8 @@ For `/land-spec` (`../SKILL.md`, _Builds_). Gates named below are those of that 
   starts only when no other build runs, and no other build starts while it runs, over all repositories and both routes.
   Parallel heavy builds have exhausted the memory of the machine, and the kernel then killed one. While it waits it
   holds no slot, and the wait does not count against `--timeout`; in process it waits at most 30 minutes and then
-  reports `run_alone_wait_expired`. Its result reads `no_parallel: true` when the flag applied. In process, run such a
+  reports `run_alone_wait_expired`: the build
+  never started, so submit it again, after a look at `queue`. Its result reads `no_parallel: true` when the flag applied. In process, run such a
   build as a background command of Bash, since its wait and its build pass the Bash timeout of 600000; a routed one
   returns within its bound.
 - A routed build does not take the environment of the call: a result with `env_not_applied` names the variables
@@ -102,3 +103,10 @@ For `/land-spec` (`../SKILL.md`, _Builds_). Gates named below are those of that 
   hold: `RuntimeEndpointsTest` has failed that way, which cost a whole gate run. When a test fails on a port or on an
   answer the application does not give, look with `lsof -nP -iTCP:8081 -iTCP:9001 -sTCP:LISTEN` while no build of yours
   runs. Never stop a process you did not start: wait until the port is free, or ask the user, then run the build again.
+- A host port of a stack that does not answer while its container is healthy can come from a forwarding rule that a
+  stopped stack, of any repository, left in the Docker VM of Rancher Desktop on WSL. With no stack running, list the
+  rules (this only reads):
+  `wsl.exe -d rancher-desktop -- sh -c 'nsenter -t "$(pidof -s dockerd)" -n iptables -t nat -S DOCKER'`. A rule for a
+  port no running container publishes (`docker ps`) is stale. Removing exactly that rule (`-D` in place of `-A`)
+  repairs the port without a restart. Ask the user before you remove one or restart Rancher Desktop: all sessions
+  share the VM.
