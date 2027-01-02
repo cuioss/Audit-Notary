@@ -26,6 +26,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.IOException;
 import java.io.PrintStream;
@@ -142,12 +144,14 @@ class TestRepositoriesTest {
         }
     }
 
-    @Test
+    /** The one of the year before comes first in the configuration, and only the current one has a writer to fetch. */
+    @ParameterizedTest
+    @CsvSource({EARLIER + "," + CURRENT, CURRENT + "," + EARLIER})
     @DisplayName("a repository that could not be fetched is named, the others are put back, the next switch fetches it")
-    void failedFetch() throws Exception {
+    void failedFetch(String failing, String other) throws Exception {
         switchScenario();
         var seeds = new HashMap<String, Map<String, String>>();
-        for (String alias : new String[]{CURRENT, EARLIER}) {
+        for (String alias : new String[]{failing, other}) {
             seeds.put(alias, references(service.gitDirectory(alias).orElseThrow()));
             try (var writer = SeedWriter.open(repositories.remote(alias), directory.resolve(alias), repositories.keys(),
                          clock)) {
@@ -156,22 +160,21 @@ class TestRepositoriesTest {
             }
         }
         service.refresh();
-        // Configured before the other one, so the reset meets the failure first.
-        var clone = service.gitDirectory(EARLIER).orElseThrow();
+        var clone = service.gitDirectory(failing).orElseThrow();
         var lock = Files.createFile(clone.resolve(StoreReferences.MAIN + ".lock"));
 
         try {
             var failure = assertThrows(IllegalStateException.class, () -> repositories.reset(service, configuration));
 
-            assertEquals(seeds.get(CURRENT), references(service.gitDirectory(CURRENT).orElseThrow()));
-            assertNotEquals(seeds.get(EARLIER), references(clone));
-            assertEquals("The application did not fetch the repositories [" + EARLIER + "]", failure.getMessage());
+            assertEquals(seeds.get(other), references(service.gitDirectory(other).orElseThrow()));
+            assertNotEquals(seeds.get(failing), references(clone));
+            assertEquals("The application did not fetch the repositories [" + failing + "]", failure.getMessage());
         } finally {
             Files.delete(lock);
         }
         switchScenario();
 
-        assertEquals(seeds.get(EARLIER), references(clone));
+        assertEquals(seeds.get(failing), references(clone));
         assertFalse(service.degraded(), "the recovery is recorded");
     }
 
