@@ -57,10 +57,12 @@ Root: `de.cuioss.notary.audit:audit-notary-parent` (working coordinates). Parent
 
 |`categories`
 |jar (resources only)
-|`categories/<category>/kinds.yaml` and, per kind of document, `<kind>/schema.json`, `<kind>/template.adoc` and
-`<kind>/workflow.yaml`; the catalog declarations
-(xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]) and the threat-model recipes
-(xref:category-threat-models.adoc#AUN-TM-5[AUN-TM-5])
+|The category definitions of the modules (<<AUN-GEN-1>>): `categories/<module>/kinds.yaml` and, per kind of document,
+`<kind>/schema.json`, `<kind>/template.adoc`, a workflow unit `*.cwf` and, where the workflow has stages or deadlines,
+`<kind>/stages.yaml`. Built: `samm`, `isms` and `incident-reports`. Not built yet: `threat-models`, the catalog
+declarations (xref:directory.adoc#AUN-DIR-4[AUN-DIR-4]) and the threat-model recipes
+(xref:category-threat-models.adoc#AUN-TM-5[AUN-TM-5]). No other module depends on it yet
+(link:../../categories/README.adoc[categories])
 
 |`web-app`
 |jar
@@ -95,8 +97,8 @@ xref:testing.adoc#AUN-NFR-1[AUN-NFR-1] and xref:testing.adoc#AUN-NFR-2[AUN-NFR-2
 |===
 
 Reactor order: `categories`, `web-app`, `web-mock`, `audit-notary`, `test-server`, `web-e2e`, `integration-tests`,
-`deployment`. The modules are added as they are built: the bootstrap has `web-app`, `web-mock`, `audit-notary`, `test-server`, `web-e2e` and
-`integration-tests`; `categories` and `deployment` follow. The web app is built for every use case that has a screen and runs
+`deployment`. The modules are added as they are built: the bootstrap has `categories`, `web-app`, `web-mock`, `audit-notary`, `test-server`, `web-e2e` and
+`integration-tests`; `deployment` follows. The web app is built for every use case that has a screen and runs
 against the test server (`web-app/README.adoc`, `test-server/README.adoc`), whose scripted answers are those of `web-mock`; the application itself serves the shell requests and the rail only (status,
 messages, session, events, due, the rail and the login), as the notice of what the application serves today in the
 xref:rest-api.adoc[REST API Register] says.
@@ -123,7 +125,9 @@ Each module and each document category has a category definition, the files of `
 
 |`kinds.yaml`
 |The library's `kinds` configuration for its document types: kind id, repository alias, collection, the optional
-numbering, and the three files below
+numbering, and the files below. The alias is the id of the module. The library refuses a key it does not know, except
+one that starts with `x-`, which it leaves to the application
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1])
 
 |`<kind>/schema.json`
 |JSON Schema of the kind's YAML documents; a field that names a person carries the library's
@@ -133,9 +137,19 @@ numbering, and the three files below
 |`<kind>/template.adoc`
 |Template that generates the AsciiDoc output from YAML and fragments; optional for a numbered kind
 
-|`<kind>/workflow.yaml`
-|States, transitions, deadlines as data
+|`<kind>/workflow.cwf`
+|The workflow: states, transitions, rights and step-up, as a unit of the library's workflow engine
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]). Kinds with the
+same workflow name one unit: those of the ISMS share `isms/workflow.cwf`
+
+|`<kind>/stages.yaml`
+|The stages and the deadlines of the workflow as data, in a file of their own; only for a kind that has any
 |===
+
+The files `kinds.yaml`, `<kind>/schema.json` and `<kind>/template.adoc` have the same form for a module and for a
+document category. Two points of a document category are open
+(xref:../use-cases/09-categories.adoc#open-points[Categories, Open Points]): the format in which an administrator writes
+its workflow, and where its display descriptor stands, since `kinds.yaml` refuses the key `display`.
 
 The document types of the modules: `scope` and `assessment` (SAMM), `threat-model`, `incident`, the four document
 types of xref:category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1] and `risk` (ISMS).

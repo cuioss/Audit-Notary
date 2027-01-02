@@ -13,7 +13,8 @@ xref:releasing.adoc[Releasing]; the design is in the xref:../README.adoc[documen
 
 The modules of the root `pom.xml` are described in xref:../specification/architecture-and-modules.adoc[Architecture and
 Modules], which also names the planned ones and the order in which they are added. Each module directory has a
-`README.adoc` with its layout and commands.
+`README.adoc` with its layout and commands. `categories` is the first one in the build: resources only, the category
+definitions of SAMM, the ISMS and the incident reports (link:../../categories/README.adoc[categories]).
 
 == Build and Test
 
@@ -27,6 +28,7 @@ need the profiles `e2e` and `integration-tests`.
 ./mvnw clean verify                                           # build and unit tests
 ./mvnw test -Dtest=ClassName                                  # one test class
 ./mvnw test -Dtest=ClassName#methodName                       # one test method
+./mvnw -pl categories -am test                                # the category definitions of the modules: loaded by the library, examples, templates
 ./mvnw -pl web-mock -am test                                  # the mock (and the web app it embeds): profiles, data files, flows, drift tests
 (cd web-app && npm run lint && npm run check && npx vitest run --coverage)   # the web app, 80 % thresholds
 ./mvnw verify -Pe2e -pl web-e2e -am                           # end-to-end suite, default target (sharded)

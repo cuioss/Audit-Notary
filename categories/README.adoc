@@ -1,0 +1,94 @@
+= Audit Notary Categories
+:toc: left
+:toclevels: 3
+:toc-title: Table of Contents
+:sectnums:
+:source-highlighter: highlight.js
+
+The category definitions of the modules SAMM, ISMS and incident reports: for each document type its schema, its
+template, its workflow and, where it has any, its stages and deadlines, in the form `git-forms` of
+https://github.com/cuioss/git-document-repository[git-document-repository] loads. The JAR holds resources only, and no
+other module depends on it yet. Specification:
+xref:../doc/specification/architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1].
+
+== Layout
+
+[source,text]
+----
+src/main/resources/categories/
+  samm/
+    kinds.yaml
+    scope/             schema.json, template.adoc, workflow.cwf
+    assessment/        schema.json, template.adoc, workflow.cwf
+  isms/
+    kinds.yaml
+    workflow.cwf       the one workflow of the five document types
+    policy/            schema.json, template.adoc
+    isms-scope/        schema.json, template.adoc
+    audit-report/      schema.json, template.adoc
+    management-review/ schema.json, template.adoc
+    risk/              schema.json, template.adoc
+  incident-reports/
+    kinds.yaml
+    incident/          schema.json, template.adoc, workflow.cwf, stages.yaml
+----
+
+* `kinds.yaml` lists the document types. The library refuses a key it does not know, except one that starts with `x-`
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]).
+
+* The alias `repository` of a document type is the id of its module. Which repository it stands for is the placement
+  map of the installation (xref:../doc/specification/configuration.adoc#_placement[Configuration, Placement]).
+
+* `workflow.cwf` is a unit of the library's workflow engine; `stages.yaml` holds the stages and the deadlines
+  (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]).
+
+== Document Types
+
+[cols="2,2,3"]
+|===
+|Document type |States |Particulars
+
+|`samm` / `scope`
+|`new` → `current`
+|Never released. The mandatory fields are asked for by the transition `create`; afterwards a save keeps the state.
+The targets are a part of their own
+
+|`samm` / `assessment`
+|`draft` → `in-review` → `released`
+|One part per practice (`sm` to `om`), so that two people who work on different practices do not conflict. The template
+names the questions of SAMM 2.2.0: a question of another model version has to be added to it to appear in the output
+
+|`isms` / `policy`, `isms-scope`, `audit-report`, `management-review`, `risk`
+|`draft` → `in-review` → `released`
+|A save of a released document reopens it as a draft. `risk` is numbered: `R-001`, `R-002` and so on
+
+|`incident-reports` / `incident`
+|`draft` → `in-review` → `released`
+|Five stages, each a part of its own, and the deadlines the library can express; the others are named in
+xref:../doc/specification/category-incident-reports.adoc#AUN-IR-2[AUN-IR-2]
+|===
+
+Every release asks for step-up and the right `approve`, every other transition for the right `edit`. Completing the
+stage `review` of an incident asks for step-up as well.
+
+== Tests
+
+[source,bash]
+----
+./mvnw -pl categories -am test
+----
+
+The tests load each `kinds.yaml` with the library and save, move and render documents in a repository of the test:
+
+* `CategoryDefinitionsTest`: every definition loads, one with an unknown key is refused; the example of each document
+  type is valid and renders the expected output.
+
+* `SammDefinitionTest`, `IsmsDefinitionTest`, `IncidentDefinitionTest`: states, transitions, rights and step-up, the
+  refusal when a mandatory field is missing, the stages and the deadlines.
+
+* `MockComparisonTest`: the schemas and states against those `web-mock` serves. Every difference is listed with its
+  reason; one that is not listed, and a listed one that no longer exists, fails the test.
+
+`src/test/resources/examples/<module>/` holds the example of each document type (`<kind>.yaml`) and its expected output
+(`<kind>.adoc`). After a change of a template or an example, read the output the failing test shows before you store it
+as the expected one.

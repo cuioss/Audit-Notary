@@ -228,7 +228,7 @@ time of the request
 * Through the MCP server a transition that requires step-up must return `STEP_UP_REQUIRED` and write nothing; the
   user completes it in the web app.
 
-Configuration: which transitions require step-up comes from the category's `workflow.yaml`
+Configuration: which transitions require step-up comes from the workflow of the category definition
 (xref:architecture-and-modules.adoc#AUN-GEN-1[AUN-GEN-1]); what counts as MFA and its age is `audit-notary.yaml` →
 `step-up` (`enabled`, `acr`, `amr`, `max-age`, default `PT5M`), one setting for all categories
 (xref:configuration.adoc#_audit_notary_yaml[Configuration]). The library has no switch for all transitions yet: GDR-FORMS-7
