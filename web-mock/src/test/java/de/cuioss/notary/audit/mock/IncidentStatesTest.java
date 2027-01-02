@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -76,8 +75,8 @@ class IncidentStatesTest {
 
 
     private static JsonNode readScenario(String name) {
-        try (var stream = CLASS_LOADER.getResourceAsStream("scenarios/" + name + ".json")) {
-            return MockClient.MAPPER.readTree(Objects.requireNonNull(stream));
+        try {
+            return MockClient.MAPPER.readTree(ScenarioRegistry.readScenarioFile(CLASS_LOADER, name).orElseThrow());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -325,7 +324,7 @@ class IncidentStatesTest {
                     () -> assertEquals("incident-review-completed", stateOf(client)),
                     () -> assertEquals("review", completed.path("stage").asText()),
                     () -> assertEquals("completed", completed.path("status").asText()),
-                    () -> assertEquals("p-4c1a9e", completed.path("completion").path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.ALEX_EXAMPLE, completed.path("completion").path("by").path("pseudonym").asText()),
                     () -> assertEquals(afterComplete.path("parts").path("review").path("blob"),
                             completed.path("parts").path("review").path("blob")),
                     () -> assertEquals(texts(afterComplete.path("stages").findValues("status")),
@@ -357,7 +356,7 @@ class IncidentStatesTest {
                     () -> assertEquals("released", frozen.path("state").asText()),
                     () -> assertTrue(frozen.path("frozen").asBoolean()),
                     () -> assertEquals(released.path("at"), frozen.path("release").path("at")),
-                    () -> assertEquals("p-7d2e58", frozen.path("release").path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.NOOR_HADDAD, frozen.path("release").path("by").path("pseudonym").asText()),
                     () -> assertEquals(0, frozen.path("deadlines").size()),
                     () -> assertEquals("committed", report.path("source").asText()),
                     () -> assertEquals(released.path("at"), report.path("asOf")),
@@ -469,7 +468,7 @@ class IncidentStatesTest {
                     () -> assertEquals("notifications", field.path("part").asText()),
                     () -> assertEquals(read("card-data").path("parts").path("notifications").path("blob"), field.path("blob")),
                     () -> assertEquals("/supervisory-authority", field.path("fields").get(0).path("pointer").asText()),
-                    () -> assertEquals("p-2b7f10", field.path("fields").get(0).path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.JORDAN_WEBER, field.path("fields").get(0).path("by").path("pseudonym").asText()),
                     () -> assertEquals("catalogs/notification-channel/email",
                             field.path("fields").get(0).path("other").path("channel").asText()),
                     () -> assertEquals("catalogs/notification-channel/reporting-portal",

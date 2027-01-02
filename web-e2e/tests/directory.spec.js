@@ -28,6 +28,7 @@ import {
 } from './helpers/directory.js';
 import { login, loginLocal } from './helpers/login.js';
 import { acts, clearActs, useScenario } from './helpers/mock.js';
+import { ALEX_EXAMPLE, JORDAN_WEBER, MIRA_HAAS } from './helpers/person-ids.js';
 
 /**
  * The directory pages (UC-ACC-4, UC-ACC-5, UC-CAT-3 to UC-CAT-5; AUN-DIR-2 to AUN-DIR-5): the Backstage import as a
@@ -493,7 +494,10 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
       await expect(row).toContainText(person.state);
       await expect(page.getByTestId(`erase-${person.pseudonym}`)).toBeEnabled();
     }
-    // The pseudonym is what documents carry; it is never what a person reads.
+    // The pseudonym is what documents carry; it is never what a person reads. The pattern of these checks is held against
+    // the pseudonym the session answers here, so it cannot pass because the form of a pseudonym changed.
+    const session = await (await page.request.get('/api/v1/session')).json();
+    expect(session.user.pseudonym).toMatch(PSEUDONYM);
     await expect(page.getByTestId('persons-view')).not.toContainText(PSEUDONYM);
     await expect(page.getByTestId('persons-read-only')).toHaveCount(0);
     await expectNoSeriousViolations(page, 'persons');
@@ -733,7 +737,7 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     await useScenario(request, 'catalog-admin');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
     await clearActs(request);
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toContainText('Erase Jordan Weber?');
     await expect(dialog).toContainText('cannot be brought back');
@@ -742,14 +746,14 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     await page.getByTestId('erase-cancel').click();
     await expect(dialog).toHaveCount(0);
     expect(await writes(request)).toEqual([]);
-    await expect(page.getByTestId('person-p-2b7f10')).toBeVisible();
-    await page.getByTestId('erase-p-2b7f10').click();
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}`)).toBeVisible();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await page.getByTestId('erase-confirm').click();
     await expect(page.getByTestId('persons-done')).toHaveText('Jordan Weber is erased.');
     const sent = sentTo(await acts(request), ERASE_PATH, 'POST');
     expect(sent).toHaveLength(1);
-    expect(sent[0].body).toEqual({ pseudonym: 'p-2b7f10' });
-    await expect(page.getByTestId('person-p-2b7f10')).toHaveCount(0);
+    expect(sent[0].body).toEqual({ pseudonym: JORDAN_WEBER });
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}`)).toHaveCount(0);
     await expect(page.getByTestId('persons-table').locator('tbody tr')).toHaveCount(
       PERSONS.length - 1,
     );
@@ -761,7 +765,7 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
   }) => {
     await useScenario(request, 'catalog-admin#erase-managed-by-source');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await page.getByTestId('erase-confirm').click();
     await expect(page.getByTestId('managed-notice')).toContainText(
       "Persons are kept in your organisation's own source",
@@ -770,7 +774,7 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
       'Add and erase persons there. Nothing was changed here.',
     );
     await expect(page.getByTestId('persons-done')).toHaveCount(0);
-    await expect(page.getByTestId('person-p-2b7f10')).toBeVisible();
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}`)).toBeVisible();
     await expectNoSeriousViolations(page, 'persons managed by source');
     // The prefill is refused the same way, and what was typed stays.
     await fillPerson(page, 0, { name: 'Nadia Kovac' });
@@ -785,10 +789,10 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
   }) => {
     await useScenario(request, 'catalog-admin#git-unavailable');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await page.getByTestId('erase-confirm').click();
     await expect(page.getByTestId('persons-view')).toContainText(GIT_UNAVAILABLE);
-    await expect(page.getByTestId('person-p-2b7f10')).toBeVisible();
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}`)).toBeVisible();
     await fillPerson(page, 0, { name: 'Nadia Kovac' });
     await page.getByTestId('persons-submit').click();
     await expect(page.getByTestId('persons-view')).toContainText(GIT_UNAVAILABLE);
@@ -804,7 +808,7 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     await page.route(`**${ERASE_PATH}`, (route) =>
       route.fulfill({ status: 404, json: { outcome: 'NOT_FOUND' } }),
     );
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await page.getByTestId('erase-confirm').click();
     await expect(page.getByTestId('persons-view')).toContainText(
       'This entry is gone already. The list is up to date.',
@@ -819,15 +823,15 @@ test.describe('the persons (UC-CAT-4, UC-CAT-5)', () => {
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
     await useLanguage(page, 'de');
     await expect(page.getByTestId('persons-view')).toContainText('Personen im Verzeichnis');
-    await expect(page.getByTestId('person-p-7d52e8')).toContainText('Noch nicht verknüpft');
-    await expect(page.getByTestId('person-p-4c1a9e')).toContainText(
+    await expect(page.getByTestId(`person-${MIRA_HAAS}`)).toContainText('Noch nicht verknüpft');
+    await expect(page.getByTestId(`person-${ALEX_EXAMPLE}`)).toContainText(
       'Mit einer Anmeldung verknüpft',
     );
     await expect(page.getByTestId('persons-submit')).toBeDisabled();
     await expect(page.getByTestId('persons-add')).toContainText(
       'Tragen Sie zuerst einen Namen, ein Team und eine Rolle ein.',
     );
-    await page.getByTestId('erase-p-2b7f10').click();
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await expect(page.getByRole('dialog')).toContainText('Jordan Weber löschen?');
     await expect(page.getByRole('dialog')).toContainText('lässt sich nicht wiederherstellen');
     await page.getByTestId('erase-confirm').click();
@@ -1229,9 +1233,9 @@ test.describe('tags on persons', () => {
     await useScenario(request, 'workshop');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
     const rows = page.getByTestId('persons-table').locator('tbody tr');
-    await expect(page.getByTestId('person-p-4c1a9e-tags')).toContainText('GIP');
-    await expect(page.getByTestId('person-p-4c1a9e-tags')).toContainText('Threat modelling');
-    await expect(page.getByTestId('person-p-7d52e8-tags')).toContainText('Google');
+    await expect(page.getByTestId(`person-${ALEX_EXAMPLE}-tags`)).toContainText('GIP');
+    await expect(page.getByTestId(`person-${ALEX_EXAMPLE}-tags`)).toContainText('Threat modelling');
+    await expect(page.getByTestId(`person-${MIRA_HAAS}-tags`)).toContainText('Google');
     const asked = page.waitForRequest((sent) =>
       sent.url().includes(`${PERSONS_PATH}?tagAll=catalogs%2Fcompany%2Fgip`),
     );
@@ -1276,14 +1280,14 @@ test.describe('tags on persons', () => {
   test('after an erasure no tag of the person is shown', async ({ page, request }) => {
     await useScenario(request, 'catalog-admin');
     await loginToDirectory(page, PERSONS_ADDRESS, 'persons-view');
-    await expect(page.getByTestId('person-p-2b7f10-tags')).toContainText('Secure coding');
-    await page.getByTestId('erase-p-2b7f10').click();
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}-tags`)).toContainText('Secure coding');
+    await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     await page.getByTestId('erase-confirm').click();
     await expect(page.getByTestId('persons-done')).toHaveText('Jordan Weber is erased.');
-    await expect(page.getByTestId('person-p-2b7f10-tags')).toHaveCount(0);
+    await expect(page.getByTestId(`person-${JORDAN_WEBER}-tags`)).toHaveCount(0);
     // The read of the former person carries neither a name nor a tag.
     await useScenario(request, 'catalog-admin#person-erased');
-    const former = await (await page.request.get(`${PERSONS_PATH}/p-2b7f10`)).json();
+    const former = await (await page.request.get(`${PERSONS_PATH}/${JORDAN_WEBER}`)).json();
     expect(former.name).toBeNull();
     expect(former.tags ?? []).toEqual([]);
   });

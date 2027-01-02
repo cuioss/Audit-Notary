@@ -18,6 +18,7 @@ import { acts, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 import { noticeText } from './helpers/notices.js';
 import * as riskAddresses from './helpers/isms-risks.js';
+import { JORDAN_WEBER, SAM_OKAFOR } from './helpers/person-ids.js';
 
 /**
  * The documents lens (UC-DOC-1 to UC-DOC-4, UC-DOC-6; AUN-WEB-4, AUN-WEB-5): the generic lens of the category
@@ -269,7 +270,7 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
         '/status': 'agreed',
         '/pinned': true,
         '/service': 'catalogs/service/payment-api',
-        '/owner': 'p-2b7f10',
+        '/owner': JORDAN_WEBER,
         '/related': 'isms/risk/R-042',
         '/summary': 'Restore twice, measure once.',
       });
@@ -396,8 +397,8 @@ test.describe('the form kit through the sheet (AUN-WEB-4)', () => {
     await expect
       .poll(async () => (await lastDraftFields(request, NOTES.N2))?.['/actions'])
       .toEqual([
-        { what: 'Archive the interview notes', who: 'p-9e33a1', due: '2026-12-31', done: true },
-        { what: 'Mark the archive folders', who: 'p-9e33a1', due: '2026-12-20', done: false },
+        { what: 'Archive the interview notes', who: SAM_OKAFOR, due: '2026-12-31', done: true },
+        { what: 'Mark the archive folders', who: SAM_OKAFOR, due: '2026-12-20', done: false },
       ]);
     await expectNoSeriousViolations(page, 'document table');
   });

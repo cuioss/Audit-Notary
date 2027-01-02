@@ -339,11 +339,11 @@ class IsmsStatesTest {
             var rows = list(data("isms-register-taken.json").path("risks"));
             var taken = rows.stream().filter(row -> "R-043".equals(row.path("id").asText())).findFirst().orElseThrow();
             assertAll(
-                    () -> assertEquals("p-2b7f10", taken.path("updatedBy").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.JORDAN_WEBER, taken.path("updatedBy").path("pseudonym").asText()),
                     () -> assertEquals("2026-11-26T09:40:00Z", taken.path("updatedAt").asText()),
                     () -> assertEquals("draft", taken.path("state").asText()),
                     () -> assertEquals(10, rows.size()),
-                    () -> assertEquals("p-4c1a9e", rows.get(9).path("updatedBy").path("pseudonym").asText()));
+                    () -> assertEquals(PersonIds.ALEX_EXAMPLE, rows.get(9).path("updatedBy").path("pseudonym").asText()));
         }
 
         @Test
@@ -441,7 +441,7 @@ class IsmsStatesTest {
                     () -> assertEquals(read.path("review").path("status"), evaluation.path("status")),
                     () -> assertEquals(base.path("history").size() + 1, read.path("history").size()),
                     () -> assertEquals("model", read.path("history").get(0).path("part").asText()),
-                    () -> assertEquals("p-4c1a9e", read.path("history").get(0).path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.ALEX_EXAMPLE, read.path("history").get(0).path("by").path("pseudonym").asText()),
                     () -> assertEquals(sha("payment-api-checkout-flow/model/4"), read.path("parts").path("model").path("blob").asText()),
                     // only T-02 changed in the model
                     () -> {
@@ -480,7 +480,7 @@ class IsmsStatesTest {
             assertAll(
                     () -> assertEquals("risks/R-018/v2", released.path("release").path("tag").asText()),
                     () -> assertEquals("2026-11-26T10:05:00Z", released.path("release").path("at").asText()),
-                    () -> assertEquals("p-7d2e58", released.path("release").path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.NOOR_HADDAD, released.path("release").path("by").path("pseudonym").asText()),
                     () -> assertEquals(released.path("release"), at.path("release")),
                     () -> assertEquals(value, at.path("parts").path("data").path("value")),
                     () -> assertEquals(released.path("history"), at.path("history")),
@@ -707,7 +707,7 @@ class IsmsStatesTest {
                     () -> assertEquals("payment-api-checkout-flow", transferred.path("id").asText()),
                     () -> assertEquals("model", transferred.path("part").asText()),
                     () -> assertEquals(List.of("/threats"), texts(transferred.path("fields"))),
-                    () -> assertEquals("p-4c1a9e", transferred.path("by").path("pseudonym").asText()),
+                    () -> assertEquals(PersonIds.ALEX_EXAMPLE, transferred.path("by").path("pseudonym").asText()),
                     () -> assertEquals(Set.of("risk"), Set.of(state("risk-created").path("events").get(0).path("data").path("kind").asText())),
                     () -> assertEquals("R-043", state("risk-created").path("events").get(0).path("data").path("id").asText()),
                     () -> assertEquals("R-044", state("risk-created-taken").path("events").get(0).path("data").path("id").asText()),
@@ -1102,7 +1102,7 @@ class IsmsStatesTest {
                         () -> assertEquals("2027-05-05", fields.get(1).path("own").asText()),
                         () -> assertEquals("2027-04-05", fields.get(1).path("other").asText()),
                         () -> assertNotEquals(fields.getFirst().path("own"), fields.getFirst().path("other")),
-                        () -> assertTrue(fields.stream().allMatch(field -> "p-2b7f10".equals(field.path("by").path("pseudonym").asText()))),
+                        () -> assertTrue(fields.stream().allMatch(field -> PersonIds.JORDAN_WEBER.equals(field.path("by").path("pseudonym").asText()))),
                         () -> assertTrue(fields.stream().allMatch(field -> "Jordan Weber".equals(field.path("by").path("name").asText()))),
                         () -> assertEquals(risk("R-018").path("parts").path("data").path("value").path("description"), fields.getFirst().path("own")));
             }

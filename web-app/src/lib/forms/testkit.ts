@@ -11,6 +11,14 @@ import { mockMessages, scenarioFetch, type ScenarioFetch } from '../test/scenari
 import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
 import type { JsonObject } from './schema';
 import { createFormServices, type FormServices } from './services';
+import {
+  ALEX_EXAMPLE,
+  FORMER_PERSON,
+  JORDAN_WEBER,
+  MIRA_HAAS,
+  SAM_OKAFOR,
+  UNKNOWN_PERSON,
+} from '../test/personIds';
 
 /** What a test of the form kit works with. */
 export interface Kit {
@@ -90,14 +98,14 @@ export const CLEAN_NOTE: JsonObject = {
   status: 'agreed',
   pinned: true,
   service: 'catalogs/service/payment-api',
-  owner: 'p-4c1a9e',
+  owner: ALEX_EXAMPLE,
   related: `samm/scope/${PAYMENTS}/assessment/${PAYMENTS_2026_Q4}`,
   summary:
     'Rotate the signing keys every 90 days; the first rotation is due before the next release.',
   body: '== Decision\n\nWe *agree* to rotate the keys, see `ops/keys`.\n\n* quarterly\n* before every release',
   actions: [
-    { what: 'Write the rotation runbook', who: 'p-2b7f10', due: '2026-12-15', done: false },
-    { what: 'Rotate the staging keys', who: 'p-9e33a1', due: '2026-12-01', done: true },
+    { what: 'Write the rotation runbook', who: JORDAN_WEBER, due: '2026-12-15', done: false },
+    { what: 'Rotate the staging keys', who: SAM_OKAFOR, due: '2026-12-01', done: true },
   ],
 };
 
@@ -107,11 +115,11 @@ export const MARKED_NOTE: JsonObject = {
   noted: '2025-03-02T14:00:00+01:00',
   status: 'dropped',
   service: 'catalogs/service/ledger',
-  owner: 'p-7d52e8',
+  owner: MIRA_HAAS,
   related: 'isms/risk/R-999',
   actions: [
-    { what: 'Hand over the ledger', who: 'p-0f8a42' },
-    { what: 'Ask the former owner', who: 'p-3b9d00' },
+    { what: 'Hand over the ledger', who: FORMER_PERSON },
+    { what: 'Ask the former owner', who: UNKNOWN_PERSON },
     { what: 'Check the unknown catalog entry' },
   ],
 };

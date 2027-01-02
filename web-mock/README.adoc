@@ -710,6 +710,25 @@ the contribution of `web-app` when its resources are newer than the last build).
 
 * A path may hold `{name}` segments (_Path Templates and requires_); a route or link may carry `requires`.
 
+[#_the_pseudonyms_of_the_persons]
+=== The Pseudonyms of the Persons
+
+The mock serves a pseudonym in the form of the library, `p-` and 26 characters of Crockford base32
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2[GDR-DIR-2]).
+The scenario and data files write it in a short form, `p-` and six hexadecimal digits in lower case, and so does this page.
+
+`ScenarioRegistry` expands the short form wherever it reads a file, a scenario outside the class path included: it writes
+`p-01JZP000000000000000` and the six digits in upper case, so the files' `p-4c1a9e` is served as
+`p-01JZP0000000000000004C1A9E`. The rule is a function of the text (`Pseudonyms.expand`) and needs no list of persons.
+Two persons never share a pseudonym, and the pseudonyms sort as their short forms do.
+
+* The rule covers the key of a route, so a request names the person in its path by the served pseudonym.
+* A short form inside a longer name stays as it is: the data file `directory-person-p-2b7f10-former.json` keeps its name.
+
+The tests name the persons by the constants of `src/test/java/de/cuioss/notary/audit/mock/PersonIds.java`,
+`web-e2e/tests/helpers/person-ids.js` and `web-app/src/lib/test/personIds.ts`. The unit tests of the web app read the files
+without the mock and apply the same rule (`expandPseudonyms` and `readData` of `web-app/src/lib/test/scenarioFetch.ts`).
+
 === Data Files
 
 [cols="1,3"]

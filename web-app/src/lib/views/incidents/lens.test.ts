@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import type { IncidentYearList, IncidentYears } from '../../api/types';
 import { announcements, clearAnnouncements } from '../../shell/announcer.svelte';
 import { breadcrumb } from '../../stores/breadcrumb';
 import {
@@ -14,9 +15,8 @@ import {
   walkTagsUnread,
   type Kit,
 } from '../documents/testkit';
+import { readData } from '../../test/scenarioFetch';
 import IncidentsView from './IncidentsView.svelte';
-import yearsOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-years.json';
-import yearOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-year-2025.json';
 
 /**
  * The lens Incidents against the profiles of the mock (AUN-TEST-1): the years as the first column, the incidents of a
@@ -28,6 +28,9 @@ beforeEach(() => {
 });
 
 afterEach(resetKit);
+
+const yearsOfMock = readData<IncidentYears>('incidents-years.json');
+const yearOfMock = readData<IncidentYearList>('incidents-year-2025.json');
 
 const CARD = '01JZ9T4M6Q8S0V2X4B6D8F0H2K';
 const STUFFING = '01JZ9V7P9S1T3W5Y7A9C1E3G5J';

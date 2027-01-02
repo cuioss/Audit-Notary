@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { breadcrumb } from '../../stores/breadcrumb';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import CategoryEditorView from './CategoryEditorView.svelte';
+import { LEA_BRANDT } from '../../test/personIds';
 
 /**
  * The definition of a category and its editor (UC-KND-2, UC-KND-3) against the profiles of the mock (AUN-TEST-1): the
@@ -530,7 +531,7 @@ describe('a new version that someone else activated', () => {
     const other = {
       commit: '4c8d0e1',
       at: '2026-11-26T09:50:00Z',
-      by: { pseudonym: 'p-61c0d4', name: 'Lea Brandt' },
+      by: { pseudonym: LEA_BRANDT, name: 'Lea Brandt' },
     };
     const definition = await (await fetch('/api/v1/admin/categories/test-note')).json();
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {

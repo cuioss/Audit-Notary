@@ -94,7 +94,7 @@ class SessionAndCsrfTest {
         var session = json(client.login().get("/api/v1/session"));
         // Assert
         assertAll(
-                () -> assertEquals("p-4c1a9e", session.path("user").path("pseudonym").asText()),
+                () -> assertEquals(PersonIds.ALEX_EXAMPLE, session.path("user").path("pseudonym").asText()),
                 () -> assertEquals("Alex Example", session.path("user").path("name").asText()),
                 () -> assertEquals("samm-assessments", session.path("rights").get(0).path("repository").asText()),
                 () -> assertFalse(session.path("csrfToken").asText().isBlank()),

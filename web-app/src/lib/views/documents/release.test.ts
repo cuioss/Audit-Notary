@@ -11,6 +11,7 @@ import { scenarioFetch } from '../../test/scenarioFetch';
 import { breadcrumb } from '../../stores/breadcrumb';
 import DocumentReleaseView from './DocumentReleaseView.svelte';
 import { N1, N2, N4, N5, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
+import { JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * The release of a document of the generic lens (UC-DOC-7, UC-DOC-8; AUN-WEB-6) against the `note-release-*` states of
@@ -67,7 +68,7 @@ describe('the review', () => {
     await vi.waitFor(() =>
       expect(screen.getByTestId('record-owner')).toHaveTextContent('Jordan Weber'),
     );
-    expect(screen.getByTestId('record-owner')).not.toHaveTextContent('p-2b7f10');
+    expect(screen.getByTestId('record-owner')).not.toHaveTextContent(JORDAN_WEBER);
     expect(screen.getByTestId('record-pinned')).toHaveTextContent('No');
     expect(screen.queryByTestId('release-tag')).toBeNull();
     // Nothing was before: no struck-out value.
@@ -93,7 +94,7 @@ describe('the review', () => {
     expect(actions).toHaveTextContent('Row 1');
     expect(actions).toHaveTextContent('Send the questionnaire to the three largest suppliers');
     await vi.waitFor(() => expect(actions).toHaveTextContent('Jordan Weber'));
-    expect(actions).not.toHaveTextContent('p-2b7f10');
+    expect(actions).not.toHaveTextContent(JORDAN_WEBER);
     expect(actions).not.toHaveTextContent('1 entry');
   });
 
@@ -147,7 +148,7 @@ describe('the review', () => {
             changes: [
               {
                 pointer: '/actions/0',
-                before: { what: 'Old task', who: 'p-2b7f10', due: '2026-12-05', done: false },
+                before: { what: 'Old task', who: JORDAN_WEBER, due: '2026-12-05', done: false },
                 after: null,
               },
               {
@@ -164,7 +165,7 @@ describe('the review', () => {
     expect(actions).toHaveTextContent('Row 1');
     expect(actions).toHaveTextContent('Old task');
     await vi.waitFor(() => expect(actions).toHaveTextContent('Jordan Weber'));
-    expect(actions).not.toHaveTextContent('p-2b7f10');
+    expect(actions).not.toHaveTextContent(JORDAN_WEBER);
     // A row with a member the schema does not read is told in one line, as before.
     expect(actions).toHaveTextContent('2 fields');
   });

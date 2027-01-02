@@ -46,6 +46,7 @@ import {
 } from './helpers/configuration.js';
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { refuseRead } from './helpers/incidents.js';
+import { NOOR_HADDAD } from './helpers/person-ids.js';
 
 /**
  * The configuration editor (UC-OPS-1, UC-OPS-2, UC-OPS-6, AUN-WEB-3, AUN-WEB-6, rest-api.adoc, points 147 to 160): the page
@@ -949,7 +950,7 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
     const note = JSON.parse(kept);
     // The head, who typed it (the pseudonym of the session: the note is given back to them alone) and the value.
     expect(Object.keys(note).sort()).toEqual(['head', 'person', 'value']);
-    expect(note.person).toBe('p-7d2e58');
+    expect(note.person).toBe(NOOR_HADDAD);
     expect(note.head).toBe(HEAD);
     expect(note.value['step-up']['max-age']).toBe('PT10M');
     expect(JSON.stringify(note)).not.toContain('password');
@@ -967,12 +968,12 @@ test.describe('the confirmation of the identity comes last (UC-ACC-3, UC-OPS-6)'
       return (await response.json()).value;
     });
     await page.evaluate(
-      ([key, held]) =>
+      ([key, held, person]) =>
         window.sessionStorage.setItem(
           key,
-          JSON.stringify({ head: '0000000', person: 'p-7d2e58', value: held }),
+          JSON.stringify({ head: '0000000', person, value: held }),
         ),
-      [PENDING_KEY, value],
+      [PENDING_KEY, value, NOOR_HADDAD],
     );
     await page.reload();
     const waited = page.getByTestId('waited-notice');

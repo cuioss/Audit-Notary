@@ -1113,7 +1113,7 @@ class ThreatModelsTest {
                         () -> assertEquals("threat-model-released", stateOf(client)),
                         () -> assertEquals("released", after.path("state").asText()),
                         () -> assertEquals(4, after.path("version").asInt()),
-                        () -> assertEquals("p-7d2e58", after.path("release").path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, after.path("release").path("by").path("pseudonym").asText()),
                         () -> assertEquals(List.of("released", 4, "2026-11-26", 0, "2027-05-26", 181, "ok"),
                                 List.of(releasedRow.path("state").asText(), releasedRow.path("version").asInt(),
                                         releasedRow.path("lastReview").asText(), releasedRow.path("daysSinceReview").asInt(),
@@ -1128,7 +1128,7 @@ class ThreatModelsTest {
                         () -> assertEquals(4, afterAt.path("version").asInt()),
                         () -> assertEquals("2027-05-26", afterPage.path("models").get(0).path("reviewDue").asText()),
                         () -> assertEquals("released", afterList.path("documents").get(0).path("state").asText()),
-                        () -> assertEquals("p-7d2e58", afterList.path("documents").get(0).path("updatedBy").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, afterList.path("documents").get(0).path("updatedBy").path("pseudonym").asText()));
             }
         }
 
@@ -1148,11 +1148,11 @@ class ThreatModelsTest {
                         () -> assertEquals("threat-models", saved.path("repository").asText()),
                         () -> assertEquals(CHECKOUT, saved.path("id").asText()),
                         () -> assertEquals("model", saved.path("part").asText()),
-                        () -> assertEquals("p-4c1a9e", saved.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, saved.path("by").path("pseudonym").asText()),
                         () -> assertEquals("in-review", submitted.path("state").asText()),
                         () -> assertEquals(4, submitted.path("version").asInt()),
                         () -> assertEquals("released", released.path("state").asText()),
-                        () -> assertEquals("p-7d2e58", released.path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, released.path("by").path("pseudonym").asText()));
             }
         }
 

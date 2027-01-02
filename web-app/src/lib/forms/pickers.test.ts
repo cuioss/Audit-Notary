@@ -13,6 +13,7 @@ import { createFormServices } from './services';
 import { CLEAN_NOTE, MARKED_NOTE, useMessages, useProfile } from './testkit';
 import type { JsonObject } from './schema';
 import { PAYMENTS, PAYMENTS_2026_Q4 } from '../test/sammIds';
+import { ALEX_EXAMPLE, FORMER_PERSON, MIRA_HAAS, UNKNOWN_PERSON } from '../test/personIds';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -583,10 +584,10 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
       ]),
     );
     await fireEvent.click(optionsNamed(owner, 'Alex Example')[0]);
-    expect(last(onchange)).toEqual({ owner: 'p-4c1a9e' });
+    expect(last(onchange)).toEqual({ owner: ALEX_EXAMPLE });
     // The pseudonym is stored, the name is shown (AUN-DP-5).
     const chip = await screen.findByRole('button', { name: 'Remove Alex Example' });
-    expect(owner.closest('.field')?.textContent).not.toContain('p-4c1a9e');
+    expect(owner.closest('.field')?.textContent).not.toContain(ALEX_EXAMPLE);
     await fireEvent.click(chip);
     expect(last(onchange)).toEqual({});
   });
@@ -766,7 +767,7 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
   });
 
   it('marks a held person that no login has bound yet, and still offers them', async () => {
-    await open('test-note', { owner: 'p-7d52e8' });
+    await open('test-note', { owner: MIRA_HAAS });
     const owner = personField('Owner');
     expect(await screen.findByRole('button', { name: 'Remove Mira Haas' })).toBeInTheDocument();
     const frame = owner.closest('.field') as HTMLElement;
@@ -779,22 +780,22 @@ describe('PersonPicker (AUN-WEB-4, The Pickers)', () => {
   });
 
   it('shows a former member with the team and the role the entry held, and never a name or the pseudonym', async () => {
-    await open('test-note', { owner: 'p-0f8a42' });
+    await open('test-note', { owner: FORMER_PERSON });
     const frame = personField('Owner').closest('.field') as HTMLElement;
     // The chip and the description of the input both say it.
     expect(
       await screen.findByRole('button', { name: 'Remove Team Payments, role Developer' }),
     ).toBeInTheDocument();
     expect(within(frame).getAllByText('Former member').length).toBeGreaterThan(0);
-    expect(frame.textContent).not.toMatch(/p-0f8a42/);
+    expect(frame.textContent).not.toContain(FORMER_PERSON);
   });
 
   it('shows a pseudonym that resolves to nobody as an unknown person, and never the pseudonym', async () => {
-    await open('test-note', { owner: 'p-3b9d00' });
+    await open('test-note', { owner: UNKNOWN_PERSON });
     const frame = personField('Owner').closest('.field') as HTMLElement;
     await within(frame).findByText('Unknown person');
     expect(frame).toHaveTextContent('Someone not in the directory');
-    expect(frame.textContent).not.toContain('p-3b9d00');
+    expect(frame.textContent).not.toContain(UNKNOWN_PERSON);
   });
 
   it('never offers a former member', async () => {

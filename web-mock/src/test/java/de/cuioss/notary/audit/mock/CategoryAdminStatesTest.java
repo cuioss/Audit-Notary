@@ -336,7 +336,7 @@ class CategoryAdminStatesTest {
                 var definition = get(client, CATS + "/test-note");
                 assertAll(
                         () -> assertEquals("e3a9c52", row.path("active").path("commit").asText()),
-                        () -> assertEquals("p-4c1a9e", row.path("active").path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, row.path("active").path("by").path("pseudonym").asText()),
                         () -> assertTrue(row.path("draft").isNull()),
                         () -> assertTrue(definition.path("draft").isNull()),
                         () -> assertEquals(List.of("e3a9c52", "6d1e8b3", "91c4a7e"), list(definition.path("history")).stream().map(h -> h.path("commit").asText()).toList()),

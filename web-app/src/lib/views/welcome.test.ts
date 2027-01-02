@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { session } from '../stores/app';
 import { hold, resetKit, useProfile, type Kit } from './documents/testkit';
 import WelcomeView from './WelcomeView.svelte';
+import { ROBIN_NEWCOMER, ROWAN_NEWMAN } from '../test/personIds';
 
 /**
  * The first login (UC-ACC-4) against the `first-login` profile of the scenario mock (AUN-TEST-1): the candidates a save
@@ -52,7 +53,7 @@ describe('with candidates', () => {
     expect(screen.getByLabelText('Rowan Newman (Payments, Developer)')).toBeInTheDocument();
     expect(screen.getByLabelText('None of these is me: create a new entry')).toBeInTheDocument();
     // Nobody is shown by the pseudonym.
-    expect(form).not.toHaveTextContent('p-3d7a15');
+    expect(form).not.toHaveTextContent(ROBIN_NEWCOMER);
     expect(sentTo(kit)).toHaveLength(1);
     expect(screen.queryByTestId('welcome-save')).toBeNull();
     const next = screen.getByTestId('welcome-continue');
@@ -68,10 +69,10 @@ describe('with candidates', () => {
     await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/'));
     expect(sentTo(kit)).toEqual([
       { name: 'Robin Newcomer', team: 'payments', role: 'developer' },
-      { name: 'Robin Newcomer', team: 'payments', role: 'developer', binding: 'p-3d7a15' },
+      { name: 'Robin Newcomer', team: 'payments', role: 'developer', binding: ROBIN_NEWCOMER },
     ]);
     expect(kit.scenario.state()).toBe('registered-bound');
-    expect(get(session)?.user.pseudonym).toBe('p-3d7a15');
+    expect(get(session)?.user.pseudonym).toBe(ROBIN_NEWCOMER);
   });
 
   it('offers no way back to the entry while the choice is being saved', async () => {
@@ -122,7 +123,7 @@ describe('with candidates', () => {
     await waitFor(() => expect(onnavigate).toHaveBeenCalledWith('/'));
     expect(sentTo(kit).map((body) => (body as { binding?: string }).binding)).toEqual([
       undefined,
-      'p-8e2b40',
+      ROWAN_NEWMAN,
       'new',
     ]);
   });
@@ -130,7 +131,7 @@ describe('with candidates', () => {
   it('goes back to the entry typed, and asks for the candidates again with the next save', async () => {
     const candidates = JSON.stringify({
       outcome: 'BINDING_CANDIDATES',
-      candidates: [{ pseudonym: 'p-3d7a15', name: 'Robin Newcomer', memberships: [] }],
+      candidates: [{ pseudonym: ROBIN_NEWCOMER, name: 'Robin Newcomer', memberships: [] }],
     });
     const kit = await useProfile('first-login', 'en', {
       'PUT /api/v1/directory/me': new Response(candidates, { status: 409 }),

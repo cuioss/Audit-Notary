@@ -4,6 +4,7 @@ import { NOTES, noteAddress, sentTo, submitPath, useLanguage } from './helpers/d
 import { acts, broadcast, clearActs, gotoState, useScenario } from './helpers/mock.js';
 import { login } from './helpers/login.js';
 import { DANGER_NOTICE, STATUS_NOTICE, noticeText } from './helpers/notices.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * The release of a document of the generic lens and what leads to it (UC-DOC-7, UC-DOC-8, UC-DOC-9; AUN-WEB-6): the
@@ -43,7 +44,7 @@ test.describe('the review', () => {
     await expect(page.getByText('The first release: everything in the document')).toBeVisible();
     // A person is shown by the name, an option by its text.
     await expect(page.getByTestId('record-owner')).toContainText('Jordan Weber');
-    await expect(page.getByTestId('record-owner')).not.toContainText('p-2b7f10');
+    await expect(page.getByTestId('record-owner')).not.toContainText(JORDAN_WEBER);
     await expect(page.getByTestId('record-status')).toContainText('Open');
     await expect(page.getByText('Every mandatory field is filled in')).toBeVisible();
     await expect(

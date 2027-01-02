@@ -297,9 +297,10 @@ The mock serves the member and four of the tag refusals
 |`{"outcome": "SAVED", "pseudonym"}`; for the own entry also `"confirmedAt"`: a saved change is a confirmation, and the
 tags are written with it
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-5[GDR-DIR-5]).
-The library keeps the name and the memberships of a bound entry fixed
-(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2[GDR-DIR-2]),
-so it has no write for a change of these two yet (<<_decided_directory>>, for the owner)
+The library changes the name and the memberships of a bound entry, and the tags with them, in one attested write by
+that person or an administrator
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-directory.adoc#GDR-DIR-2[GDR-DIR-2],
+`GitPersonDirectory.saveNameAndMemberships`)
 |`VALIDATION` with `REFERENCE_NOT_FOUND` (pointer `/team`, `/role`, `/memberships/0/team` or `/tags/0`), and for a tag
 `TAG_RETIRED` (a retired tag newly set), `TAG_NOT_APPLICABLE` (a catalog that does not apply to persons),
 `MAX_ITEMS` (a second tag of a catalog of the `cardinality` `one`) or `UNIQUE_ITEMS` (a tag the list names twice), each
@@ -1618,7 +1619,7 @@ A body without `source`, or with a `source` that is no string, answers `422`
 ----
 {
   "persons": [
-    { "pseudonym": "p-7d52e8", "name": "Mira Haas", "initials": "MH", "state": "unbound",
+    { "pseudonym": "p-01JZP0000000000000007D52E8", "name": "Mira Haas", "initials": "MH", "state": "unbound",
       "memberships": [ { "team": "catalogs/team/mobile", "role": "catalogs/role/developer" } ] }
   ],
   "truncated": false
@@ -1632,7 +1633,7 @@ A body without `source`, or with a `source` that is no string, answers `422`
 ----
 {
   "persons": [
-    { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "initials": "JW", "state": "bound",
+    { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "initials": "JW", "state": "bound",
       "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] }
   ],
   "truncated": false
@@ -1652,11 +1653,11 @@ retired team keeps its place in the hierarchy:
 }
 ----
 
-and one person, `GET /api/v1/directory/persons/p-0f8a42`, here an erased one:
+and one person, `GET /api/v1/directory/persons/p-01JZP0000000000000000F8A42`, here an erased one:
 
 [source,json]
 ----
-{ "pseudonym": "p-0f8a42", "name": null, "state": "former", "erasedOn": "2026-09-30",
+{ "pseudonym": "p-01JZP0000000000000000F8A42", "name": null, "state": "former", "erasedOn": "2026-09-30",
   "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] }
 ----
 
@@ -1983,12 +1984,12 @@ category `test-note`; pseudonyms and catalog entries are those of the form kit (
   "documents": [
     { "id": "01JZ8R7A9C1E3G5J7M9P1S3V5X", "kind": "note", "title": "Retention schedule for audit evidence",
       "state": "draft", "version": 1, "updatedAt": "2026-11-26T08:12:00Z",
-      "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" },
       "release": null, "requested": true,
       "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X" },
     { "id": "01JZ8Q4Y5N6V7X8B9C0D1E2F3G", "kind": "note", "title": "Key rotation, decision of 24 November",
       "state": "released", "version": 1, "updatedAt": "2026-11-24T10:05:00Z",
-      "updatedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
       "release": { "tag": "notes/01JZ8Q4Y5N6V7X8B9C0D1E2F3G/v1", "at": "2026-11-24T10:05:00Z" }, "requested": false,
       "address": "/test-note/note/01JZ8Q4Y5N6V7X8B9C0D1E2F3G" }
   ],
@@ -2034,19 +2035,19 @@ No hit is an empty `results`.
     "data": {
       "blob": "7be21c4",
       "savedAt": "2026-11-20T14:02:00Z",
-      "savedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Developer" },
+      "savedBy": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "role": "Developer" },
       "value": { "title": "Vendor onboarding questions", "noted": "2026-11-02T09:00:00Z", "status": "agreed" }
     }
   },
   "draft": null,
   "history": [
-    { "at": "2026-11-20T14:30:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" }, "kind": "release",
+    { "at": "2026-11-20T14:30:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" }, "kind": "release",
       "tag": "notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B/v2" },
-    { "at": "2026-11-20T14:02:00Z", "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" }, "kind": "save",
+    { "at": "2026-11-20T14:02:00Z", "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" }, "kind": "save",
       "part": "data", "count": 2 }
   ],
   "release": { "tag": "notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B/v2", "at": "2026-11-20T14:30:00Z",
-               "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+               "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
   "releaseRequest": null,
   "transitions": []
 }
@@ -2079,7 +2080,7 @@ then, with the member `at`, and `frozen: true`, `draft: null`, `transitions: []`
   "version": 1,
   "frozen": true,
   "at": { "ref": "v1", "kind": "release", "commit": "c0ffee1", "tag": "notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B/v1",
-          "at": "2026-11-05T09:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } }
+          "at": "2026-11-05T09:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } }
 }
 ----
 
@@ -2097,15 +2098,15 @@ Git tag (what an agent sends; the web app does not). A value of another shape an
   "id": "01JZ8W1E3G5J7M9P1R3T5X7Z9B",
   "revisions": [
     { "ref": "v2", "commit": "9d41e07", "kind": "release", "tag": "notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B/v2",
-      "version": 2, "at": "2026-11-20T14:30:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+      "version": 2, "at": "2026-11-20T14:30:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
     { "ref": "4be0c3a", "commit": "4be0c3a", "kind": "submit", "tag": null,
-      "version": 2, "at": "2026-11-20T14:10:00Z", "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" } },
+      "version": 2, "at": "2026-11-20T14:10:00Z", "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" } },
     { "ref": "7be21c4", "commit": "7be21c4", "kind": "save", "tag": null,
-      "version": 2, "at": "2026-11-20T14:02:00Z", "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" } },
+      "version": 2, "at": "2026-11-20T14:02:00Z", "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" } },
     { "ref": "v1", "commit": "c0ffee1", "kind": "release", "tag": "notes/01JZ8W1E3G5J7M9P1R3T5X7Z9B/v1",
-      "version": 1, "at": "2026-11-05T09:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+      "version": 1, "at": "2026-11-05T09:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
     { "ref": "a3d9f20", "commit": "a3d9f20", "kind": "create", "tag": null,
-      "version": 1, "at": "2026-11-02T09:00:00Z", "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" } }
+      "version": 1, "at": "2026-11-02T09:00:00Z", "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" } }
   ],
   "truncated": false
 }
@@ -2127,7 +2128,7 @@ answers `201`
   "address": "/test-note/note/01JZ9A3J5M7P9R1T3W5Y7B9D1F", "state": "draft", "version": 1,
   "at": "2026-11-26T09:41:00Z",
   "parts": { "data": { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z",
-                       "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
+                       "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } } }
 ----
 
 *A draft and a save*, `PUT /api/v1/drafts/test-notes/{id}` and `POST /api/v1/documents/test-notes/{id}/save`, the same
@@ -2138,7 +2139,7 @@ body:
 { "parts": { "data": { "blob": "3f9a1c2", "fields": {
     "/summary": "Rotate the signing keys every 90 days.",
     "/pinned": true,
-    "/actions": [ { "what": "Write the runbook", "who": "p-2b7f10", "due": "2026-12-15" } ],
+    "/actions": [ { "what": "Write the runbook", "who": "p-01JZP0000000000000002B7F10", "due": "2026-12-15" } ],
     "/service": null } } } }
 ----
 
@@ -2151,7 +2152,7 @@ password the body carries `"password"` as well. The save answers
 ----
 { "outcome": "SAVED", "at": "2026-11-26T09:45:00Z",
   "parts": { "data": { "blob": "b8c0d41", "savedAt": "2026-11-26T09:45:00Z",
-                       "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
+                       "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } } }
 ----
 
 and the draft `{"outcome": "DRAFT_SAVED", "at": "2026-11-26T09:44:00Z"}`. A save after a release of this document type
@@ -2188,9 +2189,9 @@ other value, pointers into the value of the part:
 { "outcome": "CONFLICT", "conflicts": [
     { "part": "data", "blob": "5d1e9a0", "fields": [
         { "pointer": "/summary", "own": "Rotate every 90 days.", "other": "Rotate every 60 days.",
-          "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Developer" } },
+          "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "role": "Developer" } },
         { "pointer": "/status", "own": "agreed", "other": "dropped",
-          "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Developer" } } ] } ] }
+          "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "role": "Developer" } } ] } ] }
 ----
 
 The user decides per field; the next save carries the decided values as `fields` and `blob` `5d1e9a0`.
@@ -2230,7 +2231,7 @@ of its part; SAMM uses its own layout):
 { "kind": "release", "lens": "categories", "title": "Retention schedule for audit evidence",
   "address": "/test-note/note/01JZ8R7A9C1E3G5J7M9P1S3V5X", "due": "2026-11-30",
   "requestId": "rr-01JZ8R9B1D3F5H7K9N1Q3S5V7X",
-  "requestedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "requestedAt": "2026-11-26T08:20:00Z",
+  "requestedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" }, "requestedAt": "2026-11-26T08:20:00Z",
   "comment": "Written from the interview notes; please submit it and release it." }
 ----
 
@@ -2485,8 +2486,8 @@ then, and the path decides.
   },
   "at": "2026-10-02T09:12:00Z",
   "history": [
-    { "kind": "save", "at": "2026-10-02T09:12:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
-    { "kind": "create", "at": "2026-02-11T13:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } }
+    { "kind": "save", "at": "2026-10-02T09:12:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
+    { "kind": "create", "at": "2026-02-11T13:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } }
   ]
 }
 ----
@@ -2599,10 +2600,10 @@ answers `201`
 [source,json]
 ----
 { "outcome": "CREATED", "persons": [
-    { "pseudonym": "p-5c2d19", "name": "Nadia Kovac", "initials": "NK", "state": "unbound",
+    { "pseudonym": "p-01JZP0000000000000005C2D19", "name": "Nadia Kovac", "initials": "NK", "state": "unbound",
       "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ],
       "tags": [ "catalogs/company/gip", "catalogs/skill/secure-coding" ] },
-    { "pseudonym": "p-a7e341", "name": "Omar Haddad", "initials": "OH", "state": "unbound",
+    { "pseudonym": "p-01JZP000000000000000A7E341", "name": "Omar Haddad", "initials": "OH", "state": "unbound",
       "memberships": [ { "team": "catalogs/team/mobile", "role": "catalogs/role/developer" } ], "tags": [] } ] }
 ----
 
@@ -2612,8 +2613,8 @@ and every other refused tag its own pointer with the code of <<_the_refusals_of_
 of one entry fails. The same name twice is allowed (two people may share a name); the page warns about a name that is
 already in the table.
 
-`POST /api/v1/directory/erasures` with `{"pseudonym": "p-2b7f10"}` answers `200`
-`{"outcome": "ERASED", "pseudonym": "p-2b7f10", "erasedOn": "2026-11-26"}`; with a person directory of the
+`POST /api/v1/directory/erasures` with `{"pseudonym": "p-01JZP0000000000000002B7F10"}` answers `200`
+`{"outcome": "ERASED", "pseudonym": "p-01JZP0000000000000002B7F10", "erasedOn": "2026-11-26"}`; with a person directory of the
 organisation's own source `409 {"outcome": "MANAGED_BY_SOURCE", "type": "managed-by-source"}` and nothing is erased
 here. The page then says that the person is erased in the organisation's own source. The erasure cannot be undone; the
 confirmation says so and names the person only by the name the table shows.
@@ -2626,14 +2627,14 @@ confirmation says so and names the person only by the name the table shows.
 [source,json]
 ----
 { "name": "Alex Example", "teams": ["payments"], "informationText": "…",
-  "entry": { "pseudonym": "p-4c1a9e", "name": "Alex Example",
+  "entry": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example",
              "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/security-champion" } ],
              "tags": [ "catalogs/company/gip", "catalogs/skill/threat-modelling" ],
              "confirmedAt": "2026-01-14", "confirmationDue": false } }
 ----
 
 `PUT /api/v1/directory/me` with `{"name": "Alex Example", "memberships": [{"team": "catalogs/team/payments", "role":
-"catalogs/role/developer"}]}` answers `200 {"outcome": "SAVED", "pseudonym": "p-4c1a9e", "confirmedAt": "2026-11-26"}`.
+"catalogs/role/developer"}]}` answers `200 {"outcome": "SAVED", "pseudonym": "p-01JZP0000000000000004C1A9E", "confirmedAt": "2026-11-26"}`.
 `POST /api/v1/directory/me/confirmation` answers `200 {"outcome": "CONFIRMED", "confirmedAt": "2026-11-26"}`. Neither
 needs step-up.
 
@@ -2644,14 +2645,14 @@ entry holds, saves nothing and answers `409`:
 [source,json]
 ----
 { "outcome": "BINDING_CANDIDATES", "candidates": [
-    { "pseudonym": "p-3d7a15", "name": "Robin Newcomer",
+    { "pseudonym": "p-01JZP0000000000000003D7A15", "name": "Robin Newcomer",
       "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] },
-    { "pseudonym": "p-8e2b40", "name": "Rowan Newman",
+    { "pseudonym": "p-01JZP0000000000000008E2B40", "name": "Rowan Newman",
       "memberships": [ { "team": "catalogs/team/payments", "role": "catalogs/role/developer" } ] } ] }
 ----
 
-The repeated request carries `"binding": "p-3d7a15"` (bind) or `"binding": "new"` (a new entry) and answers
-`200 {"outcome": "SAVED", "pseudonym": "p-3d7a15"}`; `"binding": "p-0b0b0b"`, a pseudonym that is no candidate, answers
+The repeated request carries `"binding": "p-01JZP0000000000000003D7A15"` (bind) or `"binding": "new"` (a new entry) and answers
+`200 {"outcome": "SAVED", "pseudonym": "p-01JZP0000000000000003D7A15"}`; `"binding": "p-01JZP0000000000000000B0B0B"`, a pseudonym that is no candidate, answers
 `409 {"outcome": "NOT_BINDABLE"}` and the form shows the candidates again. A user without a mapped right never gets
 `BINDING_CANDIDATES`.
 
@@ -2944,9 +2945,9 @@ practice without an entry has no target. The request answers `201`
   "at": "2026-11-26T09:30:00Z",
   "parts": {
     "data": { "blob": "c41e07d", "savedAt": "2026-11-26T09:30:00Z",
-              "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
     "targets": { "blob": "9a02f5b", "savedAt": "2026-11-26T09:30:00Z",
-                 "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } }
+                 "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } }
   }
 }
 ----
@@ -2984,9 +2985,9 @@ targets are shortened):
   "targets": { "sm": { "target": 2 }, "ta": { "target": 2.5, "due": "2027-03-31" } },
   "parts": {
     "data": { "blob": "5e7a1d0", "savedAt": "2026-01-12T10:00:00Z",
-              "savedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad", "role": "Chief Information Security Officer" } },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad", "role": "Chief Information Security Officer" } },
     "targets": { "blob": "b81c4f3", "savedAt": "2026-09-08T08:41:00Z",
-                 "savedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad", "role": "Chief Information Security Officer" } }
+                 "savedBy": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad", "role": "Chief Information Security Officer" } }
   },
   "assessments": [ "…" ]
 }
@@ -3027,7 +3028,7 @@ A conflict, `409`, per practice with the whole entry of both sides:
 { "outcome": "CONFLICT", "conflicts": [
     { "part": "targets", "blob": "c05e92a", "fields": [
         { "pointer": "/ta", "own": { "target": 3, "due": "2027-03-31" }, "other": { "target": 2 },
-          "by": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Team Lead" } } ] } ] }
+          "by": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "role": "Team Lead" } } ] } ] }
 ----
 
 A scope is no workflow: no draft (`PUT /api/v1/drafts/…` is not used for it), no submit, no release, never frozen. A save
@@ -3040,7 +3041,7 @@ writes one signed commit to `main`. The event `document-saved` (`part` `targets`
 
 [source,json]
 ----
-{ "title": "Web shop 2026 Q4", "date": "2026-11-26", "modelVersion": "v2.2.0", "assessors": ["p-2b7f10"] }
+{ "title": "Web shop 2026 Q4", "date": "2026-11-26", "modelVersion": "v2.2.0", "assessors": ["p-01JZP0000000000000002B7F10"] }
 ----
 
 `title` is 1 to 200 characters, `date` a date `YYYY-MM-DD`, `modelVersion` a pinned version (the default when absent),
@@ -3091,7 +3092,7 @@ other tabs.
   "id": "01JZD3G5J7M9P1R3T5W7Y9B1D4", "repository": "samm-assessments", "scope": "01JZC1D3F5H7K9N1Q3S5V7X9Z2",
   "slug": "01JZD3G5J7M9P1R3T5W7Y9B1D4",
   "title": "Payments 2026 Q4", "date": "2026-11-24", "modelVersion": "v2.2.0", "state": "draft",
-  "assessors": [ { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" } ],
+  "assessors": [ { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Security Champion" } ],
   "answers": { "sb": { "sb-b-1": { "answer": 1,
       "comment": "Dependency scanning runs in *every* pipeline.\n\n* Scanner: the template of the platform team\n* The SBOM is not yet published." } } },
   "evidence": {
@@ -3099,7 +3100,7 @@ other tabs.
             { "question": null, "title": "Dependency policy", "url": "https://wiki.example/payments/dependency-policy" } ]
   },
   "parts": { "sb": { "blob": "4f10c8e", "savedAt": "2026-11-25T09:48:00Z",
-                     "savedBy": { "pseudonym": "p-9e33a1", "name": "Sam Okafor", "role": "Developer" } } },
+                     "savedBy": { "pseudonym": "p-01JZP0000000000000009E33A1", "name": "Sam Okafor", "role": "Developer" } } },
   "history": [ "…" ],
   "release": null,
   "tailoring": { "off": [ "ta" ], "recorded": false }
@@ -3977,18 +3978,18 @@ row are computed as in <<_threat_evaluation>>; a model that was never released h
   "address": "/threat-models/service/payment-api/model/checkout-flow",
   "parts": {
     "data": { "blob": "4d2a7e1", "savedAt": "2026-06-01T09:40:00Z",
-              "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Developer" },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Developer" },
               "value": { "service": "catalogs/service/payment-api", "owner": "catalogs/role/service-owner", "last-review": "2026-06-01",
                          "recipe": "stride" } },
     "model": { "blob": "9c1b3f8", "savedAt": "2026-06-01T09:40:00Z",
-               "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Developer" },
+               "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Developer" },
                "value": { "otmVersion": "0.2.0", "project": { "id": "checkout-flow", "name": "Payment API, checkout flow" },
                           "threats": [ "…" ], "mitigations": [ "…" ] } }
   },
   "draft": null,
   "history": [ "…" ],
   "release": { "tag": "models/payment-api-checkout-flow/v3", "at": "2026-06-02T09:30:00Z",
-               "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+               "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
   "releaseRequest": null,
   "transitions": [],
   "review": { "today": "2026-11-26", "protectionNeed": "very-high", "reviewInterval": "P6M",
@@ -4080,8 +4081,8 @@ answers `201`
 { "outcome": "CREATED", "model": "scheduler-overview", "document": "report-scheduler-scheduler-overview",
   "address": "/threat-models/service/report-scheduler/model/scheduler-overview", "state": "draft", "version": 1,
   "at": "2026-11-26T09:41:00Z",
-  "parts": { "data":  { "blob": "a41f09c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
-             "model": { "blob": "e0b73d2", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
+  "parts": { "data":  { "blob": "a41f09c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
+             "model": { "blob": "e0b73d2", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } } }
 ----
 
 `model` is the address segment the server derives from `/project/name` (lower case, a number appended on a collision; `new`
@@ -4789,7 +4790,7 @@ repository, and the address of that year answers its list and not `404`.
                   { "id": "review", "status": "open" } ],
       "deadlines": { "open": 0, "met": 0, "missed": 0, "next": null },
       "requested": false, "updatedAt": "2026-11-26T08:40:00Z",
-      "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "release": null },
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" }, "release": null },
     { "id": "01JZ9T4M6Q8S0V2X4B6D8F0H2K", "repository": "isms-incidents-2026",
       "title": "Card data exposed in the checkout log",
       "address": "/incident-reports/year/2026/incident/01JZ9T4M6Q8S0V2X4B6D8F0H2K", "state": "draft", "version": 1,
@@ -4801,7 +4802,7 @@ repository, and the address of that year answers its list and not `404`.
                   { "id": "review", "status": "open" } ],
       "deadlines": { "open": 1, "met": 1, "missed": 2, "next": { "rule": "nis2-final-report", "due": "2026-12-22T10:20:00Z" } },
       "requested": false, "updatedAt": "2026-11-22T10:25:00Z",
-      "updatedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "release": null }
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" }, "release": null }
   ],
   "truncated": false
 }
@@ -4842,15 +4843,15 @@ repository, and the address of that year answers its list and not `404`.
   "asOf": "2026-11-26T10:00:00Z",
   "parts": {
     "data": { "blob": "5c0e2a7", "savedAt": "2026-11-19T07:55:00Z",
-              "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Security Champion" },
               "value": { "title": "Card data exposed in the checkout log" } },
     "triage": { "blob": "b81d4f3", "savedAt": "2026-11-19T09:30:00Z",
-                "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
+                "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Security Champion" },
                 "value": { "categories": ["security-incident", "personal-data-breach"], "severity": "catalogs/incident-severity/high",
                            "occurred-at": "2026-11-17T22:00:00Z", "detected-at": "2026-11-19T07:10:00Z",
                            "aware-at": "2026-11-19T07:40:00Z", "personal-data-affected": true, "nis2-significant": true,
                            "affected-services": ["catalogs/service/payment-api", "catalogs/service/customer-db"], "tickets": ["SEC-2210"],
-                           "completion": { "at": "2026-11-19T09:30:00Z", "by": "p-4c1a9e" } } },
+                           "completion": { "at": "2026-11-19T09:30:00Z", "by": "p-01JZP0000000000000004C1A9E" } } },
     "privacy-assessment": { "blob": "0a97c3d", "savedAt": "2026-11-20T11:00:00Z", "savedBy": { "…": "…" },
                             "value": { "data-subjects": [ { "category": "Customers", "approximate-number": 1200 } ],
                                        "records-approximate": 1500 } },
@@ -4860,16 +4861,16 @@ repository, and the address of that year answers its list and not `404`.
   },
   "draft": null,
   "history": [
-    { "at": "2026-11-22T10:25:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "kind": "save",
+    { "at": "2026-11-22T10:25:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" }, "kind": "save",
       "part": "notifications", "count": 1 },
-    { "at": "2026-11-19T09:30:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" }, "kind": "complete",
+    { "at": "2026-11-19T09:30:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" }, "kind": "complete",
       "stage": "triage" }
   ],
   "release": null, "releaseRequest": null,
   "transitions": [ { "id": "incident.submit", "to": "in-review", "right": "edit", "stepUp": false } ],
   "stages": [
     { "id": "triage", "part": "triage", "after": [], "when": null, "narrative": [], "stepUp": false, "status": "completed",
-      "unanswered": false, "completion": { "at": "2026-11-19T09:30:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+      "unanswered": false, "completion": { "at": "2026-11-19T09:30:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
       "predecessorReopened": false, "missing": [], "blockedBy": [] },
     { "id": "privacy-assessment", "part": "privacy-assessment", "after": ["triage"],
       "when": { "field": "/triage/personal-data-affected" }, "narrative": [], "stepUp": false, "status": "open",
@@ -5044,9 +5045,9 @@ that holds the incident (the incident responders, AUN-IR-2).
 [source,json]
 ----
 { "outcome": "COMPLETED", "stage": "privacy-assessment", "status": "completed", "at": "2026-11-26T10:20:00Z",
-  "completion": { "at": "2026-11-26T10:20:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+  "completion": { "at": "2026-11-26T10:20:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
   "parts": { "privacy-assessment": { "blob": "d40c5e2", "savedAt": "2026-11-26T10:20:00Z",
-                                     "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } },
+                                     "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } },
   "stages": [ { "id": "triage", "status": "completed" }, { "id": "privacy-assessment", "status": "completed" },
               { "id": "response", "status": "open" }, { "id": "notifications", "status": "open" },
               { "id": "review", "status": "open" } ] }
@@ -5111,8 +5112,8 @@ answers `201`
 { "outcome": "CREATED", "id": "01JZA8F0H2K4M6P8R0T2W4Y6A8", "repository": "isms-incidents-2026",
   "address": "/incident-reports/year/2026/incident/01JZA8F0H2K4M6P8R0T2W4Y6A8", "state": "draft", "version": 1,
   "at": "2026-11-26T09:41:00Z",
-  "parts": { "data":   { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
-             "triage": { "blob": "3a8f10c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
+  "parts": { "data":   { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
+             "triage": { "blob": "3a8f10c", "savedAt": "2026-11-26T09:41:00Z", "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } } }
 ----
 
 The year of the address is the incident's own, the `year` of the create request that the part `data` keeps: the first save
@@ -5719,12 +5720,12 @@ by `kind` and filters by it itself, which is complete while `truncated` is `fals
   "documents": [
     { "id": "01JZB3E5G7J9M1P3R5T7W9Y1B4", "kind": "policy", "title": "Secure development policy",
       "state": "in-review", "version": 2, "updatedAt": "2026-11-25T16:00:00Z",
-      "updatedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" },
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" },
       "release": { "tag": "policies/01JZB3E5G7J9M1P3R5T7W9Y1B4/v1", "at": "2026-02-12T11:00:00Z" }, "requested": false,
       "address": "/isms/policy/01JZB3E5G7J9M1P3R5T7W9Y1B4" },
     { "id": "01JZB1C3E5G7J9M1P3R5T7W9Y2", "kind": "policy", "title": "Information security policy",
       "state": "released", "version": 3, "updatedAt": "2026-05-20T14:00:00Z",
-      "updatedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+      "updatedBy": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
       "release": { "tag": "policies/01JZB1C3E5G7J9M1P3R5T7W9Y2/v3", "at": "2026-05-20T14:00:00Z" }, "requested": false,
       "address": "/isms/policy/01JZB1C3E5G7J9M1P3R5T7W9Y2" }
   ],
@@ -5741,14 +5742,14 @@ by `kind` and filters by it itself, which is complete while `truncated` is `fals
   "title": "Information security policy", "state": "released", "version": 3, "frozen": false,
   "parts": {
     "data": { "blob": "6a0d4f2", "savedAt": "2026-05-20T13:40:00Z",
-              "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example", "role": "Security Champion" },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example", "role": "Security Champion" },
               "value": { "title": "Information security policy", "owner": "catalogs/role/ciso",
                          "purpose": "…", "statements": "…", "applies-to": ["organisation"], "review-due": "2027-05-20" } }
   },
   "draft": null,
   "history": [ "…" ],
   "release": { "tag": "policies/01JZB1C3E5G7J9M1P3R5T7W9Y2/v3", "at": "2026-05-20T14:00:00Z",
-               "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+               "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
   "releaseRequest": null,
   "transitions": []
 }
@@ -5801,19 +5802,19 @@ entries):
       "version": 1, "rating": "low", "treatment": "accept",
       "owner": { "kind": "team", "id": "security-office", "name": "Security Office" },
       "reviewDue": "2026-11-18", "reviewStatus": "overdue", "origin": null, "requested": false,
-      "updatedAt": "2026-02-18T11:20:00Z", "updatedBy": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+      "updatedAt": "2026-02-18T11:20:00Z", "updatedBy": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
       "release": { "tag": "risks/R-007/v1", "at": "2026-02-18T11:20:00Z" }, "address": "/isms/risk/R-007" },
     { "id": "R-018", "entry": "r-018", "title": "No tested restore of the customer database", "state": "in-review",
       "version": 2, "rating": "high", "treatment": "mitigate",
       "owner": { "kind": "team", "id": "identity", "name": "Identity Platform" },
       "reviewDue": "2027-05-05", "reviewStatus": "ok", "origin": null, "requested": false,
-      "updatedAt": "2026-11-25T14:30:00Z", "updatedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" },
+      "updatedAt": "2026-11-25T14:30:00Z", "updatedBy": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" },
       "release": { "tag": "risks/R-018/v1", "at": "2026-10-05T15:02:00Z" }, "address": "/isms/risk/R-018" },
     { "id": "R-042", "entry": "r-042", "title": "Unpatched build agents", "state": "draft", "version": 1,
       "rating": "high", "treatment": null,
       "owner": { "kind": "team", "id": "security-office", "name": "Security Office" },
       "reviewDue": null, "reviewStatus": "none", "origin": null, "requested": false,
-      "updatedAt": "2026-11-24T09:15:00Z", "updatedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber" },
+      "updatedAt": "2026-11-24T09:15:00Z", "updatedBy": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber" },
       "release": null, "address": "/isms/risk/R-042" }
   ],
   "truncated": false
@@ -5848,7 +5849,7 @@ entries):
   "title": "No tested restore of the customer database", "state": "in-review", "version": 2, "frozen": false,
   "parts": {
     "data": { "blob": "c9e07a1", "savedAt": "2026-11-25T14:30:00Z",
-              "savedBy": { "pseudonym": "p-2b7f10", "name": "Jordan Weber", "role": "Developer" },
+              "savedBy": { "pseudonym": "p-01JZP0000000000000002B7F10", "name": "Jordan Weber", "role": "Developer" },
               "value": { "title": "No tested restore of the customer database", "description": "…",
                          "rating": "high", "treatment": "mitigate", "treatment-notes": "…", "owner": "catalogs/team/identity",
                          "owner-role": "catalogs/role/service-owner", "review-due": "2027-05-05", "issues": ["OPS-211", "OPS-212"],
@@ -5857,7 +5858,7 @@ entries):
   "draft": null,
   "history": [ "…" ],
   "release": { "tag": "risks/R-018/v1", "at": "2026-10-05T15:02:00Z",
-               "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" } },
+               "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" } },
   "releaseRequest": null,
   "transitions": [ { "id": "isms.release", "to": "released", "right": "approve", "stepUp": true, "release": true } ]
 }
@@ -5893,7 +5894,7 @@ and answers `201`
 { "outcome": "CREATED", "id": "R-043", "repository": "isms-register", "address": "/isms/risk/R-043",
   "state": "draft", "version": 1, "at": "2026-11-26T09:41:00Z",
   "parts": { "data": { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z",
-                       "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } } }
+                       "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } } }
 ----
 
 * The server assigns the number from the library's running-number mechanism
@@ -6032,7 +6033,7 @@ answers `201` as above and, because the request named an origin, the member `ori
 { "outcome": "CREATED", "id": "R-043", "repository": "isms-register", "address": "/isms/risk/R-043",
   "state": "draft", "version": 1, "at": "2026-11-26T09:41:00Z",
   "parts": { "data": { "blob": "e51a7d3", "savedAt": "2026-11-26T09:41:00Z",
-                       "savedBy": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } } },
+                       "savedBy": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } } },
   "origin": { "ref": "threat-models/service/payment-api/model/checkout-flow/threat/T-02", "recorded": true } }
 ----
 
@@ -6246,14 +6247,14 @@ still holds two documents; `supplier-assessment` is off). The list is shortened 
       "active": null, "draft": null },
     { "id": "test-note", "origin": "custom", "enabled": true,
       "kinds": [ { "id": "note", "repository": "test-notes", "enabled": true, "requires": [], "documents": 9 } ],
-      "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+      "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
       "draft": { "at": "2026-11-25T17:20:00Z" } },
     { "id": "supplier-assessment", "origin": "custom", "enabled": false,
       "kinds": [
         { "id": "supplier-questionnaire", "repository": "supplier-assessments", "enabled": false, "requires": [], "documents": 0 },
         { "id": "supplier-review", "repository": "supplier-assessments", "enabled": false,
           "requires": ["supplier-questionnaire"], "documents": 0 } ],
-      "active": { "commit": "b07e5d9", "at": "2026-11-18T11:30:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+      "active": { "commit": "b07e5d9", "at": "2026-11-18T11:30:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
       "draft": null }
   ]
 }
@@ -6281,12 +6282,12 @@ those of the draft while the caller has one:
 {
   "id": "test-note", "origin": "custom", "enabled": true,
   "kinds": [ { "id": "note", "repository": "test-notes", "enabled": true, "requires": [], "documents": 9 } ],
-  "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" } },
+  "active": { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" } },
   "draft": { "at": "2026-11-25T17:20:00Z", "base": "6d1e8b3" },
   "history": [
-    { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+    { "commit": "6d1e8b3", "at": "2026-10-08T09:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" },
       "summary": "Activated version 2" },
-    { "commit": "91c4a7e", "at": "2026-09-30T13:05:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+    { "commit": "91c4a7e", "at": "2026-09-30T13:05:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" },
       "summary": "Activated version 1" } ],
   "files": [
     { "path": "category.yaml", "type": "category", "content": "id: test-note\nrequires: {}\n" },
@@ -6827,9 +6828,9 @@ a repository may be added in the same edit, and the server decides.
 {
   "state": "CURRENT",
   "runningVersion": "0.1.0-SNAPSHOT",
-  "applied": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+  "applied": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
                "applicationVersion": "0.1.0-SNAPSHOT" },
-  "head": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+  "head": { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
             "applicationVersion": "0.1.0-SNAPSHOT", "status": "APPLIED", "reason": null, "violations": [] },
   "value": { "step-up": { "enabled": true, "amr": ["mfa"], "max-age": "PT5M" }, "fetch": { "interval": "PT5M" }, "…": "…" },
   "schema": { "…": "…" },
@@ -6872,9 +6873,9 @@ more):
 ----
 {
   "commits": [
-    { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-7d2e58", "name": "Noor Haddad" },
+    { "commit": "d41c7a9", "at": "2026-11-24T16:40:00Z", "by": { "pseudonym": "p-01JZP0000000000000007D2E58", "name": "Noor Haddad" },
       "applicationVersion": "0.1.0-SNAPSHOT", "status": "APPLIED", "reason": null, "head": true, "changes": 2 },
-    { "commit": "b82f0e5", "at": "2026-11-20T09:05:00Z", "by": { "pseudonym": "p-9e33a1", "name": "Sam Okafor" },
+    { "commit": "b82f0e5", "at": "2026-11-20T09:05:00Z", "by": { "pseudonym": "p-01JZP0000000000000009E33A1", "name": "Sam Okafor" },
       "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 3 } ],
   "truncated": false
 }
@@ -6929,7 +6930,7 @@ in a scoped read.
 { "element": "test-note",
   "files": [ "categories/test-note/category.yaml", "audit-notary.yaml" ],
   "commits": [
-    { "commit": "a5d03e8", "at": "2026-11-05T09:20:00Z", "by": { "pseudonym": "p-4c1a9e", "name": "Alex Example" },
+    { "commit": "a5d03e8", "at": "2026-11-05T09:20:00Z", "by": { "pseudonym": "p-01JZP0000000000000004C1A9E", "name": "Alex Example" },
       "applicationVersion": "0.1.0-SNAPSHOT", "status": "SUPERSEDED", "reason": null, "head": false, "changes": 1 } ],
   "truncated": false }
 ----
@@ -8037,8 +8038,8 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   mirrors (web-mock `README.adoc`, _Fixtures and Drift Tests_); the alternative is a scenario-format change that derives
   the lists when a scenario is loaded.
 
-. *The first-login mock has two registered states:* `registered` (a new entry, pseudonym `p-9b7e21`) and
-  `registered-bound` (the bound candidate, `p-3d7a15`); each answers `GET /api/v1/directory/me` with its entry.
+. *The first-login mock has two registered states:* `registered` (a new entry, pseudonym `p-01JZP0000000000000009B7E21`) and
+  `registered-bound` (the bound candidate, `p-01JZP0000000000000003D7A15`); each answers `GET /api/v1/directory/me` with its entry.
 
 . *The mock reads an import of up to 2 MiB* of descriptors (its transport cap is six times that, for JSON escaping); a
   body above the cap answers `413` with the `limit` of its request, 2097152 for the import and 65536 otherwise.
@@ -8091,8 +8092,7 @@ is blocked; the owner may change each one. The bodies and addresses are in <<_di
   `client-framework-aspects`" (ADR-0004).
 
 For the owner: whether `POST` for creation and a `PUT` that only changes is right (4); whether a retired entry may be
-reactivated (5); whether a retired service counts for the effective protection needs (8); how a user changes the name
-and the memberships of the own entry, which the library keeps fixed once the entry is bound (GDR-DIR-2); whether the
+reactivated (5); whether a retired service counts for the effective protection needs (8); whether the
 prefill of several persons should be one commit, for which the library has no write; whether the reconfirmation should
 be a gate, as AUN-DIR-3 reads (13); whether the erasure should ask for step-up; whether a user with an entry may have
 several memberships in the web app (14); whether `/directory/*` and the route ids `catalogs.import` and

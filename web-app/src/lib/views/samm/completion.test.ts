@@ -40,6 +40,7 @@ import {
   MOBILE,
   SHOP_2026_Q4,
 } from '../../test/sammIds';
+import { JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * The SAMM completion (UC-SAMM-1 to UC-SAMM-5) against the `web-mock` profiles (AUN-TEST-1): a new scope, its targets, a
@@ -420,7 +421,7 @@ describe('NewAssessmentSheet', () => {
       title: 'Web shop 2026 Q4',
       date: '2026-11-26',
       modelVersion: 'v2.2.0',
-      assessors: ['p-2b7f10'],
+      assessors: [JORDAN_WEBER],
     });
     expect(onnavigate).toHaveBeenCalledWith(`/samm/scope/${SHOP}/assessment/${SHOP_2026_Q4}`, {
       replace: true,
@@ -481,7 +482,7 @@ describe('NewAssessmentSheet', () => {
     expect(screen.queryAllByTestId(/^assessor-\d+$/)).toHaveLength(1);
     await fireEvent.click(screen.getByTestId('create-assessment'));
     await vi.waitFor(() => expect(onnavigate).toHaveBeenCalledTimes(1));
-    expect(create.mock.calls[0][1].assessors).toEqual(['p-2b7f10']);
+    expect(create.mock.calls[0][1].assessors).toEqual([JORDAN_WEBER]);
   });
 
   it('limits the further assessors and says so', async () => {
@@ -757,7 +758,7 @@ describe('ScopeSheet, the roadmap', () => {
   it('moves the focus to the conflict now in the place of a decided one, of several, then to the save act (UA-004)', async () => {
     await useProfile('workshop');
     const { scope } = await read(PAYMENTS, PAYMENTS_2026_Q4);
-    const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+    const by = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
     vi.spyOn(apiClient, 'saveDocument').mockRejectedValueOnce(
       new ApiError('CONFLICT', 409, [], {
         outcome: 'CONFLICT',
@@ -849,7 +850,7 @@ describe('ScopeSheet, the roadmap', () => {
           targets: {
             blob: 'ffffff0',
             savedAt: '2026-11-26T10:00:00Z',
-            savedBy: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+            savedBy: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
           },
         },
       },
@@ -1223,7 +1224,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
                 pointer: '/evidence/sb',
                 own: assessment.evidence.sb,
                 other: theirs,
-                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
               },
             ],
           },
@@ -1277,7 +1278,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
                   pointer: '/evidence/sb',
                   own: assessment.evidence.sb,
                   other: theirs,
-                  by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                  by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
                 },
               ],
             },
@@ -1316,7 +1317,7 @@ describe('PracticeSheet, the evidence and the comment', () => {
                 pointer: '/evidence/sb',
                 own: [],
                 other: null,
-                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
               },
             ],
           },

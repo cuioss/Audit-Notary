@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import path from 'node:path';
-import type { SammModel } from '../api/types';
-import { SCENARIO_DIR } from '../test/scenarioFetch';
+import type { SammAssessment, SammComparison, SammModel } from '../api/types';
+import { readData } from '../test/scenarioFetch';
 import {
   assessmentScore,
   findPractice,
@@ -16,9 +14,7 @@ import {
 /**
  * The scores of AUN-SAMM-5 against the model of the mock (OWASP SAMM v2.2.0) and the fixtures the mock serves.
  */
-const model = JSON.parse(
-  fs.readFileSync(path.join(SCENARIO_DIR, 'data', 'samm-model-v2.2.0.json'), 'utf8'),
-) as SammModel;
+const model = readData<SammModel>('samm-model-v2.2.0.json');
 
 const sm = findPractice(model, 'sm')!.practice;
 
@@ -83,11 +79,12 @@ describe('assessmentScore', () => {
     ['samm-compare-payments.json', 'samm-assessment-payments-2026-q4-in-review.json'],
     ['samm-compare-payments-workshop.json', 'samm-assessment-payments-2026-q4.json'],
   ])('%s holds the scores the model gives the compared answers', (file, later) => {
-    const read = (name: string) =>
-      JSON.parse(fs.readFileSync(path.join(SCENARIO_DIR, 'data', name), 'utf8'));
-    const comparison = read(file);
-    const from = assessmentScore(model, read('samm-assessment-payments-2026-q2.json').answers);
-    const to = assessmentScore(model, read(later).answers);
+    const comparison = readData<SammComparison>(file);
+    const from = assessmentScore(
+      model,
+      readData<SammAssessment>('samm-assessment-payments-2026-q2.json').answers,
+    );
+    const to = assessmentScore(model, readData<SammAssessment>(later).answers);
     expect(from.overall).toBeCloseTo(comparison.overall.from, 12);
     expect(to.overall).toBeCloseTo(comparison.overall.to, 12);
     // The same business functions, practices and streams, in model order, with the same scores.

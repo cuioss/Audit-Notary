@@ -42,6 +42,7 @@ import StatusLabel from './StatusLabel.svelte';
 import Stepper from './Stepper.svelte';
 import TrendLine from './TrendLine.svelte';
 import { SHOP } from '../test/sammIds';
+import { ALEX_EXAMPLE } from '../test/personIds';
 
 describe('CatalogLabel', () => {
   const swatchOf = (testId: string) =>
@@ -183,23 +184,23 @@ describe('IconButton', () => {
 
 describe('Chip', () => {
   it('shows the identifier with its name', () => {
-    render(Chip, { value: 'p-4c1a9e', label: 'Pseudonym', testId: 'chip' });
-    expect(screen.getByTestId('chip')).toHaveTextContent('Pseudonym: p-4c1a9e');
+    render(Chip, { value: ALEX_EXAMPLE, label: 'Pseudonym', testId: 'chip' });
+    expect(screen.getByTestId('chip')).toHaveTextContent(`Pseudonym: ${ALEX_EXAMPLE}`);
     expect(screen.getByTestId('chip').querySelector('.sr-only')).toHaveTextContent('Pseudonym');
     expect(screen.getByTestId('chip')).not.toHaveAttribute('aria-label');
   });
 
   /*
-   * `overflow-wrap: normal` alone still lets a line end after the hyphen of `p-4c1a9e`: what keeps a part whole is that it
-   * is not wrapped at all. The rendered lines are measured in web-e2e (isms-risks.spec.js, a risk number in a narrow box).
+   * `overflow-wrap: normal` alone still lets a line end after the hyphen of a pseudonym (`p-…`): what keeps a part whole is
+   * that it is not wrapped at all. The rendered lines are measured in web-e2e (isms-risks.spec.js, a risk number in a narrow box).
    */
   it('is never broken in the middle by default; only the breakable variant may be (UA-051)', () => {
-    render(Chip, { value: 'p-4c1a9e', testId: 'whole' });
+    render(Chip, { value: ALEX_EXAMPLE, testId: 'whole' });
     render(Chip, { value: 'blob-0123456789abcdef', breakable: true, testId: 'breakable' });
     expect(screen.getByTestId('whole')).not.toHaveClass('chip--breakable');
     expect(
       [...screen.getByTestId('whole').querySelectorAll('.chip__part')].map((p) => p.textContent),
-    ).toEqual(['p-4c1a9e']);
+    ).toEqual([ALEX_EXAMPLE]);
     expect(screen.getByTestId('breakable')).toHaveClass('chip', 'chip--breakable');
     expect(declarationsOf('components/Chip.svelte', '.chip__part')).toEqual({
       'white-space': 'var(--chip-white-space, nowrap)',
@@ -225,7 +226,7 @@ describe('Chip', () => {
       'v3',
     ]);
     expect(chip.querySelector('wbr')?.parentElement).toBe(chip);
-    render(Chip, { value: 'p-4c1a9e', testId: 'single' });
+    render(Chip, { value: ALEX_EXAMPLE, testId: 'single' });
     expect(screen.getByTestId('single').querySelectorAll('wbr')).toHaveLength(0);
   });
 
@@ -255,7 +256,7 @@ describe('Chip', () => {
     const narrow = { '--chip-white-space': 'normal', '--chip-overflow-wrap': 'anywhere' };
     const wide = { '--chip-white-space': 'nowrap' };
 
-    render(Chip, { value: 'policies/p-4c1a9e/v3', testId: 'tag' });
+    render(Chip, { value: `policies/${ALEX_EXAMPLE}/v3`, testId: 'tag' });
     expect(screen.getByTestId('tag').querySelectorAll('.chip__part')).toHaveLength(3);
     // Inside a narrow container a part wraps, so `overflow-wrap: anywhere`, which it inherits from the chip, acts on it.
     expect(resolve(part['white-space'], narrow)).toBe('normal');

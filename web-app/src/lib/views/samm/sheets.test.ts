@@ -34,6 +34,7 @@ import {
   IDENTITY,
   IDENTITY_2026_Q4,
 } from '../../test/sammIds';
+import { JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * The SAMM sheets and columns against the data of the `web-mock` profiles (AUN-TEST-1).
@@ -928,7 +929,7 @@ describe('PracticeSheet', () => {
                 pointer: '/answers/sm/sm-a-1/comment',
                 own: 'Mine.',
                 other: 'Theirs.',
-                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
               },
             ],
           },
@@ -1197,13 +1198,13 @@ describe('PracticeSheet', () => {
                 pointer: '/answers/sm/sm-a-1/answer',
                 own: 1,
                 other: 0,
-                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
               },
               {
                 pointer: '/evidence/sm',
                 own: [],
                 other: theirs,
-                by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+                by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
               },
             ],
           },

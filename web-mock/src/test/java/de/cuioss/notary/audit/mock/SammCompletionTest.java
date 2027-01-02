@@ -651,7 +651,7 @@ class SammCompletionTest {
                         () -> assertEquals(PAYMENTS, event.path("id").asText()),
                         () -> assertEquals("targets", event.path("part").asText()),
                         () -> assertEquals(List.of("/ta", "/rt", "/om"), texts(event.path("fields"))),
-                        () -> assertEquals("p-4c1a9e", event.path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, event.path("by").path("pseudonym").asText()));
             }
         }
 
@@ -768,7 +768,7 @@ class SammCompletionTest {
                         () -> assertEquals(PAYMENTS_2026_Q4_DOCUMENT, event.path("id").asText()),
                         () -> assertEquals("released", event.path("state").asText()),
                         () -> assertEquals(1, event.path("version").asInt()),
-                        () -> assertEquals("p-7d2e58", event.path("by").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, event.path("by").path("pseudonym").asText()));
             }
         }
 
@@ -1009,7 +1009,7 @@ class SammCompletionTest {
                         () -> assertEquals("Mobile Apps 2026 Q4", document.path("title").asText()),
                         () -> assertEquals(List.of("Sam Firstuser"), texts(document.path("assessors").findValues("name"))),
                         () -> assertEquals("Chief Information Security Officer", document.path("assessors").get(0).path("role").asText()),
-                        () -> assertEquals("p-0a11ce", document.path("assessors").get(0).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.SAM_FIRSTUSER, document.path("assessors").get(0).path("pseudonym").asText()),
                         () -> assertEquals(0, document.path("answers").size()),
                         () -> assertEquals("DRAFT_SAVED", json(client.change("PUT", DRAFT + MOBILE_2026_Q4, "{}")).path("outcome").asText()),
                         () -> assertEquals(0, json(client.change("POST", DOC + MOBILE_2026_Q4 + "/save", "{}")).path("parts").size()),

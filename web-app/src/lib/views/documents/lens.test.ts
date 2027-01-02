@@ -25,6 +25,7 @@ import {
   walkTagsUnread,
   type Kit,
 } from './testkit';
+import { NOOR_HADDAD } from '../../test/personIds';
 
 /**
  * The documents lens against the `workshop` and `read-only` profiles of the scenario mock (AUN-TEST-1): the categories,
@@ -486,7 +487,7 @@ describe('the document list', () => {
             state: 'draft',
             version: 1,
             updatedAt: '2026-11-24T10:05:00Z',
-            updatedBy: { pseudonym: 'p-7d2e58', name: 'Noor Haddad' },
+            updatedBy: { pseudonym: NOOR_HADDAD, name: 'Noor Haddad' },
             release: null,
             requested: false,
             address: `/test-note/note/${N1}`,

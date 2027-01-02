@@ -15,9 +15,10 @@ import { openDialogsNamed } from '../../test/dialogs';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
 import CategoryOverview from './CategoryOverview.svelte';
 import ConfigurationView from './ConfigurationView.svelte';
+import { NOOR_HADDAD } from '../../test/personIds';
 
 /** The person of the profiles of this file (`user.pseudonym` of the scenarios). */
-const ME = 'p-7d2e58';
+const ME = NOOR_HADDAD;
 
 /**
  * The configuration editor (UC-OPS-1, UC-OPS-2, UC-OPS-6) against the profiles of the mock (AUN-TEST-1): the form over the

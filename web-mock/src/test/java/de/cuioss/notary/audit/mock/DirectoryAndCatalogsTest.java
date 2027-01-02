@@ -400,7 +400,7 @@ class DirectoryAndCatalogsTest {
                                 () -> assertEquals(entry.path("history").get(0).path("at"), entry.path("at")),
                                 () -> assertEquals("create", entry.path("history")
                                         .get(entry.path("history").size() - 1).path("kind").asText()),
-                                () -> assertEquals("p-7d2e58", entry.path("history").get(0).path("by").path("pseudonym").asText()),
+                                () -> assertEquals(PersonIds.NOOR_HADDAD, entry.path("history").get(0).path("by").path("pseudonym").asText()),
                                 () -> assertEquals("Noor Haddad", entry.path("history").get(0).path("by").path("name").asText()),
                                 () -> assertEquals(!"service".equals(catalog), entry.path("effective").isNull()));
                     }
@@ -978,9 +978,10 @@ class DirectoryAndCatalogsTest {
                 });
                 assertAll(
                         () -> assertEquals(5, get(workshop, DIRECTORY + "persons").path("persons").size()),
-                        () -> assertEquals(List.of("p-4c1a9e", "p-2b7f10", "p-61c0d4", "p-7d52e8", "p-9e33a1", "p-7d2e58",
-                                "p-b3f1c7", "p-e08a52"), pseudonyms(persons)),
-                        () -> assertEquals(List.of("p-7d52e8", "p-b3f1c7", "p-e08a52"), unbound),
+                        () -> assertEquals(List.of(PersonIds.ALEX_EXAMPLE, PersonIds.JORDAN_WEBER, PersonIds.LEA_BRANDT,
+                                PersonIds.MIRA_HAAS, PersonIds.SAM_OKAFOR, PersonIds.NOOR_HADDAD,
+                                PersonIds.PRIYA_RAMAN, PersonIds.TOMAS_FERREIRA), pseudonyms(persons)),
+                        () -> assertEquals(List.of(PersonIds.MIRA_HAAS, PersonIds.PRIYA_RAMAN, PersonIds.TOMAS_FERREIRA), unbound),
                         () -> assertFalse(persons.path("truncated").asBoolean(true)),
                         () -> assertEquals("catalogs/team/security-office", persons.path("persons").get(5).path("memberships")
                                 .get(0).path("team").asText()),
@@ -1013,10 +1014,10 @@ class DirectoryAndCatalogsTest {
         @Test
         @DisplayName("keep the tags of every person of the large directory that has a read equal to the tags of its row")
         void shouldKeepTheTagsOfTheLargeListAndTheReadsConsistent() throws Exception {
-            try (var client = start("workshop#large-directory");
-                 var in = CLASS_LOADER.getResourceAsStream("scenarios/data/directory-persons-large.json")) {
+            var directory = ScenarioRegistry.readDataFile(CLASS_LOADER, "directory-persons-large.json").orElseThrow();
+            try (var client = start("workshop#large-directory")) {
                 List<String> compared = new ArrayList<>();
-                for (var row : MockClient.MAPPER.readTree(in).path("persons")) {
+                for (var row : MockClient.MAPPER.readTree(directory).path("persons")) {
                     String pseudonym = row.path("pseudonym").asText();
                     var response = client.get(DIRECTORY + "persons/" + pseudonym);
                     if (response.statusCode() == 200) {
@@ -1026,7 +1027,7 @@ class DirectoryAndCatalogsTest {
                     }
                 }
                 // The persons with a read of their own are the ones the large directory shares with the base list.
-                assertTrue(compared.containsAll(List.of("p-4c1a9e", "p-2b7f10", "p-61c0d4", "p-7d52e8")),
+                assertTrue(compared.containsAll(List.of(PersonIds.ALEX_EXAMPLE, PersonIds.JORDAN_WEBER, PersonIds.LEA_BRANDT, PersonIds.MIRA_HAAS)),
                         compared.toString());
             }
         }
@@ -1036,9 +1037,9 @@ class DirectoryAndCatalogsTest {
         void shouldCarryTheTagsOfAPerson() {
             try (var client = start("workshop")) {
                 var row = get(client, DIRECTORY + "persons").path("persons").get(0);
-                var person = get(client, DIRECTORY + "persons/p-4c1a9e");
+                var person = get(client, DIRECTORY + "persons/" + PersonIds.ALEX_EXAMPLE);
                 assertAll(
-                        () -> assertEquals("p-4c1a9e", row.path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, row.path("pseudonym").asText()),
                         () -> assertEquals(List.of("catalogs/company/gip", "catalogs/skill/threat-modelling"), texts(row.path("tags"))),
                         () -> assertEquals(row.path("tags"), person.path("tags")));
             }
@@ -1064,17 +1065,18 @@ class DirectoryAndCatalogsTest {
         @DisplayName("read the five new persons, and still the old ones and the unknown one in catalog-admin")
         void shouldReadThePersons() {
             try (var client = start("catalog-admin")) {
-                for (String pseudonym : List.of("p-7d2e58", "p-b3f1c7", "p-e08a52", "p-5c2d19", "p-a7e341", "p-4c1a9e",
-                        "p-2b7f10", "p-61c0d4", "p-9e33a1", "p-7d52e8", "p-0f8a42")) {
+                for (String pseudonym : List.of(PersonIds.NOOR_HADDAD, PersonIds.PRIYA_RAMAN, PersonIds.TOMAS_FERREIRA,
+                        PersonIds.NADIA_KOVAC, PersonIds.OMAR_HADDAD, PersonIds.ALEX_EXAMPLE,
+                        PersonIds.JORDAN_WEBER, PersonIds.LEA_BRANDT, PersonIds.SAM_OKAFOR, PersonIds.MIRA_HAAS, PersonIds.FORMER_PERSON)) {
                     assertEquals(pseudonym, get(client, DIRECTORY + "persons/" + pseudonym).path("pseudonym").asText());
                 }
                 assertAll(
-                        () -> assertEquals("Priya Raman", get(client, DIRECTORY + "persons/p-b3f1c7").path("name").asText()),
-                        () -> assertEquals("catalogs/team/identity", get(client, DIRECTORY + "persons/p-e08a52").path("memberships")
+                        () -> assertEquals("Priya Raman", get(client, DIRECTORY + "persons/" + PersonIds.PRIYA_RAMAN).path("name").asText()),
+                        () -> assertEquals("catalogs/team/identity", get(client, DIRECTORY + "persons/" + PersonIds.TOMAS_FERREIRA).path("memberships")
                                 .get(0).path("team").asText()),
-                        () -> assertEquals("unbound", get(client, DIRECTORY + "persons/p-5c2d19").path("state").asText()),
-                        () -> assertTrue(get(client, DIRECTORY + "persons/p-a7e341").path("erasedOn").isNull()),
-                        () -> assertEquals(404, client.get(DIRECTORY + "persons/p-3b9d00").statusCode()));
+                        () -> assertEquals("unbound", get(client, DIRECTORY + "persons/" + PersonIds.NADIA_KOVAC).path("state").asText()),
+                        () -> assertTrue(get(client, DIRECTORY + "persons/" + PersonIds.OMAR_HADDAD).path("erasedOn").isNull()),
+                        () -> assertEquals(404, client.get(DIRECTORY + "persons/" + PersonIds.UNKNOWN_PERSON).statusCode()));
             }
         }
 
@@ -1088,7 +1090,7 @@ class DirectoryAndCatalogsTest {
                 assertAll(
                         () -> assertEquals(201, response.statusCode()),
                         () -> assertEquals("CREATED", created.path("outcome").asText()),
-                        () -> assertEquals(List.of("p-5c2d19", "p-a7e341"), List.of(
+                        () -> assertEquals(List.of(PersonIds.NADIA_KOVAC, PersonIds.OMAR_HADDAD), List.of(
                                 created.path("persons").get(0).path("pseudonym").asText(),
                                 created.path("persons").get(1).path("pseudonym").asText())),
                         () -> assertEquals("Nadia Kovac", created.path("persons").get(0).path("name").asText()),
@@ -1097,8 +1099,8 @@ class DirectoryAndCatalogsTest {
                                 .path("team").asText()),
                         () -> assertEquals("persons-added", stateOf(client)),
                         () -> assertEquals(10, table.size()),
-                        () -> assertEquals("p-5c2d19", table.get(8).path("pseudonym").asText()),
-                        () -> assertEquals("p-a7e341", table.get(9).path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NADIA_KOVAC, table.get(8).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.OMAR_HADDAD, table.get(9).path("pseudonym").asText()));
             }
         }
 
@@ -1106,19 +1108,19 @@ class DirectoryAndCatalogsTest {
         @DisplayName("erase: 200 with the pseudonym and the date, then the table lacks Jordan Weber and the read is a former person")
         void shouldErasePerson() {
             try (var client = start("catalog-admin")) {
-                var response = client.change("POST", DIRECTORY + "erasures", "{\"pseudonym\":\"p-2b7f10\"}");
-                var former = get(client, DIRECTORY + "persons/p-2b7f10");
+                var response = client.change("POST", DIRECTORY + "erasures", "{\"pseudonym\":\"" + PersonIds.JORDAN_WEBER + "\"}");
+                var former = get(client, DIRECTORY + "persons/" + PersonIds.JORDAN_WEBER);
                 var table = get(client, DIRECTORY + "persons").path("persons");
                 var pseudonyms = new ArrayList<String>();
                 table.forEach(person -> pseudonyms.add(person.path("pseudonym").asText()));
                 assertAll(
                         () -> assertEquals(200, response.statusCode()),
                         () -> assertEquals("ERASED", json(response).path("outcome").asText()),
-                        () -> assertEquals("p-2b7f10", json(response).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, json(response).path("pseudonym").asText()),
                         () -> assertEquals("2026-11-26", json(response).path("erasedOn").asText()),
                         () -> assertEquals("person-erased", stateOf(client)),
                         () -> assertEquals(7, table.size()),
-                        () -> assertFalse(pseudonyms.contains("p-2b7f10")),
+                        () -> assertFalse(pseudonyms.contains(PersonIds.JORDAN_WEBER)),
                         () -> assertEquals("former", former.path("state").asText()),
                         () -> assertTrue(former.path("name").isNull()),
                         () -> assertEquals("2026-11-26", former.path("erasedOn").asText()),
@@ -1130,7 +1132,7 @@ class DirectoryAndCatalogsTest {
         @DisplayName("erase-managed-by-source: the erasure and the prefill answer 409 MANAGED_BY_SOURCE and change nothing")
         void shouldRefuseWhenManagedBySource() {
             try (var client = start("catalog-admin#erase-managed-by-source")) {
-                var erase = client.change("POST", DIRECTORY + "erasures", "{\"pseudonym\":\"p-2b7f10\"}");
+                var erase = client.change("POST", DIRECTORY + "erasures", "{\"pseudonym\":\"" + PersonIds.JORDAN_WEBER + "\"}");
                 var prefill = client.change("POST", DIRECTORY + "persons", "{}");
                 assertAll(
                         () -> assertEquals(409, erase.statusCode()),
@@ -1278,7 +1280,7 @@ class DirectoryAndCatalogsTest {
                 status.path("repositories").forEach(repository -> up.add(repository.path("alias").asText() + ":"
                         + repository.path("fetch").asText()));
                 assertAll(
-                        () -> assertEquals("p-7d2e58", session.path("user").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, session.path("user").path("pseudonym").asText()),
                         () -> assertEquals("Noor Haddad", session.path("user").path("name").asText()),
                         () -> assertEquals(List.of("directory:read,edit,approve,administer-catalogs", "samm-assessments:read"),
                                 repositories),
@@ -1539,7 +1541,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals(before.path("history").size() + 1, after.path("history").size()),
                         () -> assertEquals("save", after.path("history").get(0).path("kind").asText()),
                         () -> assertEquals("2026-11-26T09:20:00Z", after.path("history").get(0).path("at").asText()),
-                        () -> assertEquals("p-2b7f10", after.path("history").get(0).path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, after.path("history").get(0).path("by").path("pseudonym").asText()),
                         () -> assertEquals("2026-11-26T09:20:00Z", after.path("at").asText()),
                         () -> assertEquals(before.path("effective"), after.path("effective")));
             }
@@ -1595,13 +1597,13 @@ class DirectoryAndCatalogsTest {
                 assertAll(
                         () -> assertEquals("Noor Haddad", me.path("name").asText()),
                         () -> assertEquals(List.of("security-office"), texts(me.path("teams"))),
-                        () -> assertEquals("p-7d2e58", me.path("entry").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, me.path("entry").path("pseudonym").asText()),
                         () -> assertEquals("catalogs/team/security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
                         () -> assertEquals("catalogs/role/ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals("2026-02-10", me.path("entry").path("confirmedAt").asText()),
                         () -> assertFalse(me.path("entry").path("confirmationDue").asBoolean(true)),
                         () -> assertEquals("SAVED", save.path("outcome").asText()),
-                        () -> assertEquals("p-7d2e58", save.path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, save.path("pseudonym").asText()),
                         () -> assertEquals("2026-11-26", save.path("confirmedAt").asText()),
                         () -> assertEquals("CONFIRMED", confirmation.path("outcome").asText()),
                         () -> assertEquals("2026-11-26", confirmation.path("confirmedAt").asText()));
@@ -1623,12 +1625,12 @@ class DirectoryAndCatalogsTest {
                 assertAll(
                         () -> assertEquals("service", created.path("catalog").asText()),
                         () -> assertEquals("notification-gateway", created.path("id").asText()),
-                        () -> assertEquals("p-7d2e58", created.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, created.path("by").path("pseudonym").asText()),
                         () -> assertEquals("Noor Haddad", created.path("by").path("name").asText()),
                         () -> assertEquals("customer-portal", retired.path("id").asText()),
-                        () -> assertEquals("p-7d2e58", retired.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NOOR_HADDAD, retired.path("by").path("pseudonym").asText()),
                         () -> assertEquals("payment-api", elsewhere.path("id").asText()),
-                        () -> assertEquals("p-2b7f10", elsewhere.path("by").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.JORDAN_WEBER, elsewhere.path("by").path("pseudonym").asText()),
                         () -> assertEquals("Jordan Weber", elsewhere.path("by").path("name").asText()));
             }
         }
@@ -1666,14 +1668,14 @@ class DirectoryAndCatalogsTest {
                 assertAll(
                         () -> assertEquals("Alex Example", me.path("name").asText()),
                         () -> assertEquals(List.of("payments"), texts(me.path("teams"))),
-                        () -> assertEquals("p-4c1a9e", me.path("entry").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, me.path("entry").path("pseudonym").asText()),
                         () -> assertEquals("catalogs/role/security-champion", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals(List.of("catalogs/company/gip", "catalogs/skill/threat-modelling"), texts(me.path("entry").path("tags"))),
                         () -> assertEquals("2026-01-14", me.path("entry").path("confirmedAt").asText()),
                         () -> assertFalse(me.path("entry").path("confirmationDue").asBoolean(true)),
                         () -> assertFalse(me.path("informationText").asText().isBlank()),
                         () -> assertEquals("SAVED", save.path("outcome").asText()),
-                        () -> assertEquals("p-4c1a9e", save.path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ALEX_EXAMPLE, save.path("pseudonym").asText()),
                         () -> assertEquals("2026-11-26", save.path("confirmedAt").asText()),
                         () -> assertEquals("CONFIRMED", confirmation.path("outcome").asText()),
                         () -> assertFalse(get(client, "/api/v1/session").path("directoryConfirmationDue").asBoolean(true)));
@@ -1710,7 +1712,7 @@ class DirectoryAndCatalogsTest {
                 var save = client.change("PUT", DIRECTORY + "me", "{}");
                 var confirmation = client.change("POST", DIRECTORY + "me/confirmation", null);
                 assertAll(
-                        () -> assertEquals("p-71d0c3", me.path("entry").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.KIM_READER, me.path("entry").path("pseudonym").asText()),
                         () -> assertEquals("catalogs/team/identity", me.path("entry").path("memberships").get(0).path("team").asText()),
                         () -> assertEquals("catalogs/role/product-owner", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals(List.of("readers"), texts(me.path("teams"))),
@@ -1860,30 +1862,30 @@ class DirectoryAndCatalogsTest {
         }
 
         @Test
-        @DisplayName("candidates: the first save answers 409 with the two candidates, the second binds p-3d7a15 and registers")
+        @DisplayName("candidates: the first save answers 409 with the two candidates, the second binds Robin Newcomer and registers")
         void shouldOfferCandidates() {
             try (var client = start("first-login#candidates")) {
                 var first = client.change("PUT", DIRECTORY + "me", "{\"name\":\"Robin Newcomer\"}");
                 var candidates = json(first).path("candidates");
-                var second = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"p-3d7a15\"}");
+                var second = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"" + PersonIds.ROBIN_NEWCOMER + "\"}");
                 var session = get(client, "/api/v1/session");
                 var me = get(client, DIRECTORY + "me");
                 assertAll(
                         () -> assertEquals(409, first.statusCode()),
                         () -> assertEquals("BINDING_CANDIDATES", json(first).path("outcome").asText()),
                         () -> assertEquals(2, candidates.size()),
-                        () -> assertEquals("p-3d7a15", candidates.get(0).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ROBIN_NEWCOMER, candidates.get(0).path("pseudonym").asText()),
                         () -> assertEquals("Robin Newcomer", candidates.get(0).path("name").asText()),
-                        () -> assertEquals("p-8e2b40", candidates.get(1).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ROWAN_NEWMAN, candidates.get(1).path("pseudonym").asText()),
                         () -> assertEquals("Rowan Newman", candidates.get(1).path("name").asText()),
                         () -> assertEquals("catalogs/team/payments", candidates.get(1).path("memberships").get(0).path("team").asText()),
                         () -> assertEquals("catalogs/role/developer", candidates.get(1).path("memberships").get(0).path("role").asText()),
                         () -> assertEquals(200, second.statusCode()),
                         () -> assertEquals("SAVED", json(second).path("outcome").asText()),
-                        () -> assertEquals("p-3d7a15", json(second).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ROBIN_NEWCOMER, json(second).path("pseudonym").asText()),
                         () -> assertEquals("registered-bound", stateOf(client)),
                         () -> assertFalse(session.path("firstLoginRequired").asBoolean(true)),
-                        () -> assertEquals("p-3d7a15", me.path("entry").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.ROBIN_NEWCOMER, me.path("entry").path("pseudonym").asText()));
             }
         }
 
@@ -1892,9 +1894,9 @@ class DirectoryAndCatalogsTest {
         void shouldRefuseTheChoice() {
             try (var client = start("first-login#candidates-not-bindable")) {
                 var first = client.change("PUT", DIRECTORY + "me", "{}");
-                var second = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"p-0b0b0b\"}");
+                var second = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"" + PersonIds.NO_CANDIDATE + "\"}");
                 var stateAfterRefusal = stateOf(client);
-                var third = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"p-3d7a15\"}");
+                var third = client.change("PUT", DIRECTORY + "me", "{\"binding\":\"" + PersonIds.ROBIN_NEWCOMER + "\"}");
                 assertAll(
                         () -> assertEquals(409, first.statusCode()),
                         () -> assertEquals("BINDING_CANDIDATES", json(first).path("outcome").asText()),
@@ -1902,7 +1904,7 @@ class DirectoryAndCatalogsTest {
                         () -> assertEquals("NOT_BINDABLE", json(second).path("outcome").asText()),
                         () -> assertEquals("candidates-chosen", stateAfterRefusal),
                         () -> assertEquals(200, third.statusCode()),
-                        () -> assertEquals("p-3d7a15", json(third).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.ROBIN_NEWCOMER, json(third).path("pseudonym").asText()),
                         () -> assertEquals("registered-bound", stateOf(client)));
             }
         }
@@ -1920,9 +1922,9 @@ class DirectoryAndCatalogsTest {
                 var response = client.change("PUT", DIRECTORY + "me", "{}");
                 assertAll(
                         () -> assertEquals(200, response.statusCode()),
-                        () -> assertEquals("p-9b7e21", json(response).path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.NEW_ENTRY, json(response).path("pseudonym").asText()),
                         () -> assertEquals("registered", stateOf(client)),
-                        () -> assertEquals("p-9b7e21", get(client, DIRECTORY + "me").path("entry").path("pseudonym").asText()));
+                        () -> assertEquals(PersonIds.NEW_ENTRY, get(client, DIRECTORY + "me").path("entry").path("pseudonym").asText()));
             }
         }
 
@@ -2028,11 +2030,11 @@ class DirectoryAndCatalogsTest {
                 var me = get(client, DIRECTORY + "me");
                 var save = json(client.change("PUT", DIRECTORY + "me", "{}"));
                 assertAll(
-                        () -> assertEquals("p-0a11ce", me.path("entry").path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.SAM_FIRSTUSER, me.path("entry").path("pseudonym").asText()),
                         () -> assertEquals("catalogs/team/security-office", me.path("entry").path("memberships").get(0).path("team").asText()),
                         () -> assertEquals("catalogs/role/ciso", me.path("entry").path("memberships").get(0).path("role").asText()),
                         () -> assertEquals("2026-04-01", me.path("entry").path("confirmedAt").asText()),
-                        () -> assertEquals("p-0a11ce", save.path("pseudonym").asText()),
+                        () -> assertEquals(PersonIds.SAM_FIRSTUSER, save.path("pseudonym").asText()),
                         () -> assertEquals("CONFIRMED", json(client.change("POST", DIRECTORY + "me/confirmation", null))
                                 .path("outcome").asText()));
             }

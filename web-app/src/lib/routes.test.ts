@@ -28,6 +28,7 @@ import {
 import { MODULE_GRAMMARS } from './modules/grammar';
 import { moduleOfRoute } from './modules/registry';
 import { PAYMENTS, PAYMENTS_2026_Q2, paymentsPractice } from './test/sammIds';
+import { ALEX_EXAMPLE } from './test/personIds';
 
 /** ULIDs in the place of the id of a scope and of two of its assessments: the grammar reads them as ids. */
 const SCOPE_ULID = '01JZC1D3F5H7K9N1Q3S5V7X9Z2';
@@ -2013,7 +2014,7 @@ describe('the one form of an address', () => {
     ['no leading slash', 'test-note/note/x'],
     ['the start page', '/'],
     ['a reserved first segment', '/api/v1/session'],
-    ['the first segment of a link to a person', '/persons/person/p-4c1a9e'],
+    ['the first segment of a link to a person', `/persons/person/${ALEX_EXAMPLE}`],
     ['a route id that is no segment', '/due'],
     ['the first segment of a fixed lens', '/settings/type/id'],
     ['the first segment of an address outside the shell', '/login/type/id'],
@@ -2154,7 +2155,7 @@ describe('checkReturn and the one form', () => {
     `/test-note/note/${ULID}?at=latest`,
     `/test-note/note/${ULID}?at=v1&at=v2`,
     '/api/v1/auth/login',
-    '/persons/person/p-4c1a9e',
+    `/persons/person/${ALEX_EXAMPLE}`,
     '/test-note/Note/x',
     '/a/b/c/d/e/f/g/h/i/j/k',
   ])('replaces %s by the start page', (value) => {

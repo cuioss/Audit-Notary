@@ -39,6 +39,7 @@ import {
 } from './helpers/threats.js';
 import * as riskAddresses from './helpers/isms-risks.js';
 import { PAYMENTS_2026_Q4_DOCUMENT } from './helpers/samm-ids.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * The lens Threat models (UC-TM-1 to UC-TM-4, rest-api.adoc, Threat Model Requests) as far as the lens is built: the
@@ -1320,7 +1321,7 @@ test.describe('the sheet follows the stream (AUN-WEB-5)', () => {
       if (path === modelPath(CHECKOUT.service, CHECKOUT.model)) reads.model += 1;
       if (path === servicePath(CHECKOUT.service)) reads.service += 1;
     });
-    const by = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+    const by = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
     // The events arrive in the order they were sent: a document of another repository comes first. The page shows no
     // delivery, so this test cannot tell a refresh that the first event started from one that the second started; that
     // the repository filter reads nothing for another repository is the test "ignores a save of another repository" of

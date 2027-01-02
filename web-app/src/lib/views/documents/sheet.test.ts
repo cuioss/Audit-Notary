@@ -22,6 +22,7 @@ import { status } from '../../stores/app';
 import { scenarioFetch } from '../../test/scenarioFetch';
 import DocumentsView from './DocumentsView.svelte';
 import { N1, N2, N3, N6, N7, N9, REPOSITORY, resetKit, useProfile, type Kit } from './testkit';
+import { JORDAN_WEBER } from '../../test/personIds';
 
 /**
  * The document sheet of the generic lens against the `note-*` states of the `workshop` profile and against `read-only`
@@ -239,7 +240,7 @@ describe('the draft and the save', () => {
       id: N2,
       fields: ['/summary', '/pinned'],
       part: 'data',
-      by: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+      by: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
     });
     expect(await screen.findByTestId('remote-notice')).toHaveTextContent(
       'Jordan Weber saved this document. What you did not change here is up to date.',
@@ -605,7 +606,7 @@ describe('what others do meanwhile', () => {
         data: {
           ...(before.parts as Record<string, Record<string, unknown>>).data,
           blob: '9a8b7c6',
-          savedBy: { pseudonym: 'p-2b7f10', name: 'Jordan Weber' },
+          savedBy: { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' },
           value: {
             title: 'Backup restore test, Q4 (renamed)',
             summary: 'Restore the nightly backup, measured by Jordan.',

@@ -13,8 +13,9 @@ import {
   withoutRestored,
   withoutSent,
 } from './fields';
+import { JORDAN_WEBER } from '../test/personIds';
 
-const BY = { pseudonym: 'p-2b7f10', name: 'Jordan Weber' };
+const BY = { pseudonym: JORDAN_WEBER, name: 'Jordan Weber' };
 
 describe('the keys of the fields', () => {
   it('are the JSON Pointers of the server for a generic document', () => {

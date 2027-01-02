@@ -30,6 +30,25 @@ interface RouteDefinition {
   requires?: { repository: string; action: string };
 }
 
+/**
+ * A pseudonym in the short form of the files: `p-` and six hexadecimal digits, and not a part of a longer name, as of
+ * the data file `directory-person-p-2b7f10-former.json`.
+ */
+const SHORT_PSEUDONYM = /(?<![0-9A-Za-z-])p-([0-9a-f]{6})(?![0-9A-Za-z])/g;
+
+/**
+ * Writes every pseudonym of a scenario or data file in the form of the library, by the rule of the mock's `Pseudonyms`.
+ *
+ * @param text the text of the file
+ * @returns the text with every short pseudonym expanded
+ */
+export function expandPseudonyms(text: string): string {
+  return text.replace(
+    SHORT_PSEUDONYM,
+    (_, digits: string) => `p-01JZP000000000000000${digits.toUpperCase()}`,
+  );
+}
+
 /** The most bytes of source the preview handler renders, as the mock's. */
 const RENDER_LIMIT_BYTES = 65_536;
 
@@ -89,8 +108,22 @@ export function primaryScenarios(): string[] {
  */
 export function loadScenario(name: string): ScenarioFile {
   return JSON.parse(
-    fs.readFileSync(path.join(SCENARIO_DIR, `${name}.json`), 'utf8'),
+    expandPseudonyms(fs.readFileSync(path.join(SCENARIO_DIR, `${name}.json`), 'utf8')),
   ) as ScenarioFile;
+}
+
+/**
+ * The JSON of a data file as the mock reads it, for a test that takes the data of a scenario by itself.
+ *
+ * @param name the file name below `scenarios/data/`
+ * @returns its value
+ */
+export function readData<T>(name: string): T {
+  return JSON.parse(dataText(name)) as T;
+}
+
+function dataText(name: string): string {
+  return expandPseudonyms(fs.readFileSync(path.join(SCENARIO_DIR, 'data', name), 'utf8'));
 }
 
 /**
@@ -104,7 +137,7 @@ export function bodyOf(route: RouteDefinition): unknown {
   if (route.body_file === undefined) return route.body ?? {};
   if (route.body !== undefined) throw new Error('an answer has either body or body_file');
   if (!DATA_FILE.test(route.body_file)) throw new Error(`refused data file: ${route.body_file}`);
-  const text = fs.readFileSync(path.join(SCENARIO_DIR, 'data', route.body_file), 'utf8');
+  const text = dataText(route.body_file);
   if (text.trim() === '') throw new Error(`data file ${route.body_file} holds no JSON value`);
   return JSON.parse(text);
 }

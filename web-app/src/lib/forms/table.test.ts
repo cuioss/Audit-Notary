@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { field, last, open } from './formHarness';
 import type { JsonObject } from './schema';
 import { CLEAN_NOTE, useMessages } from './testkit';
+import { LEA_BRANDT } from '../test/personIds';
 
 /** The watchers of the row editor a test started; each stops after the test. */
 const watchers: MutationObserver[] = [];
@@ -190,7 +191,7 @@ describe('DataTable with a row editor (AUN-WEB-4, Choosing the Component, rule 1
     expect(within(dialog).getByLabelText(/^What/).closest('.field')).toHaveTextContent('required');
     await pickPerson(dialog, /^Who/, 'Lea', /Lea Brandt/);
     await fireEvent.click(within(dialog).getByRole('button', { name: 'Add to the list' }));
-    expect(last(onchange)).toEqual({ actions: [{ who: 'p-61c0d4' }] });
+    expect(last(onchange)).toEqual({ actions: [{ who: LEA_BRANDT }] });
   });
 
   it('edits a copy of the row and changes the form only when the changes are applied', async () => {

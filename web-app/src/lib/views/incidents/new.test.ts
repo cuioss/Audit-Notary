@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import type { IncidentYearList, IncidentYears } from '../../api/types';
 import { status } from '../../stores/app';
 import { resetKit, useProfile, type Kit } from '../documents/testkit';
+import { readData } from '../../test/scenarioFetch';
 import IncidentsView from './IncidentsView.svelte';
-import yearsOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-years.json';
-import yearOfMock from '../../../../../web-mock/src/main/resources/scenarios/data/incidents-year-2025.json';
 
 /**
  * The form of a new incident (UC-IR-1) against the profiles of the mock (AUN-TEST-1): the title and the awareness, the
@@ -20,6 +20,9 @@ beforeEach(() => {
 });
 
 afterEach(resetKit);
+
+const yearsOfMock = readData<IncidentYears>('incidents-years.json');
+const yearOfMock = readData<IncidentYearList>('incidents-year-2025.json');
 
 const CREATE = 'POST /api/v1/documents/isms-incidents-2026';
 const NEW_ID = '01JZA8F0H2K4M6P8R0T2W4Y6A8';

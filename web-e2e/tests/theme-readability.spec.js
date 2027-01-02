@@ -153,6 +153,7 @@ import {
   IDENTITY,
   SHOP,
 } from './helpers/samm-ids.js';
+import { JORDAN_WEBER } from './helpers/person-ids.js';
 
 /**
  * AUN-WEB-2: axe-core on every view in both themes; no violation of impact serious or critical. A row may name what is set
@@ -654,7 +655,7 @@ const DIRECTORY_STATES = [
     'persons-view',
     'erase-confirm',
     async (page) => {
-      await page.getByTestId('erase-p-2b7f10').click();
+      await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
     },
   ],
   [
@@ -664,7 +665,7 @@ const DIRECTORY_STATES = [
     'persons-view',
     'managed-notice',
     async (page) => {
-      await page.getByTestId('erase-p-2b7f10').click();
+      await page.getByTestId(`erase-${JORDAN_WEBER}`).click();
       await page.getByTestId('erase-confirm').click();
     },
   ],
