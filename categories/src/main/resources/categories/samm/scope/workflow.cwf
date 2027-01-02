@@ -1,0 +1,24 @@
+---
+type: document
+---
+workflow samm-scope version 1 format 1
+scope document
+start new
+
+state new
+    link next save [noop] ()
+        mechanism save
+        right edit
+        do doc.perform
+            performed -> new
+    link next create [noop] ()
+        right edit
+        do doc.perform
+            performed -> current
+
+state current
+    link next save [noop] ()
+        mechanism save
+        right edit
+        do doc.perform
+            performed -> current

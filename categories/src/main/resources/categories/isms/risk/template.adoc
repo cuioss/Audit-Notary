@@ -1,0 +1,36 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Rating:: {{rating}}
+Treatment:: {{treatment}}
+Owner:: {{owner}}
+{{#owner-role}}
+Responsible role:: {{.}}
+{{/owner-role}}
+{{#review-due}}
+Review due:: {{.}}
+{{/review-due}}
+{{#origin}}
+Origin:: {{.}}
+{{/origin}}
+{{#issues}}
+Issue:: {{.}}
+{{/issues}}
+{{#tags}}
+Tag:: {{.}}
+{{/tags}}
+{{#related}}
+Related:: {{.}}
+{{/related}}
+{{#description}}
+
+== Description
+
+{{.}}
+{{/description}}
+{{#treatment-notes}}
+
+== Treatment notes
+
+{{.}}
+{{/treatment-notes}}

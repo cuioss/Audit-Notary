@@ -1,0 +1,8 @@
+title: Payments
+subject: catalogs/team/payments
+targets:
+  sm:
+    target: 1.5
+    due: 2027-06-30
+  sb:
+    target: 2

@@ -1,0 +1,28 @@
+= {{title}}
+
+State:: {{gdr.state}}
+Owner:: {{owner}}
+{{#applies-to}}
+Applies to:: {{.}}
+{{/applies-to}}
+{{#review-due}}
+Review due:: {{.}}
+{{/review-due}}
+{{#tags}}
+Tag:: {{.}}
+{{/tags}}
+{{#related}}
+Related:: {{.}}
+{{/related}}
+{{#purpose}}
+
+== Purpose
+
+{{.}}
+{{/purpose}}
+{{#statements}}
+
+== Statements
+
+{{.}}
+{{/statements}}

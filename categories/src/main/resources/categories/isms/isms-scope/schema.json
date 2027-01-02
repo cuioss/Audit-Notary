@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "title",
+    "owner",
+    "boundaries"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "owner": {
+      "type": "string",
+      "format": "gdr-link",
+      "gdr-catalogs": [
+        "role"
+      ]
+    },
+    "boundaries": {
+      "type": "string",
+      "x-asciidoc": true
+    },
+    "exclusions": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "required": [
+          "what",
+          "reason"
+        ],
+        "properties": {
+          "what": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    },
+    "interested-parties": {
+      "type": "string",
+      "x-asciidoc": true
+    },
+    "review-due": {
+      "type": "string",
+      "format": "date"
+    },
+    "related": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "gdr-link"
+      }
+    }
+  }
+}

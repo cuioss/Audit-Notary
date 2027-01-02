@@ -1,0 +1,34 @@
+kinds:
+  - id: policy
+    repository: isms
+    collection: policies
+    schema: policy/schema.json
+    template: policy/template.adoc
+    workflow: workflow.cwf
+  - id: isms-scope
+    repository: isms
+    collection: scope
+    schema: isms-scope/schema.json
+    template: isms-scope/template.adoc
+    workflow: workflow.cwf
+  - id: audit-report
+    repository: isms
+    collection: audits
+    schema: audit-report/schema.json
+    template: audit-report/template.adoc
+    workflow: workflow.cwf
+  - id: management-review
+    repository: isms
+    collection: management-reviews
+    schema: management-review/schema.json
+    template: management-review/template.adoc
+    workflow: workflow.cwf
+  - id: risk
+    repository: isms
+    collection: risks
+    numbering:
+      prefix: R-
+      digits: 3
+    schema: risk/schema.json
+    template: risk/template.adoc
+    workflow: workflow.cwf

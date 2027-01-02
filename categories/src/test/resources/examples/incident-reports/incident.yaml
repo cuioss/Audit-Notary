@@ -1,0 +1,69 @@
+title: Lost laptop
+triage:
+  categories:
+    - security-incident
+    - personal-data-breach
+  tags:
+    - catalogs/topic/access
+  severity: catalogs/incident-severity/high
+  occurred-at: 2026-11-09T18:00:00Z
+  detected-at: 2026-11-10T07:30:00Z
+  aware-at: 2026-11-10T08:00:00Z
+  personal-data-affected: true
+  nis2-significant: true
+  affected-services:
+    - catalogs/service/identity-provider
+  tickets:
+    - SEC-2188
+privacy-assessment:
+  data-subjects:
+    - category: customers
+      approximate-number: 120
+  records-approximate: 300
+  risk: risk
+  risk-assessment: The disk is encrypted.
+  notify-authority: true
+  inform-data-subjects: false
+  reasons-for-delay: None.
+response:
+  actions:
+    - kind: catalogs/response-action/containment
+      what: Revoke the sessions
+      role: catalogs/role/developer
+      issues:
+        - ID-901
+      done: true
+  timeline:
+    - at: 2026-11-10T08:10:00Z
+      what: The sessions are revoked.
+  resolved-at: 2026-11-12T09:00:00Z
+notifications:
+  supervisory-authority:
+    sent-at: 2026-11-11T10:00:00Z
+    recipient: catalogs/external/data-protection-authority
+    channel: catalogs/notification-channel/reporting-portal
+    reference: DPA-77
+  nis2-early-warning:
+    sent-at: 2026-11-10T20:00:00Z
+    recipient: catalogs/external/bsi-bbk-reporting-office
+    channel: catalogs/notification-channel/reporting-portal
+  nis2-intermediate-reports:
+    - due: 2026-11-20T12:00:00Z
+      sent-at: 2026-11-19T12:00:00Z
+      recipient: catalogs/external/bsi-bbk-reporting-office
+      channel: catalogs/notification-channel/email
+  others:
+    - sent-at: 2026-11-12T12:00:00Z
+      recipient: catalogs/external/insurer
+      channel: catalogs/notification-channel/phone
+      comment: Claim opened.
+review:
+  root-causes:
+    - category: catalogs/root-cause-category/process
+      description: The laptop was left in a train.
+  measures:
+    - what: Shorten the session lifetime
+      role: catalogs/role/developer
+      issues:
+        - ID-911
+      due: 2026-12-15

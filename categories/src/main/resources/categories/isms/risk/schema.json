@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "title",
+    "rating",
+    "treatment",
+    "owner"
+  ],
+  "properties": {
+    "title": {
+      "type": "string",
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "x-asciidoc": true
+    },
+    "rating": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ]
+    },
+    "treatment": {
+      "type": "string",
+      "enum": [
+        "mitigate",
+        "accept",
+        "transfer",
+        "avoid"
+      ]
+    },
+    "treatment-notes": {
+      "type": "string",
+      "x-asciidoc": true
+    },
+    "owner": {
+      "type": "string",
+      "format": "gdr-link",
+      "gdr-catalogs": [
+        "team"
+      ]
+    },
+    "owner-role": {
+      "type": "string",
+      "format": "gdr-link",
+      "gdr-catalogs": [
+        "role"
+      ]
+    },
+    "review-due": {
+      "type": "string",
+      "format": "date"
+    },
+    "issues": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64
+      }
+    },
+    "origin": {
+      "type": "string",
+      "format": "gdr-link",
+      "readOnly": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "gdr-tag",
+        "x-catalog": "topic"
+      }
+    },
+    "related": {
+      "type": "array",
+      "maxItems": 50,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "gdr-link"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+title: Internal audit 2026
+year: 2026
+period:
+  from: 2026-09-01
+  to: 2026-09-30
+auditors:
+  - p-4c1a9e
+audited: The release process.
+findings:
+  - severity: minor
+    text: Two releases lack a record.
+    issues:
+      - SEC-12
+conclusion: The process is followed.
+review-due: 2027-09-30

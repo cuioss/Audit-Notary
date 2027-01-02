@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "scope",
+    "title",
+    "date",
+    "model-version"
+  ],
+  "properties": {
+    "scope": {
+      "type": "string",
+      "format": "gdr-link",
+      "pattern": "^samm/scope/[0-7][0-9A-HJKMNP-TV-Z]{25}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "model-version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assessors": {
+      "type": "array",
+      "maxItems": 31,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "format": "gdr-person"
+      }
+    },
+    "tailoring": {
+      "type": "array",
+      "readOnly": true,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "sm": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "pc": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "eg": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "ta": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "sr": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "sa": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "sb": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "sd": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "dm": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "aa": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "rt": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "st": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "im": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "em": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    },
+    "om": {
+      "type": "object",
+      "gdr-split": true,
+      "$ref": "#/$defs/practice"
+    }
+  },
+  "$defs": {
+    "practice": {
+      "type": "object",
+      "properties": {
+        "answers": {
+          "type": "object",
+          "additionalProperties": false,
+          "patternProperties": {
+            "^[a-z]{2}-[a-z]-[0-9]$": {
+              "type": "object",
+              "required": [
+                "answer"
+              ],
+              "properties": {
+                "answer": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "comment": {
+                  "type": "string",
+                  "maxLength": 8000,
+                  "x-asciidoc": true
+                }
+              }
+            }
+          }
+        },
+        "evidence": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "required": [
+              "title",
+              "url"
+            ],
+            "properties": {
+              "question": {
+                "type": "string",
+                "pattern": "^[a-z]{2}-[a-z]-[0-9]$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 2048,
+                "pattern": "^https://"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

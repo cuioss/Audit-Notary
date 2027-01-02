@@ -1,0 +1,17 @@
+= Scope of the ISMS
+
+State:: draft
+Owner:: catalogs/role/security-officer
+Review due:: 2027-11-30
+
+== Boundaries
+
+The development organisation.
+
+== Exclusion: Office network
+
+Operated by another organisation.
+
+== Interested parties
+
+The customers.

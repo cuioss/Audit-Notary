@@ -1,0 +1,18 @@
+= Leaked credentials
+
+State:: draft
+Rating:: high
+Treatment:: mitigate
+Owner:: catalogs/team/payments
+Responsible role:: catalogs/role/service-owner
+Review due:: 2027-05-31
+Issue:: ID-912
+Tag:: catalogs/topic/access
+
+== Description
+
+Passwords known from leaks are accepted.
+
+== Treatment notes
+
+New passwords are checked.

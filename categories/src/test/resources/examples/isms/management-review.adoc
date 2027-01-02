@@ -1,0 +1,23 @@
+= Management review 2026
+
+State:: draft
+Year:: 2026
+Held at:: 2026-10-15
+Participant:: p-2b7f10
+Review due:: 2027-10-15
+
+== Inputs
+
+The internal audit 2026.
+
+== Decision
+
+Role:: catalogs/role/developer
+Due:: 2027-03-31
+Issue:: SEC-13
+
+Automate the release record.
+
+== Conclusion
+
+The ISMS is effective.

@@ -1,0 +1,88 @@
+# The library declares a deadline per state, so each rule stands once for every state of the workflow; x-id names the
+# rule of AUN-IR-2.
+deadlines:
+  - x-id: gdpr-art33
+    state: draft
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/supervisory-authority/sent-at
+    when: {field: /triage/personal-data-affected, equals: true}
+  - x-id: gdpr-art33
+    state: in-review
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/supervisory-authority/sent-at
+    when: {field: /triage/personal-data-affected, equals: true}
+  - x-id: gdpr-art33
+    state: released
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/supervisory-authority/sent-at
+    when: {field: /triage/personal-data-affected, equals: true}
+  - x-id: nis2-early-warning
+    state: draft
+    field: /triage/aware-at
+    offset: PT24H
+    met-by: /notifications/nis2-early-warning/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+  - x-id: nis2-early-warning
+    state: in-review
+    field: /triage/aware-at
+    offset: PT24H
+    met-by: /notifications/nis2-early-warning/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+  - x-id: nis2-early-warning
+    state: released
+    field: /triage/aware-at
+    offset: PT24H
+    met-by: /notifications/nis2-early-warning/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+  - x-id: nis2-notification
+    state: draft
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/nis2-notification/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+  - x-id: nis2-notification
+    state: in-review
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/nis2-notification/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+  - x-id: nis2-notification
+    state: released
+    field: /triage/aware-at
+    offset: PT72H
+    met-by: /notifications/nis2-notification/sent-at
+    when: {field: /triage/nis2-significant, equals: true}
+stages:
+  - name: triage
+    part: triage
+    complete: {right: edit}
+    reopen: {right: edit}
+  - name: privacy-assessment
+    part: privacy-assessment
+    after: [triage]
+    when: {field: /triage/personal-data-affected, equals: true}
+    complete: {right: edit}
+    reopen: {right: edit}
+  - name: response
+    part: response
+    after: [triage]
+    complete: {right: edit}
+    reopen: {right: edit}
+  - name: notifications
+    part: notifications
+    after: [triage]
+    when:
+      any:
+        - {field: /triage/personal-data-affected, equals: true}
+        - {field: /triage/nis2-significant, equals: true}
+    complete: {right: edit}
+    reopen: {right: edit}
+  - name: review
+    part: review
+    after: [response]
+    narrative: [course, root-cause-analysis, lessons]
+    complete: {right: edit, step-up: true}
+    reopen: {right: edit}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>de.cuioss.notary.audit</groupId>
+        <artifactId>audit-notary-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>audit-notary-categories</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Audit Notary Categories</name>
+    <description>The category definitions of the Audit Notary modules as resources: per module the kinds.yaml of its
+        document types with their schemas, workflows, stages and templates, in the form git-forms loads
+        (doc/specification/architecture-and-modules.adoc, AUN-GEN-1).
+    </description>
+
+    <properties>
+        <maven.jar.plugin.automatic.module.name>de.cuioss.notary.audit.categories</maven.jar.plugin.automatic.module.name>
+    </properties>
+
+    <!-- Resources only: every dependency is one of the tests. -->
+    <dependencies>
+        <dependency>
+            <groupId>de.cuioss</groupId>
+            <artifactId>git-forms</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>de.cuioss</groupId>
+            <artifactId>git-store</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+</project>
