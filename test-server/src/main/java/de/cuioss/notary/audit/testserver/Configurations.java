@@ -77,7 +77,7 @@ public record Configurations(Map<String, ContentSettings> contents) {
      *                               differs from the directory in more than its content elements
      */
     public static Configurations load(Path directory, Path named, Path work, RepositoryRules rules) {
-        var loader = ConfigurationLoader.fromProcessEnvironment(rules);
+        var loader = new ConfigurationLoader(System::getenv, rules);
         var base = valid(DEFAULT, loader, directory);
         Map<String, ContentSettings> contents = new LinkedHashMap<>();
         contents.put(DEFAULT, base.content());

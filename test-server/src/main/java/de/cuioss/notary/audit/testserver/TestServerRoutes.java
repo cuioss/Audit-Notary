@@ -16,6 +16,7 @@ import de.cuioss.notary.audit.mock.runtime.MockEngine;
 import de.cuioss.notary.audit.mock.runtime.MockRequest;
 import de.cuioss.notary.audit.mock.runtime.MockResponse;
 import de.cuioss.notary.audit.security.UserSession;
+import de.cuioss.notary.audit.service.RepositoryService;
 import de.cuioss.notary.audit.web.Cookies;
 import de.cuioss.notary.audit.web.RequestGate;
 import de.cuioss.tools.logging.CuiLogger;
@@ -84,6 +85,7 @@ public class TestServerRoutes {
     private final LiveStreams streams;
     private final String ownOrigin;
     private final ChosenContent content;
+    private final Runnable resetRepositories;
 
     /**
      * @param scripted      the scenario
@@ -91,9 +93,13 @@ public class TestServerRoutes {
      * @param streams       the open event streams
      * @param configuration the configuration of the application, for its origin
      * @param content       the configuration a test chose
+     * @param repositories  the repositories a switch of the scenario puts back
+     * @param service       the repositories as the application has them open
      */
     public TestServerRoutes(ScriptedAnswers scripted, LiveSessions sessions, LiveStreams streams,
-            AuditNotaryConfiguration configuration, ChosenContent content) {
+            AuditNotaryConfiguration configuration, ChosenContent content, TestRepositories repositories,
+            RepositoryService service) {
+        this.resetRepositories = () -> repositories.reset(service, configuration);
         this.content = content;
         this.scripted = scripted;
         this.sessions = sessions;
@@ -117,13 +123,14 @@ public class TestServerRoutes {
     }
 
     /**
-     * Switches the scenario and, when the switch succeeded, chooses the default configuration again: before the answer
-     * is written, so that a configuration chosen after the answer is not undone.
+     * Switches the scenario and, when the switch succeeded, chooses the default configuration again and puts the
+     * repositories back: before the answer is written, so that what a test does after the answer is not undone.
      */
     private MockResponse switched(MockEngine engine, MockRequest request) {
         var response = engine.handle(request);
         if (response.status() == 200) {
             content.reset();
+            resetRepositories.run();
         }
         return response;
     }

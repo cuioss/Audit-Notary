@@ -26,10 +26,12 @@ import java.util.Map;
  * @param content       the content elements, the rail and the content language
  * @param placement     the placement map: the repository and the path of every content element, the configuration
  *                      area, the catalogs and the person entries
+ * @param store         saving, drafts, anchoring and the person directory
+ * @param keys          the signing keys and their trust anchors, from the service level
  */
 public record AuditNotaryConfiguration(List<RepositorySettings> repositories, Map<String, List<RightSettings>> rights,
 OidcSettings oidc, WebSettings web, Duration fetchInterval, ContentSettings content,
-PlacementMap placement) {
+PlacementMap placement, StoreSettings store, KeySettings keys) {
 
     /** The default of {@code fetch.interval}. */
     public static final Duration DEFAULT_FETCH_INTERVAL = Duration.ofMinutes(5);
@@ -44,6 +46,8 @@ PlacementMap placement) {
      * @param fetchInterval the fetch interval
      * @param content       the content elements
      * @param placement     the placement map
+     * @param store         saving, drafts, anchoring and the person directory
+     * @param keys          the signing keys and their trust anchors
      */
     public AuditNotaryConfiguration {
         repositories = List.copyOf(repositories);

@@ -10,9 +10,11 @@
  */
 package de.cuioss.notary.audit.web;
 
+import de.cuioss.notary.audit.SigningKeysResource;
 import de.cuioss.notary.audit.security.LoginIdentity;
 import de.cuioss.notary.audit.security.SessionStore;
 import de.cuioss.notary.audit.security.UserSession;
+import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import org.hamcrest.Matchers;
@@ -33,6 +35,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
+// Counts for every QuarkusTest of the module.
+@QuarkusTestResource(SigningKeysResource.class)
 @DisplayName("The web API: gate, page security and shell requests (AUN-WEB-1, AUN-WEB-8, AUN-WEB-9, AUN-AUTH-1)")
 class WebApiTest {
 

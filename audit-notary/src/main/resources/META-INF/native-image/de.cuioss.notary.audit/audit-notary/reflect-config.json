@@ -1635,5 +1635,23 @@
         ]
       }
     ]
+  },
+  {
+    "name": "de.cuioss.git.document.directory.GitPersonDirectory",
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
+  },
+  {
+    "name": "de.cuioss.git.document.store.FileSigningKeySource",
+    "methods": [
+      {
+        "name": "<init>",
+        "parameterTypes": []
+      }
+    ]
   }
 ]

@@ -8,6 +8,9 @@
     "includes": [
       {
         "pattern": "org/eclipse/jgit/internal/JGitText.*\\.properties"
+      },
+      {
+        "pattern": "META-INF/services/de\\.cuioss\\.git\\.document\\.store\\.(PersonDirectory|SigningKeySource)"
       }
     ]
   }

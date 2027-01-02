@@ -11,6 +11,8 @@
 package de.cuioss.notary.audit;
 
 import de.cuioss.notary.audit.config.ConfigurationLoader;
+import de.cuioss.notary.audit.config.KeyRules;
+import de.cuioss.notary.audit.config.ServiceLevel;
 import de.cuioss.notary.audit.service.LibraryRepositoryRules;
 
 import java.nio.file.Path;
@@ -22,9 +24,11 @@ import java.util.logging.Logger;
 
 /**
  * {@code --validate-config <dir>} (AUN-CONF-1): validates the configuration directory offline with the boot rules:
- * {@code audit-notary.yaml}, the module files and the category definitions. Every violation is logged as one ERROR
- * record, every warning as one WARN record. Exit code {@code 0} for a valid configuration, with warnings or without,
- * {@code 1} for an invalid one, {@code 2} for a missing directory argument.
+ * {@code audit-notary.yaml}, the module files and the category definitions, and against them the service-level settings
+ * of its own environment (AUN-CONF-3). It does not read the files those settings name, because the secrets of a
+ * deployment are not mounted where it runs. Every violation is logged as one ERROR record, every warning as one WARN
+ * record. Exit code {@code 0} for a valid configuration, with warnings or without, {@code 1} for an invalid one,
+ * {@code 2} for a missing directory argument.
  */
 final class ConfigValidation {
 
@@ -37,7 +41,7 @@ final class ConfigValidation {
 
     /**
      * @param args        the command line, starting with the flag
-     * @param environment the environment of the placeholders
+     * @param environment the environment of the placeholders and of the service level
      * @return the exit code
      */
     static int run(String[] args, UnaryOperator<String> environment) {
@@ -46,7 +50,8 @@ final class ConfigValidation {
             return 2;
         }
         ensureConsoleLogging();
-        var result = new ConfigurationLoader(environment, new LibraryRepositoryRules()).load(Path.of(args[index + 1]));
+        var result = new ConfigurationLoader(environment, new LibraryRepositoryRules(),
+                ServiceLevel.ofProcess(environment, KeyRules.UNREAD)).load(Path.of(args[index + 1]));
         return result.isValid() ? 0 : 1;
     }
 

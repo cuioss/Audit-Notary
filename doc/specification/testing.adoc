@@ -45,8 +45,9 @@ overlap, the shard count). The guard fails when one of the two default ports sta
 |Integration
 |Profile `integration-tests` (failsafe `*IT`)
 |Native image, distroless container, compose stack with Keycloak and Gitea; until the Git round trip
-(<<AUN-NFR-5>>) is built, the repositories are local bare repositories mounted as `file:` remotes (AUN-CONF-2) and
-Gitea is not started
+(<<AUN-NFR-5>>) is built, the repositories are local bare repositories mounted as `file:` remotes (AUN-CONF-2), each
+with a signed first commit, and Gitea is not started. The signing keys are generated for the stack; `HealthIT` proves
+that the native image opened every configured repository with its key
 
 |Benchmarks
 |Profile `benchmarks` of the `integration-tests` module, in a CI job of its own
@@ -171,6 +172,12 @@ message catalogue, the logout, the session and the status with additions; `Answe
 placement, the content elements, the rail and one grant per group. A user of a scenario reads what the groups of the
 scenario's `user` are granted there, so the rail of a scenario's user follows from the seed and not from the `rights` the
 scenario scripts for the session; `RecordedAnswersTest` states the rail of every scenario's user
+
+|Repositories
+|Real bare repositories, one per repository of the seed. Each start creates them below its data directory, with a first
+commit signed by a test key it creates too, and the application opens them as it opens those of an installation. A
+switch of the scenario puts every repository back to that state before it answers (`TestRepositories`);
+`ResetMeasurementTest` measures the time on demand
 
 |Configurations
 |`test-server/configurations.yaml`: named configurations, each the seed with some top-level keys of its files replaced

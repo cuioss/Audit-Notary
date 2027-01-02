@@ -11,6 +11,7 @@
 package de.cuioss.notary.audit.config;
 
 import de.cuioss.tools.logging.CuiLogger;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,7 +30,8 @@ import static de.cuioss.notary.audit.AuditNotaryLogMessages.WARN;
 
 /**
  * Loads and validates the configuration directory: {@code audit-notary.yaml}, the module files and the definitions of
- * the document categories (AUN-CONF-1, AUN-CONF-2).
+ * the document categories (AUN-CONF-1, AUN-CONF-2), and with them the service-level settings of the signing keys
+ * (AUN-CONF-3).
  * <p>
  * The placeholders of {@code audit-notary.yaml} are resolved from the environment first; then every rule runs and every
  * violation is collected, so one run names them all. Which keys and rules are built is stated in
@@ -44,22 +46,40 @@ public class ConfigurationLoader {
 
     private final UnaryOperator<String> environment;
     private final RepositoryRules repositoryRules;
+    private final @Nullable ServiceLevel serviceLevel;
 
     /**
+     * A loader of the configuration directory alone: it asks for no service-level setting, and the configuration has
+     * {@link KeySettings#NONE}.
+     *
      * @param environment     the environment the placeholders are resolved from
      * @param repositoryRules the rules of the Git library on the repositories
      */
     public ConfigurationLoader(UnaryOperator<String> environment, RepositoryRules repositoryRules) {
+        this(environment, repositoryRules, null);
+    }
+
+    /**
+     * @param environment     the environment the placeholders are resolved from
+     * @param repositoryRules the rules of the Git library on the repositories
+     * @param serviceLevel    the service-level settings, which are read and checked with the directory; {@code null}
+     *                        to read the directory alone
+     */
+    public ConfigurationLoader(UnaryOperator<String> environment, RepositoryRules repositoryRules,
+            @Nullable ServiceLevel serviceLevel) {
         this.environment = environment;
         this.repositoryRules = repositoryRules;
+        this.serviceLevel = serviceLevel;
     }
 
     /**
      * @param repositoryRules the rules of the Git library on the repositories
-     * @return a loader reading the process environment
+     * @param serviceLevel    the service-level settings
+     * @return a loader of the directory and the service level, reading the placeholders from the process environment
      */
-    public static ConfigurationLoader fromProcessEnvironment(RepositoryRules repositoryRules) {
-        return new ConfigurationLoader(System::getenv, repositoryRules);
+    public static ConfigurationLoader fromProcessEnvironment(RepositoryRules repositoryRules,
+            ServiceLevel serviceLevel) {
+        return new ConfigurationLoader(System::getenv, repositoryRules, serviceLevel);
     }
 
     /**
@@ -94,6 +114,7 @@ public class ConfigurationLoader {
         var files = new ConfigurationFiles(directory, findings::add);
         var tree = files.parse(FILE_NAME);
         if (tree.isEmpty()) {
+            keys(StoreSettings.DEFAULTS, findings::add);
             return new ConfigurationResult(null, findings, List.of());
         }
         var root = new YamlNode(FILE_NAME, "", resolvePlaceholders(tree.get(), findings::add), findings::add);
@@ -104,12 +125,14 @@ public class ConfigurationLoader {
         var oidc = policy.oidc();
         var web = policy.web();
         var fetchInterval = policy.fetchInterval();
+        var store = new StoreReader(root).read();
         var contentReader = new ContentReader(root, files, SharedNames.fromClassPath());
         var content = contentReader.read();
         var elements = root.child("categories").isList() ? elementIds(content) : null;
         var rights = policy.rights(elements);
         var placement = new PlacementReader(root, repositoryRules, policy.aliases().orElse(null), elements,
                 contentReader::documentTypes, unresolved).read();
+        var keys = keys(store, findings::add);
 
         var warnings = findings.stream().filter(Violation::isWarning).toList();
         var violations = findings.stream().filter(finding -> !finding.isWarning()).toList();
@@ -117,7 +140,11 @@ public class ConfigurationLoader {
             return new ConfigurationResult(null, violations, warnings);
         }
         return new ConfigurationResult(new AuditNotaryConfiguration(repositories, rights, oidc.get(), web.get(),
-                fetchInterval, content, placement), List.of(), warnings);
+                fetchInterval, content, placement, store, keys), List.of(), warnings);
+    }
+
+    private KeySettings keys(StoreSettings store, Consumer<Violation> sink) {
+        return serviceLevel == null ? KeySettings.NONE : serviceLevel.read(store, sink);
     }
 
     /** The ids in the order of categories, so that the violations of the content elements come in that order. */

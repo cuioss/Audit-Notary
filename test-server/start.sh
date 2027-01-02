@@ -245,14 +245,28 @@ prepare_launch() {
     # QUARKUS_HTTP_HOST or AUDIT_NOTARY_CONFIG_DIR of the shell would otherwise open the test login, which asks for no
     # credentials, to other hosts, or start the server with another configuration.
     cd "$SCRIPT_DIR" || exit 1
+    # Port 0 stands for any free port, so it does not keep two servers apart.
+    DATA_DIR="target/data-$PORT"
+    if [ "$PORT" = "0" ]; then
+        DATA_DIR="target/data-0-$$"
+    fi
     ARGS=(-Dquarkus.http.port="$PORT"
         -Dquarkus.http.host=127.0.0.1
         -Daudit-notary.config.dir=config
         -Daudit-notary.test-server.scenario="$SCENARIO"
         -Daudit-notary.test-server.timing="$TIMING"
         -Daudit-notary.test-server.origin="http://127.0.0.1:$WEB_PORT"
-        -Daudit-notary.data.dir="target/data-$PORT"
+        -Daudit-notary.data.dir="$DATA_DIR"
         -jar "$RUN_JAR")
+}
+
+# Ends the script when a server listens on the port, for a clear message. What keeps a second server from removing the
+# repositories of the first is the lock the test server takes on its data directory (TestRepositories).
+refuse_busy_port() {
+    if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+        echo "Error: port $PORT is in use; choose another with -p." >&2
+        exit 1
+    fi
 }
 
 # Starts the test server in the background with the scenario in SCENARIO and returns when it listens; an error ends the
@@ -266,10 +280,7 @@ start_background() {
         return 0
     fi
 
-    if [ "$PORT" != "0" ] && lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
-        echo "Error: port $PORT is in use; choose another with -p." >&2
-        exit 1
-    fi
+    refuse_busy_port
 
     trap end_unfinished_start EXIT
     trap 'exit 130' INT
@@ -342,6 +353,7 @@ fi
 
 if [ "$FOREGROUND" = true ]; then
     prepare_launch
+    refuse_busy_port
     exec java "${ARGS[@]}"
 fi
 
