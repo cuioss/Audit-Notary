@@ -189,9 +189,9 @@ class IncidentDefinitionTest {
                 .get("deadlines"));
 
         assertEquals(Stream.of(
-                        rule("gdpr-art33", "PT72H", "supervisory-authority", "personal-data-affected"),
-                        rule("nis2-early-warning", "PT24H", "nis2-early-warning", "nis2-significant"),
-                        rule("nis2-notification", "PT72H", "nis2-notification", "nis2-significant"))
+                rule("gdpr-art33", "PT72H", "supervisory-authority", "personal-data-affected"),
+                rule("nis2-early-warning", "PT24H", "nis2-early-warning", "nis2-significant"),
+                rule("nis2-notification", "PT72H", "nis2-notification", "nis2-significant"))
                 .flatMap(rule -> Stream.of("draft", "in-review", "released").map(state -> {
                     Map<String, Object> entry = new HashMap<>(rule);
                     entry.put("state", state);

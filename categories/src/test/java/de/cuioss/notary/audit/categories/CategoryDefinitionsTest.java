@@ -21,7 +21,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -65,7 +64,7 @@ class CategoryDefinitionsTest {
 
     @Test
     @DisplayName("every directory of a definition is a module of the test")
-    void everyDefinitionIsTested() throws IOException {
+    void everyDefinitionIsTested() throws Exception {
         try (var directories = Files.list(ModuleDefinition.DEFINITIONS)) {
             assertEquals(ModuleDefinition.MODULES.keySet(),
                     directories.map(directory -> directory.getFileName().toString()).collect(Collectors.toSet()));
@@ -86,7 +85,7 @@ class CategoryDefinitionsTest {
     @ParameterizedTest
     @MethodSource("modules")
     @DisplayName("every file of a definition is named by kinds.yaml")
-    void noFileIsLeftOver(String module) throws IOException {
+    void noFileIsLeftOver(String module) throws Exception {
         var definition = ModuleDefinition.of(module);
         Set<String> named = new HashSet<>(Set.of(KindConfiguration.FILE));
         for (Kind kind : definition.kinds().kinds()) {
@@ -103,7 +102,7 @@ class CategoryDefinitionsTest {
     @ParameterizedTest
     @MethodSource("modules")
     @DisplayName("an unknown key of a kind refuses the definition, one that starts with x- does not")
-    void unknownKeyIsRefused(String module) throws IOException {
+    void unknownKeyIsRefused(String module) throws Exception {
         var definition = ModuleDefinition.of(module).directory().resolve(KindConfiguration.FILE);
         var kinds = Files.readString(definition);
         var file = temp.resolve(KindConfiguration.FILE);
