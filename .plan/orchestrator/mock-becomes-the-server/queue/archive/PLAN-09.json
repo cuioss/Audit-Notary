@@ -2,10 +2,10 @@
   "id": "PLAN-09",
   "slug": "repositories-open-for-writing",
   "workstream": "WS-02",
-  "status": "running",
+  "status": "shipped",
   "lane": "runbook",
   "plan_marshall_plan_id": "rb-09-repositories-open-for-writing",
-  "pr": "",
-  "landing": "",
+  "pr": "#342",
+  "landing": "landings/PLAN-09.md",
   "seq": 9
 }

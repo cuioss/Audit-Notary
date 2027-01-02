@@ -1,0 +1,11 @@
+{
+  "id": "PLAN-08",
+  "slug": "pseudonyms-of-the-library",
+  "workstream": "WS-02",
+  "status": "shipped",
+  "lane": "runbook",
+  "plan_marshall_plan_id": "rb-08-pseudonyms-of-the-library",
+  "pr": "#340",
+  "landing": "landings/PLAN-08.md",
+  "seq": 8
+}

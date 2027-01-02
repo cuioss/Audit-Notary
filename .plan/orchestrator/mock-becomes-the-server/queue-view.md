@@ -4,23 +4,20 @@
 
 ## START HERE
 
-**Resume anchor**: RESTART POINT 2027-01-01: steps 1 to 3 are done; PLAN-01 to PLAN-07 are landed, analyzed and archived (PLAN-03, the rail, as #332 and #335). Step 4 is cut in WS-02: PLAN-08 (the pseudonyms of the library) and PLAN-09 (the repositories open for writing) can run beside each other; both are emitted, PLAN-09 runs since 2027-01-01, PLAN-08 is not confirmed yet.
-NEXT ACTION: when the operator says that PLAN-08 runs, set its row to running with plan_marshall_plan_id rb-08-pseudonyms-of-the-library; drain their landings with analyze. Then cut the catalogs, then the persons.
-OPEN FOR THE OPERATOR: the path of the organisation catalogs (epic.md, Open Defects): the library refuses catalogs at a path. The catalogs and the persons wait for the answer; PLAN-08 and PLAN-09 do not.
+**Resume anchor**: RESTART POINT 2027-01-02: steps 1 to 3 are done and step 4 is half done; PLAN-01 to PLAN-09 are landed, analyzed and archived (PLAN-08, the pseudonyms, as #340; PLAN-09, the repositories open for writing, as #342). Nothing runs, nothing is staged.
+NEXT ACTION: take the owner's answer on the path (epic.md, Open Defects), then cut the catalogs, then the persons (workstreams/WS-02-persons-and-catalogs.md). If the library learns the path: file the request in the library's epic, with the wishes of landings/PLAN-09.md; the specs wait for the library. If the catalogs and the persons get repositories of their own: ADR-0008 and AUN-DIR-4 change, and the catalogs can be cut at once.
+OPEN FOR THE OPERATOR: that answer. A plan for the Git credential (AUN-AUTH-5) waits for the operator's word.
 EMIT FORM: /land-spec <spec path>, without a model and without an effort, lane runbook; the ledger is landed on main before a plan starts, its pull request carries skip-bot-review.
-APPROVED by the owner 2026-12-29: git-directory and git-forms, with snakeyaml-engine and dev.harrel:json-schema (PLAN-09 brings them in). TO APPROVE LATER: a renderer for AsciiDoc (step 6).
-BEFORE THE SECOND RELEASE: correct Step 0 of the release runbook for a dispatch that repairs a failed version-bump release (epic.md, Watches).
-A SECOND orchestrator session may write in the shared ledger worktree: commit only your own paths. The claim index of corpus set-verdict starts at 0.
+TO APPROVE LATER: a renderer for AsciiDoc (step 6).
+BEFORE THE FIRST RELEASE: a release of workflow-core. BEFORE THE SECOND RELEASE: correct Step 0 of the release runbook for a dispatch that repairs a failed version-bump release (epic.md, Watches).
+A SECOND orchestrator session may write in the shared ledger worktree: commit only your own paths. The claim index of corpus set-verdict starts at 0. The next free plan id is PLAN-10.
 **Phase**: orchestrating
-**Archived**: 7 rows in queue/archive/, 7 files in plans/archive/ and 1 charters in workstreams/archive/
-**Running**:
-- PLAN-09 (WS-02) — plan=rb-09-repositories-open-for-writing
+**Archived**: 9 rows in queue/archive/, 9 files in plans/archive/ and 1 charters in workstreams/archive/
 **Queue** (staged, in order):
-1. PLAN-08 (WS-02)
+- (empty)
 
 ## Ordered Queue
 
 | # | Plan | Workstream | Status | Surface (expected) | Lane |
 |---|------|------------|--------|--------------------|------|
-| 1 | PLAN-08 | WS-02 | staged | doc/specification/rest-api.adoc; web-app/src/lib/; web-app/src/test/return-cases.json; web-e2e/tests/; web-mock/README.adoc; web-mock/src/main/java/de/cuioss/notary/audit/mock/scenario/; web-mock/src/test/ | runbook |
-| 2 | PLAN-09 | WS-02 | running | audit-notary/README.adoc; audit-notary/pom.xml; audit-notary/src/; doc/concepts/deployment.adoc; doc/specification/architecture-and-modules.adoc; doc/specification/configuration.adoc; doc/specification/testing.adoc; integration-tests/README.adoc; integration-tests/scripts/; integration-tests/src/; pom.xml; test-server/README.adoc; test-server/config/; test-server/pom.xml; test-server/src/ | runbook |
+| — | (empty) | — | — | — | — |
