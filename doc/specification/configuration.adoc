@@ -471,7 +471,8 @@ off and whether `models` pins the version or not:
   order of the members and the white space between them are free. Each place that differs is `MODEL_ORIGINAL_CHANGED`.
 
 * *A translation* follows the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
-  Rule]) against the same copy; white space around a text counts for nothing, and the member `language` is the language
+  Rule]) against the same copy; white space and invisible characters do not make a text a
+  translated one, and the member `language` is the language
   the file is named by. Each place that breaks the rule is `MODEL_STRUCTURE`. A missing entry is named at its list.
 
 * *A version whose original the release does not ship* has nothing its files can be compared with: one warning
@@ -596,7 +597,7 @@ Entry and Migrating the File]); a part that is `off` while a part of the same mo
 `shown`; an `exclude-kinds` on a module's entry; a category definition whose `messages_*.properties` carries the
 key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor, which
 holds the name, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
-Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
+Descriptor]); an official original of a SAMM model version that differs from the copy the release ships, and a
 translation that breaks the structural rule (<<_model_files>>); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, `q`, `mcp`, or an address outside the shell),
 does not match the segment rule of `canonical-addresses.json`, holds a character outside `[a-z0-9-]`, or equals another
@@ -1110,7 +1111,7 @@ violation, at the start and in `--validate-config`; a file of a module that is s
 It does not check yet: the message files, the schemas, workflows, templates and recipes of a document category; the
 member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
 `repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
-default, and whether a pinned version has the files its `variants` name; the keys of `audit-notary.yaml` it does not read, which it
+default, whether a pinned version has the files its `variants` name, and whether they have its `checksum`; the keys of `audit-notary.yaml` it does not read, which it
 ignores. Of the content elements it has read, the server uses the switched-on ones, their display descriptors and the
 rail groups: it answers `GET /api/v1/rail` from them, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. Of the rules on `placement` it runs those that
 need only the file: it does not check yet the alias of a deleted repository, the placement history with the `catalogs`

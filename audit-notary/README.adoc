@@ -178,7 +178,8 @@ with a remote that asks for it.
 
 `src/main/resources/META-INF/audit-notary/samm/models/v2.2.0/` holds the OWASP SAMM core model v2.2.0: `en.json`, the
 official original, and `de.json`, an unofficial German translation. Both are licensed under CC BY-SA 4.0, not under the
-licence of this repository: `en.NOTICE.txt` and `de.NOTICE.txt` name the source, the licence and the changes. They are the
+licence of this repository: `samm-model-v2.2.0.NOTICE.txt` and `samm-model-v2.2.0.de.NOTICE.txt`, the name the
+translation gives in its attribution, hold the source, the licence and the changes. The two models are the
 files of `web-mock`, which serves its own copies; `SammModelsTest` fails when the two differ. The native image holds
 everything below `META-INF/audit-notary/` (`quarkus.native.resources.includes`).
 

@@ -332,8 +332,9 @@ class SammModelFilesTest {
         }
 
         @ParameterizedTest(name = "[{0}]")
-        @ValueSource(strings = {"", "  ", "\u00a0", "\u200b", "-", "Strategy and Metrics", " Strategy and Metrics\n"})
-        @DisplayName("is refused with an empty text and with the text of the original, white space around it aside")
+        @ValueSource(strings = {"", "  ", "\u00a0", "\u200b", "-", "Strategy and Metrics", " Strategy and Metrics\n",
+            "Strategy and Metrics\u00a0", "\u200bStrategy and Metrics", "Strategy\u00a0and Metrics"})
+        @DisplayName("is refused with an empty text and with the text of the original, white space and invisible characters aside")
         void texts(String text) throws Exception {
             object(PRACTICE).put("name", text);
 

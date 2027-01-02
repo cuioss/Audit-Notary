@@ -15,6 +15,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 /**
@@ -37,6 +38,9 @@ enum SammModelRule {
     private static final Set<String> TEXTS = Set.of("name", "description", "activity", "text", "quality", "attribution");
     /** The terms that stay untranslated: product names and abbreviations. */
     private static final Set<String> TERMS = Set.of("OWASP", "SAMM", "OWASP SAMM");
+    /** The characters a text shows nothing for, such as a zero-width space. */
+    private static final Pattern INVISIBLE = Pattern.compile("\\p{Cf}");
+    private static final Pattern WHITE_SPACE = Pattern.compile("[\\p{Z}\\p{Cc}]+");
 
     private final ViolationCode code;
 
@@ -144,15 +148,20 @@ enum SammModelRule {
 
     private void value(YamlNode node, String member, JsonNode original) {
         if (this == TRANSLATION && TEXTS.contains(member)) {
-            var text = node.value() instanceof String value ? value.strip() : "";
+            var text = node.value() instanceof String value ? visible(value) : "";
             if (text.codePoints().noneMatch(Character::isLetterOrDigit)) {
                 node.report(code, "must be a non-empty text");
-            } else if (text.equals(original.textValue()) && !TERMS.contains(text)) {
+            } else if (text.equals(visible(original.textValue())) && !TERMS.contains(text)) {
                 node.report(code, "is the text of the original and not translated");
             }
         } else if (!isSame(node, original)) {
             node.report(code, "differs from the original");
         }
+    }
+
+    /** The text as a reader sees it: no invisible characters, and one plain space for every run of white space. */
+    private static String visible(String text) {
+        return WHITE_SPACE.matcher(INVISIBLE.matcher(text).replaceAll("")).replaceAll(" ").strip();
     }
 
     private static boolean isSame(YamlNode node, JsonNode original) {

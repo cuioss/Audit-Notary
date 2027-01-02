@@ -51,10 +51,10 @@ class SammModelsTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"en", "de"})
+    @CsvSource({"en,samm-model-v2.2.0.NOTICE.txt", "de,samm-model-v2.2.0.de.NOTICE.txt"})
     @DisplayName("each file has a notice beside it that names the file and its licence")
-    void notice(String language) throws Exception {
-        var notice = resource(language + ".NOTICE.txt");
+    void notice(String language, String name) throws Exception {
+        var notice = resource(name);
 
         assertTrue(notice.startsWith(language + ".json\n"), notice);
         assertTrue(notice.contains("CC BY-SA 4.0"), notice);
@@ -99,6 +99,7 @@ class SammModelsTest {
         var german = SammModels.find(VERSION, "de").orElseThrow();
 
         assertEquals("de", german.language());
+        assertTrue(german.attribution().endsWith("samm-model-v2.2.0.de.NOTICE.txt."), german.attribution());
         assertEquals(practices(SammModels.find(VERSION, "en").orElseThrow()), practices(german));
         assertEquals("Strategie und Kennzahlen", german.functions().getFirst().practices().getFirst().name());
     }
