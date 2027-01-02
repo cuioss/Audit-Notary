@@ -87,7 +87,7 @@ The tests load each `kinds.yaml` with the library and save, move and render docu
   refusal when a mandatory field is missing, the stages and the deadlines.
 
 * `MockComparisonTest`: the schemas and states against those `web-mock` serves. Every difference is listed with its
-  reason; one that is not listed, and a listed one that no longer exists, fails the test.
+  reason; one that is not listed, and a listed one that does not occur, fails the test.
 
 `src/test/resources/examples/<module>/` holds the example of each document type (`<kind>.yaml`) and its expected output
 (`<kind>.adoc`). After a change of a template or an example, read the output the failing test shows before you store it

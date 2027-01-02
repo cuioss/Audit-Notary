@@ -149,7 +149,7 @@ same workflow name one unit: those of the ISMS share `isms/workflow.cwf`
 The files `kinds.yaml`, `<kind>/schema.json` and `<kind>/template.adoc` have the same form for a module and for a
 document category. Two points of a document category are open
 (xref:../use-cases/09-categories.adoc#open-points[Categories, Open Points]): the format in which an administrator writes
-its workflow, and where its display descriptor stands, since `kinds.yaml` refuses the key `display`.
+its workflow, and where its display descriptor stands, because `kinds.yaml` refuses the key `display`.
 
 The document types of the modules: `scope` and `assessment` (SAMM), `threat-model`, `incident`, the four document
 types of xref:category-isms.adoc#AUN-ISMS-1[AUN-ISMS-1] and `risk` (ISMS).
