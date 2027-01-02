@@ -35,16 +35,16 @@ enum SammModelRule {
     /** What names an entry of a list: a stream has a letter, every other entry with a name of its own an id. */
     private static final List<String> ENTRY_KEYS = List.of("id", "letter");
     /** The members that hold a text of the model; every other one holds an id or a value a translation keeps. */
-    private static final Set<String> TEXTS = Set.of("name", "description", "activity", "text", "quality", "attribution");
+    static final Set<String> TEXTS = Set.of("name", "description", "activity", "text", "quality", "attribution");
     /** The terms that stay untranslated: product names and abbreviations. */
-    private static final Set<String> TERMS = Set.of("OWASP", "SAMM", "OWASP SAMM");
+    static final Set<String> TERMS = Set.of("OWASP", "SAMM", "OWASP SAMM");
     /**
-     * The characters a text shows nothing for: the format characters, such as a zero-width space, and the letters and
-     * marks of the property {@code Default_Ignorable_Code_Point} of Unicode 18.0
+     * The characters a text shows nothing for: the format characters, such as a zero-width space, and the letters, the
+     * marks and the reserved code points of the property {@code Default_Ignorable_Code_Point} of Unicode 18.0
      * (https://www.unicode.org/Public/UCD/latest/ucd/DerivedCoreProperties.txt).
      */
     private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cf}\\x{34F}\\x{115F}\\x{1160}\\x{17B4}\\x{17B5}"
-            + "\\x{180B}-\\x{180F}\\x{3164}\\x{FE00}-\\x{FE0F}\\x{FFA0}\\x{E0100}-\\x{E01EF}]");
+            + "\\x{180B}-\\x{180F}\\x{2065}\\x{3164}\\x{FE00}-\\x{FE0F}\\x{FFA0}\\x{FFF0}-\\x{FFF8}\\x{E0000}-\\x{E0FFF}]");
     private static final Pattern WHITE_SPACE = Pattern.compile("[\\p{Z}\\p{Cc}]+");
 
     private final ViolationCode code;

@@ -13,7 +13,8 @@ package de.cuioss.notary.audit.config;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SammModelsTest {
 
     private static final Path MOCK = Path.of("../web-mock/src/main/resources/scenarios/data");
-    private static final String DIRECTORY = "META-INF/audit-notary/samm/models/v2.2.0/";
+    private static final String DIRECTORY = "META-INF/audit-notary/samm/models/";
     private static final String VERSION = "v2.2.0";
 
     private static String resource(String name) throws IOException {
@@ -43,18 +45,25 @@ class SammModelsTest {
         }
     }
 
-    @ParameterizedTest
-    @CsvSource({"en.json,samm-model-v2.2.0.json", "de.json,samm-model-v2.2.0.de.json"})
-    @DisplayName("a shipped file is the file of the mock")
-    void sameAsMock(String shipped, String mock) throws Exception {
-        assertEquals(Files.readString(MOCK.resolve(mock)), resource(shipped));
+    /** Every shipped file: its version, its language and the name its copy in the mock and its notice start with. */
+    static Stream<Arguments> shipped() {
+        return SammModels.SHIPPED.entrySet().stream().flatMap(version -> version.getValue().stream()
+                .map(language -> Arguments.of(version.getKey(), language, "samm-model-" + version.getKey()
+                        + (language.equals(version.getValue().getFirst()) ? "" : "." + language))));
     }
 
     @ParameterizedTest
-    @CsvSource({"en,samm-model-v2.2.0.NOTICE.txt", "de,samm-model-v2.2.0.de.NOTICE.txt"})
+    @MethodSource("shipped")
+    @DisplayName("a shipped file is the file of the mock")
+    void sameAsMock(String version, String language, String name) throws Exception {
+        assertEquals(Files.readString(MOCK.resolve(name + ".json")), resource(version + "/" + language + ".json"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("shipped")
     @DisplayName("each file has a notice beside it that names the file and its licence")
-    void notice(String language, String name) throws Exception {
-        var notice = resource(name);
+    void notice(String version, String language, String name) throws Exception {
+        var notice = resource(version + "/" + name + ".NOTICE.txt");
 
         assertTrue(notice.startsWith(language + ".json\n"), notice);
         assertTrue(notice.contains("CC BY-SA 4.0"), notice);
