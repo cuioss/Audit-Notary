@@ -88,10 +88,11 @@ categories/                       in the configuration area, beside
                                   persons, format gdr-link with
                                   gdr-catalogs for references, and format
                                   gdr-tag with x-catalog for tags
-    <kind>/<workflow>             states, transitions, step-up, stages and
-                                  deadlines; a module has workflow.cwf
-                                  and stages.yaml, the format of a
-                                  document category is open
+    <workflow>                    states, transitions, step-up, stages and
+                                  deadlines; a module has a unit (*.cwf),
+                                  which kinds.yaml names, and stages.yaml
+                                  where there are stages or deadlines; the
+                                  format of a document category is open
     <kind>/template.adoc          the template of the generated output;
                                   optional for a numbered document type
     recipes/<id>.yaml             optional recipes that guide the filling in
@@ -498,6 +499,10 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/schema-driven-documents.adoc#open-questions[Schema-Driven
   Documents, Open Questions]).
 
+. *Switching in the application.* Settled: a configuration administrator switches categories and document types on and off in
+  the application; a category administrator does not (<<UC-KND-5>>;
+  xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
+
 . *The format of the workflow.* The library reads a workflow as a unit of its workflow engine, a file with the suffix
   `.cwf`, and the stages and deadlines from a second file
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-5[GDR-FORMS-5]); the category
@@ -508,10 +513,6 @@ Built: `CategoryOverview` and the category rows of the configuration editor at
   `kinds.yaml`. The library refuses every key it does not know there, except one that starts with `x-`
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-1[GDR-FORMS-1]). Whether the
   block takes such a name or stands in another file is open.
-
-. *Switching in the application.* Settled: a configuration administrator switches categories and document types on and off in
-  the application; a category administrator does not (<<UC-KND-5>>;
-  xref:../adr/0006-The_configuration_lives_in_a_configuration_repository_written_by_the_application.adoc[ADR-0006]).
 
 [#changes-to-the-specification]
 == Changes to the Specification

@@ -141,11 +141,11 @@ AsciiDoc output is generated:
 incidents/<ulid>/
   document.yaml        ← title and workflow state
   parts/               ← one part per stage (gdr-split), each with its completion:
-    triage.yaml              times, classification, affected services (catalogs/service/…),
-    privacy-assessment.yaml  data subjects, actions, notifications, root causes,
-    response.yaml            measures
-    notifications.yaml
-    review.yaml
+    triage.yaml              times, classification, affected services (catalogs/service/…)
+    privacy-assessment.yaml  data subjects, risk to the persons affected
+    response.yaml            actions, timeline
+    notifications.yaml       the notices sent
+    review.yaml              root causes, measures
   narrative/*.adoc     ← free-text sections (course, root-cause analysis, lessons) as AsciiDoc fragments
   report.adoc          ← generated: a template joins the YAML and the fragments
 ----

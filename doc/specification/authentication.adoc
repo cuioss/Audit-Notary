@@ -214,7 +214,8 @@ time of the request
   and the transition is written with the session's values in the trailers.
 * With `step-up.enabled: true` a transition must require step-up exactly when the workflow of its category declares it
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-7[GDR-FORMS-7]); the workflows of the shipped categories keep the
-  library default: every release requires step-up, and no save and no other transition does.
+  library default: every release requires step-up, and no save and no other transition does. Completing a stage is no
+  transition; the stage `review` of an incident requires step-up as well.
 * With the login provider `oidc`, before a transition that requires step-up the application must check `acr` or `amr`,
   and `auth_time`, against the configured `step-up` values, and re-drive authorization with `acr_values` and `max_age`
   (link:https://www.rfc-editor.org/rfc/rfc9470[RFC 9470]) when they are not met.

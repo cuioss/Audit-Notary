@@ -14,12 +14,15 @@ import de.cuioss.git.document.forms.FormsOutcome;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,14 +37,25 @@ class IsmsDefinitionTest {
     @TempDir
     private Path temp;
 
-    /** One line per document type: a mandatory field left out, and the id its first document is stored under. */
+    /** The collection of each document type and a mandatory field to leave out. */
+    private static final Map<String, List<String>> EXPECTED = Map.of(
+            "policy", List.of("policies", "statements"),
+            "isms-scope", List.of("scope", "boundaries"),
+            "audit-report", List.of("audits", "conclusion"),
+            "management-review", List.of("management-reviews", "held-at"),
+            "risk", List.of("risks", "rating"));
+
+    /** Every document type of the definition; one without an expectation fails here. */
+    static Stream<Arguments> kinds() {
+        return ISMS.kinds().kinds().stream().map(kind -> {
+            var expected = Objects.requireNonNull(EXPECTED.get(kind.id()), kind.id());
+            return Arguments.of(kind.id(), expected.getFirst(), expected.getLast(),
+                    kind.isNumbered() ? "R-001" : DRAFT_ID);
+        });
+    }
+
     @ParameterizedTest
-    @CsvSource({
-            "policy, policies, statements, " + DRAFT_ID,
-            "isms-scope, scope, boundaries, " + DRAFT_ID,
-            "audit-report, audits, conclusion, " + DRAFT_ID,
-            "management-review, management-reviews, held-at, " + DRAFT_ID,
-            "risk, risks, rating, R-001"})
+    @MethodSource("kinds")
     @DisplayName("a document is refused into review without a mandatory field, released with step-up, and reopened")
     void releasedMoreThanOnce(String kind, String collection, String mandatory, String id) {
         try (var store = ModuleStore.open("isms", temp)) {

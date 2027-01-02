@@ -63,6 +63,12 @@ final class MockData {
         return value(new YamlDocumentCodec(anything).decode(content.getBytes(StandardCharsets.UTF_8)));
     }
 
+    /** The practices of the SAMM model the mock serves, in its order. */
+    static List<Map<String, Object>> practices() {
+        var functions = maps(tree(DIRECTORY.resolve("samm-model-v2.2.0.json")).get("functions"));
+        return functions.stream().flatMap(function -> maps(function.get("practices")).stream()).toList();
+    }
+
     private static Map<String, Object> byId(List<Map<String, Object>> entries, String key, String id) {
         return entries.stream().filter(entry -> id.equals(entry.get(key))).findFirst()
                 .orElseThrow(() -> new AssertionError("the mock has no entry " + id));

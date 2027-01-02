@@ -47,77 +47,317 @@
     "sm": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^sm-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^sm-"
+              }
+            }
+          }
+        }
+      }
     },
     "pc": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^pc-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^pc-"
+              }
+            }
+          }
+        }
+      }
     },
     "eg": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^eg-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^eg-"
+              }
+            }
+          }
+        }
+      }
     },
     "ta": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^ta-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^ta-"
+              }
+            }
+          }
+        }
+      }
     },
     "sr": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^sr-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^sr-"
+              }
+            }
+          }
+        }
+      }
     },
     "sa": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^sa-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^sa-"
+              }
+            }
+          }
+        }
+      }
     },
     "sb": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^sb-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^sb-"
+              }
+            }
+          }
+        }
+      }
     },
     "sd": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^sd-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^sd-"
+              }
+            }
+          }
+        }
+      }
     },
     "dm": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^dm-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^dm-"
+              }
+            }
+          }
+        }
+      }
     },
     "aa": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^aa-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^aa-"
+              }
+            }
+          }
+        }
+      }
     },
     "rt": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^rt-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^rt-"
+              }
+            }
+          }
+        }
+      }
     },
     "st": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^st-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^st-"
+              }
+            }
+          }
+        }
+      }
     },
     "im": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^im-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^im-"
+              }
+            }
+          }
+        }
+      }
     },
     "em": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^em-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^em-"
+              }
+            }
+          }
+        }
+      }
     },
     "om": {
       "type": "object",
       "gdr-split": true,
-      "$ref": "#/$defs/practice"
+      "$ref": "#/$defs/practice",
+      "properties": {
+        "answers": {
+          "propertyNames": {
+            "pattern": "^om-"
+          }
+        },
+        "evidence": {
+          "items": {
+            "properties": {
+              "question": {
+                "pattern": "^om-"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {

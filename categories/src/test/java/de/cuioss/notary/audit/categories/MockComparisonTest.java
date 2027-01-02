@@ -82,8 +82,7 @@ class MockComparisonTest {
                 "/modelVersion: only in the mock", MODEL_VERSION,
                 "/assessors maxItems: 31, in the mock 20", ASSESSORS,
                 "/assessors uniqueItems: true, in the mock null", ASSESSORS));
-        for (String practice : List.of("sm", "pc", "eg", "ta", "sr", "sa", "sb", "sd", "dm", "aa", "rt", "st", "im",
-                "em", "om")) {
+        for (Object practice : MockData.practices().stream().map(entry -> entry.get("id")).toList()) {
             differences.put("/" + practice + ": only in the definition", PRACTICE);
         }
         return differences;
@@ -132,19 +131,23 @@ class MockComparisonTest {
     }
 
     @Test
-    @DisplayName("the comparison names a field, a mandatory field, a value set and a field of a list entry that differ")
+    @DisplayName("the comparison names each kind of difference, a mandatory name without a field included")
     void comparisonFindsDifferences() {
-        var definition = Map.<String, Object>of("required", List.of("a"), "properties", Map.of(
+        var definition = Map.<String, Object>of("required", List.of("a", "b", "absent"), "properties", Map.of(
                 "a", Map.of("enum", List.of("x")),
                 "b", Map.of(),
+                "open", Map.of("items", Map.of()),
                 "list", Map.of("items", Map.of("properties", Map.of("c", Map.of("type", "string"))))));
         var mock = Map.<String, Object>of("properties", Map.of(
                 "a", Map.of("enum", List.of("x", "y")),
                 "d", Map.of(),
+                "open", Map.of(),
                 "list", Map.of("items", Map.of("properties", Map.of("c", Map.of("type", "number"))))));
 
         assertEquals(Set.of(
                 "/a: mandatory only in the definition",
+                "/absent: mandatory only in the definition",
+                "/open/*: only in the definition",
                 "/a enum: [x], in the mock [x, y]",
                 "/b: only in the definition",
                 "/d: only in the mock",

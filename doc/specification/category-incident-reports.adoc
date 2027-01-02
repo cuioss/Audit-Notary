@@ -238,7 +238,7 @@ its `met-by` fields holds `sent-at` ≤ due, `MISSED` after due otherwise, `OPEN
 The shipped periods are those of https://eur-lex.europa.eu/eli/dir/2022/2555/oj[Directive (EU) 2022/2555],
 Art. 23(4); how they read and where a transposition or a trust service provider differs is explained in
 xref:../concepts/category-incident-reports.adoc#_the_deadline_clock[Incident Reports, The Deadline Clock]. Other
-periods are a change of the category's `stages.yaml`, not of code.
+periods of the rules the category definition declares are a change of its `stages.yaml`, not of code.
 
 The category definition declares a rule as entries of `deadlines` in `incident/stages.yaml`, in the form of
 https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6[GDR-FORMS-6]: one

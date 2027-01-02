@@ -185,6 +185,7 @@ class IncidentDefinitionTest {
     @Test
     @DisplayName("AUN-IR-2: each state declares the same three rules")
     void deadlinesOfEachState() {
+        var states = INCIDENTS.document(INCIDENT).units().states();
         var declared = maps(ModuleDefinition.tree(INCIDENTS.directory().resolve("incident/stages.yaml"))
                 .get("deadlines"));
 
@@ -192,7 +193,7 @@ class IncidentDefinitionTest {
                 rule("gdpr-art33", "PT72H", "supervisory-authority", "personal-data-affected"),
                 rule("nis2-early-warning", "PT24H", "nis2-early-warning", "nis2-significant"),
                 rule("nis2-notification", "PT72H", "nis2-notification", "nis2-significant"))
-                .flatMap(rule -> Stream.of("draft", "in-review", "released").map(state -> {
+                .flatMap(rule -> states.stream().map(state -> {
                     Map<String, Object> entry = new HashMap<>(rule);
                     entry.put("state", state);
                     return entry;
@@ -223,7 +224,8 @@ class IncidentDefinitionTest {
 
     /**
      * The gap of the library the pages name: AUN-IR-2 keeps the deadline of a notice sent after its due time missed,
-     * the library reads any time of sending as met. The test fails when the library compares the two times, and the
+     * the library counts every value of {@code met-by}
+     * (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-forms.adoc#GDR-FORMS-6). The test fails when the library compares the two times, and the
      * pages and this test are then corrected.
      */
     @Test

@@ -22,16 +22,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import static de.cuioss.notary.audit.categories.MockData.map;
 import static de.cuioss.notary.audit.categories.MockData.maps;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @DisplayName("The definition of SAMM (AUN-SAMM-1 to AUN-SAMM-4)")
 class SammDefinitionTest {
@@ -68,7 +67,7 @@ class SammDefinitionTest {
     void parts() {
         assertAll(
                 () -> assertEquals(List.of("targets"), SAMM.document(SCOPE).schema().splitProperties()),
-                () -> assertEquals(practices().stream().map(practice -> practice.get("id")).toList(),
+                () -> assertEquals(MockData.practices().stream().map(practice -> practice.get("id")).toList(),
                         SAMM.document(ASSESSMENT).schema().splitProperties()));
     }
 
@@ -102,6 +101,38 @@ class SammDefinitionTest {
         return ModuleDefinition.tree(SAMM.directory().resolve(SAMM.kind(kind).schema())).get("required");
     }
 
+    @Test
+    @DisplayName("the targets of a scope, in its schema and in its template, are the practices of the model")
+    void targetsAreThePractices() {
+        var schema = ModuleDefinition.tree(SAMM.directory().resolve("scope/schema.json"));
+        var targets = map(map(map(schema.get("properties")).get("targets")).get("properties"));
+        var template = new String(ModuleDefinition.read(SAMM.directory().resolve("scope/template.adoc")),
+                StandardCharsets.UTF_8);
+        var practices = MockData.practices();
+
+        assertAll(
+                () -> assertEquals(practices.stream().map(practice -> practice.get("id")).toList(),
+                        List.copyOf(targets.keySet())),
+                () -> assertEquals(List.of(), practices.stream().filter(practice -> !template.contains(
+                        "{{#%s}}\n%s:: ".formatted(practice.get("id"), practice.get("name")))).toList(), "missing"));
+    }
+
+    @Test
+    @DisplayName("a question is answered in the part of its own practice only")
+    void questionsBelongToTheirPractice() {
+        var answers = Map.of("sm-a-1", Map.of("answer", 1));
+        var evidence = List.of(Map.of("question", "sm-a-1", "title", "Plan", "url", "https://ci.example/a"));
+        var schema = SAMM.document(ASSESSMENT).schema();
+
+        assertAll(
+                () -> assertInstanceOf(ValidationResult.Valid.class, VALIDATOR.validate(schema,
+                        Map.of("sm", Map.of("answers", answers, "evidence", evidence)))),
+                () -> assertInstanceOf(ValidationResult.Invalid.class, VALIDATOR.validate(schema,
+                        Map.of("sb", Map.of("answers", answers)))),
+                () -> assertInstanceOf(ValidationResult.Invalid.class, VALIDATOR.validate(schema,
+                        Map.of("sb", Map.of("evidence", evidence)))));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"http://ci.example/", "https://", "https://ci.example/a b", "https://ci.example/\n= Title",
             "https://ci.example/\n"})
@@ -122,7 +153,7 @@ class SammDefinitionTest {
     void templateHoldsEveryQuestion() {
         var template = new String(ModuleDefinition.read(SAMM.directory().resolve("assessment/template.adoc")),
                 StandardCharsets.UTF_8);
-        List<String> questions = practices().stream().flatMap(practice -> maps(practice.get("streams")).stream())
+        List<String> questions = MockData.practices().stream().flatMap(practice -> maps(practice.get("streams")).stream())
                 .flatMap(stream -> maps(stream.get("questions")).stream())
                 .map(question -> (String) question.get("id")).toList();
 
@@ -176,14 +207,5 @@ class SammDefinitionTest {
                             store.output(ASSESSMENT, released)),
                     () -> assertInstanceOf(Result.NotPerformed.class, afterwards));
         }
-    }
-
-    /** The practices of the model the mock serves, in its order. */
-    private static List<Map<String, Object>> practices() {
-        var model = ModuleDefinition.tree(MockData.DIRECTORY.resolve("samm-model-v2.2.0.json"));
-        List<Map<String, Object>> practices = new ArrayList<>();
-        maps(model.get("functions")).forEach(function -> practices.addAll(maps(function.get("practices"))));
-        assertTrue(practices.size() > 1, "the model holds its practices");
-        return practices;
     }
 }
