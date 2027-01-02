@@ -2,9 +2,9 @@
   "id": "PLAN-10",
   "slug": "leftovers-of-the-first-steps",
   "workstream": "WS-03",
-  "status": "staged",
+  "status": "running",
   "lane": "runbook",
-  "plan_marshall_plan_id": "",
+  "plan_marshall_plan_id": "rb-10-leftovers-of-the-first-steps",
   "pr": "",
   "landing": "",
   "seq": 10

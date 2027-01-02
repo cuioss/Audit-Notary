@@ -17,7 +17,7 @@ What PLAN-01 to PLAN-09 left open and what waits for no later step is settled, a
 
 | Plan | Status | Notes |
 |------|--------|-------|
-| PLAN-10-leftovers-of-the-first-steps | staged | the last plan of the epic |
+| PLAN-10-leftovers-of-the-first-steps | running | the last plan of the epic |
 
 ## Sequencing and Surface Notes
 
