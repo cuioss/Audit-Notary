@@ -10,6 +10,8 @@
  */
 package de.cuioss.notary.audit.testserver;
 
+import org.jspecify.annotations.Nullable;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -64,5 +66,16 @@ final class MovableClock extends Clock {
     @Override
     public Instant instant() {
         return now.get();
+    }
+
+    /** Two clocks are equal when they are moved together and have the same zone. */
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof MovableClock clock && now == clock.now && zone.equals(clock.zone);
+    }
+
+    @Override
+    public int hashCode() {
+        return 31 * System.identityHashCode(now) + zone.hashCode();
     }
 }

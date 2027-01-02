@@ -32,9 +32,6 @@ public class LiveStreams {
     private final Map<StreamResponse, HttpConnection> connections = new ConcurrentHashMap<>();
     private final Set<StreamResponse> open = connections.keySet();
     private final AtomicLong ids = new AtomicLong();
-    /** Orders the events of the scenarios with the release of the status, so that no release undoes a newer status. */
-    private final Object sending = new Object();
-    private long statusEvents;
 
     /**
      * Remembers the response of an event stream the application is about to answer.
@@ -54,14 +51,9 @@ public class LiveStreams {
      * @param data  the event data
      */
     public void publish(String event, JsonNode data) {
-        synchronized (sending) {
-            if (StreamResponse.STATUS_EVENT.equals(event)) {
-                statusEvents++;
-            }
-            String id = "scripted-" + ids.incrementAndGet();
-            open.removeIf(LiveStreams::over);
-            open.stream().filter(HttpServerResponse::headWritten).forEach(response -> send(response, id, event, data));
-        }
+        String id = "scripted-" + ids.incrementAndGet();
+        open.removeIf(LiveStreams::over);
+        open.stream().filter(HttpServerResponse::headWritten).forEach(response -> send(response, id, event, data));
     }
 
     private void send(StreamResponse response, String id, String event, JsonNode data) {
@@ -73,26 +65,22 @@ public class LiveStreams {
         }
     }
 
-    /**
-     * @return the number of events {@code status} the scenarios have sent
-     */
-    long statusEvents() {
-        synchronized (sending) {
-            return statusEvents;
-        }
+    /** Lets the status of the application into every open stream again, until the new scenario sends one. */
+    void scenarioChosen() {
+        open.forEach(StreamResponse::scenarioChosen);
     }
 
-    /**
-     * Lets the status of the application into every open stream again, unless a scenario has sent one meanwhile.
-     *
-     * @param known the number of events {@code status} up to which the scenarios no longer count
-     */
-    void statusOfTheApplication(long known) {
-        synchronized (sending) {
-            if (statusEvents == known) {
-                open.forEach(StreamResponse::statusOfTheApplication);
+    /** Sends the status of the application to every open stream that still shows the one of the scenario before. */
+    void statusOfTheApplication() {
+        open.removeIf(LiveStreams::over);
+        open.forEach(response -> {
+            try {
+                response.statusOfTheApplication();
+            } catch (IllegalStateException _) {
+                // The application ended the stream between the check and the write.
+                open.remove(response);
             }
-        }
+        });
     }
 
     /**

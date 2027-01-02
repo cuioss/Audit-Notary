@@ -677,9 +677,25 @@ class TestServerTest {
                 given().contentType("application/json").body(Map.of("scenario", file.toString()))
                         .post("/mock/scenario").then().statusCode(200);
 
-                var status = lines.await(line -> line.startsWith("data:") && line.contains("\"version\""));
-                assertNotNull(status, "the application sends its changed status within its interval");
-                assertFalse(status.contains("loginProvider"), status);
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"version\"")
+                        && !line.contains("loginProvider")), "the application sends its changed status within its interval");
+            }
+        }
+
+        @Test
+        @DisplayName("the status of the application is sent again although it has not changed meanwhile")
+        void unchangedStatusOfTheApplicationAgain(@TempDir Path directory) throws Exception {
+            var scenario = Map.of("scenario", withoutStatusRoute(directory, List.of()).toString());
+            given().contentType("application/json").body(scenario).post("/mock/scenario").then().statusCode(200);
+
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                var first = lines.await(line -> line.startsWith("data:"));
+                broadcast("status", "scripted");
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                given().contentType("application/json").body(scenario).post("/mock/scenario").then().statusCode(200);
+
+                assertEquals(first, lines.await(line -> line.startsWith("data:")));
             }
         }
 

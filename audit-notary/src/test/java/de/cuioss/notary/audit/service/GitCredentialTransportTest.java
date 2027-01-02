@@ -127,6 +127,8 @@ class GitCredentialTransportTest {
 
             assertFalse(service.allPresent());
             assertEquals(List.of(), remote.services());
+            assertTrue(remote.refused().contains("Basic " + Base64.getEncoder()
+                    .encodeToString((USER + ":" + TOKEN).getBytes(StandardCharsets.UTF_8))), "the remote saw the credential");
             LogAsserts.assertLogMessagePresentContaining(TestLogLevel.WARN, "AUDIT-NOTARY-101");
             assertNothingLogged();
         }

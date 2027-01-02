@@ -64,11 +64,13 @@ record reads those, not the staged plan of `libraries-iteration-2`:
   An alias names a further repository, or a further path, from a day on. The earlier repository stays as it is, and one
   link resolves a document in each of them
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-31[GDR-STORE-31]).
-* Read rights are per repository: the Git servers the library compared grant no read restriction per path, the
-  library enforces rights per repository, and the Git server sees only the technical user. The application filters by
-  content element
+* Read rights are per repository: the Git servers the library compared grant no read restriction per path, and the
+  Git server sees only the technical user
   (https://github.com/cuioss/git-document-repository/blob/main/doc/concepts/data-protection.adoc#repositories-per-confidentiality-and-retention-class[Data
   Protection, Repositories per Confidentiality and Retention Class]).
+  The library decides no right
+  (https://github.com/cuioss/git-document-repository/blob/main/git-forms/README.adoc[`git-forms`]): the application
+  enforces the rights and filters by content element.
 * The allowed signers come from configuration, never from a repository
   (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-14[GDR-STORE-14]).
   An entry may restrict its key to paths of the repository, and the library holds a branch before a commit that breaks
@@ -266,7 +268,7 @@ there.
   the deletion of an expired repository (AUN-DP-3, AUN-DP-4).
 
 *Every reading path filters by content element.* Several elements share one repository, and
-the library enforces rights per repository only, so a filter per repository is not enough: every path that returns
+the library decides no right, so a filter per repository is not enough: every path that returns
 documents or their traces returns only those of the elements the user may read.
 
 [cols="2,3"]

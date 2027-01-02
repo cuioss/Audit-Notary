@@ -198,13 +198,15 @@ if test "$NOT_A_DOCUMENT" = .github/project.yml; then  # a version bump, and not
   DIFF_TEXT=$(git diff --no-ext-diff --no-textconv --no-color -U0 "$RUN_SHA" "$RELEASE_SHA" -- "$NOT_A_DOCUMENT") \
     && NEW_FILE=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT" | tr -d '\0') \
     || { echo "ERROR: the change of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
-  N='[0-9]+\.[0-9]+\.[0-9]+'
+  N='(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
   OTHER=$(printf '%s\n' "$DIFF_TEXT" | sed '1,/^+++ /d' \
     | grep -v -E "^@@ |^[-+]  (current-version: $N|next-version: $N-SNAPSHOT)\$")
   OLD=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^-  current-version: //p')
   NEW=$(printf '%s\n' "$DIFF_TEXT" | sed -n 's/^+  current-version: //p')
+  NEXT=$(printf '%s\n' "$NEW_FILE" | sed -n 's/^  next-version: \(.*\)-SNAPSHOT$/\1/p')
   if test -z "$OTHER" && test -n "$OLD" && test -n "$NEW" && test "$OLD" != "$NEW" \
     && test "$(printf '%s\n' "$OLD" "$NEW" | sort -V | tail -n 1)" = "$NEW" \
+    && test -n "$NEXT" && test "$NEXT" != "$NEW" && test "$(printf '%s\n' "$NEW" "$NEXT" | sort -V | tail -n 1)" = "$NEXT" \
     && ! printf '%s\n' "$DIFF_TEXT" | grep -q -E '^(old|new) mode ' \
     && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2 \
     && test "$(printf '%s\n' "$NEW_FILE" | sed -n '/^release:/,/^[^ #]/p' | grep -c -E '^  (current|next)-version:')" = 2
@@ -226,7 +228,7 @@ that is given must still be the newest one that ran the tests at or before the r
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
 an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. One
 other change passes: a version bump, a change of `.github/project.yml` in the values of `release.current-version` and
-`release.next-version` only, the first of them to a higher version. It is the state of `main` after a version-bump PR whose release
+`release.next-version` only, the first of them to a higher version and the second above it. It is the state of `main` after a version-bump PR whose release
 run failed: the merge skips the native tests, and the dispatch that repairs the release (Path B) is cut from a commit
 that differs from the tested one in these two lines. The block names the two versions. Any other change of that file, in
 the same commit or another, stops the release. The

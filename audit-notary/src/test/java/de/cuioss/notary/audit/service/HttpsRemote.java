@@ -42,7 +42,8 @@ import java.util.zip.GZIPInputStream;
  * A Git server on the loopback address that serves one bare repository over HTTPS and asks for HTTP Basic
  * authentication (RFC 7617), made of the HTTPS server of the JDK and the server side of JGit, with the requests of Git's
  * smart HTTP protocol (https://git-scm.com/docs/http-protocol). The JVM trusts its certificate until it is closed: JGit
- * leaves the choice to the default socket factory of {@link HttpsURLConnection}, which is state of the whole JVM.
+ * leaves the choice to the default socket factory of {@link HttpsURLConnection}, a static setting
+ * ({@link HttpsURLConnection#setDefaultSSLSocketFactory}).
  */
 final class HttpsRemote implements AutoCloseable {
 
@@ -76,7 +77,8 @@ final class HttpsRemote implements AutoCloseable {
     }
 
     private static SSLContext context(Path store) throws IOException, GeneralSecurityException, InterruptedException {
-        // The JDK has no API that makes a certificate; its keytool does.
+        // keytool -genkeypair makes a key pair with a self-signed certificate
+        // (https://docs.oracle.com/en/java/javase/25/docs/specs/man/keytool.html).
         var keytool = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
                 "-genkeypair", "-alias", "localhost", "-keyalg", "EC", "-dname", "CN=localhost", "-ext",
                 "SAN=dns:localhost", "-storetype", "PKCS12", "-keystore", store.toString(), "-storepass",

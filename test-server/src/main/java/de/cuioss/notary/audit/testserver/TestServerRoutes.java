@@ -133,15 +133,14 @@ public class TestServerRoutes {
 
     /**
      * Switches the scenario and, when the switch succeeded, puts the clock back, chooses the default configuration
-     * again, puts the repositories back and, when the new scenario sent no status, lets the status of the application
-     * into the event streams: before the answer is written, so that what a test does after the answer is not undone.
+     * again, puts the repositories back and, when the new scenario sent no status, sends the one of the application
+     * to the event streams: before the answer is written, so that what a test does after the answer is not undone.
      */
     private MockResponse switched(MockEngine engine, MockRequest request) {
-        long statusEvents = streams.statusEvents();
         var response = engine.handle(request);
         if (response.status() == 200) {
             startState.restore();
-            streams.statusOfTheApplication(statusEvents);
+            streams.statusOfTheApplication();
         }
         return response;
     }
@@ -219,9 +218,10 @@ public class TestServerRoutes {
         context.response().putHeader(MARK, ownOrigin);
         var method = context.request().method();
         if (method == HttpMethod.GET) {
-            writeClock(context, 200);
+            writeClock(context, 200, clock.instant());
         } else if (method == HttpMethod.POST) {
-            context.request().body().onSuccess(body -> writeClock(context, move(body) ? 200 : 400))
+            context.request().body().onSuccess(body -> move(body).ifPresentOrElse(moved -> writeClock(context, 200, moved),
+                    () -> writeClock(context, 400, clock.instant())))
                     .onFailure(context::fail);
             context.request().resume();
         } else {
@@ -229,17 +229,18 @@ public class TestServerRoutes {
         }
     }
 
-    private boolean move(Buffer body) {
+    private Optional<Instant> move(Buffer body) {
         try {
-            clock.move(Instant.parse(MAPPER.readTree(body.getBytes()).path(INSTANT).asText()));
-            return true;
+            var instant = Instant.parse(MAPPER.readTree(body.getBytes()).path(INSTANT).asText());
+            clock.move(instant);
+            return Optional.of(instant);
         } catch (IOException | DateTimeParseException _) {
-            return false;
+            return Optional.empty();
         }
     }
 
-    private void writeClock(RoutingContext context, int status) {
-        var body = MAPPER.createObjectNode().put(INSTANT, clock.instant().toString());
+    private void writeClock(RoutingContext context, int status, Instant instant) {
+        var body = MAPPER.createObjectNode().put(INSTANT, instant.toString());
         context.response().setStatusCode(status).putHeader(CONTENT_TYPE, JSON).putHeader(CACHE_CONTROL, NO_STORE)
                 .end(body.toString());
     }

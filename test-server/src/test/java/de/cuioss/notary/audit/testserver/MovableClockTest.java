@@ -18,6 +18,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @DisplayName("The clock of the test server stands still and can be moved")
 class MovableClockTest {
@@ -38,5 +39,16 @@ class MovableClockTest {
 
         clock.reset();
         assertEquals(START, berlin.instant());
+    }
+
+    @Test
+    @DisplayName("two clocks are equal when they are moved together and have the same zone")
+    void equality() {
+        var clock = new MovableClock(START, ZoneOffset.UTC);
+
+        assertEquals(clock, clock.withZone(ZoneOffset.UTC));
+        assertEquals(clock.hashCode(), clock.withZone(ZoneOffset.UTC).hashCode());
+        assertNotEquals(clock, clock.withZone(ZoneId.of("Europe/Berlin")));
+        assertNotEquals(clock, new MovableClock(START, ZoneOffset.UTC));
     }
 }

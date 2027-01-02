@@ -44,6 +44,12 @@ public interface EngineEffects {
      */
     void publish(String event, JsonNode data);
 
+    /**
+     * Another scenario was chosen, or the same one again: what the scenario before sent no longer counts. Called with
+     * the lock of the engine held, behind the last event of the scenario before and ahead of the first one of the new.
+     */
+    void scenarioChosen();
+
     /** Ends every open event stream; a client that reconnects opens a new one. */
     void endStreams();
 

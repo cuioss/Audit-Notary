@@ -17,22 +17,29 @@ import io.vertx.core.http.HttpServerRequest;
 import io.vertx.core.http.HttpServerResponse;
 import io.vertx.core.internal.http.HttpServerRequestInternal;
 import io.vertx.core.internal.http.HttpServerRequestWrapper;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.charset.StandardCharsets;
 
 /**
  * The response of an event stream as the application sees it. The application writes its own events through it, one
  * frame per write, and the events of the scenario go past it. Once the scenario has sent an event {@code status}, the
- * status of the application is left out, so that the stream keeps the status the scenario scripts.
+ * status of the application is left out, so that the stream keeps the status the scenario scripts until another scenario
+ * is chosen.
  */
 final class StreamResponse extends AbstractResponseWrapper {
 
     /** The event that carries the status of the application. */
-    static final String STATUS_EVENT = "status";
+    private static final String STATUS_EVENT = "status";
     private static final String EVENT_FIELD = "event:";
 
     private final Object order = new Object();
+    /** Whether the status of the application is left out. */
     private boolean statusScripted;
+    /** Whether the stream shows a status of a scenario that is no longer played. */
+    private boolean statusOutdated;
+    /** The last status of the application, sent or left out: the application sends one again only when it changes. */
+    private @Nullable Buffer applicationStatus;
 
     private StreamResponse(HttpServerResponse response) {
         super(response);
@@ -61,15 +68,29 @@ final class StreamResponse extends AbstractResponseWrapper {
      */
     void writeScripted(String id, String event, String data) {
         synchronized (order) {
-            statusScripted |= STATUS_EVENT.equals(event);
+            if (STATUS_EVENT.equals(event)) {
+                statusScripted = true;
+                statusOutdated = false;
+            }
             super.write("id: " + id + "\nevent: " + event + "\ndata: " + data + "\n\n");
         }
     }
 
-    /** Lets the status of the application through again: the scenario that is played now scripts none. */
+    /** Lets the status of the application through again, until the new scenario sends one. */
+    void scenarioChosen() {
+        synchronized (order) {
+            statusOutdated |= statusScripted;
+            statusScripted = false;
+        }
+    }
+
+    /** Sends the last status of the application when the stream still shows the one of the scenario before. */
     void statusOfTheApplication() {
         synchronized (order) {
-            statusScripted = false;
+            if (statusOutdated && applicationStatus != null) {
+                statusOutdated = false;
+                super.write(applicationStatus.copy());
+            }
         }
     }
 
@@ -77,7 +98,14 @@ final class StreamResponse extends AbstractResponseWrapper {
     @Override
     public Future<Void> write(Buffer frame) {
         synchronized (order) {
-            return statusScripted && isStatus(frame) ? Future.succeededFuture() : super.write(frame);
+            if (isStatus(frame)) {
+                applicationStatus = frame.copy();
+                if (statusScripted) {
+                    return Future.succeededFuture();
+                }
+                statusOutdated = false;
+            }
+            return super.write(frame);
         }
     }
 

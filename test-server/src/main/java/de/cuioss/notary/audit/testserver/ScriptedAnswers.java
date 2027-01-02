@@ -168,6 +168,11 @@ public class ScriptedAnswers implements EngineEffects {
     }
 
     @Override
+    public void scenarioChosen() {
+        streams.scenarioChosen();
+    }
+
+    @Override
     public void publish(String event, JsonNode data) {
         streams.publish(event, data);
     }
