@@ -125,7 +125,7 @@ of them share: the save with `base` and `baseStatus`, the head that is not appli
 
 - Depends on: PLAN-05, PLAN-06
 - Overlaps with: PLAN-08 and PLAN-09, which build on its save.
-- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
+- Waits for: step 12 of this epic, which serves these requests in the application; deliverable 1 is read again against it
 - Adjacent to: the views of the single elements: PLAN-08 and PLAN-09; the rows of `rights` in the configuration editor, which become `{group, element, actions}` when the application serves the editor (`configuration.adoc`).
 
 ## Hand-Off Command

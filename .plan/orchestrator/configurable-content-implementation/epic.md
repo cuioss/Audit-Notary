@@ -29,10 +29,10 @@ The design is in the documents, not here: `doc/concepts/configurable-content.ado
 
 ## Queue annotations
 
-- **Order.** Every plan of the web app or the mock changes the same data, so they run one after the other. Nothing runs and nothing is staged; the six plans that are left are parked.
-- **Parked** (owner, 2026-12-27): PLAN-07 to PLAN-09 until step 12 of `mock-becomes-the-server`, PLAN-14 to PLAN-16 until its step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
+- **Order.** PLAN-23 and PLAN-24 wait for nothing and share no file, so they run beside each other. Then the steps of the server, in the order of the next section.
+- **Parked**: PLAN-07 to PLAN-09 until step 12, PLAN-14 to PLAN-16 until step 7. Each builds or uses answers of the mock that the application gives then; their specs are read again against it before they are emitted.
 - **PLAN-08** shows SAMM's tailoring read-only; editing it is WS-05 (PLAN-14 to PLAN-16, one after the other, after PLAN-08).
-- **PLAN-10 and PLAN-13** are transferred to `mock-becomes-the-server`; their specs in `plans/archive/` hold the rules and the owner's answers.
+- **PLAN-10 and PLAN-13** are not built and came back with the steps: the map of PLAN-10 is built in the server and each area moves to it with its step; PLAN-13 belongs to step 7, and PLAN-24 takes its calculation. Their specs in `plans/archive/` hold the rules and the owner's answers.
 - **Review bots.** A pull request that implements nothing (the ledger, documents, skills, CI settings) carries the label `skip-bot-review`; the pull request of a plan does not (operator, 2026-12-25).
 - **Lane.** Every plan runs as `/land-spec <spec path>`, with no model and no effort named in the emit (operator, 2026-12-25), until further notice. The spec is read from `main`: the ledger is landed before a plan starts.
 
@@ -41,10 +41,29 @@ Work that is known and not staged, each with what it waits for:
 | Work | Waits for |
 |------|-----------|
 | The scores, the record at the release and the requests of the SAMM tailoring on the server | the SAMM requests of the server, which are not built |
-| ADR-0008, the rest of part 2: the reading paths with their filter by element, the configuration area at a path, and the migration that writes `content-language` | the steps of `mock-becomes-the-server` that move the areas; the map (#286) and the rights per content element (#297) are built |
+| ADR-0008, the rest of part 2: the reading paths with their filter by element, the configuration area at a path, and the migration that writes `content-language` | the steps of the server that move the areas; the map (#286) and the rights per content element (#297) are built |
 | ADR-0008 part 4: the path-scoped signer and the frozen repository | part 2. Its first deliverable corrects the text it is built from: the two open defects (_Open Defects_) and the minors and the residue of `landings/PLAN-22.md` |
 | ADR-0008 parts 5 and 6: the move and the rollover | parts 2 to 4; the library has built the rollover (GDR-STORE-31) |
-| The server's side of the administration views | step 12 of `mock-becomes-the-server` and the session of Token Sheriff (ADR-0004) |
+| The server's side of the administration views | step 12 and the session of Token Sheriff (ADR-0004) |
+
+## The Steps of the Server
+
+Taken over from `mock-becomes-the-server`, which is closed (owner, 2027-01-02). Its message with every detail is `inbox/archive/mock-becomes-the-server/mock-becomes-the-server-001.md`, its record `.plan/archived-orchestrators/mock-becomes-the-server/`. `web-mock` still answers most of the API; an area moves whole, its reads and writes in one plan. Steps 1 to 3 are built, step 4 in half.
+
+| Step | Moves to the application | Waits for | Plans |
+|------|--------------------------|-----------|-------|
+| 4, the rest | The catalogs, then the persons with the first login | the owner's answer on the place of the catalogs (_Open Defects_) | none |
+| 5 | The document categories: list, read, revisions, diff, draft, save, submit, release, search | 4 | PLAN-23 prepares it |
+| 6 | The AsciiDoc preview and the generated output | 5; a renderer the owner approves | none |
+| 7 | SAMM with scores and tailoring | 5 | PLAN-24 prepares it; then PLAN-14 to PLAN-16 |
+| 8 | Threat models | 5; the owner's choice of the format (AUN-TM-2) | none |
+| 9 | Incident reports | 5 | none |
+| 10 | ISMS: documents, register, a risk from a gap or a threat | 7, 8 | none |
+| 11 | *Due*, the reports and their figures | 7 to 10 | none |
+| 12 | The configuration with its save, the views of the content elements, the editor of the categories | 5 | then PLAN-07 to PLAN-09 |
+| 13 | What is left; `web-mock` goes | all | none |
+
+What a plan takes with it stands in the message: section 3 per step, section 6 the minors by place, section 7 the owner's decisions that stay in force.
 
 ## Decisions
 
@@ -150,10 +169,15 @@ Work that is known and not staged, each with what it waits for:
 - 2027-01-01 — The claims of the six parked specs were stamped again at `44a8af38`: none is contradicted.
 - 2027-01-01 — **The two errors in the text on the frozen repository are corrected when part 4 of ADR-0008 is planned** (owner, handle-open, proposal 2), with the minors and the residue of `landings/PLAN-22.md`. Rejected: a documentation plan of its own now.
 - 2027-01-01 — **While a repository is frozen, a read by the id of the offending commit, or of a later one the stop holds back, is refused with `404 NOT_FOUND`** (owner, handle-open, proposal 1), by the REST API (`?at=`) and the MCP server (`revision`) alike, as for a revision that does not exist. The configuration administrators still see the offending commit on the configuration page. Rejected: `REPOSITORY_FROZEN` for the read, and a read marked as unverified. The plan of ADR-0008 part 4 writes the rule into the pages and builds it.
+- 2027-01-02 — **The steps 4 to 13 of `mock-becomes-the-server` belong to this epic** (owner). Its message is taken in: the steps above, the defect and the watches below, WS-08.
+- 2027-01-02 — **PLAN-23 and PLAN-24 are staged** (operator: "drain. emit with N=3"; orchestrator for the cut). They are the two parts of the steps 5 and 7 that need no stored document and no answer on the place of the catalogs. A third is not staged: everything else waits for that answer, for a format or for a renderer. Threat models stay out of PLAN-23, because their format is open.
 
 ## Open Defects
 
-Both are wrong text for part 4 of ADR-0008, which is not built; the plan of part 4 corrects them first, before any code (owner, 2027-01-01; landings/PLAN-22.md).
+- **The library refuses the catalogs at a path, and blocks the rest of step 4.** `Catalogs.attach` and `GitPersonDirectory.attach` refuse an alias with a path, still at `450f4593`, and an alias at the root shares its repository with no other (ADR-0018 of the library). ADR-0008 and AUN-DIR-4 place the catalogs at `catalogs` in the repository `content`. Put to the owner on 2027-01-02: a repository of their own (recommended here, 75), or a request to the library, not filed (recommended by `mock-becomes-the-server`).
+  [keep: open_item — the owner's answer is open]
+
+The next two are wrong text for part 4 of ADR-0008, which is not built; the plan of part 4 corrects it first, before any code (owner, 2027-01-01; landings/PLAN-22.md).
 
 - **The pages say that a version tag on the offending commit is still read** (L3-1). For the library it is no version while `main` is held. ADR-0008 and `configuration.adoc`.
   [keep: open_item — the plan of ADR-0008 part 4 carries it, not staged yet]
@@ -174,13 +198,17 @@ Open, each with its trigger:
   [keep: owed_outside — Token Sheriff's step-up]
 - **Signing out can end at the login** in two rare cases; #274 is a stopgap. (history.md:506-507)
   [keep: owed_outside — Token Sheriff's logout]
-- **The creation of a category and the rules of its ids disagree** (landings/PLAN-21.md, L1-1 and L3-1). A type id derived from a long category id passes the limit of 64 characters, and the refusals of the request name no reserved id. Look when step 12 of `mock-becomes-the-server` or PLAN-09 is prepared: the application does not answer the request yet.
+- **The creation of a category and the rules of its ids disagree** (landings/PLAN-21.md, L1-1 and L3-1). A type id derived from a long category id passes the limit of 64 characters, and the refusals of the request name no reserved id. Look when step 12 or PLAN-09 is prepared: the application does not answer the request yet.
   [keep: open_item — nothing carries it yet]
 - **The library's rules after a rollover** (GDR-STORE-31): read them when ADR-0008 parts 5 and 6 are planned. (history.md:510-510)
 - **The library's protection rules** (GDR-STORE-5, -6, -16): the operator's documentation names them with ADR-0008 part 2. (history.md:511-511)
 - **A missing catalog file** is unreadable for the library, not empty: look when the server's writing of catalogs is planned. (history.md:512-512)
-- **The session does not say who is a configuration administrator.** PLAN-07 settles the member in the register; the answer belongs to step 12 of `mock-becomes-the-server`. (history.md:513-514)
+- **The session does not say who is a configuration administrator.** PLAN-07 settles the member in the register; the answer belongs to step 12. (history.md:513-514)
   [keep: open_item — PLAN-07 carries it]
+- **The library reads another format of a category's definition than the pages describe**: a workflow is a unit `.cwf` with the stages in a file of their own, and `kinds.yaml` takes no key `display`, only keys with `x-` (read at `450f4593`). PLAN-23 follows it for the modules. For the document categories, which an administrator edits, the owner decides before step 5.
+  [keep: open_item — PLAN-23 names it in the pages and decides nothing]
+- **From `mock-becomes-the-server`, each with its step or date:** a release of `workflow-core` and step-up in production (after Token Sheriff 0.9.10) before the first release; a renderer for AsciiDoc before step 6; what the test server hides and the duration of the suite, with every step; the wishes to the library, not filed. Sections 3 to 6 of its message.
+  [keep: open_item — each step takes its own]
 
 Carried by a parked plan, to be closed by its landing:
 

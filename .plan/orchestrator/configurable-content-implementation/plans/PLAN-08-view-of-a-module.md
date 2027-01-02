@@ -65,7 +65,7 @@ which follow this one; until then SAMM's view shows it read-only.
 
 ## Owner's Choices
 
-1. SAMM's tailoring is shown read-only here; its switches are PLAN-14. The save of this view is the request that step 7 of `mock-becomes-the-server` extends (PLAN-13, transferred), so `settings.tailoring` is part of `value` and is listed in
+1. SAMM's tailoring is shown read-only here; its switches are PLAN-14. The save of this view is the request that step 7 of this epic extends (PLAN-13, transferred), so `settings.tailoring` is part of `value` and is listed in
    `readOnly` until then.
 2. The review intervals of a threat model are no setting (concept, _Open Questions_).
 
@@ -116,7 +116,7 @@ which follow this one; until then SAMM's view shows it read-only.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-07
-- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
+- Waits for: step 12 of this epic, which serves these requests in the application; deliverable 1 is read again against it
 - Overlaps with: PLAN-09, which uses the frame.
 - Adjacent to: SAMM's tailoring section (WS-05).
 

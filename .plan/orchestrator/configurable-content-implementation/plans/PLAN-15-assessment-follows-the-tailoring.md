@@ -61,7 +61,7 @@ released assessment keeps the tailoring it recorded.
 
 - No question, target or progress figure of a left-out practice is on a page of an open assessment.
 - Leaving a practice out and switching it on again shows its saved answers unchanged.
-- The live scores and maxima of the sheet equal those of the server for every state of the archived PLAN-13, which step 7 of `mock-becomes-the-server` takes over.
+- The live scores and maxima of the sheet equal those of the server for every state of the archived PLAN-13, which step 7 of this epic takes over.
 - A released assessment shows the same scores before and after a change of the tailoring.
 - The default end-to-end target passes, and both targets of `e2e-sweeps.yml` are `passed` at the merge commit.
 - Every open Sonar finding of the pull request is fixed: the read at the head answers `0`, and a failed read is `unknown`.
@@ -93,9 +93,9 @@ released assessment keeps the tailoring it recorded.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-08
-- Waits for: step 7 of the epic `mock-becomes-the-server`, which serves, saves and scores the tailoring in the application, in the place of the mock
+- Waits for: step 7 of this epic, which serves, saves and scores the tailoring in the application, in the place of the mock
 - Overlaps with: PLAN-14 and PLAN-16; the three run one after the other.
-- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of `mock-becomes-the-server` builds.
+- Adjacent to: the scores on the server (`ScoreCalculator`), which step 7 of this epic builds.
 
 ## Hand-Off Command
 

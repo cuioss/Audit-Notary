@@ -109,7 +109,7 @@ document types have one source, the descriptor, and no longer the message files.
 ## Dependencies and Sequencing
 
 - Depends on: PLAN-08
-- Waits for: step 12 of the epic `mock-becomes-the-server`, which serves these requests in the application; deliverable 1 is read again against it
+- Waits for: step 12 of this epic, which serves these requests in the application; deliverable 1 is read again against it
 - Overlaps with: nothing that is staged beside it.
 - Adjacent to: the editor of the definitions, which changes only for the two name keys.
 

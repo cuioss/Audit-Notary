@@ -37,6 +37,11 @@
       "id": "WS-07",
       "slug": "library-contract",
       "status": "active"
+    },
+    {
+      "id": "WS-08",
+      "slug": "server-steps",
+      "status": "active"
     }
   ],
   "metadata": {
