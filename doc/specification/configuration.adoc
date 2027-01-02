@@ -21,7 +21,8 @@ reasoning: xref:../concepts/application-architecture.adoc#_configuration[Applica
 
 [NOTE]
 ====
-Not built yet: the use of the placement map, which the application reads and validates (<<_bootstrap_state>>), the
+Not built yet: documents read and saved by the placement map, by which the application opens the repositories
+(<<_bootstrap_state>>), the
 configuration area at a path, the start settings for its remote and path, the filter by content element on the
 reading paths, for which the rights per content element are built
 (xref:authentication.adoc#AUN-AUTH-2[AUN-AUTH-2]), the migration that writes `content-language`
@@ -299,11 +300,12 @@ to and may only be `pwd`, `acr` is not set, and step-up is a renewed password ch
 |`save`
 |no
 |`max-attempts`: the number of attempts of a save, or of a push of notes, when the lease is refused or the push is
-rejected (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-3[GDR-STORE-3])
+rejected, 1 to 20, default `3`
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-3[GDR-STORE-3])
 
 |`drafts`
 |no
-|`expiry`: ISO 8601 period after which a draft not changed is deleted
+|`expiry`: ISO 8601 period after which a draft not changed is deleted, default `P30D`
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-7[GDR-STORE-7])
 
 |`fetch`
@@ -380,7 +382,10 @@ rail:
 
 * Each group has an `id`, a `name` in English and German, and `entries`, the ids of content elements of `categories` in
   the order of the rail.
-* The groups `work` and `documents` always exist.
+
+* The groups `work` and `documents` are the usual ones, and no rule of the validation asks for either. Without
+  `documents`, a document category that no group lists falls to the end of the first group; without any group, the
+  group of the fixed lenses holds every entry.
 
 * The id `registers` is reserved: it is the id of the group of the fixed lenses in the answer of `GET /api/v1/rail`
   (xref:rest-api.adoc#_the_rail[REST API Register, The Rail]), and a group of the configuration with that id is refused
@@ -1073,7 +1078,7 @@ that builds it.
 The bootstrap does not yet follow this page: it reads `audit-notary.yaml` from the mounted directory
 `audit-notary.config.dir` at the start, resolves `${NAME:-default}` placeholders from the environment, reads `oidc`,
 `web.origin` and `credential-ref` per repository from that file, and validates `repositories`, `placement`, `rights`,
-`oidc`, `web` and `fetch`. From the same directory it reads the content elements: `content-language`, `categories` and `rail` of
+`oidc`, `web`, `fetch`, `save`, `drafts`, `anchor` and `directory` (of the last, not `backstage`). From the same directory it reads the content elements: `content-language`, `categories` and `rail` of
 `audit-notary.yaml`, the module files under `modules/`, and `category.yaml` and `kinds.yaml` of every directory under
 `categories/`. Of <<_validation>> it runs the rules on these keys and files, with the place and the code of every
 violation, at the start and in `--validate-config`; a file of a module that is switched off is checked when it is there.
@@ -1085,13 +1090,33 @@ ignores. Of the content elements it has read, the server uses the switched-on on
 rail groups: it answers `GET /api/v1/rail` from them, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. Of the rules on `placement` it runs those that
 need only the file: it does not check yet the alias of a deleted repository, the placement history with the `catalogs`
 entry that differs from the applied one, and the path of the `configuration` entry against
-`audit-notary.configuration.path`, a start setting that is not built. It reads the placement map and serves nothing
-from it. It has no local login, no
+`audit-notary.configuration.path`, a start setting that is not built. It opens the repositories by the placement map and
+serves nothing from them. It has no local login, no
 configuration area, no run-time application of a changed
 configuration, no migration and no editor. Its `rights` are per content element: it runs the rules of <<_validation>>
 on `rights`, lists the rights of a session per element
 (xref:rest-api.adoc#_requests[REST API Register, Requests], `GET /api/v1/session`) and answers whether a user may read an
-element; no reading path asks yet, because it serves no document. The JSON Schema and the rules of `anchor`, `mcp` and
-`directory`, and the signing keys, apply once their modules are built. The placement of
+element; no reading path asks yet, because it serves no document. The JSON Schema and the rules of `mcp` apply once
+their modules are built.
+
+Of the service level it reads the settings of the commit-signing key and of the anchor key with their allowed signers,
+each as a system property or as a variable of the environment. The start and `--validate-config` refuse a setting that
+is missing, a key reference in another form than `file:<path>`, and one reference for both keys; they ask for the two
+settings of the anchor only with the provider `signed`. The start also reads the files: it refuses a key or a file of
+allowed signers that cannot be read or that the Git library cannot use, and one key in both files. `--validate-config`
+does not read the files, because it runs where the secrets are not mounted. The place of such a violation is the name of
+the setting, and no message holds the content of a key. Neither checks whether the files belong together: that each key
+is listed in its file of allowed signers, and that the file of the anchor lists no commit-signing key. The anchor provider `rfc3161` is refused, because the timestamp
+client is not part of the application yet. The Git credential is not used yet: clone, fetch and push send none, so only
+a remote that asks for none can be used.
+
+With these settings the application opens every repository for writing. Each entry of `placement` is an entry of the
+library's registry with a logical name and the path of the entry
+(https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-store.adoc#GDR-STORE-30[GDR-STORE-30]),
+and the entries of one repository share one local copy. The application saves no document yet, creates no anchor and
+deletes no expired draft; it checks `confirmation-interval` and does not use it. It does not read the person entries or
+the catalogs.
+
+The placement of
 xref:../adr/0008-Audit_Notary_places_its_data_by_a_map_the_administrator_controls.adoc[ADR-0008] is built in the order
 its section _Implementation Order_ names.

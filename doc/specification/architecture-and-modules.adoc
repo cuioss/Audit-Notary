@@ -340,7 +340,12 @@ No `quarkus-datasource` or Hibernate extension is on the class path; an enforcer
 == AUN-GEN-4: Persistence Only Through the Libraries
 
 * Application packages must reach Git only through the `git-document-repository` modules; an ArchUnit rule must fail
-  the build when an application package imports `org.eclipse.jgit`.
+  the build when an application package imports `org.eclipse.jgit`. One class is exempt by name, `NoGitCredential` of the
+  package `service`: the technical user of `git-store` takes the Git credential as a `CredentialsProvider` of JGit.
+
+`RepositoryService` opens one `StoreWriter` of `git-store` per entry of the placement map and closes them at the
+shutdown. `audit-notary` depends on `git-core`, `git-store` and `git-directory`; `git-directory` brings `git-forms`, and
+with it `workflow-core`, `snakeyaml-engine` and the JSON Schema validator `dev.harrel:json-schema`.
 
 [#AUN-GEN-5]
 == AUN-GEN-5: Logging and Metrics

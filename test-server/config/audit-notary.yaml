@@ -1,7 +1,8 @@
 # audit-notary.yaml of the test server (README.adoc), the default of its configurations; configurations.yaml beside
 # this directory names the others. The scenarios script the documents: the repositories are those the scripted answers
-# name for what the file places, each content element is placed in the one its scripted answers name, and no remote
-# exists, so the application never fetches a document. The rights are granted per content element, once per group,
+# name for what the file places, and each content element is placed in the one its scripted answers name. The start
+# creates a real repository for each and replaces its remote by the address of that one; it holds a first commit and no
+# document (TestRepositories). The rights are granted per content element, once per group,
 # whatever the scenario: the user of each scenario is in the groups that grant what the scenario lets the user read.
 # The groups visitors (scenario no-rights) and config-admins (the scenarios that administer the configuration) have no
 # entry, so they read no content element. The identity provider is never contacted: the login is the test login. The

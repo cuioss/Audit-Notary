@@ -26,8 +26,8 @@ https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git
 
 Not built yet: the person directory and its configuration. The application reads and validates the `persons` entry of
 the placement map (xref:configuration.adoc#_bootstrap_state[Configuration, State of the Bootstrap]) and stores nothing
-at it. The bootstrap's configuration loader reads no `directory` section and no person provider, so
-`directory.persons.provider` is applied by no code.
+at it. It checks the `directory` section, in which it accepts `git` alone as the person provider, and reads no person
+entry.
 
 [cols="1,2"]
 |===

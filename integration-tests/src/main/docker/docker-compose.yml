@@ -1,6 +1,6 @@
 # The integration stack (doc/specification/testing.adoc, Integration lane): the native Audit Notary image with
 # Keycloak. Gitea joins with the Git round trip (AUN-NFR-5); until then the repositories are local bare
-# repositories mounted as file: remotes (AUN-CONF-2). Certificates and remotes are generated into target/ by the
+# repositories mounted as file: remotes (AUN-CONF-2). Certificates, signing keys and remotes are generated into target/ by the
 # scripts of the module (AUDIT_NOTARY_IT_TARGET).
 name: audit-notary-it
 
@@ -47,6 +47,11 @@ services:
       SHERIFF_CLIENT_ALLOWED_EGRESS_HOSTS: keycloak
       SHERIFF_TOKEN_ISSUERS_AUDITNOTARY_JWKS_HTTP_ALLOWED_EGRESS_HOSTS: keycloak
       AUDIT_NOTARY_OIDC_JWKS_URL: https://keycloak:8443/realms/audit-notary/protocol/openid-connect/certs
+      # The keys of scripts/generate-signing-keys.sh, without which the application refuses to start (AUN-CONF-3).
+      AUDIT_NOTARY_SIGNING_KEY_REF: file:/run/secrets/signing/signing-key
+      AUDIT_NOTARY_SIGNING_ALLOWED_SIGNERS: /run/secrets/signing/signing-allowed-signers
+      AUDIT_NOTARY_ANCHOR_SIGNED_KEY_REF: file:/run/secrets/signing/anchor-key
+      AUDIT_NOTARY_ANCHOR_SIGNED_ALLOWED_SIGNERS: /run/secrets/signing/anchor-allowed-signers
     ports:
       - "127.0.0.1:10443:8443"
       - "127.0.0.1:19000:9000"
@@ -54,6 +59,7 @@ services:
       - ./audit-notary-config:/app/config:ro
       - ./secrets:/app/secrets:ro
       - ${AUDIT_NOTARY_IT_TARGET:-../../../target}/certificates:/run/secrets/tls:ro
+      - ${AUDIT_NOTARY_IT_TARGET:-../../../target}/signing:/run/secrets/signing:ro
       - ${AUDIT_NOTARY_IT_TARGET:-../../../target}/remotes:/srv/remotes:ro
       - audit-notary-data:/app/data
     depends_on:

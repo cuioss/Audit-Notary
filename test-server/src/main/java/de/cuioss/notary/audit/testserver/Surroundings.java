@@ -13,7 +13,9 @@ package de.cuioss.notary.audit.testserver;
 import de.cuioss.notary.audit.config.AuditNotaryConfiguration;
 import de.cuioss.notary.audit.config.ConfigurationLoader;
 import de.cuioss.notary.audit.config.InvalidConfigurationException;
+import de.cuioss.notary.audit.config.KeyRules;
 import de.cuioss.notary.audit.config.RepositoryRules;
+import de.cuioss.notary.audit.config.ServiceLevel;
 import de.cuioss.notary.audit.config.WebSettings;
 import jakarta.annotation.Priority;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -27,10 +29,11 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Optional;
 
 /**
  * What the test server gives the application in place of its own: the configuration with the origin of the dev server,
- * and the clock at the day of the scenarios.
+ * the keys and the repositories of this start ({@link TestRepositories}), and the clock at the day of the scenarios.
  */
 @ApplicationScoped
 public class Surroundings {
@@ -41,22 +44,30 @@ public class Surroundings {
     private final Path directory;
     private final URI origin;
     private final RepositoryRules repositoryRules;
+    private final KeyRules keyRules;
+    private final TestRepositories repositories;
 
     /**
      * @param directory       the configuration directory, {@code audit-notary.config.dir}
      * @param origin          the origin of the web app as the browser sees it, {@code audit-notary.test-server.origin}
      * @param repositoryRules the rules of the Git library on the repositories
+     * @param keyRules        the rules of the Git library on the signing keys
+     * @param repositories    the keys and the repositories of this start
      */
     public Surroundings(@ConfigProperty(name = "audit-notary.config.dir") String directory,
-            @ConfigProperty(name = "audit-notary.test-server.origin") URI origin, RepositoryRules repositoryRules) {
+            @ConfigProperty(name = "audit-notary.test-server.origin") URI origin, RepositoryRules repositoryRules,
+            KeyRules keyRules, TestRepositories repositories) {
         this.directory = Path.of(directory);
         this.origin = origin;
         this.repositoryRules = repositoryRules;
+        this.keyRules = keyRules;
+        this.repositories = repositories;
     }
 
     /**
      * The configuration of {@code audit-notary.yaml} with the origin of the dev server in place of the one the file
      * names: the rules of the file ask for {@code https}, and the dev server speaks {@code http} on a loopback address.
+     * The repositories are created here, before the application can ask for one.
      *
      * @return the configuration
      * @throws InvalidConfigurationException if the file has a violation
@@ -67,14 +78,16 @@ public class Surroundings {
     // @Singleton, not @ApplicationScoped: a record is final and cannot stand behind the client proxy of a normal scope.
     @Singleton
     public AuditNotaryConfiguration configuration() {
-        var result = ConfigurationLoader.fromProcessEnvironment(repositoryRules).load(directory);
+        var settings = repositories.keys().settings();
+        var result = ConfigurationLoader.fromProcessEnvironment(repositoryRules,
+                new ServiceLevel(name -> Optional.ofNullable(settings.get(name)), keyRules)).load(directory);
         var read = result.configuration();
         if (!result.isValid() || read == null) {
             throw new InvalidConfigurationException(result.violations().size());
         }
         var web = new WebSettings(origin, read.web().idleTimeout(), read.web().maxLifetime());
-        return new AuditNotaryConfiguration(read.repositories(), read.rights(), read.oidc(), web, read.fetchInterval(),
-                read.content(), read.placement());
+        return new AuditNotaryConfiguration(repositories.create(read.repositories(), clock()), read.rights(), read.oidc(), web, read.fetchInterval(),
+                read.content(), read.placement(), read.store(), read.keys());
     }
 
     /**

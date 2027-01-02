@@ -53,6 +53,7 @@
         <!-- The git-document-repository libraries have no release yet; their snapshots come from the
              Sonatype snapshot repository declared below. A release of Audit Notary needs a release of them. -->
         <version.git-document-repository>0.1.0-SNAPSHOT</version.git-document-repository>
+        <version.workflow-core>0.1.0-SNAPSHOT</version.workflow-core>
         <!-- Skips the Surefire unit tests alone. -Dmaven.test.skip skips the test compilation and Failsafe as well
              (https://maven.apache.org/plugins/maven-compiler-plugin/testCompile-mojo.html#skip,
              https://maven.apache.org/surefire/maven-failsafe-plugin/integration-test-mojo.html#skip), and -DskipTests
@@ -106,6 +107,23 @@
                 <groupId>de.cuioss</groupId>
                 <artifactId>git-store</artifactId>
                 <version>${version.git-document-repository}</version>
+            </dependency>
+            <!-- The person directory. It brings git-forms, and with it workflow-core, whose version is managed below,
+                 and snakeyaml-engine and dev.harrel:json-schema in the versions the libraries declare. -->
+            <dependency>
+                <groupId>de.cuioss</groupId>
+                <artifactId>git-directory</artifactId>
+                <version>${version.git-document-repository}</version>
+            </dependency>
+            <!-- Brought by git-forms, used by no module directly. OpenRewrite does not find the parent POM of the Git
+                 libraries, which sets this version, and -Ppre-commit then ends with "Could not resolve property". A
+                 version managed here is used for a transitive dependency before the one its own POM names
+                 (rewrite-maven, ResolvedPom.resolveDependencies). The property
+                 must follow the one of that parent, because it also decides the version Maven takes. -->
+            <dependency>
+                <groupId>de.cuioss</groupId>
+                <artifactId>workflow-core</artifactId>
+                <version>${version.workflow-core}</version>
             </dependency>
             <dependency>
                 <groupId>de.cuioss</groupId>

@@ -13,14 +13,18 @@ package de.cuioss.notary.audit.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import de.cuioss.notary.audit.SigningKeyFiles;
 import de.cuioss.notary.audit.config.ConfigurationLoader;
 import de.cuioss.notary.audit.config.ConfigurationProducer;
 import de.cuioss.notary.audit.config.ExampleConfiguration;
 import de.cuioss.notary.audit.config.InvalidConfigurationException;
+import de.cuioss.notary.audit.config.KeyRules;
 import de.cuioss.notary.audit.config.RepositoryRules;
 import de.cuioss.notary.audit.config.RepositorySettings;
 import de.cuioss.notary.audit.config.Violation;
 import de.cuioss.notary.audit.config.ViolationCode;
+import de.cuioss.notary.audit.service.RepositoryService.ServiceResult;
+import io.smallrye.config.SmallRyeConfigBuilder;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +37,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -87,6 +92,17 @@ class LibraryRepositoryRulesTest {
             entries.add(entry(ALIASES.get(index), urls[index]));
         }
         return entries;
+    }
+
+    private static ServiceResult<RepositoryService> create(List<RepositorySettings> repositories) {
+        return RepositoryService.create(StoreFixtures.withoutKeys(repositories), Path.of("target"), Clock.systemUTC());
+    }
+
+    /** The producer of the configuration with a service level whose files are not read. */
+    private ConfigurationProducer producerOfDirectory() {
+        var settings = SigningKeyFiles.in(directory.resolve("keys")).settings();
+        return new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules(), KeyRules.UNREAD,
+                new SmallRyeConfigBuilder().withDefaultValues(settings).build());
     }
 
     private static List<String> places(List<Violation> violations) {
@@ -144,7 +160,7 @@ class LibraryRepositoryRulesTest {
         var violations = validate(text, new LibraryRepositoryRules());
 
         assertEquals(List.of("/repositories/0/remote PATTERN"), places(violations));
-        var refused = RepositoryService.create(settings(text), Path.of("target"));
+        var refused = create(settings(text));
         assertNull(refused.value());
         for (String part : List.of("s3cret", "git.example.org", "git_host", "srv")) {
             assertFalse(violations.getFirst().rule().contains(part), violations.getFirst().rule());
@@ -162,7 +178,7 @@ class LibraryRepositoryRulesTest {
         var text = withRepositories(entries(remotes));
 
         assertEquals(List.of(), validate(text, new LibraryRepositoryRules()), name);
-        var created = RepositoryService.create(settings(text), Path.of("target"));
+        var created = create(settings(text));
         assertNotNull(created.value(), created.detail());
     }
 
@@ -213,8 +229,7 @@ class LibraryRepositoryRulesTest {
     @ValueSource(strings = {"x", "", "ssh://git@git.example.org/a.git", "http://git.example.org/a.git"})
     @DisplayName("the start refuses a remote of another scheme without an exception")
     void otherScheme(String remote) {
-        var created = RepositoryService.create(
-                List.of(new RepositorySettings("notes", remote, "restricted", null, null)), Path.of("target"));
+        var created = create(List.of(new RepositorySettings("notes", remote, "restricted", null, null)));
 
         assertNull(created.value());
         assertEquals("a remote cannot be read", created.detail());
@@ -224,7 +239,7 @@ class LibraryRepositoryRulesTest {
     @DisplayName("stops the boot in the producer of the configuration")
     void producer() throws Exception {
         ExampleConfiguration.copyTo(directory);
-        var producer = new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules());
+        var producer = producerOfDirectory();
         assertTrue(producer.configuration().repositories().getFirst().isLocal());
         Files.writeString(directory.resolve(ConfigurationLoader.FILE_NAME),
                 withRepositories(entries("file:/srv/a.git ; file:/srv/a")));
@@ -303,7 +318,7 @@ class LibraryRepositoryRulesTest {
     void sameAnswer(String text) throws Exception {
         var refused = places(validate(text, new LibraryRepositoryRules())).stream()
                 .filter(place -> place.startsWith(REPOSITORIES)).toList();
-        var created = RepositoryService.create(settings(text), Path.of("target"));
+        var created = create(settings(text));
 
         assertEquals(refused.isEmpty(), created.value() != null, refused + " / " + created.detail());
     }
@@ -410,7 +425,7 @@ class LibraryRepositoryRulesTest {
     @DisplayName("stops the boot in the producer of the configuration for a wrong placement map")
     void producerPlacement() throws Exception {
         ExampleConfiguration.copyTo(directory);
-        var producer = new ConfigurationProducer(directory.toString(), new LibraryRepositoryRules());
+        var producer = producerOfDirectory();
         assertEquals(7, producer.configuration().placement().entries().size());
         ExampleConfiguration.place(directory.resolve(ConfigurationLoader.FILE_NAME), "isms",
                 "  isms: {repository: samm-assessments, path: samm}\n");

@@ -275,24 +275,24 @@ record PolicyReader(YamlNode root, RepositoryRules rules, Set<String> unresolved
                 AuditNotaryConfiguration.DEFAULT_FETCH_INTERVAL);
     }
 
-    private static YamlNode optionalMapping(YamlNode node) {
+    static YamlNode optionalMapping(YamlNode node) {
         if (node.isPresent()) {
             isMapping(node);
         }
         return node;
     }
 
-    private static Duration duration(YamlNode node, Duration fallback) {
+    static Duration duration(YamlNode node, Duration fallback) {
         var text = node.optionalText();
         if (text.isEmpty()) {
             return fallback;
         }
         try {
             var duration = Duration.parse(text.get());
-            if (duration.isPositive()) {
+            if (duration.isPositive() && StoreReader.isWithinBound(duration)) {
                 return duration;
             }
-            node.report(ViolationCode.PERIOD, "must be a positive ISO 8601 duration");
+            node.report(ViolationCode.PERIOD, "must be a positive ISO 8601 duration of at most 100 years");
         } catch (DateTimeParseException _) {
             node.report(ViolationCode.PERIOD, "must be an ISO 8601 duration such as PT5M");
         }

@@ -21,7 +21,7 @@ remote appears only without user information.
 |INFO
 |Repository %s is present locally
 |alias
-|A clone was made or an existing one opened
+|The repository is open for writing, over a clone made now or an existing one
 
 |`AUDIT-NOTARY-3`
 |INFO
@@ -45,7 +45,10 @@ remote appears only without user information.
 |WARN
 |Clone of repository %s failed: %s (%s)
 |alias, library outcome, library detail (the remote without user information, GDR-NFR-3)
-|The first clone failed; readiness stays `DOWN` until it succeeds
+|The repository could not be cloned or opened; readiness stays `DOWN` until a later refresh opens it.
+With a detail that ends in `clone: remote does not match the registry` no refresh does: the `remote` of the alias was changed, and the
+local copy below `audit-notary.data.dir`, `repositories/<alias>.git`, is of the earlier one. Set the earlier `remote`
+again, or remove that copy, which also removes the drafts that are not saved
 
 |`AUDIT-NOTARY-102`
 |WARN

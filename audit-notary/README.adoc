@@ -23,7 +23,9 @@ session held on the server (ADR-0001), and keeps the configured repositories as 
 `audit-notary.yaml`) yields a `ConfigurationResult` with every `Violation`, each with its file, JSON Pointer and
 `ViolationCode`; `ConfigurationProducer` stops the boot on one of severity `error`. `PolicyReader` checks
 `repositories`, `rights`, `oidc`, `web` and `fetch`, and asks `RepositoryRules` what the Git library refuses in
-`repositories`; `PlacementReader` checks `placement` and asks `RepositoryRules` for the Git library's rules on the
+`repositories`; `StoreReader` checks `save`, `drafts`, `anchor` and `directory` (`StoreSettings`); `ServiceLevel` reads
+the settings of the signing keys (`KeySettings`) and asks `KeyRules` whether their files can be used;
+`PlacementReader` checks `placement` and asks `RepositoryRules` for the Git library's rules on the
 paths and the days of its entries, and the `PlacementMap` it yields answers the repository and the path of an element
 at an instant; `ContentReader` checks `content-language`, `categories` and `rail`,
 with `ModuleFileReader` for the module files and `CategoryDefinitionReader` for the document categories.
@@ -42,9 +44,10 @@ Everything here but `RightsMapper` and the canonical-address rules is to be repl
 and gains no new capability (ADR-0004).
 
 |`service`
-|The only package that uses the libraries (AUN-GEN-4): `RepositoryService` builds the registry and clones or fetches;
-`LibraryRepositoryRules` answers the validation with the library's refusals; `RepositoryLifecycle` runs the fetch every
-`fetch.interval`; the health checks; `ContentAccess` answers whether a user may read a content element, the
+|The only package that uses the libraries (AUN-GEN-4): `RepositoryService` opens one writer of `git-store` per
+entry of the placement map (`RegistryEntries`, `StoreSetup`) over one local copy per repository, and fetches;
+`LibraryRepositoryRules` and `LibraryKeyRules` answer the validation with the library's refusals; `RepositoryLifecycle`
+runs the fetch every `fetch.interval` and closes the writers at the shutdown; the health checks; `ContentAccess` answers whether a user may read a content element, the
 configuration area or the catalogs, by the element and never by its repository (AUN-AUTH-2); `RailService` computes the
 groups and the entries of the rail from the content `AppliedContent` answers, the content elements as they are applied
 (`ConfiguredContent`: those of the configuration directory)
@@ -56,7 +59,7 @@ Content Security Policy taken from the built `index.html`); `MessageCatalogue` (
 `QueryFreeMetrics` (no metric holds a query string, AUN-DP-5)
 |===
 
-`ArchitectureTest` (ArchUnit) keeps the layering: nothing uses JGit directly, only `service` uses the libraries, and
+`ArchitectureTest` (ArchUnit) keeps the layering: nothing but `NoGitCredential` uses JGit directly, only `service` uses the libraries, and
 `web` and the later `mcp` are independent of each other.
 
 == Requests
@@ -100,7 +103,8 @@ the order of `rail` (`RailResource`)
 == Configuration
 
 Two places, as `doc/specification/configuration.adoc` specifies: `application.properties` (Quarkus: ports, TLS paths,
-management interface, the native build) and the policy `audit-notary.yaml` in `audit-notary.config.dir`. Beside the
+management interface, the native build) and the policy `audit-notary.yaml` in `audit-notary.config.dir`. The signing keys
+are settings of the deployment (<<signing-keys>>). Beside the
 policy that directory holds one file `modules/<id>.yaml` per module that is switched on, and `categories/<id>/` per
 document category. Of the policy, the part on the content
 names the content language and every module; it is no complete policy:
@@ -132,6 +136,31 @@ compose file of `integration-tests` shows them.
 The tests read the directory `src/test/resources/config/`, whose issuer is not reachable: they cover everything up to
 the call to the provider. The full login runs in `integration-tests`.
 
+[#signing-keys]
+=== Signing Keys
+
+The application does not start without them. The settings, as variables of the environment:
+
+[cols="2,3"]
+|===
+|Variable |Value
+
+|`AUDIT_NOTARY_SIGNING_KEY_REF`
+|`file:<path>` of the commit-signing key
+
+|`AUDIT_NOTARY_SIGNING_ALLOWED_SIGNERS`
+|The path of the file with the public commit-signing keys, in Git's `allowed_signers` format
+
+|`AUDIT_NOTARY_ANCHOR_SIGNED_KEY_REF`
+|`file:<path>` of the anchor key, another key than the first; not needed with `anchor.provider: none`
+
+|`AUDIT_NOTARY_ANCHOR_SIGNED_ALLOWED_SIGNERS`
+|The path of the file with the public anchor keys; not needed with `anchor.provider: none`
+|===
+
+`integration-tests/scripts/generate-signing-keys.sh` shows how both keys and their files are made with `ssh-keygen`. The
+tests create theirs at the start (`SigningKeysResource`).
+
 == Health
 
 On the management port 9000 (plain HTTP, fixed at build time): `/q/health/live`, `/q/health/ready` with the check
@@ -144,8 +173,11 @@ On the management port 9000 (plain HTTP, fixed at build time): `/q/health/live`,
 ----
 ./mvnw package -Pnative -pl audit-notary -am      # Mandrel in a container; runs NativeRegistrationTest first
 docker build -f audit-notary/src/main/docker/Dockerfile.native -t audit-notary:dev audit-notary
-docker run --rm -v "$PWD/my-config:/cfg:ro" audit-notary:dev --validate-config /cfg   # exit 0 or 1
+docker run --rm --env-file settings.env -v "$PWD/my-config:/cfg:ro" audit-notary:dev --validate-config /cfg   # exit 0 or 1
 ----
+
+`settings.env` holds the variables of <<signing-keys>> as `NAME=value` lines; the check does not read the files they
+name.
 
 The image is distroless, runs as `65532:65532`, and its `HEALTHCHECK` is the binary's `--health-probe`. JGit and Token
 Sheriff need registrations that the JVM does not; each one prevents a failure that only the native image shows:
@@ -154,17 +186,18 @@ Sheriff need registrations that the JVM does not; each one prevents a failure th
 |===
 |Registration |Why
 
-|`--initialize-at-run-time` for `org.eclipse.jgit`, `de.cuioss.sheriff.token.client.flow` and `SessionStore`
-(`application.properties`)
+|`--initialize-at-run-time` for `org.eclipse.jgit`, `de.cuioss.git.document`, `de.cuioss.sheriff.token.client.flow` and
+`SessionStore` (`application.properties`)
 |Their classes hold `Random` or `SecureRandom` in static fields; initialised during the build, every process would
-share the same seed
+share the same seed. `git-core` also keeps objects of JGit in static fields, with which the build of the image fails
 
 |`META-INF/native-image/de.cuioss.notary.audit/audit-notary/reflect-config.json`
 |JGit fills the fields of its message bundle `JGitText` by reflection, and `Config.getEnum` calls `values()` of every
-enum it reads; without them a clone fails
+enum it reads; without them a clone fails. `git-store` creates its key source and its person directory by
+`ServiceLoader`; without their constructors the start is refused
 
 |`META-INF/native-image/de.cuioss.notary.audit/audit-notary/resource-config.json`
-|The `JGitText` properties
+|The `JGitText` properties, and the files below `META-INF/services` that name the providers of `git-store`
 
 |None for Token Sheriff's client
 |The client JAR registers the generated DSL-JSON converters of its response types itself
@@ -172,7 +205,8 @@ enum it reads; without them a clone fails
 |===
 
 `NativeRegistrationTest` checks both against the resolved JARs: the client's own `reflect-config.json` must name every
-converter of the client and its response type, and the application's must name every enum of JGit and nothing else.
+converter of the client and its response type, and the application's must name every enum of JGit, every provider
+`git-store` looks up, and nothing else.
 The profile `native` runs it before every native build, so a dependency update that changes them fails before an image
 is packaged; this lists every enum of the JGit JAR for `reflect-config.json`:
 
