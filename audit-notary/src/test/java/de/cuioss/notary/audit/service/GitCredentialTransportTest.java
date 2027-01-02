@@ -54,7 +54,7 @@ class GitCredentialTransportTest {
 
     private static final String USER = "release-bot";
     private static final String TOKEN = "hunter2";
-    /** The logger of the HTTP client of the JDK, which writes the headers of a request at debug level. */
+    /** The HTTP client of the JDK logs the headers of a request at debug level; GitCredentialLogTest checks its cap. */
     private static final String JDK_HTTP_LOGGER = "sun.net.www.protocol.http";
 
     @TempDir

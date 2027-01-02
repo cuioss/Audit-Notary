@@ -194,16 +194,20 @@ CHANGED=$(git -c core.quotepath=off diff --no-renames --name-only "$RUN_SHA" "$R
 NOT_A_DOCUMENT=$(printf '%s\n' "$CHANGED" | grep -v -E '\.(adoc|md)$|^\.plan/'); case $? in
   0|1) ;; *) echo "ERROR: the changed files could not be sorted" >&2; exit 1 ;; esac
 COVERED="only documents changed after it"
-if test "$NOT_A_DOCUMENT" = .github/project.yml; then
-  OLD=$(git show "$RUN_SHA:$NOT_A_DOCUMENT") && NEW=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT") \
-    || { echo "ERROR: the two states of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
-  rest() {  # the file $1 without the values of the two version lines of its section "release"
-    printf '%s\n' "$1" | sed -E '/^release:/,/^[^ #]/s/^(  (current|next)-version:) [0-9]+(\.[0-9]+)+(-SNAPSHOT)?$/\1/'
-  }
-  version() { printf '%s\n' "$1" | sed -n -E '/^release:/,/^[^ #]/s/^  current-version: //p'; }
-  if test "$(rest "$OLD")" = "$(rest "$NEW")" && test "$(version "$OLD")" != "$(version "$NEW")"; then
-    NOT_A_DOCUMENT=""
-    COVERED="only the version bump $(version "$OLD") -> $(version "$NEW") and documents changed after it"
+if test "$NOT_A_DOCUMENT" = .github/project.yml; then  # a version bump, and nothing else in that file, passes
+  LINES=$(git diff --no-ext-diff --no-textconv --no-color -U0 "$RUN_SHA" "$RELEASE_SHA" -- "$NOT_A_DOCUMENT") \
+    && NEW_FILE=$(git show "$RELEASE_SHA:$NOT_A_DOCUMENT" | tr -d '\0') \
+    || { echo "ERROR: the change of $NOT_A_DOCUMENT could not be read" >&2; exit 1; }
+  N='[0-9]+\.[0-9]+\.[0-9]+'
+  OTHER=$(printf '%s\n' "$LINES" | sed '1,/^+++ /d' \
+    | grep -v -E "^@@ |^[-+]  (current-version: $N|next-version: $N-SNAPSHOT)\$")
+  OLD=$(printf '%s\n' "$LINES" | sed -n 's/^-  current-version: //p')
+  NEW=$(printf '%s\n' "$LINES" | sed -n 's/^+  current-version: //p')
+  if test -z "$OTHER" && test -n "$OLD" && test -n "$NEW" && test "$OLD" != "$NEW" \
+    && test "$(printf '%s\n' "$OLD" "$NEW" | sort -V | tail -n 1)" = "$NEW" \
+    && ! printf '%s\n' "$LINES" | grep -q -E '^(old|new) mode ' \
+    && test "$(printf '%s\n' "$NEW_FILE" | grep -c -E '^ *(current|next)-version:')" = 2; then
+    NOT_A_DOCUMENT=""; COVERED="only the version bump $OLD -> $NEW and documents changed after it"
   fi
 fi
 test -z "$NOT_A_DOCUMENT" || { echo "STOP: a file that is no document changed after the run:" >&2
@@ -220,7 +224,7 @@ that is given must still be the newest one that ran the tests at or before the r
 The release may go on only when all three hold: the job says `success`, the commit of its run is the release commit or
 an ancestor of it, and every file changed between the two is a document: `*.adoc`, `*.md` or a file under `.plan/`. One
 other change passes: a version bump, a change of `.github/project.yml` in the values of `release.current-version` and
-`release.next-version` only, the first of them changed. It is the state of `main` after a version-bump PR whose release
+`release.next-version` only, the first of them to a higher version. It is the state of `main` after a version-bump PR whose release
 run failed: the merge skips the native tests, and the dispatch that repairs the release (Path B) is cut from a commit
 that differs from the tested one in these two lines. The block names the two versions. Any other change of that file, in
 the same commit or another, stops the release. The
@@ -246,7 +250,7 @@ ran the tests or should have run them. Otherwise:
   counts more files as documents than this step does (`doc/**`, `.claude/**`, `.github/project.yml`, `.gitignore` and
   others; `BASE_IGNORED_PATTERNS` in `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py` of
   `cuioss/cuioss-organization`, read at v0.54.1), so the run of a merge that changed only such files skips the tests.
-  This step keeps the three patterns: a stop too many costs a run, a pass too many a release. The release waits for
+  This step keeps the three patterns, with the version bump above as its one exception: a stop too many costs a run, a pass too many a release. The release waits for
   the push run of the next merge the workflow tests, which builds the tree with that file, and the block is then
   repeated. Put it to the owner: whether and when such a merge is made is the owner's decision.
 - **A run started by hand is no way out.** The block reads push runs only. A run started with `workflow_dispatch` on a

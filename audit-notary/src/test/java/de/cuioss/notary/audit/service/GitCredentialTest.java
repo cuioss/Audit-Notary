@@ -120,7 +120,8 @@ class GitCredentialTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "\n", "hunter2", ":hunter2", "release-bot:", "release-bot:\n", " :hunter2",
             "release-bot: hunter2", "release-bot:hunter2 ", " release-bot:hunter2", "release-bot:hunter2\n\n",
-            "release-bot:hunter2\nrelease-bot:hunter2\n", "\nrelease-bot:hunter2", "release-bot:hun\u0000ter2"})
+            "release-bot:hunter2\nrelease-bot:hunter2\n", "\nrelease-bot:hunter2", "release-bot:hun\u0000ter2", "\uFEFFrelease-bot:hunter2",
+            "release-bot:hunter2\u200B"})
     @DisplayName("refuses another content than one line with a user name and a token, and does not repeat it")
     void malformed(String content) throws Exception {
         var reading = read(content);

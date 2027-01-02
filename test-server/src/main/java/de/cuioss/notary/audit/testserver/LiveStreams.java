@@ -32,6 +32,7 @@ public class LiveStreams {
     private final Map<StreamResponse, HttpConnection> connections = new ConcurrentHashMap<>();
     private final Set<StreamResponse> open = connections.keySet();
     private final AtomicLong ids = new AtomicLong();
+    private final AtomicLong statusEvents = new AtomicLong();
 
     /**
      * Remembers the response of an event stream the application is about to answer.
@@ -51,6 +52,9 @@ public class LiveStreams {
      * @param data  the event data
      */
     public void publish(String event, JsonNode data) {
+        if (StreamResponse.STATUS_EVENT.equals(event)) {
+            statusEvents.incrementAndGet();
+        }
         String id = "scripted-" + ids.incrementAndGet();
         open.removeIf(LiveStreams::over);
         open.stream().filter(HttpServerResponse::headWritten).forEach(response -> {
@@ -61,6 +65,13 @@ public class LiveStreams {
                 open.remove(response);
             }
         });
+    }
+
+    /**
+     * @return the number of events {@code status} the scenarios have sent
+     */
+    long statusEvents() {
+        return statusEvents.get();
     }
 
     /** Lets the status of the application into every open stream again. */

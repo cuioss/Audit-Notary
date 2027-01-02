@@ -4,7 +4,7 @@
 :toc-title: Table of Contents
 :source-highlighter: highlight.js
 
-The application of `audit-notary` with a test login, a clock of its own and the scripted answers of `web-mock`. The
+The application of `audit-notary` with a test login, a clock that stands still and the scripted answers of `web-mock`. The
 end-to-end suite (`web-e2e`) and manual work on views run against it. Each request of the web app is answered by the
 application where the application answers it, and by the scenario of `web-mock` otherwise; the file `answers.txt` says
 which. Specification: `doc/specification/testing.adoc`, AUN-TEST-1; decision:
@@ -63,8 +63,10 @@ and takes a state as a name does (`<file>.json#<state>`)
   `target/test-server-<port>.lock`, a link that names the PID of the script. A second start or stop of the same port
   stops with an error while it is held. A lock left over from a script that was killed is not taken over: the message
   names the file to remove.
+
 * *A closed output:* a start whose output is closed early, as by `start.sh | head -1`, ends without an error and without
   a lock once the server is ready; the server runs on, and `stop.sh` stops it.
+
 * *A start that does not get ready:* a start that fails, runs into its 60 s or is interrupted stops the server it
   launched and waits for its end before it removes the PID file.
 
@@ -133,8 +135,9 @@ their area is served by the application
 
 |`GET /api/v1/events`
 |None. An event of a scenario is written to the open streams of the application. Once the scenario has sent an event
-`status`, a stream gets no status of the application any more, so it shows the scripted one until the scenario changes;
-a scenario without a route for the status lets the status of the application through again
+`status`, the streams open at that moment get no status of the application any more, so they show the scripted one until
+the scenario changes. A switch to a scenario that sends no status lets the status of the application through again. A
+stream opened later starts with the status of the application, which holds the members the scenario scripts
 |===
 
 A request that matches no row is answered `404` with the outcome `TEST_SERVER_NO_ROW`, once the application has let it

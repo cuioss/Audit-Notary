@@ -91,7 +91,7 @@ sources; a new shell script gets the same text as a `#` comment by hand.
 
 == Working on the Web App
 
-The web app runs in the Vite dev server against the test server: the application with a test login and a fixed clock,
+The web app runs in the Vite dev server against the test server: the application with a test login and a clock that stands still,
 which answers every request the application does not answer yet from a test profile
 (link:../../test-server/README.adoc[test-server]; link:../../web-mock/README.adoc[web-mock] lists the profiles). In this
 section, _the mock_ is that server with its scripted answers:
@@ -289,7 +289,7 @@ that the tests did not run; for a change of documents only, the reusable workflo
 the `if` of the job `test`; the files it counts as documents are `BASE_IGNORED_PATTERNS` in
 `.github/actions/build-paths-filter-spec/build_paths_filter_spec.py`). The release runbook releases only when that job
 says `success` in the newest push run on `main` that ran the tests and every file changed after the commit of that run is a document, which the runbook reads more narrowly than
-the workflow: `*.adoc`, `*.md` or a file under `.plan/` (xref:releasing.adoc[Releasing]).
+the workflow: `*.adoc`, `*.md` or a file under `.plan/`; the version bump of a release that failed passes as well (xref:releasing.adoc[Releasing]).
 
 |`release.yml`
 |The Maven Central release; see xref:releasing.adoc[Releasing]
@@ -1117,7 +1117,7 @@ a pull request does not show a failing integration test; the failure shows in th
 the check is not required, the merge queue does not wait for it. Two readers take the place of the check: `/land-spec`
 reads the job `integration-tests / test` at the merge commit of every pull request it merged, and the release runbook
 releases only when that job says `success` in the newest push run on `main` that ran the tests, with nothing but
-documents changed after its commit (the row of `integration-tests.yml` under _Continuous Integration_;
+documents, or the version bump of a release that failed, changed after its commit (the row of `integration-tests.yml` under _Continuous Integration_;
 xref:releasing.adoc[Releasing]).
 
 |(b) Build pull requests on Java 25 only, not on 25 and 27

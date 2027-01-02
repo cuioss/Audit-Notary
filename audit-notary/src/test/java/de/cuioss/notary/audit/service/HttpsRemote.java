@@ -126,15 +126,19 @@ final class HttpsRemote implements AutoCloseable {
                 exchange.sendResponseHeaders(401, -1);
                 return;
             }
-            try (var served = new FileRepositoryBuilder().setGitDir(repository.toFile()).setMustExist(true).build()) {
-                var uri = exchange.getRequestURI();
-                var service = String.valueOf(uri).contains(RECEIVE) ? RECEIVE : UPLOAD;
-                if (uri.getPath().endsWith("/info/refs")) {
-                    advertise(exchange, served, service);
-                } else {
-                    services.add(service);
-                    serve(exchange, served, service);
-                }
+            answer(exchange);
+        }
+    }
+
+    private void answer(HttpExchange exchange) throws IOException {
+        try (var served = new FileRepositoryBuilder().setGitDir(repository.toFile()).setMustExist(true).build()) {
+            var uri = exchange.getRequestURI();
+            var service = String.valueOf(uri).contains(RECEIVE) ? RECEIVE : UPLOAD;
+            if (uri.getPath().endsWith("/info/refs")) {
+                advertise(exchange, served, service);
+            } else {
+                services.add(service);
+                serve(exchange, served, service);
             }
         }
     }

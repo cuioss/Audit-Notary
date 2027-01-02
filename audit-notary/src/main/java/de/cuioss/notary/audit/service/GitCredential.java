@@ -70,7 +70,7 @@ final class GitCredential extends CredentialsProvider {
         var line = withoutLineEnd(content);
         // A user name holds no colon (RFC 7617, section 2), so the first one ends it.
         var colon = line.indexOf(':');
-        if (colon < 0 || line.chars().anyMatch(Character::isISOControl)) {
+        if (colon < 0 || line.codePoints().anyMatch(GitCredential::isInvisible)) {
             return refused(ViolationCode.PATTERN, MALFORMED);
         }
         var user = line.substring(0, colon);
@@ -86,6 +86,11 @@ final class GitCredential extends CredentialsProvider {
             return content.substring(0, content.length() - 2);
         }
         return content.endsWith("\n") ? content.substring(0, content.length() - 1) : content;
+    }
+
+    /** A control or a format character, such as the byte order mark an editor writes in front of the text. */
+    private static boolean isInvisible(int character) {
+        return Character.isISOControl(character) || Character.getType(character) == Character.FORMAT;
     }
 
     private static boolean isPaddedOrEmpty(String part) {

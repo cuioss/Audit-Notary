@@ -21,8 +21,8 @@ import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /**
- * The service-level settings of the signing keys and of the Git credential (AUN-CONF-3): where they are read from, and their rules. The place
- * of a violation is the name of the setting, and no text holds its value.
+ * The service-level settings of the signing keys and of the Git credential (AUN-CONF-3): where they are read
+ * from, and their rules. The place of a violation is the name of the setting, and no text holds its value.
  *
  * @param settings answers the value of a setting by its name, empty when it is not set
  * @param rules    the rules on the files the settings name

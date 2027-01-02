@@ -16,7 +16,6 @@ import de.cuioss.notary.audit.mock.runtime.MockEngine;
 import de.cuioss.notary.audit.mock.runtime.MockRequest;
 import de.cuioss.notary.audit.mock.runtime.MockResponse;
 import de.cuioss.notary.audit.security.UserSession;
-import de.cuioss.notary.audit.service.RepositoryService;
 import de.cuioss.notary.audit.web.Cookies;
 import de.cuioss.notary.audit.web.RequestGate;
 import de.cuioss.tools.logging.CuiLogger;
@@ -69,7 +68,7 @@ public class TestServerRoutes {
     public static final String CONFIGURATION = "/mock/configuration";
 
     /** The control route that moves the clock of the application; the test server alone has it. */
-    public static final String CLOCK = "/mock/clock";
+    public static final String CLOCK_ROUTE = "/mock/clock";
 
     private static final String INSTANT = "instant";
     private static final String SCENARIO = "/mock/scenario";
@@ -92,7 +91,7 @@ public class TestServerRoutes {
     private final String ownOrigin;
     private final ChosenContent content;
     private final MovableClock clock;
-    private final Runnable resetRepositories;
+    private final StartState startState;
 
     /**
      * @param scripted      the scenario
@@ -100,15 +99,14 @@ public class TestServerRoutes {
      * @param streams       the open event streams
      * @param configuration the configuration of the application, for its origin
      * @param content       the configuration a test chose
-     * @param repositories  the repositories a switch of the scenario puts back
-     * @param service       the repositories as the application has them open
      * @param clock         the clock of the application
+     * @param startState    what a switch of the scenario puts back
      */
     public TestServerRoutes(ScriptedAnswers scripted, LiveSessions sessions, LiveStreams streams,
-            AuditNotaryConfiguration configuration, ChosenContent content, TestRepositories repositories,
-            RepositoryService service, MovableClock clock) {
+            AuditNotaryConfiguration configuration, ChosenContent content, MovableClock clock,
+            StartState startState) {
         this.clock = clock;
-        this.resetRepositories = () -> repositories.reset(service, configuration);
+        this.startState = startState;
         this.content = content;
         this.scripted = scripted;
         this.sessions = sessions;
@@ -121,7 +119,7 @@ public class TestServerRoutes {
         router.route("/api/v1/*").order(BEFORE_GATE).handler(this::replacedSession);
         router.route("/api/v1/*").order(BEHIND_GATE).handler(this::api);
         router.route(CONFIGURATION).order(BEHIND_GATE).handler(this::configuration);
-        router.route(CLOCK).order(BEHIND_GATE).handler(this::clock);
+        router.route(CLOCK_ROUTE).order(BEHIND_GATE).handler(this::movedClock);
         router.route("/mock/*").order(BEHIND_GATE).handler(context -> {
             context.response().putHeader(MARK, ownOrigin);
             if (SCENARIO.equals(context.normalizedPath()) && context.request().method() == HttpMethod.POST) {
@@ -135,16 +133,15 @@ public class TestServerRoutes {
 
     /**
      * Switches the scenario and, when the switch succeeded, puts the clock back, chooses the default configuration
-     * again, puts the repositories back and, for a scenario that scripts no status, lets the status of the application
+     * again, puts the repositories back and, when the new scenario sent no status, lets the status of the application
      * into the event streams: before the answer is written, so that what a test does after the answer is not undone.
      */
     private MockResponse switched(MockEngine engine, MockRequest request) {
+        long statusEvents = streams.statusEvents();
         var response = engine.handle(request);
         if (response.status() == 200) {
-            clock.reset();
-            content.reset();
-            resetRepositories.run();
-            if (scripted.status().isEmpty()) {
+            startState.restore();
+            if (streams.statusEvents() == statusEvents) {
                 streams.statusOfTheApplication();
             }
         }
@@ -220,7 +217,7 @@ public class TestServerRoutes {
      * {@code {"instant": "<ISO 8601 instant>"}} moves it there and answers the same; a body without an instant is
      * answered {@code 400}, and nothing changes.
      */
-    void clock(RoutingContext context) {
+    void movedClock(RoutingContext context) {
         context.response().putHeader(MARK, ownOrigin);
         var method = context.request().method();
         if (method == HttpMethod.GET) {

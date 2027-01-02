@@ -269,19 +269,21 @@ refuse_busy_port() {
     fi
 }
 
-# Says where the ready server listens and how it is stopped. The start is complete by then: a caller that closed the
-# output (`start.sh | head -1`) ends neither the server nor this script, so the write ignores the closed pipe.
+# report_ready <address> <pid>: says where the ready server listens and how it is stopped. The start is
+# complete by then: a caller that closed the output (`start.sh | head -1`) ends neither the server nor this script, so
+# the write ignores the closed pipe.
 report_ready() {
     (
         trap '' PIPE
-        echo "Test server $(grep -o "Listening on: http://[^ ]*" "$LOG_FILE" | head -n1 | sed 's/\.$//'), scenario $SCENARIO, timing $TIMING"
-        echo "PID $(cat "$PID_FILE"), log $LOG_FILE, stop with $STOP_COMMAND"
+        echo "Test server $1, scenario $SCENARIO, timing $TIMING"
+        echo "PID $2, log $LOG_FILE, stop with $STOP_COMMAND"
     ) 2>/dev/null || true
 }
 
 # Starts the test server in the background with the scenario in SCENARIO and returns when it listens; an error ends the
 # script.
 start_background() {
+    local address pid
     prepare_launch
     acquire_start_lock
     if running_server >/dev/null; then
@@ -301,10 +303,13 @@ start_background() {
 
     for _ in $(seq 1 240); do
         if grep -q "$READY_LINE" "$LOG_FILE" 2>/dev/null; then
+            # Read while the lock is held: a stop that follows the release takes the PID file away.
+            address="$(grep -o "Listening on: http://[^ ]*" "$LOG_FILE" | head -n1 | sed 's/\.$//')"
+            pid="$LAUNCHED_PID"
             LAUNCHED_PID=""
             trap - INT TERM
             release_start_lock
-            report_ready
+            report_ready "$address" "$pid"
             return 0
         fi
         if ! kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then

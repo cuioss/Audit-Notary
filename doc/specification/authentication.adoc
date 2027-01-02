@@ -257,7 +257,10 @@ returns `RELEASE_REQUESTED`, and a user completes the release in the web app wit
 user for every repository, the one holding the configuration area included, an access token of a bot account used over HTTPS
 (https://github.com/cuioss/git-document-repository/blob/main/doc/requirements/git-core.adoc#GDR-CORE-2[GDR-CORE-2] admits no SSH remote, so an SSH deploy key is not
 usable); there is no other kind of Git credential. The secret is one line, `<user name>:<token>`, and neither part
-appears in a message or a log record. A refused push returns `REJECTED` and the draft stays.
+appears in a message or a log record of the application. The HTTP client of the JDK, which carries the credential, logs
+the headers of its requests at `DEBUG`; `application.properties` keeps its logger at `INFO`, also when an administrator
+lowers the level of the log (`GitCredentialLogTest`). What the operator must not switch on is in
+xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]. A refused push returns `REJECTED` and the draft stays.
 
 Protecting `main` is a duty of the operator, not of the application
 (xref:../concepts/deployment.adoc#_operating_duties[Deployment, Operating Duties]): the operator configures the Git

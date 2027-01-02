@@ -27,7 +27,8 @@ import java.nio.charset.StandardCharsets;
  */
 final class StreamResponse extends AbstractResponseWrapper {
 
-    private static final String STATUS_EVENT = "status";
+    /** The event that carries the status of the application. */
+    static final String STATUS_EVENT = "status";
     private static final String EVENT_FIELD = "event:";
 
     private final Object order = new Object();

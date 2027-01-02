@@ -33,7 +33,8 @@ import java.util.Optional;
 
 /**
  * What the test server gives the application in place of its own: the configuration with the origin of the dev server,
- * the keys and the repositories of this start ({@link TestRepositories}), and the clock, which stands at the day of the scenarios until a test moves it.
+ * the keys and the repositories of this start ({@link TestRepositories}), and the clock, which
+ * stands at the day of the scenarios until a test moves it.
  */
 @ApplicationScoped
 public class Surroundings {

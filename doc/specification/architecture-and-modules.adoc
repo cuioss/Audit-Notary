@@ -77,7 +77,7 @@ Root: `de.cuioss.notary.audit:audit-notary-parent` (working coordinates). Parent
 
 |`test-server`
 |jar (Quarkus, not deployed)
-|The application with a test login, a fixed clock and the scripted answers of `web-mock`, for the end-to-end suite and
+|The application with a test login, a clock that stands still and the scripted answers of `web-mock`, for the end-to-end suite and
 manual work (xref:testing.adoc#AUN-TEST-1[AUN-TEST-1]); development and tests only, no native build
 
 |`web-e2e`

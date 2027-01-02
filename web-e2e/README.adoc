@@ -5,7 +5,7 @@
 :source-highlighter: highlight.js
 
 The end-to-end suite of the web app: Playwright and axe-core against the Vite dev server of `web-app`, whose `/api`
-and `/mock` go to the test server `test-server`: the application with a test login and a fixed clock, which answers
+and `/mock` go to the test server `test-server`: the application with a test login and a clock that stands still, which answers
 what the application answers and hands every other request to the scripted answers of `web-mock`
 (`doc/specification/testing.adoc`, AUN-TEST-1; the reasoning is ADR-0003; `test-server/README.adoc`). The global
 setup starts it through `test-server/start.sh` (profile `workshop`, timing `ordered`) on the mock port of its shard

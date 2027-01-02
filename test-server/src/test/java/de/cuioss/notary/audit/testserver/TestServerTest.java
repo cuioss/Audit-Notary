@@ -667,14 +667,7 @@ class TestServerTest {
         @Test
         @DisplayName("the status of the application is sent again once a scenario is chosen that scripts none")
         void statusOfTheApplicationAgain(@TempDir Path directory) throws Exception {
-            var mapper = new ObjectMapper();
-            JsonNode scenario;
-            try (var in = MockEngine.class.getClassLoader().getResourceAsStream("scenarios/workshop.json")) {
-                scenario = mapper.readTree(in);
-            }
-            scenario.findParents("GET /api/v1/status")
-                    .forEach(routes -> ((ObjectNode) routes).remove("GET /api/v1/status"));
-            var file = Files.writeString(directory.resolve("without-status.json"), scenario.toString());
+            var file = withoutStatusRoute(directory, List.of());
 
             try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
                 assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")));
@@ -688,6 +681,41 @@ class TestServerTest {
                 assertNotNull(status, "the application sends its changed status within its interval");
                 assertFalse(status.contains("loginProvider"), status);
             }
+        }
+
+        @Test
+        @DisplayName("a status a scenario sends as an event only stays as well")
+        void statusAsAnEventOnly(@TempDir Path directory) throws Exception {
+            var file = withoutStatusRoute(directory,
+                    List.of(Map.of("after_ms", 0, "event", "status", "data", Map.of("version", "scripted"))));
+
+            try (var client = HttpClient.newHttpClient(); var lines = open(client, login())) {
+                assertNotNull(lines.await(line -> line.startsWith("data:") && line.contains("\"loginProvider\"")));
+                given().contentType("application/json").body(Map.of("scenario", file.toString()))
+                        .post("/mock/scenario").then().statusCode(200);
+                assertNotNull(lines.await(line -> line.contains("\"scripted\"")));
+
+                try (var second = open(client, login())) {
+                    assertNotNull(second.await(line -> line.startsWith("data:")), "a new stream starts with the status");
+                    broadcast("document-changed", "marker");
+
+                    assertEquals("event: document-changed", lines.await(line -> line.startsWith("event:")));
+                }
+            }
+        }
+
+        /** The scenario {@code workshop} without its route for the status, with the events of its first state. */
+        private static Path withoutStatusRoute(Path directory, List<Map<String, Object>> events) throws IOException {
+            var mapper = new ObjectMapper();
+            JsonNode scenario;
+            try (var in = MockEngine.class.getClassLoader().getResourceAsStream("scenarios/workshop.json")) {
+                scenario = mapper.readTree(in);
+            }
+            scenario.findParents("GET /api/v1/status")
+                    .forEach(routes -> ((ObjectNode) routes).remove("GET /api/v1/status"));
+            ((ObjectNode) scenario.path("states").path(scenario.path("start").asText()))
+                    .set("events", mapper.valueToTree(events));
+            return Files.writeString(directory.resolve("without-status.json"), scenario.toString());
         }
 
         private static void broadcast(String event, String version) {
