@@ -29,7 +29,9 @@ Without the profile the module only compiles. With it, Maven:
   is, for example, JGit failing to write its user config, which is why the image sets `XDG_CONFIG_HOME` to the data
   volume), and then checks that an invalid configuration fails `--validate-config` and stops the boot with exactly
   the `AUDIT-NOTARY-200` records `--validate-config` reports, one per violation, the places in
-  `audit-notary.yaml` and in a module file and the missing settings of the signing keys among them (`scripts/verify-invalid-config-fails.sh`, AUN-NFR-5).
+  `audit-notary.yaml`, in a module file and in the SAMM model files and the missing settings of the signing keys among them (`scripts/verify-invalid-config-fails.sh`, AUN-NFR-5).
+  The script copies the configuration to `target/` and adds the model files `audit-notary` ships, with one word of the
+  original and one id of the translation changed: the image names these places only when it reads the shipped model.
 
 The native build runs Mandrel in a container and takes minutes. A later run reuses the runner while its inputs are
 unchanged: `scripts/build-native-if-needed.sh` fingerprints the reactor's build files, the sources of `audit-notary` and

@@ -167,6 +167,7 @@ final class ContentReader {
                         .ifPresent(file -> parts.put(module.id(), reader.read(module, file, displays)));
             }
         }
+        new SammModelFiles(files).check();
         return parts;
     }
 

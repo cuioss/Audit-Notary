@@ -23,6 +23,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.net.ServerSocket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -31,6 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @EnableTestLogger
 @DisplayName("The command-line modes of the binary (AUN-OPS-1, AUN-CONF-1)")
 class EntryPointTest {
+
+    private static final Path MODELS = Path.of("src/main/resources/META-INF/audit-notary/samm/models/v2.2.0");
 
     /** The service level; the files it names do not exist, and the offline validation does not read them. */
     private static final Map<String, String> ENVIRONMENT = Map.of(
@@ -156,5 +159,26 @@ class EntryPointTest {
         var text = Files.readString(file);
         Files.writeString(file, text.substring(0, text.indexOf("labels:")) + "labels: {}\n");
         assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+            "a changed word in the original|en|you understand the|you know the|en.json#/functions/0/practices/0/streams/0/questions/0/text: |MODEL_ORIGINAL_CHANGED",
+            "a missing id in a translation|de|\"id\": \"governance\",|``|de.json#/functions/0: |MODEL_STRUCTURE"})
+    @DisplayName("--validate-config answers 1 for a wrong SAMM model file, with its place, and 0 without the translation")
+    void validateSammModel(String name, String language, String original, String replacement, String place, String code,
+            @TempDir Path directory) throws Exception {
+        ExampleConfiguration.copyTo(directory);
+        var models = Files.createDirectories(directory.resolve("modules/samm/models/v2.2.0"));
+        Files.copy(MODELS.resolve("en.json"), models.resolve("en.json"));
+        assertEquals(0, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get));
+
+        var file = models.resolve(language + ".json");
+        Files.copy(MODELS.resolve(language + ".json"), file, StandardCopyOption.REPLACE_EXISTING);
+        ExampleConfiguration.replace(file, original, "``".equals(replacement) ? "" : replacement);
+
+        assertEquals(1, ConfigValidation.run(new String[]{ConfigValidation.FLAG, directory.toString()}, ENVIRONMENT::get), name);
+        LogAsserts.assertSingleLogMessagePresentContaining(TestLogLevel.ERROR, "modules/samm/models/v2.2.0/" + place);
+        LogAsserts.assertLogMessagePresentContaining(TestLogLevel.ERROR, "(" + code + ")");
     }
 }

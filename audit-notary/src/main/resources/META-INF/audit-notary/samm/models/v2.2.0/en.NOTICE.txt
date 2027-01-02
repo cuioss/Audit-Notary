@@ -1,0 +1,15 @@
+en.json
+
+The OWASP SAMM core model, version v2.2.0, by the OWASP SAMM project:
+https://github.com/owaspsamm/core/tree/v2.2.0/model
+
+Licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0):
+https://creativecommons.org/licenses/by-sa/4.0/
+
+The file converts the model's YAML files (business functions, security practices, streams, activities, questions,
+answer sets, practice and maturity levels) into one JSON document. The texts are unchanged; the structure is reduced to
+what Audit Notary shows and computes with, and every question carries an id of the form <practice>-<stream>-<level>.
+
+This file is part of Audit Notary as the official original of the model version
+(doc/specification/category-samm.adoc, Language of the Model). The licence of Audit Notary (FSL-1.1-ALv2) does not apply
+to en.json; CC BY-SA 4.0 does.

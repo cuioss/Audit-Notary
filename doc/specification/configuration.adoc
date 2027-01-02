@@ -90,7 +90,7 @@ The application sets these values; the column shows the application's value, not
 <configuration.path>/             default configuration
   audit-notary.yaml               the policy (the keys below)
   modules/<id>.yaml               one file per module, written when the module is switched on
-  modules/samm/models/<version>/  the language variants of a pinned SAMM model version
+  modules/samm/models/<version>/  the language variants of a pinned SAMM model version, one file <language>.json each
   categories/<category>/          the document categories, in the layout of a module's category definition
   catalogs/<catalog>/             one directory per organisation catalog: its declaration, the schema of its entries,
                                   the icon and the colour of its display descriptor and its tag block
@@ -188,7 +188,7 @@ version field of its own
 |save, apply, start, offline
 |`administer-configuration`
 
-|The SAMM model variants: `modules/samm/models/<version>/`
+|The SAMM model variants: `modules/samm/models/<version>/<language>.json`
 |The official original of the pinned model version, which the release ships, and the structural rule
 (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural Rule]); the version is the directory's
 name, the pinned model version
@@ -459,6 +459,29 @@ pseudonym of the person who saved, never the owner.
 The pinned versions of the SAMM model are the setting `models` of `modules/samm.yaml`, and their language variants lie
 in `modules/samm/models/<version>/` (xref:category-samm.adoc#_configuration[Category SAMM, Configuration]).
 
+[#_model_files]
+=== The SAMM Model Files
+
+A language variant of a SAMM model version is the file `modules/samm/models/<version>/<language>.json`: the directory is
+named by the model version, the file by the language of its texts in two lower-case letters, such as `en.json`. The file
+is JSON in the form of the model the release ships. The validation reads every such file, whether SAMM is switched on or
+off and whether `models` pins the version or not:
+
+* *The official original* (`en.json` of `v2.2.0`) has every member, entry and value of the copy the release ships. The
+  order of the members and the white space between them are free. Each place that differs is `MODEL_ORIGINAL_CHANGED`.
+
+* *A translation* follows the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
+  Rule]) against the same copy; white space around a text counts for nothing, and the member `language` is the language
+  the file is named by. Each place that breaks the rule is `MODEL_STRUCTURE`. A missing entry is named at its list.
+
+* *A version whose original the release does not ship* has nothing its files can be compared with: one warning
+  `MODEL_NOT_SHIPPED` names its directory and says that its files are not checked.
+
+* *A file or a directory that is missing* refuses nothing, the official original included.
+
+* *A file of another name* that ends in `.json` is refused with `PATTERN`, so that none is taken for a checked one. Every
+  other file of the directory, such as a notice, is not read.
+
 [#_placement]
 === Placement
 
@@ -525,11 +548,12 @@ Every rule has a severity
 `WARN` record, is shown in the administration views (`warnings` of their reads,
 xref:rest-api.adoc#_warnings_and_owner_of_a_view[REST API Register, The Warnings and the Owner]) and refuses nothing.
 `--validate-config` exits with code `1` for
-an `error` only; a `warning` is printed and leaves the exit code at `0`. Four rules are warnings: a message key of a
+an `error` only; a `warning` is printed and leaves the exit code at `0`. Five rules are warnings: a message key of a
 category definition that nothing uses (`UNUSED_MESSAGE`); an icon name outside
 the closed icon set, in a module file, a `category.yaml` or a `kinds.yaml`; a German text equal to the English one,
-unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; and a business function of a pinned
-SAMM model version whose security practices are all switched off in `tailoring`. Every other rule is an error. Besides
+unless the key is on a named list of texts that are the same in both languages, which is designed with the rule; a business function of a pinned
+SAMM model version whose security practices are all switched off in `tailoring`; and the files of a SAMM model version
+whose original the release does not ship (<<_model_files>>). Every other rule is an error. Besides
 the schema, the rules refuse what the schema cannot see: two
 repositories with one alias; the alias `catalogs`; two repositories whose `remote` names one repository, compared by the
 normalised form of the Git library, so that upper and lower case, the default port, a trailing `.git` or the relative path
@@ -573,8 +597,7 @@ Entry and Migrating the File]); a part that is `off` while a part of the same mo
 key `category.<c>.name` or `category.<c>.<kind>.name` (the violation names the place of the display descriptor, which
 holds the name, xref:../concepts/configurable-content.adoc#_the_display_descriptor[Configurable Content, The Display
 Descriptor]); an official original of a pinned SAMM model version that differs from the copy the release ships, and a
-translation that breaks the structural rule (xref:category-samm.adoc#_the_structural_rule[Category SAMM, The Structural
-Rule]); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
+translation that breaks the structural rule (<<_model_files>>); a document category whose id is reserved (the id of a module, `catalogs`, `persons`,
 the segment of a fixed lens, `categories`, `directory`, `welcome`, `api`, `q`, `mcp`, or an address outside the shell),
 does not match the segment rule of `canonical-addresses.json`, holds a character outside `[a-z0-9-]`, or equals another
 content element's id; a document type whose id does not match `rule.type` of `canonical-addresses.json`
@@ -1081,13 +1104,13 @@ The bootstrap does not yet follow this page: it reads `audit-notary.yaml` from t
 `audit-notary.config.dir` at the start, resolves `${NAME:-default}` placeholders from the environment, reads `oidc`,
 and `web.origin` from that file, and validates `repositories`, `placement`, `rights`,
 `oidc`, `web`, `fetch`, `save`, `drafts`, `anchor` and `directory` (of the last, not `backstage`). From the same directory it reads the content elements: `content-language`, `categories` and `rail` of
-`audit-notary.yaml`, the module files under `modules/`, and `category.yaml` and `kinds.yaml` of every directory under
+`audit-notary.yaml`, the module files under `modules/`, the SAMM model files (<<_model_files>>), and `category.yaml` and `kinds.yaml` of every directory under
 `categories/`. Of <<_validation>> it runs the rules on these keys and files, with the place and the code of every
 violation, at the start and in `--validate-config`; a file of a module that is switched off is checked when it is there.
 It does not check yet: the message files, the schemas, workflows, templates and recipes of a document category; the
 member `requires` and, of a document type in `kinds.yaml`, every member but `id` and `display`, an unknown key and its
 `repository` included; a German text equal to the English one; how many model versions `models` holds and which is the
-default; the files of the SAMM model variants; the keys of `audit-notary.yaml` it does not read, which it
+default, and whether a pinned version has the files its `variants` name; the keys of `audit-notary.yaml` it does not read, which it
 ignores. Of the content elements it has read, the server uses the switched-on ones, their display descriptors and the
 rail groups: it answers `GET /api/v1/rail` from them, from which the web app draws its rail. Until the Vault adapter is built, `file:` is the only reference form it accepts. Of the rules on `placement` it runs those that
 need only the file: it does not check yet the alias of a deleted repository, the placement history with the `catalogs`

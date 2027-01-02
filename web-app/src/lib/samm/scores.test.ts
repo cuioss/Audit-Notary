@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { SammAssessment, SammComparison, SammModel } from '../api/types';
+import type { SammAssessment, SammComparison, SammModel, SammTarget } from '../api/types';
+import table from '../../test/score-cases.json';
 import { readData } from '../test/scenarioFetch';
 import {
+  type Answers,
   assessmentScore,
   findPractice,
   formatDelta,
@@ -103,6 +105,79 @@ describe('assessmentScore', () => {
         );
       });
     });
+  });
+});
+
+/** A case of `src/test/score-cases.json`, whose description states the members. */
+interface ScoreCase {
+  name: string;
+  because: string;
+  tailoring?: string[];
+  every?: number;
+  answers: Record<string, Record<string, number>>;
+  targets?: Record<string, number>;
+  expected: {
+    overall: number;
+    functions: Record<string, { score: number }>;
+    practices: Record<string, { score: number; A: number; B: number }>;
+    gaps?: Record<string, number>;
+  };
+}
+
+/** The answers of a case, with `every` for each question it does not name. */
+function answersOf(entry: ScoreCase): Answers {
+  return Object.fromEntries(
+    practicesInOrder(model).map(({ practice }) => [
+      practice.id,
+      Object.fromEntries(
+        practice.streams
+          .flatMap((stream) => stream.questions)
+          .map(({ id }) => [
+            id,
+            { answer: entry.answers[practice.id]?.[id] ?? entry.every ?? null },
+          ]),
+      ),
+    ]),
+  );
+}
+
+/**
+ * The one table of cases this module shares with `ScoreCalculator` of the server (`src/test/score-cases.json`). This
+ * module knows no tailoring, so a case with one is read by the server only.
+ */
+describe('the shared table of cases', () => {
+  // The type inferred from the JSON has every member any case has, as optional; ScoreCase states what each one holds.
+  const all = table.cases as unknown as ScoreCase[];
+  const cases = all.filter((entry) => !entry.tailoring);
+
+  it('is for the model of the mock and holds cases with and without a tailoring and with targets', () => {
+    expect(table.modelVersion).toBe(model.version);
+    expect(cases.length).toBeGreaterThan(3);
+    expect(all.length).toBeGreaterThan(cases.length);
+    expect(cases.some((entry) => entry.targets)).toBe(true);
+  });
+
+  it.each(cases)('$name: $because', (entry) => {
+    const score = assessmentScore(model, answersOf(entry));
+    const practices = score.functions.flatMap((fn) => fn.practices);
+    const targets: Record<string, SammTarget> = Object.fromEntries(
+      Object.entries(entry.targets ?? {}).map(([id, target]) => [id, { target }]),
+    );
+
+    expect(score.overall).toBe(entry.expected.overall);
+    expect(Object.fromEntries(score.functions.map((fn) => [fn.id, fn.score]))).toEqual(
+      Object.fromEntries(
+        Object.entries(entry.expected.functions).map(([id, figures]) => [id, figures.score]),
+      ),
+    );
+    expect(
+      Object.fromEntries(
+        practices.map(({ id, score: own, streams: [A, B] }) => [id, { score: own, A, B }]),
+      ),
+    ).toEqual(entry.expected.practices);
+    expect(
+      Object.fromEntries(gapsOf(score, targets).map((gap) => [gap.practice, gap.missing])),
+    ).toEqual(entry.expected.gaps ?? {});
   });
 });
 
